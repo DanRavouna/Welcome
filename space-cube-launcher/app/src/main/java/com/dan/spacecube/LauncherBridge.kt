@@ -211,6 +211,31 @@ class LauncherBridge(private val activity: MainActivity) {
     fun calAdd(cal: Double, title: String, begin: Double, end: Double, allDay: Boolean): Double =
         PhoneCalendars.add(activity, cal.toLong(), title, begin.toLong(), end.toLong(), allDay).toDouble()
 
+    // ---- messages (APK 1.7+): the messages of MessageStore.APPS, kept from their notifications ----
+    /** {"access": bool} (notification access, given in Android's settings) */
+    @JavascriptInterface
+    fun msgAccess(): String = JSONObject().put("access", MessageStore.hasAccess(activity)).toString()
+
+    /** Opens Android's notification access page. */
+    @JavascriptInterface
+    fun msgAsk() { activity.runOnUiThread { MessageStore.askAccess(activity) } }
+
+    @JavascriptInterface
+    fun msgChats(): String = MessageStore.chats(activity).toString()
+
+    @JavascriptInterface
+    fun msgChat(id: String): String = MessageStore.chat(activity, id)?.toString() ?: ""
+
+    @JavascriptInterface
+    fun msgSeen(id: String) { MessageStore.seen(activity, id) }
+
+    /** true if the answer went out through the notification's Reply action */
+    @JavascriptInterface
+    fun msgReply(id: String, text: String): Boolean = MessageStore.reply(activity, id, text)
+
+    @JavascriptInterface
+    fun msgOpen(id: String) { activity.runOnUiThread { MessageStore.open(activity, id) } }
+
     // ---- the battery test (APK 1.6+): Settings > Battery test ----
     @JavascriptInterface
     fun batStart() { BatteryLog.start(activity) }
