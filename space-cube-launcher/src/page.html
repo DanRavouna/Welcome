@@ -90,6 +90,51 @@
     height: 3px; margin: 5px 18px 0; border-radius: 2px;
     background: linear-gradient(90deg, transparent, rgba(40,60,110,.9), transparent);
   }
+  /* ---- the music tray: pulled down from the clock, the clock's chrome rim round its cyan glass; it hangs from the bezel's middle, behind it ---- */
+  #mTray { position: absolute; left: 0; right: 0; top: 24px; height: 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: auto; }
+  #mTrayIn { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 5px 5px; border-radius: 0 0 24px 24px;
+    background: linear-gradient(90deg, #6d7686 0%, #eef2f8 12%, #9aa3b2 50%, #eef2f8 88%, #6d7686 100%); box-shadow: 0 10px 26px rgba(0,0,0,.6), 0 0 22px rgba(80,200,255,.25); }
+  .mGlass { height: 100%; border-radius: 0 0 19px 19px; padding: 34px 10px 40px; position: relative; overflow: hidden; color: #13337a; font-style: normal;
+    background: linear-gradient(180deg, #2cc6df 0%, #5fe3f2 30%, #b9fbff 70%, #8ff0ff 100%); box-shadow: inset 0 2px 8px rgba(0,40,80,.45), inset 0 -2px 4px rgba(255,255,255,.5); }
+  #mTray, #mTray * { box-sizing: border-box; }           /* (the tray is laid out like its mockup) */
+  #mTray button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #mTray [hidden] { display: none !important; }
+  .mView { display: flex; flex-direction: column; gap: 9px; min-height: 0; height: 100%; }
+  .mWell { position: relative; flex: none; height: 168px; border-radius: 16px; background: radial-gradient(circle at 50% 50%, rgba(10,40,80,.55) 0 58%, rgba(10,40,80,.75) 75%);
+    box-shadow: inset 0 3px 12px rgba(0,30,70,.6), inset 0 -1px 0 rgba(255,255,255,.5); display: grid; place-items: center; }
+  #mSlot { position: relative; z-index: 1; }
+  #mDisc { width: 150px; height: 150px; border-radius: 50%; position: relative; display: block;
+    background: conic-gradient(from 0deg, #dfe6ee, #9fb2c6, #f5f8fb, #a9b6c4, #e7edf3, #95a7ba, #dfe6ee) !important; box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 6px 18px rgba(0,0,0,.6); }
+  #mDisc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, rgba(255,255,255,.05) 0 1px, transparent 1px 3px); }
+  #mLabel { position: absolute; inset: 18%; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); background: #2a4a7a center / cover; }
+  #mLabel::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #050a16; box-shadow: 0 0 0 3px rgba(255,255,255,.55); }
+  #mDisc.spin { animation: mSpin 4s linear infinite; }
+  @keyframes mSpin { to { transform: rotate(360deg); } }
+  .mNp { text-align: center; flex: none; } .mN { font: 600 17px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mA { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; opacity: .75; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mProg { height: 3px; background: rgba(19,51,122,.2); position: relative; border-radius: 2px; margin-top: 2px; } .mProg i { position: absolute; left: 0; top: 0; bottom: 0; background: #13337a; border-radius: 2px; }
+  .mTimes { display: flex; justify-content: space-between; font: 700 9px 'Orbitron', system-ui, sans-serif; opacity: .75; }
+  .mCtl { display: flex; justify-content: center; align-items: center; gap: 20px; flex: none; } .mCtl svg { fill: #13337a; } .mS svg { width: 24px; height: 24px; }
+  .mM { width: 52px; height: 52px; border-radius: 50%; display: grid !important; place-items: center; background: linear-gradient(180deg, #f4f7fb 0%, #9aa3b2 38%, #eef2f8 55%, #6d7686 100%) !important; box-shadow: 0 3px 8px rgba(0,40,80,.45); }
+  .mM svg { width: 22px; height: 22px; }
+  .mLbl { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .18em; opacity: .8; flex: none; }
+  .mTracks { display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; min-height: 0; flex: 1; }
+  .mRow { display: flex !important; align-items: center; gap: 10px; padding: 6px 2px !important; text-align: left; border-bottom: 1px solid rgba(19,51,122,.18) !important; font: 500 13px system-ui, sans-serif !important; width: 100%; }
+  .mRow .mNo { font: 700 9px 'Orbitron', system-ui, sans-serif; width: 18px; opacity: .6; } .mRow .mTt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mRow .mD { font: 700 9px 'Orbitron', system-ui, sans-serif; opacity: .6; } .mRow.cur { font-weight: 700 !important; } .mRow.cur .mNo { opacity: 1; }
+  .mGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; min-height: 0; flex: 1; padding: 2px; align-content: start; }
+  .mAlb { text-align: left; min-width: 0; } .mAlb .mAN { font: 600 11px system-ui, sans-serif; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mCov { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 3px 8px rgba(0,40,80,.45); background-size: cover !important; background-position: center !important; }
+  .mHead { display: flex !important; align-items: center; gap: 10px; text-align: left; padding: 2px !important; flex: none; } .mHead .mCov { width: 56px; height: 56px; flex: none; }
+  .mHN { display: block; font: 600 16px system-ui, sans-serif; overflow-wrap: anywhere; } .mHA { display: block; font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; opacity: .7; margin-top: 3px; }
+  .mMsg { font: 500 14px system-ui, sans-serif; margin: 10px 2px; } .mAllow { align-self: flex-start; font: 700 11px 'Orbitron', system-ui, sans-serif !important; letter-spacing: .16em; padding: 10px 16px !important; border: 1px solid #13337a !important; }
+  #mLip { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; touch-action: none;
+    background: linear-gradient(180deg, #8ff0ff, #5fe3f2); border-top: 1px solid rgba(19,51,122,.2); }
+  .mLipT { flex: 1; min-width: 0; font: 600 12px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mLipT span { opacity: .65; font-weight: 500; } .mLipPP svg { width: 16px; height: 16px; fill: #13337a; }
+  .mMini { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(19,51,122,.4); background: #2a4a7a center / cover; }
+  .mLipBar { position: absolute; left: 0; top: 0; height: 2px; background: #13337a; } .mGrip { width: 34px; height: 4px; border-radius: 2px; background: rgba(19,51,122,.45); position: absolute; left: 50%; margin-left: -17px; bottom: 4px; }
+  @media (prefers-reduced-motion: reduce) { #mDisc.spin { animation: none; } }
   /* ---- Settings menu (chrome + cyan display style) ---- */
   #settingsBtn { left: 16px; font-size: 20px; padding: 0; }
   #settingsBtn.hidden { opacity: 0; pointer-events: none; }
@@ -524,6 +569,28 @@
     <span class="date" id="date">---</span>
   </div></div>
   <div class="bar"></div>
+  <div id="mTray" aria-label="Music"><div id="mTrayIn"><div class="mGlass">
+    <div id="mPlayer" class="mView">
+      <div class="mWell"><div id="mSlot"><button id="mDisc" aria-label="Your albums"><i id="mLabel"></i></button></div></div>
+      <div class="mNp"><div class="mN" id="mN">Choose an album</div><div class="mA" id="mA">TAP THE DISC</div></div>
+      <div><div class="mProg"><i id="mBar"></i></div><div class="mTimes"><span id="mCur">0:00</span><span id="mLen">0:00</span></div></div>
+      <div class="mCtl">
+        <button class="mS" id="mPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="mM" id="mPP" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="mPPIcon"><path d="M7 4v16l13-8z"/></svg></button>
+        <button class="mS" id="mNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="mLbl" id="mLbl"></div>
+      <div class="mTracks" id="mTracks"></div>
+    </div>
+    <div id="mAlbums" class="mView" hidden><div class="mLbl">ALBUMS</div><div class="mGrid" id="mGrid"></div></div>
+    <div id="mSongs" class="mView" hidden>
+      <button class="mHead" id="mHead"><i class="mCov" id="mHCov"></i><span><span class="mHN" id="mHN"></span><span class="mHA" id="mHA"></span></span></button>
+      <div class="mTracks mLong" id="mSList"></div>
+    </div>
+    <div id="mNote" class="mView" hidden><p class="mMsg" id="mNoteText"></p><button class="mAllow" id="mAllow" hidden>ALLOW</button></div>
+    <div id="mLip"><i class="mLipBar" id="mLipBar"></i><i class="mMini" id="mLipArt"></i><span class="mLipT" id="mLipT"></span>
+      <button class="mLipPP" id="mLipPP" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button><i class="mGrip"></i></div>
+  </div></div></div>
 </div>
 <svg id="hud" aria-hidden="true"></svg>
 <div id="groupTitle"></div>

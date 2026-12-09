@@ -92,6 +92,51 @@
     height: 3px; margin: 5px 18px 0; border-radius: 2px;
     background: linear-gradient(90deg, transparent, rgba(40,60,110,.9), transparent);
   }
+  /* ---- the music tray: pulled down from the clock, the clock's chrome rim round its cyan glass; it hangs from the bezel's middle, behind it ---- */
+  #mTray { position: absolute; left: 0; right: 0; top: 24px; height: 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: auto; }
+  #mTrayIn { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 5px 5px; border-radius: 0 0 24px 24px;
+    background: linear-gradient(90deg, #6d7686 0%, #eef2f8 12%, #9aa3b2 50%, #eef2f8 88%, #6d7686 100%); box-shadow: 0 10px 26px rgba(0,0,0,.6), 0 0 22px rgba(80,200,255,.25); }
+  .mGlass { height: 100%; border-radius: 0 0 19px 19px; padding: 34px 10px 40px; position: relative; overflow: hidden; color: #13337a; font-style: normal;
+    background: linear-gradient(180deg, #2cc6df 0%, #5fe3f2 30%, #b9fbff 70%, #8ff0ff 100%); box-shadow: inset 0 2px 8px rgba(0,40,80,.45), inset 0 -2px 4px rgba(255,255,255,.5); }
+  #mTray, #mTray * { box-sizing: border-box; }           /* (the tray is laid out like its mockup) */
+  #mTray button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+  #mTray [hidden] { display: none !important; }
+  .mView { display: flex; flex-direction: column; gap: 9px; min-height: 0; height: 100%; }
+  .mWell { position: relative; flex: none; height: 168px; border-radius: 16px; background: radial-gradient(circle at 50% 50%, rgba(10,40,80,.55) 0 58%, rgba(10,40,80,.75) 75%);
+    box-shadow: inset 0 3px 12px rgba(0,30,70,.6), inset 0 -1px 0 rgba(255,255,255,.5); display: grid; place-items: center; }
+  #mSlot { position: relative; z-index: 1; }
+  #mDisc { width: 150px; height: 150px; border-radius: 50%; position: relative; display: block;
+    background: conic-gradient(from 0deg, #dfe6ee, #9fb2c6, #f5f8fb, #a9b6c4, #e7edf3, #95a7ba, #dfe6ee) !important; box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 6px 18px rgba(0,0,0,.6); }
+  #mDisc::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: repeating-radial-gradient(circle, rgba(255,255,255,.05) 0 1px, transparent 1px 3px); }
+  #mLabel { position: absolute; inset: 18%; border-radius: 50%; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35); background: #2a4a7a center / cover; }
+  #mLabel::after { content: ''; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; background: #050a16; box-shadow: 0 0 0 3px rgba(255,255,255,.55); }
+  #mDisc.spin { animation: mSpin 4s linear infinite; }
+  @keyframes mSpin { to { transform: rotate(360deg); } }
+  .mNp { text-align: center; flex: none; } .mN { font: 600 17px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mA { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; opacity: .75; margin-top: 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mProg { height: 3px; background: rgba(19,51,122,.2); position: relative; border-radius: 2px; margin-top: 2px; } .mProg i { position: absolute; left: 0; top: 0; bottom: 0; background: #13337a; border-radius: 2px; }
+  .mTimes { display: flex; justify-content: space-between; font: 700 9px 'Orbitron', system-ui, sans-serif; opacity: .75; }
+  .mCtl { display: flex; justify-content: center; align-items: center; gap: 20px; flex: none; } .mCtl svg { fill: #13337a; } .mS svg { width: 24px; height: 24px; }
+  .mM { width: 52px; height: 52px; border-radius: 50%; display: grid !important; place-items: center; background: linear-gradient(180deg, #f4f7fb 0%, #9aa3b2 38%, #eef2f8 55%, #6d7686 100%) !important; box-shadow: 0 3px 8px rgba(0,40,80,.45); }
+  .mM svg { width: 22px; height: 22px; }
+  .mLbl { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .18em; opacity: .8; flex: none; }
+  .mTracks { display: flex; flex-direction: column; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; min-height: 0; flex: 1; }
+  .mRow { display: flex !important; align-items: center; gap: 10px; padding: 6px 2px !important; text-align: left; border-bottom: 1px solid rgba(19,51,122,.18) !important; font: 500 13px system-ui, sans-serif !important; width: 100%; }
+  .mRow .mNo { font: 700 9px 'Orbitron', system-ui, sans-serif; width: 18px; opacity: .6; } .mRow .mTt { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mRow .mD { font: 700 9px 'Orbitron', system-ui, sans-serif; opacity: .6; } .mRow.cur { font-weight: 700 !important; } .mRow.cur .mNo { opacity: 1; }
+  .mGrid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 8px; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; min-height: 0; flex: 1; padding: 2px; align-content: start; }
+  .mAlb { text-align: left; min-width: 0; } .mAlb .mAN { font: 600 11px system-ui, sans-serif; margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mCov { display: block; width: 100%; aspect-ratio: 1; border-radius: 6px; box-shadow: 0 0 0 1px rgba(255,255,255,.6), 0 3px 8px rgba(0,40,80,.45); background-size: cover !important; background-position: center !important; }
+  .mHead { display: flex !important; align-items: center; gap: 10px; text-align: left; padding: 2px !important; flex: none; } .mHead .mCov { width: 56px; height: 56px; flex: none; }
+  .mHN { display: block; font: 600 16px system-ui, sans-serif; overflow-wrap: anywhere; } .mHA { display: block; font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; opacity: .7; margin-top: 3px; }
+  .mMsg { font: 500 14px system-ui, sans-serif; margin: 10px 2px; } .mAllow { align-self: flex-start; font: 700 11px 'Orbitron', system-ui, sans-serif !important; letter-spacing: .16em; padding: 10px 16px !important; border: 1px solid #13337a !important; }
+  #mLip { position: absolute; z-index: 3; left: 0; right: 0; bottom: 0; height: 32px; display: flex; align-items: center; gap: 8px; padding: 0 12px; touch-action: none;
+    background: linear-gradient(180deg, #8ff0ff, #5fe3f2); border-top: 1px solid rgba(19,51,122,.2); }
+  .mLipT { flex: 1; min-width: 0; font: 600 12px system-ui, sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .mLipT span { opacity: .65; font-weight: 500; } .mLipPP svg { width: 16px; height: 16px; fill: #13337a; }
+  .mMini { width: 22px; height: 22px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(19,51,122,.4); background: #2a4a7a center / cover; }
+  .mLipBar { position: absolute; left: 0; top: 0; height: 2px; background: #13337a; } .mGrip { width: 34px; height: 4px; border-radius: 2px; background: rgba(19,51,122,.45); position: absolute; left: 50%; margin-left: -17px; bottom: 4px; }
+  @media (prefers-reduced-motion: reduce) { #mDisc.spin { animation: none; } }
   /* ---- Settings menu (chrome + cyan display style) ---- */
   #settingsBtn { left: 16px; font-size: 20px; padding: 0; }
   #settingsBtn.hidden { opacity: 0; pointer-events: none; }
@@ -526,6 +571,28 @@
     <span class="date" id="date">---</span>
   </div></div>
   <div class="bar"></div>
+  <div id="mTray" aria-label="Music"><div id="mTrayIn"><div class="mGlass">
+    <div id="mPlayer" class="mView">
+      <div class="mWell"><div id="mSlot"><button id="mDisc" aria-label="Your albums"><i id="mLabel"></i></button></div></div>
+      <div class="mNp"><div class="mN" id="mN">Choose an album</div><div class="mA" id="mA">TAP THE DISC</div></div>
+      <div><div class="mProg"><i id="mBar"></i></div><div class="mTimes"><span id="mCur">0:00</span><span id="mLen">0:00</span></div></div>
+      <div class="mCtl">
+        <button class="mS" id="mPrev" aria-label="Previous"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9 12z"/></svg></button>
+        <button class="mM" id="mPP" aria-label="Play or pause"><svg viewBox="0 0 24 24" id="mPPIcon"><path d="M7 4v16l13-8z"/></svg></button>
+        <button class="mS" id="mNext" aria-label="Next"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg></button>
+      </div>
+      <div class="mLbl" id="mLbl"></div>
+      <div class="mTracks" id="mTracks"></div>
+    </div>
+    <div id="mAlbums" class="mView" hidden><div class="mLbl">ALBUMS</div><div class="mGrid" id="mGrid"></div></div>
+    <div id="mSongs" class="mView" hidden>
+      <button class="mHead" id="mHead"><i class="mCov" id="mHCov"></i><span><span class="mHN" id="mHN"></span><span class="mHA" id="mHA"></span></span></button>
+      <div class="mTracks mLong" id="mSList"></div>
+    </div>
+    <div id="mNote" class="mView" hidden><p class="mMsg" id="mNoteText"></p><button class="mAllow" id="mAllow" hidden>ALLOW</button></div>
+    <div id="mLip"><i class="mLipBar" id="mLipBar"></i><i class="mMini" id="mLipArt"></i><span class="mLipT" id="mLipT"></span>
+      <button class="mLipPP" id="mLipPP" aria-label="Play or pause"><svg viewBox="0 0 24 24"><path d="M7 4v16l13-8z"/></svg></button><i class="mGrip"></i></div>
+  </div></div></div>
 </div>
 <svg id="hud" aria-hidden="true"></svg>
 <div id="groupTitle"></div>
@@ -942,7 +1009,11 @@ window.CAT = (() => {
     else location.reload();
   }
   // the clock: tap to open the calendar, tap again to close it
-  document.getElementById('clock').addEventListener('click', () => { if (window.toggleCalendar) window.toggleCalendar(); });
+  document.getElementById('clock').addEventListener('click', e => {
+    if (e.target.closest('#mTray')) return;                                   // (the music tray hangs inside the clock)
+    if (window.__musClickGuard && window.__musClickGuard(e)) return;          // a pull on the clock is not a tap
+    if (window.toggleCalendar) window.toggleCalendar();
+  });
 
   if (!window.THREE) { document.getElementById('err').style.display = 'flex'; return; }
 
@@ -4706,7 +4777,7 @@ window.CAT = (() => {
   //  (it never goes over the console: a long list inside it scrolls instead, so its buttons always show)
   const HOLO_SCROLL = ['calEvents', 'calResults'];
   function holoPlace() {
-    const clockB = document.getElementById('clock').getBoundingClientRect().bottom;
+    const clockB = Math.max(document.getElementById('clock').getBoundingClientRect().bottom, document.getElementById('mTray').getBoundingClientRect().bottom);
     const room = Math.max(160, consoleEl.getBoundingClientRect().top - clockB - 28);
     HOLO_SCROLL.forEach(id => { document.getElementById(id).style.maxHeight = ''; });
     let need = rInner.offsetHeight + 4;
@@ -4719,6 +4790,7 @@ window.CAT = (() => {
     return { H, Y };
   }
   function openHolo(who) {
+    if (window.musClose) window.musClose();             // one at a time: the music tray goes back up
     holo = who; holoBusy = true;
     document.body.classList.add('routine');
     closeEverything();
@@ -5102,6 +5174,178 @@ window.CAT = (() => {
   });
   window.__calDebug = () => ({ holo, busy: holoBusy, view: calView, sel: dKey(calSel), part: calPart, label: document.getElementById('calLabel').textContent,
     pending: pendingReminders.length, frame: (() => { const b = rFrame.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })() });
+
+  // =========================================================
+  //  THE MUSIC TRAY (app 1.8+): the phone's music files, album by album, in a CD tray pulled down from the clock.
+  //  It hangs from the middle of the clock's bezel, behind it, and floats with it. Pull the clock (or the tray's edge) down
+  //  to open it, push it up to close; a tap on the clock still opens the calendar. Only while music plays does the tray's
+  //  edge stay out under the clock. Tap the disc: it ejects and your albums fill the tray; an album: its cover springs
+  //  into place and its songs drop in; a song: the disc loads out of the edge and the album plays from there, to its end.
+  //  Data: window.Launcher.mus* (app 1.8+) or window.__musSource (same methods, same JSON: the tests' stand-in).
+  //  Album and song names come from the files' tags: only ever shown as text.
+  // =========================================================
+  const musSrc = () => (window.Launcher && window.Launcher.musAlbums) ? window.Launcher : (window.__musSource || null);
+  function musCall(name, ...args) { const src = musSrc(); if (!src || !src[name]) return null;
+    try { const r = src[name](...args); return typeof r === 'string' ? (r ? (/^[\[{]/.test(r) ? JSON.parse(r) : r) : null) : r; } catch (e) { return null; } }
+  const musDo = (name, ...args) => { const src = musSrc(); try { src && src[name] && src[name](...args); } catch (e) {} };
+  const mEl = id => document.getElementById(id);
+  const mTray = mEl('mTray'), mTrayIn = mEl('mTrayIn'), mBezel = document.querySelector('#clock .bezel');
+  const M_LIP = 32 + 5;                                   // the hanging edge, and the rim under it
+  const mCalm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const M_SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
+  let mOpen = false, mDrag = null, mSwallowClick = false, mState = {}, mAlbums = [], mShown = null, mBusy = false;
+  const mArt = new Map();                                 // album id -> cover (data URL, or '' for none)
+  const mm2 = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const mHue = id => { let h = 2166136261; const k = String(id); for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 360; };
+  const mSafeArt = u => typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
+  function mCover(el, id) {                               // the album's own cover, or a colour of its own
+    const u = mArt.get(id);
+    el.style.background = u ? `center / cover no-repeat url("${u}")` : `linear-gradient(135deg, hsl(${mHue(id)},60%,45%), hsl(${(mHue(id) + 50) % 360},70%,60%))`;
+  }
+  let mArtQueue = [], mArtBusy = false;
+  function mWantArt(id, el) {                             // covers are fetched one at a time, as they are needed
+    if (mArt.has(id)) { mCover(el, id); return; }
+    mCover(el, id); mArtQueue.push([id, el]);
+    if (mArtBusy) return; mArtBusy = true;
+    const next = () => { const j = mArtQueue.shift(); if (!j) { mArtBusy = false; return; }
+      if (!mArt.has(j[0])) mArt.set(j[0], mSafeArt(musCall('musArt', j[0])));
+      mCover(j[1], j[0]); document.querySelectorAll(`[data-mcov="${j[0]}"]`).forEach(e => mCover(e, j[0])); setTimeout(next, 16); };
+    setTimeout(next, 16);
+  }
+  // ---- the tray's height: from the bezel's middle down; what stays out when closed ----
+  const mHidden = () => mBezel.offsetHeight / 2;
+  // h (below) counts from the bezel's top: the tray starts at its middle, so h = the bezel's half + the tray's own height.
+  const mFloor = () => { const p = document.getElementById('drivePedal'), c = consoleEl.getBoundingClientRect().top;
+    return p && !document.body.classList.contains('driveHide') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
+  const mFull = () => Math.max(220, Math.min(560, mFloor() - clockEl.getBoundingClientRect().top - mHidden() - 16));
+  const mRest = () => mState.playing ? mBezel.offsetHeight + M_LIP : 0;     // the whole edge out below the bezel
+  function mSetH(h, anim) {
+    mTray.style.top = mHidden() + 'px'; mTrayIn.style.height = mFull() + 'px';
+    mTray.style.transition = anim ? 'height .42s cubic-bezier(.25,.9,.3,1)' : 'none';
+    mTray.style.height = Math.max(0, Math.min(mFull(), h - mHidden())) + 'px';      // (the part behind the bezel is not drawn)
+  }
+  window.__musHeight = () => mTray.getBoundingClientRect().height;
+  function mOpenTray() {
+    if (!musSrc()) { mNote(NATIVE ? 'Update the Space Cube app (1.8 or newer) to play your music here.' : 'Your music plays here, on the phone.', false); }
+    else if (!(musCall('musAccess') || {}).read) mNote('Space Cube needs access to your music files to play them here.', true);
+    else if (mState.album >= 0 && mState.count) mShowPlayer(); else mShowAlbums();
+    if (holo) closeWindow();                              // one at a time: the window folds away
+    driveRelease(); mOpen = true; mSetH(mHidden() + mFull(), true);
+  }
+  function musClose() { if (!mOpen) return; mOpen = false; mSetH(mRest(), true); }
+  window.musClose = musClose;
+  // ---- pulling: on the clock (a tap there is still the calendar) or on the tray's edge ----
+  function mDown(e) { mDrag = { y: e.clientY, h: mTray.getBoundingClientRect().height + (mTray.getBoundingClientRect().height ? mHidden() : 0), moved: false }; }
+  function mMove(e) { if (!mDrag) return; const dy = e.clientY - mDrag.y;
+    if (!mDrag.moved && Math.abs(dy) > 8) { mDrag.moved = true; if (!mOpen && dy > 0) mOpenTrayContent(); }
+    if (mDrag.moved) mSetH((mDrag.h || mHidden()) + dy); }
+  function mUp() { if (!mDrag) return; const d = mDrag; mDrag = null; if (!d.moved) return;
+    mSwallowClick = true; setTimeout(() => { mSwallowClick = false; }, 400);
+    const h = mTray.getBoundingClientRect().height; if (h > mFull() * 0.4) mOpenTray(); else musClose(); }
+  function mOpenTrayContent() { if (!musSrc() || !(musCall('musAccess') || {}).read) return; if (mState.album >= 0 && mState.count) mShowPlayer(); else mShowAlbums(); }
+  [mBezel, mEl('mLip')].forEach(el => { el.style.touchAction = 'none';
+    el.addEventListener('pointerdown', e => { if (e.target.closest('#mLipPP')) return; try { el.setPointerCapture(e.pointerId); } catch (x) {} mDown(e); });
+    el.addEventListener('pointermove', mMove); el.addEventListener('pointerup', mUp); el.addEventListener('pointercancel', mUp); });
+  mTray.addEventListener('click', e => e.stopPropagation());      // taps in the tray never reach the clock's calendar
+  window.__musClickGuard = e => { if (mSwallowClick) { mSwallowClick = false; return true; } return false; };
+  // ---- the views ----
+  const mViews = ['mPlayer', 'mAlbums', 'mSongs', 'mNote'];
+  const mView = id => mViews.forEach(v => { mEl(v).hidden = v !== id; });
+  function mNote(text, allow) { mEl('mNoteText').textContent = text; mEl('mAllow').hidden = !allow; mView('mNote'); }
+  mEl('mAllow').addEventListener('click', () => musDo('musAsk'));
+  window.musicAccessChanged = () => { if (mOpen && (musCall('musAccess') || {}).read) mShowAlbums(); };
+  function mShowAlbums() {
+    mAlbums = musCall('musAlbums') || []; const g = mEl('mGrid'); g.textContent = '';
+    if (!mAlbums.length) { const st = musCall('musAccess') || {}; mNote('No music files found on this phone.' + (st.error ? ' (' + st.error + ')' : ''), false); return; }
+    mAlbums.forEach(a => { const b = calEl('button', 'mAlb'); b.dataset.a = a.id; const c = calEl('i', 'mCov'); c.dataset.mcov = a.id;
+      b.append(c, calEl('div', 'mAN', a.title || '(no album)')); g.appendChild(b); mWantArt(a.id, c); });
+    mView('mAlbums');
+  }
+  function mFillTracks(list, albumId) {
+    list.textContent = '';
+    (musCall('musSongs', albumId) || []).forEach((t, j) => { const r = calEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
+      r.append(calEl('span', 'mNo', String(t.track || j + 1)), calEl('span', 'mTt', t.title || '(no title)'), calEl('span', 'mD', mm2(t.duration || 0))); list.appendChild(r); });
+    mMarkCur();
+  }
+  function mShowSongs(albumId) {
+    mShown = albumId; const a = mAlbums.find(x => String(x.id) === String(albumId)) || {};
+    const hc = mEl('mHCov'); hc.dataset.mcov = albumId; mWantArt(albumId, hc);
+    mEl('mHN').textContent = a.title || '(no album)'; mEl('mHA').textContent = [(a.artist || '').toUpperCase(), (a.songs || 0) + ' SONGS'].filter(Boolean).join(' · ');
+    mFillTracks(mEl('mSList'), albumId); mView('mSongs');
+  }
+  function mShowPlayer() { if (mState.album >= 0) { mFillTracks(mEl('mTracks'), mState.album); mEl('mLbl').textContent = (mState.albumTitle || '').toUpperCase(); } mView('mPlayer'); mPaint(); }
+  function mMarkCur() { document.querySelectorAll('#mTray .mRow').forEach(r => r.classList.toggle('cur', String(r.dataset.a) === String(mState.album) && +r.dataset.j === mState.index)); }
+  // ---- what is playing (the app's snapshot; the position runs on between reads) ----
+  const PAUSE_P = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>', PLAY_P = '<path d="M7 4v16l13-8z"/>';
+  function mRead() { const st = musCall('musState'); if (st) mState = st; return mState; }
+  function mPos() { return Math.min(mState.duration || 0, (mState.position || 0) + (mState.playing ? Date.now() - (mState.at || Date.now()) : 0)); }
+  function mPaint() {
+    const st = mState, has = st.album >= 0 && st.count > 0;
+    mEl('mN').textContent = has ? (st.title || '(no title)') : 'Choose an album';
+    mEl('mA').textContent = has ? [(st.artist || '').toUpperCase(), (st.albumTitle || '').toUpperCase()].filter(Boolean).join(' · ') : 'TAP THE DISC';
+    const k = st.duration ? mPos() / st.duration : 0;
+    mEl('mBar').style.width = (k * 100).toFixed(2) + '%'; mEl('mLipBar').style.width = (k * 100).toFixed(2) + '%';
+    mEl('mCur').textContent = mm2(mPos()); mEl('mLen').textContent = mm2(st.duration || 0);
+    mEl('mPPIcon').innerHTML = st.playing ? PAUSE_P : PLAY_P; mEl('mLipPP').querySelector('svg').innerHTML = st.playing ? PAUSE_P : PLAY_P;
+    mEl('mDisc').classList.toggle('spin', !!st.playing);
+    if (has) { [mEl('mLabel'), mEl('mLipArt')].forEach(e => { e.dataset.mcov = st.album; mWantArt(st.album, e); }); }
+    const lt = mEl('mLipT'); lt.textContent = ''; if (has) lt.append(document.createTextNode((st.title || '') + ' '), calEl('span', '', '· ' + (st.artist || '')));
+    mMarkCur();
+    if (!mOpen && !mDrag) { const want = mRest(), now = mTray.getBoundingClientRect().height; if (Math.abs((now ? now + mHidden() : 0) - want) > 2) mSetH(want, true); }
+  }
+  window.onMusicChanged = () => { mRead(); mPaint(); };
+  let mTick = 0;                                          // twice a second while it shows; every 5 s otherwise (music started from the lock screen, a reload...)
+  setInterval(() => { if (!musSrc() || paused) return; mTick++;
+    if (mOpen || mState.playing || mTray.getBoundingClientRect().height || mTick % 10 === 0) { mRead(); mPaint(); } }, 500);
+  setTimeout(() => { if (musSrc()) { mRead(); mPaint(); } }, 2500);
+  // ---- controls ----
+  mEl('mPP').addEventListener('click', () => { if (!(mState.album >= 0 && mState.count)) { mShowAlbums(); return; } musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mLipPP').addEventListener('click', e => { e.stopPropagation(); musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mPrev').addEventListener('click', () => { musDo('musPrev'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mNext').addEventListener('click', () => { musDo('musNext'); setTimeout(window.onMusicChanged, 120); });
+  // ---- the animations: an album's cover springs into place and its songs drop in; the disc loads from the edge and ejects into it ----
+  const mWait = ms => new Promise(r => setTimeout(r, ms));
+  const mParts = () => [document.querySelector('#mPlayer .mNp'), mEl('mBar').parentElement.parentElement, document.querySelector('#mPlayer .mCtl'), mEl('mLbl'), mEl('mTracks')];
+  const mClean = () => [mEl('mSongs'), mEl('mAlbums'), mEl('mSlot'), mEl('mHN'), mEl('mHA'), mEl('mHCov'), ...mEl('mSList').children, ...mParts()].forEach(el => el && el.getAnimations().forEach(a => a.cancel()));
+  const mRise = (els, delay) => els.forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 420, delay: delay + 70 * k, easing: 'ease-out', fill: 'backwards' }));
+  const mToSlot = () => Math.round(mEl('mLip').getBoundingClientRect().bottom - mEl('mSlot').getBoundingClientRect().top + 4);
+  const M_LOAD = d => [{ transform: `translateY(${d}px)`, offset: 0, easing: 'cubic-bezier(.2,.7,.3,1)' }, { transform: 'translateY(-16px)', offset: .5, easing: 'ease-in-out' },
+    { transform: 'translateY(7px)', offset: .68, easing: 'ease-in-out' }, { transform: 'translateY(-3px)', offset: .84, easing: 'ease-in-out' }, { transform: 'none', offset: 1 }];
+  mEl('mGrid').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b || mBusy) return;
+    const from = b.querySelector('.mCov').getBoundingClientRect();
+    mShowSongs(b.dataset.a);
+    if (mCalm()) return;
+    const cov = mEl('mHCov'), to = cov.getBoundingClientRect();
+    cov.animate([{ transform: `translate(${from.left - to.left}px, ${from.top - to.top}px) scale(${from.width / to.width})`, transformOrigin: 'top left' }, { transform: 'none', transformOrigin: 'top left' }], { duration: 560, easing: M_SPRING });
+    [mEl('mHN'), mEl('mHA')].forEach((el, k) => el.animate([{ opacity: 0, transform: 'translateX(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, delay: 260 + 60 * k, easing: 'ease-out', fill: 'backwards' }));
+    [...mEl('mSList').children].forEach((r, k) => r.animate([{ opacity: 0, transform: 'translateY(-34px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 380 + 70 * Math.min(k, 12), easing: M_SPRING, fill: 'backwards' }));
+  });
+  mEl('mHead').addEventListener('click', mShowAlbums);
+  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musDo('musPlay', +r.dataset.a, +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
+  mEl('mSList').addEventListener('click', async e => {
+    const r = e.target.closest('button'); if (!r || mBusy) return;
+    musDo('musPlay', +r.dataset.a, +r.dataset.j);
+    if (mCalm()) { mRead(); mShowPlayer(); return; }
+    mBusy = true;
+    mEl('mSongs').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(70px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+    await mWait(300); mClean(); mRead(); mShowPlayer();
+    mEl('mSlot').animate(M_LOAD(mToSlot()), { duration: 1500 });        // out of the slot in the edge (the holder moves; the disc keeps spinning)
+    mRise(mParts(), 600); mBusy = false;
+  });
+  mEl('mDisc').addEventListener('click', async () => {    // the disc ejects into the edge, and the albums rise in
+    if (mBusy) return;
+    if (mCalm()) { mShowAlbums(); return; }
+    mBusy = true;
+    const d = mToSlot();
+    mEl('mSlot').animate([{ transform: 'none' }, { transform: 'translateY(-12px)', offset: .2, easing: 'ease-in' }, { transform: `translateY(${d}px)` }], { duration: 760, fill: 'forwards' });
+    mParts().forEach((el, k) => el.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(18px)' }], { duration: 300, delay: 40 * k, easing: 'ease-in', fill: 'forwards' }));
+    await mWait(760); mClean(); mShowAlbums();
+    mEl('mAlbums').animate([{ opacity: 0, transform: 'translateY(70px)' }, { opacity: 1, transform: 'none' }], { duration: 520, easing: 'cubic-bezier(.2,.8,.3,1)' });
+    [...mEl('mGrid').children].slice(0, 15).forEach((b, k) => b.animate([{ opacity: 0, transform: 'translateY(24px)' }, { opacity: 1, transform: 'none' }], { duration: 460, delay: 80 + 45 * k, easing: 'ease-out', fill: 'backwards' }));
+    mBusy = false;
+  });
+  window.__musDebug = () => ({ open: mOpen, height: mTray.getBoundingClientRect().height, view: mViews.find(v => !mEl(v).hidden), state: mState, busy: mBusy });
 
   // =========================================================
   //  MESSAGES (app 1.7+): Instagram messages on the home screen, kept from their notifications (MessageStore.kt).
@@ -5515,7 +5759,7 @@ window.CAT = (() => {
     cfgList.appendChild(batCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-09 · 67';
+    tag.textContent = 'SCREEN 2026-12-09 · 68';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     cfgList.appendChild(tag);
@@ -5573,7 +5817,7 @@ window.CAT = (() => {
   //  PHONE HOOKS (called by the Android app)
   // =========================================================
   function closeEverything() {
-    driveRelease();
+    driveRelease(); if (window.musClose) window.musClose();
     if (window.SpaceMap && window.SpaceMap.isOpen) window.SpaceMap.close();
     if (typeof cfgEl !== 'undefined' && cfgEl.classList.contains('show')) closeCfg();
     picker.classList.remove('show');
@@ -5588,6 +5832,7 @@ window.CAT = (() => {
     if (window.SpaceMap && window.SpaceMap.isOpen) { window.SpaceMap.back(); return true; }
     if (navLock) { cancelLock(); return true; }
     if (holo) { closeWindow(); return true; }
+    if (window.__musDebug && window.__musDebug().open) { window.musClose(); return true; }
     if (cfgEl.classList.contains('show')) { closeCfg(); return true; }
     if (picker.classList.contains('show')) { picker.classList.remove('show'); return true; }
     if (settingsEl.classList.contains('show')) { closeSettings(); return true; }
@@ -5635,7 +5880,7 @@ window.CAT = (() => {
   window.onUnlock = () => { if (arrivalHeld) releaseArrival(); else playArrival(); };
   let pausedAt = 0;
   window.setPaused = p => {
-    if (!p) { try { syncPhoneRecents(); updateEmptyHint(); msgBadge(); } catch (e) {} }
+    if (!p) { try { syncPhoneRecents(); updateEmptyHint(); msgBadge(); window.onMusicChanged && window.onMusicChanged(); } catch (e) {} }
     if (p) { pausedAt = Date.now(); driveRelease(); }
     else if (arrivalHeld) releaseArrival();                 // came back after the screen was off
     // older app builds have no screen/unlock signals: treat "back after 20 s or more away" as an unlock

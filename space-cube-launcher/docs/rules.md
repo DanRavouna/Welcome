@@ -45,6 +45,13 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Both, as Dan chose: the conversation is saved from the day access is given (text only, your answers included), and INSTAGRAM opens the chat in the app (with its history and photos).
 - A pink badge by the clock counts the conversations with unread messages (a dim dot when none are unread); tapping it lists them. A new message while the home screen is idle is drawn in, in the shared window, with a buzz. SEND answers through the notification's own Reply action, while that notification is up.
 
+## The music tray (2026-12-09)
+- The phone's own music files (not streaming apps), played in the background with Android's notification and lock-screen controls.
+- A CD tray pulled down from the clock: the clock's width, its chrome rim and cyan glass, hanging from the middle of the clock's bezel behind it and floating with it. Push it up to close. A tap on the clock still opens the calendar.
+- Albums only (no artists, songs list, shuffle, repeat, queue or playlists). Playback goes album by album and stops at the album's end.
+- The playing album's cover is printed on the disc, which spins while it plays. Tap the disc: it ejects into the tray's edge and the albums fill the tray. Tap an album: its cover slides with a spring into the header and its songs drop in. Tap a song: the songs slide out and the disc loads out of the edge like a CD drive, settling slowly.
+- Only while music plays does the tray's edge stay out under the clock (song, pause).
+
 ## The star map
 - "This is only a map not the game." It records and shows; the game is where things happen.
 - A place appears on the map as **???** only once its **name tag was shown on screen** in the game (or you locked on to it). It is revealed (name, facts, picture) when you **visit** it. Never seen = not on the map at all. Landmarks follow the same rule.

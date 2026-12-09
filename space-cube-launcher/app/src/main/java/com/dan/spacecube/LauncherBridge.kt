@@ -212,7 +212,7 @@ class LauncherBridge(private val activity: MainActivity) {
         PhoneCalendars.add(activity, cal.toLong(), title, begin.toLong(), end.toLong(), allDay).toDouble()
 
     // ---- the music tray (APK 1.8+): the phone's music files, album by album ----
-    /** {"read": bool, "songs": how many, "error": the last thing that went wrong, or ""} */
+    /** {"read": bool, "error": the last thing that went wrong, or ""} */
     @JavascriptInterface
     fun musAccess(): String = JSONObject().put("read", MusicLibrary.canRead(activity))
         .put("error", (MusicLibrary.lastError + " " + MusicPlayer.lastError).trim()).toString()
