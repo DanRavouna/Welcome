@@ -211,6 +211,43 @@ class LauncherBridge(private val activity: MainActivity) {
     fun calAdd(cal: Double, title: String, begin: Double, end: Double, allDay: Boolean): Double =
         PhoneCalendars.add(activity, cal.toLong(), title, begin.toLong(), end.toLong(), allDay).toDouble()
 
+    // ---- the music tray (APK 1.8+): the phone's music files, album by album ----
+    /** {"read": bool, "songs": how many, "error": the last thing that went wrong, or ""} */
+    @JavascriptInterface
+    fun musAccess(): String = JSONObject().put("read", MusicLibrary.canRead(activity))
+        .put("error", (MusicLibrary.lastError + " " + MusicPlayer.lastError).trim()).toString()
+
+    @JavascriptInterface
+    fun musAsk() { activity.runOnUiThread { activity.requestPermissions(arrayOf(MusicLibrary.permission), MainActivity.MUS_REQUEST) } }
+
+    /** [{id, title, artist, songs}] */
+    @JavascriptInterface
+    fun musAlbums(): String = MusicLibrary.albums(activity).toString()
+
+    /** [{id, title, track, duration}] */
+    @JavascriptInterface
+    fun musSongs(albumId: Double): String = MusicLibrary.albumSongsJson(activity, albumId.toLong()).toString()
+
+    /** the album's cover as a JPEG data URL, or "" */
+    @JavascriptInterface
+    fun musArt(albumId: Double): String = MusicLibrary.art(activity, albumId.toLong())
+
+    @JavascriptInterface
+    fun musPlay(albumId: Double, index: Double) { MusicPlayer.playAlbum(activity, albumId.toLong(), index.toInt()) }
+
+    @JavascriptInterface
+    fun musToggle() { MusicPlayer.toggle(activity) }
+
+    @JavascriptInterface
+    fun musNext() { MusicPlayer.next(activity) }
+
+    @JavascriptInterface
+    fun musPrev() { MusicPlayer.prev(activity) }
+
+    /** {connected, playing, ended, album, index, count, position, duration, at, title, artist, albumTitle} */
+    @JavascriptInterface
+    fun musState(): String { activity.runOnUiThread { MusicPlayer.connect(activity) }; return MusicPlayer.state }
+
     // ---- messages (APK 1.7+): the messages of MessageStore.APPS, kept from their notifications ----
     /** {"access": bool} (notification access, given in Android's settings) */
     @JavascriptInterface

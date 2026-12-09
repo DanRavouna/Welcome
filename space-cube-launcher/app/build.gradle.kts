@@ -11,8 +11,8 @@ android {
         applicationId = "com.dan.spacecube"
         minSdk = 26          // Android 8.0+
         targetSdk = 34       // keeps the system bars outside the app (no edge-to-edge handling needed yet)
-        versionCode = 17
-        versionName = "1.7"
+        versionCode = 18
+        versionName = "1.8"
     }
 
     // One fixed signing key for every build, so a new APK installs OVER the old one
@@ -44,4 +44,6 @@ dependencies {
     implementation("androidx.core:core-ktx:1.13.1")
     implementation("androidx.activity:activity-ktx:1.9.3")
     implementation("androidx.webkit:webkit:1.12.1")
+    implementation("androidx.media3:media3-exoplayer:1.4.1")      // the music tray: playback in the background,
+    implementation("androidx.media3:media3-session:1.4.1")        // with Android's notification and lock-screen controls
 }

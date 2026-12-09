@@ -43,6 +43,7 @@ class MainActivity : ComponentActivity() {
         const val LIVE_HOST = "danravouna.github.io"
         const val LOCAL_URL = "https://appassets.androidplatform.net/assets/index.html"
         const val CAL_REQUEST = 8
+        const val MUS_REQUEST = 9
         /** The launcher while it is on screen (event reminders are then drawn by the page instead of a notification). */
         @Volatile var onScreen: MainActivity? = null
     }
@@ -247,6 +248,7 @@ class MainActivity : ComponentActivity() {
     @Suppress("DEPRECATION")
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == MUS_REQUEST) js("window.musicAccessChanged && window.musicAccessChanged()")
         if (requestCode == CAL_REQUEST) {
             js("window.calendarAccessChanged && window.calendarAccessChanged()")
             Thread { EventReminders.schedule(this) }.start()
@@ -275,6 +277,7 @@ class MainActivity : ComponentActivity() {
         try { (getSystemService(Context.LAUNCHER_APPS_SERVICE) as android.content.pm.LauncherApps).unregisterCallback(appsCallback) } catch (e: Exception) { }
         unregisterReceiver(packageReceiver)
         unregisterReceiver(unlockReceiver)
+        MusicPlayer.release()                              // (the music goes on in its own service)
         web.destroy()
         super.onDestroy()
     }
