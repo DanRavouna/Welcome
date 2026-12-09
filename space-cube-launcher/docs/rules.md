@@ -40,6 +40,11 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Dan: a forward pedal on the left above the left pod ("it's more of a forward pedal"), a laser button above the right pod (lasers like the chase squadrons'), gyro steering, a reticle in the middle only once you shoot, gone 10 s after the last shot.
 - Chosen: the gyro steers only while you drive (pedal or fire in use, and 10 s after), so the home screen never turns by itself; untouched, nothing listens. Turning the phone turns space the opposite way in the camera's frame (all three axes, roll included), like a window. A tap on FIRE fires once, holding it keeps firing. The buttons show only on the plain home view (not over app cubes, groups or the keyboard). The pedal flies through the planet scene you're at and never into a body; at a landmark it only gives the feeling of thrust. A free position is not saved.
 
+## Messages (2026-12-09)
+- Instagram messages answered from the home screen, through the phone's notifications (notification access, given once in Android's settings, from Settings > Messages). Instagram has no way in for a personal account; unofficial logins were ruled out (account risk).
+- Both, as Dan chose: the conversation is saved from the day access is given (text only, your answers included), and INSTAGRAM opens the chat in the app (with its history and photos).
+- A pink badge by the clock counts the conversations with unread messages (a dim dot when none are unread); tapping it lists them. A new message while the home screen is idle is drawn in, in the shared window, with a buzz. SEND answers through the notification's own Reply action, while that notification is up.
+
 ## The star map
 - "This is only a map not the game." It records and shows; the game is where things happen.
 - A place appears on the map as **???** only once its **name tag was shown on screen** in the game (or you locked on to it). It is revealed (name, facts, picture) when you **visit** it. Never seen = not on the map at all. Landmarks follow the same rule.

@@ -259,8 +259,8 @@
   #rInner [hidden] { display: none !important; }
   body.routine #clock { z-index: 31; }                 /* the window is open: the clock stays on top, tapping it closes the calendar */
   /* ---- the calendar and event reminders, in the same window ---- */
-  #rCal button, #rRemind button { font: inherit; color: inherit; background: none; border: 0; text-shadow: inherit; cursor: pointer; padding: 0; }
-  #rCal .rBtn, #rRemind .rBtn { background: rgba(90,255,190,.08); border: 1px solid rgba(150,255,215,.6); font: 700 11px 'Orbitron', system-ui, sans-serif; letter-spacing: .18em; padding: 11px 6px; }
+  #rCal button, #rRemind button, #rMsg button { font: inherit; color: inherit; background: none; border: 0; text-shadow: inherit; cursor: pointer; padding: 0; }
+  #rCal .rBtn, #rRemind .rBtn, #rMsg .rBtn { background: rgba(90,255,190,.08); border: 1px solid rgba(150,255,215,.6); font: 700 11px 'Orbitron', system-ui, sans-serif; letter-spacing: .18em; padding: 11px 6px; }
   .calNav { display: flex; gap: 10px; align-items: baseline; }
   .calArrow { font-size: 18px !important; padding: 0 6px !important; }
   .calTabs { display: flex; gap: 6px; margin-bottom: 6px; }
@@ -307,6 +307,25 @@
     font: 700 10px 'Orbitron', system-ui, sans-serif !important; letter-spacing: .12em; border: 1px solid rgba(150,255,215,.3) !important; opacity: .55; overflow-wrap: anywhere; }
   .calPick button.on { border-color: #b9ffe4 !important; opacity: 1; box-shadow: inset 0 0 10px rgba(90,255,190,.3); }
   .calPick i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
+  .msgSrc { color: #ff7ab8; text-shadow: 0 0 6px rgba(255,122,184,.7); }
+  .msgWho { font: 600 18px system-ui, sans-serif; overflow-wrap: anywhere; }
+  .msgSince { font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .16em; opacity: .5; margin-top: 6px; }
+  .msgThread { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; max-height: 38vh; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
+  .msgItem { font: 500 15px system-ui, sans-serif; line-height: 1.35; padding: 7px 10px; border-left: 2px solid #ff7ab8; background: rgba(255,122,184,.06); overflow-wrap: anywhere; white-space: pre-wrap; }
+  .msgItem.me { border-left: 0; border-right: 2px solid #b9ffe4; background: rgba(150,255,215,.07); align-self: flex-end; text-align: right; max-width: 85%; }
+  .msgItem small { display: block; font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; opacity: .55; margin-top: 3px; white-space: normal; }
+  .msgOk { font: 700 12px 'Orbitron', system-ui, sans-serif; letter-spacing: .2em; text-align: center; padding: 14px 0 4px; }
+  #msgList { max-height: 40vh; overflow-y: auto; touch-action: pan-y; }
+  .msgRow { display: flex !important; align-items: center; gap: 12px; width: 100%; padding: 8px 2px !important; text-align: left; border-bottom: 1px solid rgba(150,255,215,.15) !important; }
+  .msgRow i { width: 8px; height: 8px; border-radius: 50%; flex: none; display: block; }
+  .msgRow i.on { background: #ff7ab8; box-shadow: 0 0 6px #ff7ab8; }
+  .msgRow .msgTxt { flex: 1; min-width: 0; }
+  .msgRow .msgN { font: 600 15px system-ui, sans-serif; overflow-wrap: anywhere; }
+  .msgRow .msgP { font: 500 13px system-ui, sans-serif; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #msgBadge { position: fixed; z-index: 32; min-width: 20px; height: 20px; border-radius: 10px; background: #ff7ab8; color: #1a0010; font: 700 11px system-ui, sans-serif;
+    display: grid; place-items: center; padding: 0 5px; box-shadow: 0 0 10px rgba(255,122,184,.9); border: 0; cursor: pointer; }
+  #msgBadge[hidden] { display: none; }
+  #msgBadge.quiet { min-width: 12px; height: 12px; padding: 0; opacity: .55; box-shadow: 0 0 6px rgba(255,122,184,.6); }
   .remTitle { font: 600 22px system-ui, sans-serif; margin: 6px 0 4px; overflow-wrap: anywhere; }
   .remMeta { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .16em; opacity: .65; display: flex; align-items: center; gap: 8px; }
   .remMeta i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
@@ -528,6 +547,7 @@
     <button class="chromeBtn" id="cfgDone">Done</button>
   </div>
 </div>
+<button id="msgBadge" hidden aria-label="Messages"></button>
 <div id="reticle" aria-hidden="true"><svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="13"/><path d="M32 6 V18 M32 46 V58 M6 32 H18 M46 32 H58"/><circle cx="32" cy="32" r="1.6" fill="#7dffc6"/></svg></div>
 <div id="rWrap" aria-hidden="true">
   <div id="rLine"></div>
@@ -566,6 +586,24 @@
         </div>
         <div id="calNote" hidden><div class="rHead"><span>CALENDAR</span></div><p class="calMsg" id="calNoteText"></p>
           <div class="rFoot"><button class="rBtn" id="calAllow" hidden>ALLOW</button></div></div>
+      </div>
+      <div id="rMsg" hidden>
+        <div id="msgChat">
+          <div class="rHead"><span class="msgSrc">INSTAGRAM</span><b id="msgWhen"></b></div>
+          <div class="msgWho" id="msgWho"></div>
+          <div class="msgSince" id="msgSince"></div>
+          <div class="msgThread" id="msgThread"></div>
+          <input class="calIn" id="msgReply" autocomplete="off" enterkeyhint="send" placeholder="Reply…">
+          <p class="calMsg" id="msgNote" hidden></p>
+          <div class="rFoot"><button class="rBtn" id="msgSend">SEND</button><button class="rBtn" id="msgOpen">INSTAGRAM</button><button class="rBtn" id="msgLater">LATER</button></div>
+        </div>
+        <div id="msgSent" hidden><div class="rHead"><span class="msgSrc">INSTAGRAM</span></div><div class="msgOk">SENT</div></div>
+        <div id="msgInbox" hidden>
+          <div class="rHead"><span class="msgSrc">MESSAGES</span><b id="msgNew"></b></div>
+          <div id="msgList"></div>
+          <p class="calMsg">Saved from the day notification access was given: text only. INSTAGRAM opens the full chat with photos.</p>
+          <div class="rFoot"><button class="rBtn" id="msgOpenApp">INSTAGRAM</button><button class="rBtn" id="msgClose">CLOSE</button></div>
+        </div>
       </div>
       <div id="rRemind" hidden>
         <div class="rHead"><span id="remWhen"></span><b id="remAt"></b></div>

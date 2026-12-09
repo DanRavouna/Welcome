@@ -12,7 +12,7 @@ Read this first. It is the short version; the three files in `docs/` hold the de
 ## What it is
 An Android home screen. The phone app (`app/`, Kotlin) is a thin shell around one web page: a 3D view from a ship in space, with your apps as floating cubes. The page is also a small space game: you sit at a planet, see the real sky around you, fly to its moons and warp to other planets, stars and landmarks. A star map shows where you have been.
 
-The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to `main` updates the phone. Settings > Reload fetches the newest; Settings shows the build tag (`SCREEN 2026-11-28 · 66`).
+The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to `main` updates the phone. Settings > Reload fetches the newest; Settings shows the build tag (`SCREEN 2026-12-09 · 67`).
 
 ## The one rule right now
 **Uniformity.** Dan, 2026-11-23: "we cant have multiple parallel systems" and "uniformity is the main rule for now as this will be the base we ll be iterating from". Every place, planet, tag, save and rule goes through ONE path. Before adding anything, find the existing path and extend it. A check on a name (`if (name === 'SATURN')`) is a bug; the data gets a field instead.
@@ -57,6 +57,7 @@ gh api -X POST repos/DanRavouna/Welcome/actions/workflows/pages.yml/dispatches -
 - Planet spin axes lean by the real amount but around an arbitrary line, not toward the real pole.
 
 ## Open items (nothing here is started)
+Done in screen 67 + app 1.7: Instagram messages on the home screen (rules in `docs/rules.md`, mockup https://claude.ai/artifact/Hx9NDBiqCHoxLaKhR2wWgJ). Android side only compiled. Not seen on the phone: what Instagram's notifications carry (a MessagingStyle conversation or plain title and text; a Reply action at all), how a conversation is told apart (`shortcutId`, else the title), and whether answering through the Reply action reaches Instagram.
 Done in screen 66: left/right reversed at Dan's request (`GYRO.y` sign).
 Done in screen 65: up/down reversed at Dan's request (`GYRO.x` sign).
 Done in screen 64: tilting rolled the view on Dan's phone, so `GYRO` reads up/down from alpha, left/right from beta, roll from gamma, all with beta's sign (his phone sends them about x, y, z in that order). The up/down direction and the roll are not yet confirmed by Dan.

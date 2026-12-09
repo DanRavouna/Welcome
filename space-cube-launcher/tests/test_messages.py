@@ -1,0 +1,50 @@
+"""Messages on the home screen (Instagram, from its notifications), against a stand-in for the app (tests/msgsource.js)."""
+import pathlib
+from sc import Game, check, done
+SRC = (pathlib.Path(__file__).parent / 'msgsource.js').read_text()
+M = lambda g: g.js('window.__msgDebug()')
+D = lambda g: g.js('window.__calDebug()')
+txt = lambda g, id: g.js(f"document.getElementById('{id}').innerText")
+with Game(init=SRC) as g:
+    g.fresh(); g.wait(2500)
+    check('the badge by the clock counts conversations with unread messages', M(g)['badge'] == 1, M(g))
+    b = g.js("(() => { const b = document.getElementById('msgBadge').getBoundingClientRect(), c = document.getElementById('clock').getBoundingClientRect(); return [b.left, b.top, c.left, c.right, c.top, c.bottom]; })()")
+    check('...placed at the clock\'s right end', b[2] < b[0] < b[3] and b[1] < b[5], b)
+    g.js("document.getElementById('msgBadge').click()"); g.wait(1800)
+    check('tap the badge: the list of conversations', M(g)['holo'] == 'messages' and M(g)['part'] == 'msgInbox' and 'sample_friend' in txt(g, 'msgList') and 'another.sample' in txt(g, 'msgList'), txt(g, 'msgList'))
+    g.js("document.querySelector('#msgList button').click()"); g.wait(300)
+    th = txt(g, 'msgThread')
+    check('a conversation: the whole saved thread, yours included', 'Did you see the match?' in th and 'Yes, crazy ending' in th and 'YOU' in th and 'We start at 8' in th, th)
+    check('a message made of markup shows as text and never runs', '<img' in th and g.js('window.__pwned') is None)
+    check('opening it marks it read: the count goes, a dim dot stays as the way in', M(g)['badge'] == 0 and M(g)['shown'] and 'com.instagram.android/a' in g.js('window.__msgState.seen'))
+    check('...and says since when it is saved', 'SAVED SINCE' in txt(g, 'msgSince'))
+    g.pg.fill('#msgReply', 'On my way'); g.js("document.getElementById('msgSend').click()"); g.wait(300)
+    check('SEND answers it', g.js('window.__msgState.sent') == [['com.instagram.android/a', 'On my way']] and M(g)['part'] == 'msgSent', g.js('window.__msgState.sent'))
+    g.wait(2600); check('...and folds the window away', D(g)['holo'] is None)
+    # a new message while the home screen is idle: drawn in
+    g.js("window.__msgArrive('com.instagram.android/a', 'Bring snacks')"); g.wait(2200)
+    check('a new message is drawn in, like a reminder', M(g)['holo'] == 'messages' and M(g)['part'] == 'msgChat' and 'Bring snacks' in txt(g, 'msgThread'), M(g))
+    g.js("document.getElementById('msgOpen').click()"); g.wait(2000)
+    check('INSTAGRAM opens the chat in the app', g.js('window.__msgState.opened') == ['com.instagram.android/a'] and D(g)['holo'] is None)
+    # a conversation that can't be answered now
+    check('nothing unread: the dim dot still opens the list', M(g)['shown'] and M(g)['badge'] == 0)
+    g.js("document.getElementById('msgBadge').click()"); g.wait(1800)
+    g.js("document.querySelectorAll('#msgList button')[1].click()"); g.wait(300)
+    check('no notification up: no reply box, it says to open Instagram', g.js("document.getElementById('msgReply').hidden") and 'INSTAGRAM' in txt(g, 'msgNote'), txt(g, 'msgNote'))
+    g.js("document.getElementById('msgLater').click()"); g.wait(2000)
+    # while the calendar is open, a new message waits in the badge
+    g.pg.click('#clock', force=True); g.wait(1800)
+    g.js("window.__msgArrive('com.instagram.android/b', 'Hello?')"); g.wait(800)
+    check('while the calendar is open, a new message waits in the badge', D(g)['holo'] == 'calendar' and M(g)['badge'] == 1, (D(g), M(g)))
+    g.pg.click('#clock', force=True); g.wait(1800)
+    g.js("document.getElementById('cfgBtn').click()"); g.wait(600)
+    check('Settings has the messages card, on', 'MESSAGES' in g.js("document.getElementById('cfgList').innerText") and 'On.' in g.js("document.getElementById('cfgList').innerText"))
+with Game(init='window.__msgNoAccess = true;\n' + SRC) as g:
+    g.fresh(); g.wait(2500)
+    check('no notification access: no badge', not M(g)['shown'])
+    g.js("document.getElementById('cfgBtn').click()"); g.wait(600); g.js("document.getElementById('msgAllow').click()")
+    check('Settings offers ALLOW, which opens Android\'s page', g.js('window.__msgState.asked') == 1)
+with Game() as g:
+    g.fresh(); g.wait(1500); g.js("document.getElementById('cfgBtn').click()"); g.wait(600)
+    check('no messages here: Settings says they show on the phone', 'on the phone' in g.js("document.getElementById('cfgList').innerText"))
+done()

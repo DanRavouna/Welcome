@@ -3776,7 +3776,7 @@
   //  and folds back into a line that leaves with sparks. Only one thing at a time: what comes while it is busy waits.
   const rWrap = document.getElementById('rWrap'), rLine = document.getElementById('rLine'), rFrame = document.getElementById('rFrame');
   const rInner = document.getElementById('rInner'), rList = document.getElementById('rList'), rDone = document.getElementById('rDone');
-  const HOLO_PART = { routine: 'rRoutine', calendar: 'rCal', reminder: 'rRemind' };
+  const HOLO_PART = { routine: 'rRoutine', calendar: 'rCal', reminder: 'rRemind', messages: 'rMsg' };
   let holo = null, holoBusy = false, holoNext = null;   // what the window shows; opening or closing; what to open once it has closed
   let routineOpen = null, pendingRoutine = null;         // routineOpen: which checklist the window shows
   var dash = null;                                  // the ship crossing the screen
@@ -4195,6 +4195,102 @@
     pending: pendingReminders.length, frame: (() => { const b = rFrame.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })() });
 
   // =========================================================
+  //  MESSAGES (app 1.7+): Instagram messages on the home screen, kept from their notifications (MessageStore.kt).
+  //  A pink badge by the clock counts the conversations with unread messages; tapping it lists them. A new message while
+  //  the home screen is idle is drawn in like a reminder. Answer with SEND (through the notification's Reply action, while
+  //  it is up), or INSTAGRAM to open the chat there. Conversations build up from the day notification access was given.
+  //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
+  //  from other people: only ever shown as text.
+  // =========================================================
+  const msgSrc = () => (window.Launcher && window.Launcher.msgChats) ? window.Launcher : (window.__msgSource || null);
+  function msgCall(name, ...args) { const src = msgSrc(); if (!src || !src[name]) return null;
+    try { const r = src[name](...args); return typeof r === 'string' ? (r ? JSON.parse(r) : null) : r; } catch (e) { return null; } }
+  const msgBadgeEl = document.getElementById('msgBadge'), clockEl = document.getElementById('clock');
+  let msgId = null, msgPart = 'msgChat';
+  const msgAgo = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'NOW'; if (m < 60) return m + ' MIN AGO';
+    const d = new Date(t), td = new Date(); const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
+    return d.toDateString() === td.toDateString() ? hm : CAL_WD[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + ' ' + hm; };
+  function msgBadge() {
+    const acc = msgCall('msgAccess'), chats = acc && acc.access ? (msgCall('msgChats') || []) : [];
+    const n = chats.filter(c => c.unread > 0).length;
+    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !chats.length;          // nothing unread: a dim dot, still the way in
+    msgBadgeEl.classList.toggle('quiet', !n);
+    if (chats.length) { const r = clockEl.getBoundingClientRect(); msgBadgeEl.style.left = (r.right - 18) + 'px'; msgBadgeEl.style.top = (r.top - 4) + 'px'; }
+    return chats;
+  }
+  setInterval(msgBadge, 30000); setTimeout(msgBadge, 2000);
+  function msgShow(part) { ['msgChat', 'msgSent', 'msgInbox'].forEach(id => { document.getElementById(id).hidden = id !== part; }); msgPart = part; holoRefit(); }
+  function msgFillChat(id) {
+    const c = msgCall('msgChat', id); if (!c) return false;
+    msgId = id;
+    document.getElementById('msgWho').textContent = c.title || '(no name)';
+    const ms = c.messages || [], last = ms[ms.length - 1];
+    document.getElementById('msgWhen').textContent = last ? msgAgo(last.t) : '';
+    const sd = c.since ? new Date(c.since) : null;
+    document.getElementById('msgSince').textContent = sd ? 'SAVED SINCE ' + sd.getDate() + ' ' + CAL_MN[sd.getMonth()].slice(0, 3) + ' ' + sd.getFullYear() : '';
+    const th = document.getElementById('msgThread'); th.textContent = '';
+    ms.slice(-120).forEach(m => { const d = calEl('div', 'msgItem' + (m.me ? ' me' : ''), m.text || '');
+      d.appendChild(calEl('small', '', m.me ? 'YOU · ' + msgAgo(m.t) : msgAgo(m.t))); th.appendChild(d); });
+    const can = !!c.canReply, inp = document.getElementById('msgReply'), note = document.getElementById('msgNote');
+    inp.hidden = !can; document.getElementById('msgSend').hidden = !can; inp.value = '';
+    note.hidden = can; note.textContent = 'This chat can be answered here only while its notification is up. INSTAGRAM opens it.';
+    const src = msgSrc(); try { src && src.msgSeen && src.msgSeen(id); } catch (e) {}
+    msgBadge(); msgShow('msgChat');
+    setTimeout(() => { th.scrollTop = th.scrollHeight; }, 30);
+    return true;
+  }
+  function msgFillInbox() {
+    const chats = msgBadge(), box = document.getElementById('msgList'); box.textContent = '';
+    const unread = chats.filter(c => c.unread > 0).length;
+    document.getElementById('msgNew').textContent = unread ? unread + ' NEW' : '';
+    if (!chats.length) box.appendChild(calEl('p', 'calMsg', 'No messages saved yet.'));
+    chats.slice(0, 30).forEach(c => {
+      const r = calEl('button', 'msgRow'); r.dataset.id = c.id;
+      const t = calEl('div', 'msgTxt'); t.append(calEl('div', 'msgN', c.title || '(no name)'), calEl('div', 'msgP', c.last || ''));
+      r.append(calEl('i', c.unread > 0 ? 'on' : ''), t); box.appendChild(r);
+    });
+    msgShow('msgInbox');
+  }
+  function msgOpenWindow(fill) {                          // fill: () => true if there is something to show
+    if (holoBusy) return;
+    const go = () => { if (fill()) openHolo('messages'); };
+    if (holo) { holoNext = go; closeWindow(); } else go();
+  }
+  msgBadgeEl.addEventListener('click', e => { e.stopPropagation(); if (holo === 'messages') { closeHolo(); return; } msgOpenWindow(() => { msgFillInbox(); return true; }); });
+  document.getElementById('msgList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) msgFillChat(b.dataset.id); });
+  document.getElementById('msgSend').addEventListener('click', () => {
+    const inp = document.getElementById('msgReply'), text = inp.value.trim(); if (!text) { inp.focus(); return; }
+    const src = msgSrc(); let ok = false; try { ok = !!(src && src.msgReply && src.msgReply(msgId, text)); } catch (e) {}
+    if (!ok) { const n = document.getElementById('msgNote'); n.hidden = false; n.textContent = 'It could not be sent from here. INSTAGRAM opens the chat.'; holoRefit(); return; }
+    msgShow('msgSent'); setTimeout(() => { if (holo === 'messages' && msgPart === 'msgSent') closeHolo(); }, 1100);
+  });
+  document.getElementById('msgReply').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('msgSend').click(); });
+  document.getElementById('msgOpen').addEventListener('click', () => { const src = msgSrc(); try { src && src.msgOpen && src.msgOpen(msgId); } catch (e) {} closeHolo(); });
+  document.getElementById('msgOpenApp').addEventListener('click', () => { const src = msgSrc(), c = (msgCall('msgChats') || [])[0]; try { src && src.msgOpen && src.msgOpen(c ? c.id : ''); } catch (e) {} closeHolo(); });
+  document.getElementById('msgLater').addEventListener('click', () => closeHolo());
+  document.getElementById('msgClose').addEventListener('click', () => closeHolo());
+  // the app calls this when a message comes in (fresh) or a notification goes away
+  window.onMessagesChanged = fresh => {
+    const chats = msgBadge();
+    if (holo === 'messages' && !holoBusy) { if (msgPart === 'msgChat' && msgId) msgFillChat(msgId); else if (msgPart === 'msgInbox') msgFillInbox(); return; }
+    if (!fresh || holo || routineBlocked()) return;      // something else is showing: the badge waits for you
+    const c = chats.find(x => x.unread > 0); if (!c) return;
+    [0, 250].forEach(t => setTimeout(() => { try { window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(120); } catch (x) {} }, t));
+    msgOpenWindow(() => msgFillChat(c.id));
+  };
+  function msgCard() {                                    // Settings: turn it on (notification access), and what it does
+    const card = document.createElement('div'); card.className = 'gCard';
+    const src = msgSrc(), acc = msgCall('msgAccess');
+    const top = btn => `<div class="gTop"><span class="rcTitle">MESSAGES</span>${btn ? `<button class="chromeBtn" id="msgAllow">${btn}</button>` : ''}</div>`;
+    if (!src) card.innerHTML = top('') + `<div class="rcNote">${NATIVE ? 'Update the Space Cube app (1.7 or newer) to answer Instagram messages from the home screen.' : 'Instagram messages show here on the phone.'}</div>`;
+    else if (!acc || !acc.access) card.innerHTML = top('ALLOW') + '<div class="rcNote">Answer Instagram messages from the home screen. Space Cube needs notification access: in the page that opens, turn it on for Space Cube.</div>';
+    else card.innerHTML = top('') + '<div class="rcNote">On. New Instagram messages are saved and shown by the clock; answer them from the home screen.</div>';
+    const b = card.querySelector('#msgAllow'); if (b) b.addEventListener('click', () => { try { src.msgAsk(); } catch (e) {} });
+    return card;
+  }
+  window.__msgDebug = () => ({ holo, part: msgPart, id: msgId, badge: msgBadgeEl.hidden ? 0 : +msgBadgeEl.textContent, shown: !msgBadgeEl.hidden });
+
+  // =========================================================
   //  THE BATTERY TEST (Settings > Battery test): what Space Cube costs.
   //  From Start to Stop the app (1.6+) records the battery (BatteryLog.kt): level, the charge counter, plugged in or not,
   //  and whether Space Cube is on screen. The page records its own work per frame, by the minute, while it draws.
@@ -4506,10 +4602,11 @@
       <div class="rcNote">Fetch the newest version of this screen.</div>`;
     rc.querySelector('#reloadBtn').addEventListener('click', reloadScreen);
     cfgList.appendChild(rc);
+    cfgList.appendChild(msgCard());
     cfgList.appendChild(batCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-11-28 · 66';
+    tag.textContent = 'SCREEN 2026-12-09 · 67';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     cfgList.appendChild(tag);
@@ -4629,7 +4726,7 @@
   window.onUnlock = () => { if (arrivalHeld) releaseArrival(); else playArrival(); };
   let pausedAt = 0;
   window.setPaused = p => {
-    if (!p) { try { syncPhoneRecents(); updateEmptyHint(); } catch (e) {} }
+    if (!p) { try { syncPhoneRecents(); updateEmptyHint(); msgBadge(); } catch (e) {} }
     if (p) { pausedAt = Date.now(); driveRelease(); }
     else if (arrivalHeld) releaseArrival();                 // came back after the screen was off
     // older app builds have no screen/unlock signals: treat "back after 20 s or more away" as an unlock
