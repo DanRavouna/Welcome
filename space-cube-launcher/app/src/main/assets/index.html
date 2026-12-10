@@ -5841,7 +5841,7 @@ window.CAT = (() => {
     if (hide !== document.body.classList.contains('driveHide')) { document.body.classList.toggle('driveHide', hide); if (hide) driveRelease(); }
     drive.thr += (drive.lev - drive.thr) * Math.min(1, dt * (drive.lev > drive.thr ? 2.5 : 4));
     if (drive.thr < 0.003) { drive.thr = 0; if (drive.owning) { drive.owning = false; navWarp = 1; travelV = 0; worldFov = 55; } return; }
-    if (travel || deepJump) { drive.owning = false; return; }         // a flight or a warp owns the ship and the view
+    if (travel || deepJump) { drive.owning = false; if (drive.lev) setThrottle(0); return; }   // a flight or a warp owns the ship and the view (and stops the throttle: you arrive and stay)
     drive.owning = true;
     const vis = Math.min(2, Math.sqrt(10 * drive.thr));    // the dots and the view: as before up to the old full speed, a little more beyond
     navWarp = 1 + 5 * vis; travelV = 0.35 * vis; worldFov = 55 + 6 * vis;
@@ -5852,7 +5852,7 @@ window.CAT = (() => {
     const bodies = NAV.map(n => { const c = navLocal(n, new THREE.Vector3()); nearest = Math.min(nearest, c.distanceTo(shipPos) - n.bodyR); return { c, r: n.bodyR }; });
     const speed = Math.min(2000, Math.max(0.15, 0.45 * nearest)) * 10 * drive.thr;   // faster far from everything, slower close by; 10x the old top speed
     drive.spd = speed; drive.near = nearest;
-    const next = shipPos.clone().addScaledVector(fwd, Math.min(speed * dt, 0.3 * Math.max(0, nearest)));   // never more than a third of the way to the nearest surface in one frame
+    const next = shipPos.clone().addScaledVector(fwd, Math.min(speed * dt, Math.max(0.01, 0.3 * nearest)));   // never more than a third of the way to the nearest surface in one frame
     if (bodies.some(b => next.distanceTo(b.c) < b.r * 1.08 && next.distanceTo(b.c) < shipPos.distanceTo(b.c))) return;   // never into a planet or moon
     shipPos.copy(next);
   }
@@ -5967,7 +5967,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 77';
+    tag.textContent = 'SCREEN 2026-12-10 · 78';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

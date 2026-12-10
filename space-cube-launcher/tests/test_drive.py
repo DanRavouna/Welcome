@@ -82,7 +82,8 @@ with Game() as g:
     check('...the pieces spread further apart over time', s2['debris'] == 1 and s2['spread'][0] > s1['spread'][0] * 1.2, (s1['spread'], s2['spread']))
     g.wait(1500); check('...and are all gone after about 2 s', SD()['debris'] == 0, SD())
     # everything else still works after driving
-    g.fly('TITAN'); check('after driving: a flight to a moon still works', g.js('window.__navDebug()')['target'] == 'TITAN')
+    throttle(g, 0.5); g.fly('TITAN'); g.wait(2000)
+    check('a flight with the throttle on: it goes back to STOP, you arrive and stay', g.js('window.__navDebug()')['target'] == 'TITAN' and DD(g)['read'] == 'STOP', (g.js('window.__navDebug()')['target'], DD(g)['read']))
     g.js("window.__deepGo('pl:JUPITER')"); g.wait_warp(); check('...a warp still works', g.where() == ('sol', 'JUPITER'))
     g.reload(); check('...and a reload', g.where() == ('sol', 'JUPITER'))
     # no gyro events at all (as here): after 2 s of driving a note says so
