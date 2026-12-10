@@ -53,19 +53,24 @@ object MessageStore {
         val c = o.optJSONObject(id) ?: JSONObject().put("pkg", pkg).put("messages", JSONArray()).put("unread", 0)
         c.put("title", title)
         val a = c.getJSONArray("messages")
-        // a message is kept once: the same time and text, or the same sender and text as one of the last 10 (an app re-posting its
-        // notification can stamp the same message with a new time). It counts as unread only if newer than the last time the chat
-        // was opened here (Dan, 2026-12-10: the count never went down).
+        // Only what has not been read is kept (Dan, 2026-12-10: an instant answer tool, no history). A message is taken once:
+        // nothing from before the chat was last opened here, nothing with the same time and text as one kept, nothing with the
+        // same sender and text as one of the last 10 seen (an app re-posting its notification can stamp a message with a new time).
         val seen = HashSet<String>(); val recent = HashSet<String>()
-        for (i in 0 until a.length()) a.getJSONObject(i).let { seen.add(it.optLong("t").toString() + "|" + it.optString("text"))
-            if (i >= a.length() - 10) recent.add(it.optString("from") + "|" + it.optBoolean("me") + "|" + it.optString("text")) }
+        val rk = c.optJSONArray("recent") ?: JSONArray(); for (i in 0 until rk.length()) recent.add(rk.optString(i))
+        for (i in 0 until a.length()) a.getJSONObject(i).let { seen.add(it.optLong("t").toString() + "|" + it.optString("text")) }
         val seenAt = c.optLong("seenAt")
         var fresh = 0; var added = 0
         for (m in msgs) {
+            if (m.optLong("t") <= seenAt) continue
             if (!seen.add(m.optLong("t").toString() + "|" + m.optString("text"))) continue
-            if (!recent.add(m.optString("from") + "|" + m.optBoolean("me") + "|" + m.optString("text"))) continue
-            a.put(m); added++; if (!m.optBoolean("me") && m.optLong("t") > seenAt) fresh++
+            val key = m.optString("from") + "|" + m.optBoolean("me") + "|" + m.optString("text")
+            if (!recent.add(key)) continue
+            rk.put(key)
+            a.put(m); added++; if (!m.optBoolean("me")) fresh++
         }
+        val rkTrim = JSONArray(); for (i in maxOf(0, rk.length() - 10) until rk.length()) rkTrim.put(rk.get(i))
+        c.put("recent", rkTrim)
         if (added == 0 && o.has(id)) return false
         val trimmed = if (a.length() > MAX_MSGS) JSONArray().also { n -> for (i in a.length() - MAX_MSGS until a.length()) n.put(a.get(i)) } else a
         c.put("messages", trimmed).put("unread", c.optInt("unread") + fresh).put("last", System.currentTimeMillis())
@@ -79,11 +84,12 @@ object MessageStore {
         return fresh > 0
     }
 
-    /** [{id, title, app, last (text), t, unread, canReply}], most recent first */
+    /** [{id, title, app, last (text), t, unread, canReply}], most recent first: only the chats with something unread */
     fun chats(ctx: Context): JSONArray {
         val o = all(ctx); val list = ArrayList<JSONObject>()
         o.keys().forEach { id ->
             val c = o.getJSONObject(id); val a = c.optJSONArray("messages") ?: JSONArray()
+            if (c.optInt("unread") <= 0 || a.length() == 0) return@forEach
             val last = if (a.length() > 0) a.getJSONObject(a.length() - 1) else null
             list.add(JSONObject().put("id", id).put("title", c.optString("title")).put("app", app(ctx, c.optString("pkg")))
                 .put("last", last?.optString("text") ?: "").put("t", c.optLong("last")).put("unread", c.optInt("unread"))
@@ -100,7 +106,8 @@ object MessageStore {
     }
 
     @Synchronized fun seen(ctx: Context, id: String) {
-        val o = all(ctx); o.optJSONObject(id)?.let { it.put("unread", 0).put("seenAt", System.currentTimeMillis()); put(ctx, o) }
+        // read: its messages are forgotten (only what keeps them from coming back stays: when, and the last few seen)
+        val o = all(ctx); o.optJSONObject(id)?.let { it.put("unread", 0).put("seenAt", System.currentTimeMillis()).put("messages", JSONArray()); put(ctx, o) }
     }
 
     /** Answers through the notification's Reply action. Returns false if the conversation can't be answered now. */

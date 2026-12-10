@@ -3183,27 +3183,50 @@
     consoleEl.style.transform = lift ? `translateY(${-lift}px)` : '';
   }
 
-  // ---- Custom keyboard ----
+  // ---- Custom keyboard: the one keyboard for every text box (search, the message reply, the calendar's fields; Dan
+  //  2026-12-10: "make me use the keyboard of the app"). A letters page and a ?123 page of symbols. It types into the box
+  //  last touched; GO is that box's Enter (its label comes from the box's enterkeyhint: SEND, DONE, else GO). ----
   const kbd = document.getElementById('kbd');
   // build letter keys
   kbd.querySelectorAll('.row').forEach(row => {
     row.innerHTML = row.innerHTML.replace(/\$\{'([^']*)'\}/, (m, keys) =>
       [...keys].map(k => `<button data-k="${k}"${/[0-9]/.test(k) ? ' class="num"' : ''}>${k.toUpperCase()}</button>`).join(''));
   });
-  let kbdOpen = false;
+  // the symbols page: one row for each letters row (made as elements: these keys are not safe inside markup)
+  const KBD_SYM = ['-/:;()€&@"', ".,?!'#%*+", '=_~<>[]{}'];
+  const kbdAbc = [...kbd.querySelectorAll('.row')].slice(1, 4);
+  KBD_SYM.forEach((keys, i) => {
+    const r = document.createElement('div'); r.className = 'row sym';
+    [...keys].forEach(k => { const b = document.createElement('button'); b.dataset.k = k; b.textContent = k; r.appendChild(b); });
+    if (i === KBD_SYM.length - 1) r.appendChild(kbd.querySelector('[data-k="back"]').cloneNode(true));
+    kbdAbc[i].classList.add('abc'); kbdAbc[i].after(r);
+  });
+  const kbdSymKey = kbd.querySelector('[data-k="sym"]'), kbdGoKey = kbd.querySelector('[data-k="go"]');
+  const KBD_GO = { send: 'SEND', done: 'DONE' };
+  let kbdOpen = false, kbdTarget = searchInput;
   function kbdLift() { return kbdOpen ? kbd.offsetHeight : 0; }
+  function kbdPage(sym) { kbd.classList.toggle('symbols', sym); kbdSymKey.textContent = sym ? 'ABC' : '?123'; }
   function showKbd(on) {
     if (kbdOpen === on) return;
     kbdOpen = on; kbd.classList.toggle('show', on);
+    if (!on) kbdPage(false);
     placeConsole();
     resultItems.forEach((it, i) => resultSpot(i, it.targetBase));   // results glide up/down with it
+    try { holoRefit(); } catch (e) {}                                  // the window moves up above it
+  }
+  function kbdField(el) {                                 // a text box that types with this keyboard, never the phone's
+    el.setAttribute('inputmode', 'none');
+    const take = () => { kbdTarget = el; kbdGoKey.textContent = KBD_GO[el.getAttribute('enterkeyhint')] || 'GO'; showKbd(true); };
+    el.addEventListener('pointerdown', take); el.addEventListener('focus', take);
   }
   function typeKey(k) {
-    if (k === 'back') searchInput.value = searchInput.value.slice(0, -1);
-    else if (k === 'hide') { showKbd(false); return; }
-    else if (k === 'go') { showKbd(false); if (resultItems[0]) { selected = resultItems[0]; openApp(resultItems[0]); } return; }
-    else if (searchInput.value.length < 24) searchInput.value += k;
-    runSearch();
+    const el = kbdTarget;
+    if (k === 'hide') { showKbd(false); return; }
+    if (k === 'sym') { kbdPage(!kbd.classList.contains('symbols')); return; }
+    if (k === 'go') { showKbd(false); el.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true })); return; }
+    if (k === 'back') el.value = el.value.slice(0, -1);
+    else if (el.value.length < (el.maxLength > 0 ? el.maxLength : 1000)) el.value += k;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
   }
   let repeatTimer = null;
   kbd.addEventListener('pointerdown', e => {
@@ -3217,8 +3240,7 @@
     }
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kbd.addEventListener(ev, () => clearTimeout(repeatTimer)));
-  searchInput.addEventListener('pointerdown', () => showKbd(true));
-  searchInput.addEventListener('focus', () => showKbd(true));
+  ['searchInput', 'msgReply', 'calQ', 'calTitle'].forEach(id => kbdField(document.getElementById(id)));
   if (window.visualViewport) {
     visualViewport.addEventListener('resize', placeConsole);
     visualViewport.addEventListener('scroll', placeConsole);
@@ -3800,11 +3822,11 @@
   setTimeout(checkRoutines, 2500);
   // where the window sits for its content: centred a little above the middle, never over the clock
   //  (it never goes over the console: a long list inside it scrolls instead, so its buttons always show)
-  const HOLO_SCROLL = ['calEvents', 'calResults'];
+  const HOLO_SCROLL = ['calEvents', 'calResults', 'msgThread'];
   function holoPlace() {
     // below the clock, and below where the music tray comes to rest (it may still be folding up as the window opens)
     const clockB = Math.max(document.getElementById('clock').getBoundingClientRect().bottom, window.__musRestBottom ? window.__musRestBottom() : 0);
-    const room = Math.max(160, consoleEl.getBoundingClientRect().top - clockB - 28);
+    const room = Math.max(160, innerHeight - consoleEl.offsetHeight - kbdLift() - clockB - 28);   // (above the console, and the keyboard when it is up)
     HOLO_SCROLL.forEach(id => { document.getElementById(id).style.maxHeight = ''; });
     let need = rInner.offsetHeight + 4;
     if (need > room) {                                  // too tall: the visible list gives up the difference
@@ -3846,6 +3868,7 @@
   }
   function closeHolo() {
     if (!holo || holoBusy) return;
+    if (rWrap.contains(kbdTarget)) showKbd(false);
     holoBusy = true;
     rFrame.classList.remove('ready');                               // text fades...
     setTimeout(() => {                                              // ...top and bottom edges close in and meet in one line...
@@ -4379,7 +4402,8 @@
   //  app 1.9+ for the last two), kept from their notifications (MessageStore.kt). Each chat shows its app's own name and colour.
   //  A small cyan screen by the clock counts the conversations with unread messages; tapping it lists them. A new message while
   //  the home screen is idle is drawn in like a reminder. Answer with SEND (through the notification's Reply action, while
-  //  it is up), or OPEN to open the chat in its app. Conversations build up from the day notification access was given.
+  //  it is up), or OPEN to open the chat in its app. An instant answer tool, no history (Dan, 2026-12-10): only unread chats are
+  //  listed, and a chat is forgotten once opened here.
   //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
   //  from other people: only ever shown as text.
   // =========================================================
@@ -4387,7 +4411,7 @@
   function msgCall(name, ...args) { const src = msgSrc(); if (!src || !src[name]) return null;
     try { const r = src[name](...args); return typeof r === 'string' ? (r ? JSON.parse(r) : null) : r; } catch (e) { return null; } }
   const msgBadgeEl = document.getElementById('msgBadge'), clockEl = document.getElementById('clock');
-  let msgId = null, msgPart = 'msgChat';
+  let msgId = null, msgPart = 'msgChat', msgShown = [];   // msgShown: the open chat's messages (the app forgets them once read)
   const msgColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8';
   const msgApp = a => a && typeof a === 'object' ? a : { pkg: a || '', name: 'Instagram', color: '#ff7ab8' };   // (app 1.7 sent only the package: it was Instagram)
   function msgPaintApp(el, a) { a = msgApp(a); el.textContent = (a.name || '').toUpperCase(); el.style.color = msgColor(a.color); el.style.textShadow = '0 0 6px ' + msgColor(a.color); }
@@ -4397,23 +4421,23 @@
   function msgBadge() {
     const acc = msgCall('msgAccess'), chats = acc && acc.access ? (msgCall('msgChats') || []) : [];
     const n = chats.filter(c => c.unread > 0).length;
-    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !chats.length;          // nothing unread: a dim empty screen, still the way in
-    msgBadgeEl.classList.toggle('quiet', !n);
-    if (chats.length) { const r = clockEl.getBoundingClientRect(); msgBadgeEl.style.left = (r.right - 18) + 'px'; msgBadgeEl.style.top = (r.top - 4) + 'px'; }
+    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !n;                   // nothing unread: no badge (nothing is kept to look at)
+    if (n) { const r = clockEl.getBoundingClientRect(); msgBadgeEl.style.left = (r.right - 18) + 'px'; msgBadgeEl.style.top = (r.top - 4) + 'px'; }
     return chats;
   }
   setInterval(msgBadge, 30000); setTimeout(msgBadge, 2000);
   function msgShow(part) { ['msgChat', 'msgSent', 'msgInbox'].forEach(id => { document.getElementById(id).hidden = id !== part; }); msgPart = part; holoRefit(); }
   function msgFillChat(id) {
     const c = msgCall('msgChat', id); if (!c) return false;
+    const key = m => m.t + '|' + m.text;                                   // the same chat again: keep what it showed, add what is new
+    if (id !== msgId || holo !== 'messages') msgShown = [];
+    const had = new Set(msgShown.map(key)); (c.messages || []).forEach(m => { if (!had.has(key(m))) msgShown.push(m); });
     msgId = id;
     msgPaintApp(document.getElementById('msgApp'), c.app); msgPaintApp(document.getElementById('msgSentApp'), c.app);
     document.getElementById('msgOpen').textContent = (msgApp(c.app).name || 'OPEN').toUpperCase();
     document.getElementById('msgWho').textContent = c.title || '(no name)';
-    const ms = c.messages || [], last = ms[ms.length - 1];
+    const ms = msgShown, last = ms[ms.length - 1];
     document.getElementById('msgWhen').textContent = last ? msgAgo(last.t) : '';
-    const sd = c.since ? new Date(c.since) : null;
-    document.getElementById('msgSince').textContent = sd ? 'SAVED SINCE ' + sd.getDate() + ' ' + CAL_MN[sd.getMonth()].slice(0, 3) + ' ' + sd.getFullYear() : '';
     const th = document.getElementById('msgThread'); th.textContent = '';
     ms.slice(-120).forEach(m => { const d = calEl('div', 'msgItem' + (m.me ? ' me' : ''), m.text || '');
       d.appendChild(calEl('small', '', m.me ? 'YOU · ' + msgAgo(m.t) : msgAgo(m.t))); th.appendChild(d); });
@@ -4429,7 +4453,7 @@
     const chats = msgBadge(), box = document.getElementById('msgList'); box.textContent = '';
     const unread = chats.filter(c => c.unread > 0).length;
     document.getElementById('msgNew').textContent = unread ? unread + ' NEW' : '';
-    if (!chats.length) box.appendChild(calEl('p', 'calMsg', 'No messages saved yet.'));
+    if (!chats.length) box.appendChild(calEl('p', 'calMsg', 'No new messages.'));
     chats.slice(0, 30).forEach(c => {
       const r = calEl('button', 'msgRow'); r.dataset.id = c.id;
       const a = msgApp(c.app), from = calEl('div', 'msgFrom', (a.name || '').toUpperCase()); from.style.color = msgColor(a.color);
@@ -4453,6 +4477,7 @@
     msgShow('msgSent'); setTimeout(() => { if (holo === 'messages' && msgPart === 'msgSent') closeHolo(); }, 1100);
   });
   document.getElementById('msgReply').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('msgSend').click(); });
+  ['pointerdown', 'focus'].forEach(ev => document.getElementById('msgReply').addEventListener(ev, () => setTimeout(() => { const th = document.getElementById('msgThread'); th.scrollTop = th.scrollHeight; }, 350)));   // the keyboard shrinks the thread: keep the newest in view
   document.getElementById('msgOpen').addEventListener('click', () => { const src = msgSrc(); try { src && src.msgOpen && src.msgOpen(msgId); } catch (e) {} closeHolo(); });
   document.getElementById('msgLater').addEventListener('click', () => closeHolo());
   document.getElementById('msgClose').addEventListener('click', () => closeHolo());
@@ -4825,7 +4850,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 74';
+    tag.textContent = 'SCREEN 2026-12-10 · 75';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

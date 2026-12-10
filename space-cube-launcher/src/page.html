@@ -356,7 +356,6 @@
   .calPick i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
   .msgSrc { color: #ff7ab8; text-shadow: 0 0 6px rgba(255,122,184,.7); }
   .msgWho { font: 600 18px system-ui, sans-serif; overflow-wrap: anywhere; }
-  .msgSince { font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .16em; opacity: .5; margin-top: 6px; }
   .msgThread { display: flex; flex-direction: column; gap: 6px; margin: 8px 0 4px; max-height: 38vh; overflow-y: auto; touch-action: pan-y; overscroll-behavior: contain; }
   .msgItem { font: 500 15px system-ui, sans-serif; line-height: 1.35; padding: 7px 10px; border-left: 2px solid #ff7ab8; background: rgba(255,122,184,.06); overflow-wrap: anywhere; white-space: pre-wrap; }
   .msgItem.me { border-left: 0; border-right: 2px solid #b9ffe4; background: rgba(150,255,215,.07); align-self: flex-end; text-align: right; max-width: 85%; }
@@ -379,7 +378,6 @@
   #msgBadge::before { left: -4px; top: -4px; border-right: 0; border-bottom: 0; }
   #msgBadge::after { right: -4px; bottom: -4px; border-left: 0; border-top: 0; }
   #msgBadge[hidden] { display: none; }
-  #msgBadge.quiet { min-width: 20px; height: 17px; opacity: .5; }
   .remTitle { font: 600 22px system-ui, sans-serif; margin: 6px 0 4px; overflow-wrap: anywhere; }
   .remMeta { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .16em; opacity: .65; display: flex; align-items: center; gap: 8px; }
   .remMeta i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
@@ -519,6 +517,9 @@
     background: linear-gradient(180deg, #b9fbff 0%, #5fe3f2 45%, #2cc6df 100%);
     box-shadow: 0 2px 0 #1b7f92, 0 3px 8px rgba(0,0,0,.5), 0 0 12px rgba(95,227,242,.45), inset 0 1px 0 #e9ffff; }
   #kbd button.num { height: 36px; font-size: 14px; }
+  #kbd .row.sym { display: none; }
+  #kbd.symbols .row.sym { display: flex; }
+  #kbd.symbols .row.abc { display: none; }
   #err { position: fixed; inset: 0; display: none; align-items: center; justify-content: center;
     color: #aab; text-align: center; padding: 24px; }
   /* ---- STAR MAP (opened with the map button) ---- */
@@ -667,17 +668,16 @@
         <div id="msgChat">
           <div class="rHead"><span class="msgSrc" id="msgApp"></span><b id="msgWhen"></b></div>
           <div class="msgWho" id="msgWho"></div>
-          <div class="msgSince" id="msgSince"></div>
           <div class="msgThread" id="msgThread"></div>
           <input class="calIn" id="msgReply" autocomplete="off" enterkeyhint="send" placeholder="Reply…">
           <p class="calMsg" id="msgNote" hidden></p>
-          <div class="rFoot"><button class="rBtn" id="msgSend">SEND</button><button class="rBtn" id="msgOpen">OPEN</button><button class="rBtn" id="msgLater">LATER</button></div>
+          <div class="rFoot"><button class="rBtn" id="msgSend">SEND</button><button class="rBtn" id="msgOpen">OPEN</button><button class="rBtn" id="msgLater">CLOSE</button></div>
         </div>
         <div id="msgSent" hidden><div class="rHead"><span class="msgSrc" id="msgSentApp"></span></div><div class="msgOk">SENT</div></div>
         <div id="msgInbox" hidden>
           <div class="rHead"><span class="msgSrc">MESSAGES</span><b id="msgNew"></b></div>
           <div id="msgList"></div>
-          <p class="calMsg">Saved from the day notification access was given: text only. Open a chat in its app for the full chat with photos.</p>
+          <p class="calMsg">New messages only, text only: a chat is gone once you have read it. Open it in its app for photos and the whole chat.</p>
           <div class="rFoot"><button class="rBtn" id="msgClose">CLOSE</button></div>
         </div>
       </div>
@@ -754,7 +754,7 @@
     </svg></div><div class="eggName" id="eggName1"></div></div>
   <div id="searchWrap"><div class="lcd">
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#13337a" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="#13337a" stroke-width="2.8" stroke-linecap="round"/></svg>
-    <input id="searchInput" type="search" inputmode="none" placeholder="SEARCH" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search apps">
+    <input id="searchInput" type="search" maxlength="24" inputmode="none" placeholder="SEARCH" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search apps">
     <button id="searchClear" aria-label="Clear search">✕</button>
   </div></div>
   <div id="searchStatus"></div>
@@ -764,7 +764,7 @@
   <div class="row">${'qwertyuiop'}</div>
   <div class="row">${'asdfghjkl'}</div>
   <div class="row">${'zxcvbnm'}<button class="wide" data-k="back" aria-label="Backspace">⌫</button></div>
-  <div class="row"><button class="wide" data-k="hide" aria-label="Close keyboard">▾</button><button class="space" data-k=" ">SPACE</button><button class="go" data-k="go">GO</button></div>
+  <div class="row"><button class="wide" data-k="hide" aria-label="Close keyboard">▾</button><button class="wide" data-k="sym" aria-label="Symbols">?123</button><button class="space" data-k=" ">SPACE</button><button class="go" data-k="go">GO</button></div>
 </div>
 <div id="favPicker" aria-label="Choose favourite">
   <div class="sheet">
