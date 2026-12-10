@@ -889,12 +889,12 @@ const APP = (() => {
   }
   // ---- the Lamp Tower: levers flip gates (open = an odd number of its levers are ON), the beacon door leads in, the great lamp ends the climb ----
   // the Lamp Tower (Meaning: the way home is lit by you): a gate opens once the lamp of its chamber has been kept; a lamp takes while you stay beside it (about CL_S seconds), and a kept lamp is saved. Lighting the beacon counts every lamp as kept (old saves).
-  const CL_S = 2.4, CL_REACH = 1.9; let clK = {}, clStamp = 0;
+  const CL_S = 2.4, CL_REACH = 1.9; let clK = {}, clStamp = {};   // one clock per lamp
   const lampKept = (id) => !!(advOf().flags['cl:' + id] || advOf().flags.lampLit);
   function applyLamp() { const m = WORLD.MAPS['dg-lamp']; if (!m || !m.gates) return; Object.keys(m.gates).forEach((gid) => WORLD.setGate('dg-lamp', gid, m.gates[gid].every(lampKept))); }
   function chamberlampState(o) {
     if (lampKept(o.id)) return { lit: 1 };
-    const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - clStamp) / 1000)); clStamp = now;
+    const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - (clStamp[o.id] || now)) / 1000)); clStamp[o.id] = now;   /* one clock per lamp (a shared stamp gave a lamp drawn after another unkept one a dt of 0) */
     const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
     let k = clK[o.id] || 0; k = near ? Math.min(1, k + dt / CL_S) : Math.max(0, k - dt * 0.8); clK[o.id] = k;
     if (k >= 1) { advSave((a) => { a.flags['cl:' + o.id] = true; }); applyLamp(); game.sfx('claim'); }
