@@ -6,14 +6,10 @@ const APP = (() => {
   function paint() {
     if (!game || !game.state) return;
     const st = game.state, lv = game.levelInfo(st.xp || 0), en = game.energy();
-    if (lastLevel !== null && lv.level > lastLevel) {
-      const opened = Object.keys(GATES).filter((z) => GATES[z] > lastLevel && GATES[z] <= lv.level);
-      if (opened.length && !game.props.testMode) toast(opened.map((z) => ZONE_NAMES[z]).join(' and ') + (opened.length > 1 ? ' are' : ' is') + ' now open!');
-    }
-    lastLevel = lv.level;
-    $('c-rolls').textContent = (game.props.testMode ? 'Test' : en.left + '/20');
+    lastLevel = lv.level;   // (gates open by fires kept, not by level: nothing is announced here)
+    $('c-rolls').textContent = (game.props.testMode ? 'Test' : String(en.left));   // the day's lamp: the flame and what is left, no '/20'
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
-    $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : en.left + ' of 20 rolls left today');
+    $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
     $('c-lv').textContent = 'Lv ' + lv.level;
     const ready = (game.questsFor(st).items || []).filter((q) => !q.claimed && q.progress >= game.questDefs()[q.key].target).length;
@@ -29,7 +25,7 @@ const APP = (() => {
   let outNotice = 0;
   function encounter(info) {
     if (open || dlg || menuOpen || mapOpen || panel || !$('bk').hidden || !$('cf').hidden || !$('starter').hidden || !$('title').hidden) return;
-    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { if (Date.now() - outNotice > 20000) { outNotice = Date.now(); hintQueue.length = 0; hintBusy = true; toast('The grass rustles. The day\u2019s light is spent; tomorrow brings more. (Your free sightings and rolls are used up for today. Both refill at midnight.'); setTimeout(() => { hintBusy = false; pumpHints(); }, 4600); } return; }
+    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { if (Date.now() - outNotice > 20000) { outNotice = Date.now(); hintQueue.length = 0; hintBusy = true; toast('The grass rustles. The day\u2019s light is spent.'); setTimeout(() => { hintBusy = false; pumpHints(); }, 4600); } return; }
     const calm = game.state.settings && game.state.settings.calm;
     WORLD.setPaused(true); if (!calm) WORLD.flash(); game.sfx('tap');
     lastOpener = document.activeElement;
@@ -44,10 +40,9 @@ const APP = (() => {
     if (night && !Number.isInteger(info.seed) && Math.random() < 0.25 && info.types.indexOf('Dusk') === -1) info = Object.assign({}, info, { types: ['Dusk'] });
     else info = WEATHER.tilt(info, weatherAt(WORLD.map.id)); // weather: 20% chance of its type when the area lacks it
     setTimeout(() => {
-      if (game.encounter(info)) { game.questTick('see', WORLD.map.id); showScreen(); setTimeout(() => hint('keep', 'Seeing critters is free (' + FREE_SIGHTINGS + ' per day). Keeping one costs rolls: 1 for Common, 2 Uncommon, 4 Rare, 8 Mythic.'), 1300); } else WORLD.setPaused(false); }, calm ? 0 : 280);
+      if (game.encounter(info)) { game.questTick('see', WORLD.map.id); showScreen(); } else WORLD.setPaused(false); }, calm ? 0 : 280);
   }
   function openScreen(tab) {
-    if (tab === 'battle') setTimeout(() => hint('battle', 'Pick a move each turn. Special moves are limited, Guard blocks the next hit, and Switch or Bag use your turn.'), 400);
     lastOpener = document.activeElement;
     game.setState({ tab: tab, selected: null, armed: false, reveal: 0, encounter: null });
     open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
@@ -77,7 +72,7 @@ const APP = (() => {
       { id: 'settings', label: 'Settings', sub: 'Sound, motion', icon: I.settings },
       { id: 'map', label: 'Map', sub: 'Travel anywhere open', icon: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14' },
       { id: 'backup', label: 'Save', sub: 'Online, backup', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
-      { id: 'seals', label: 'Seals', sub: ((st.npc && st.npc.seals) || []).length + '/4 leaders', icon: 'M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z' },
+      { id: 'seals', label: 'Fires', sub: ((st.npc && st.npc.seals) || []).length + '/4 kept', icon: 'M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z' },
       { id: 'bag', label: 'Bag', sub: (Object.values(bagOf()).reduce((x, y) => x + y, 0)) + ' items', icon: 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2' },
       { id: 'party', label: 'Party', sub: game.partySeeds().length + '/3 critters', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M12 20c0-3 3-5 6-5s4 1 4 3' }
     ];
@@ -129,7 +124,7 @@ const APP = (() => {
     closeMenu(true);
     if (id === 'dex') openScreen('dex');
     else if (id === 'species') { openScreen('dex'); game.setState({ dexView: 'species' }); }
-    else { openScreen('badges'); scrollToHeading({ quests: 'Daily quests', badges: 'Badges', settings: 'Settings', seals: 'Leader seals' }[id] || 'Trainer'); }
+    else { openScreen('badges'); scrollToHeading({ quests: 'Daily quests', badges: 'Badges', settings: 'Settings', seals: 'The four fires' }[id] || 'Trainer'); }
   }
   function plank(name) {
     $('loc-name').textContent = name;
@@ -146,7 +141,7 @@ const APP = (() => {
     return typeof window.__weather === 'string' ? window.__weather : WEATHER.at(id);
   }
   function stillMotion() { return !!((game && game.state.settings && game.state.settings.calm) || (reduceMQ && reduceMQ.matches)); }
-  function weatherText(k) { const K = WEATHER.KINDS[k]; return K ? K.label + (K.type ? ': more ' + K.type + ' critters' : '') : ''; }
+  function weatherText(k) { const K = WEATHER.KINDS[k]; return K ? K.label : ''; }   // the weather is its name; what it brings out is met, not read (02-F25)
   // accessibility: Settings "Larger text" and "High contrast" become classes on <html> (CSS in shell.html)
   function applyA11y() { const s = (game && game.state.settings) || {}, h = document.documentElement; h.classList.toggle('bigtext', s.bigtext === true); h.classList.toggle('hc', s.contrast === true); }
   let wxShown = null;
@@ -159,13 +154,13 @@ const APP = (() => {
     $('plank').classList.toggle('hasWx', !!show);
     if (show) { el.setAttribute('role', 'img'); el.setAttribute('aria-label', 'Weather: ' + WEATHER.KINDS[k].label); el.title = weatherText(k); }
     else { el.removeAttribute('role'); el.removeAttribute('aria-label'); el.removeAttribute('title'); }
-    if (show && game.state.intro && game.state.caught.length) setTimeout(() => hint('weather', WEATHER.KINDS[k].label + ' in ' + mapName(id) + ': ' + WEATHER.KINDS[k].note + ' more often. Weather changes every 6 hours, and the Map shows each area\u2019s sky.'), 1600);
+    // the weather is read from the Map (Menu > Map), never announced
   }
   // ---------- world map: one painted overview, with fast travel built in (tap a place, then Travel) ----------
   let mapOpen = false, mapSel = null;
   const ZTYPES = ['Ember', 'Tide', 'Moss', 'Volt', 'Frost', 'Dusk', 'Stone', 'Bloom'];
   const ZONE_TYPES = { frost: ['Frost', 'Stone'], ember: ['Ember', 'Volt'], moss: ['Moss', 'Bloom'], tide: ['Tide', 'Dusk'] };
-  const CITY = { mossbrook: ['Mossbrook', 'past Moss Forest, to the west', 'Elder Wren’s gym'], frosthold: ['Frosthold', 'past Frost Peaks, to the north', 'Glacia’s gym'], cinderport: ['Cinderport', 'past Ember Fields, to the south', 'Blaze’s gym'], coralbay: ['Coralbay', 'past Tide Shore, to the east', 'Admiral Coral’s gym'], peak: ["Vigil Peak", 'up the trail north of the plaza', 'The Tower'], ascent: ['The Cold Ascent', 'through the north gate of Frosthold', 'A climb to an old beacon'], descent: ['The Cinder Descent', 'through the south gate of Cinderport', 'A descent to a buried forge'] };
+  const CITY = { mossbrook: ['Mossbrook', 'past Moss Forest, to the west', 'Wren’s Garden'], frosthold: ['Frosthold', 'past Frost Peaks, to the north', 'Glacia’s Pool'], cinderport: ['Cinderport', 'past Ember Fields, to the south', 'Blaze’s Hearth'], coralbay: ['Coralbay', 'past Tide Shore, to the east', 'Coral’s Lamp Hall'], peak: ["Vigil Peak", 'north of the plaza', 'The Long Watch'], ascent: ['The Cold Ascent', 'through the north gate of Frosthold', 'A climb into the peaks'], descent: ['The Cinder Descent', 'through the south gate of Cinderport', 'A descent to a buried forge'] };
   // what the card under the map says about a place, and whether you can fast travel there
   function placeCard(id) {
     const st = game.state, lv = game.levelInfo(st.xp || 0).level, here = WORLD.map && WORLD.map.id, test = game.props.noGates, vis = st.visited || [];
@@ -174,10 +169,10 @@ const APP = (() => {
     if (id === 'town') { c.name = 'Sproutvale'; c.lines = ['Home and the Lab']; c.travel = true; }
     else if (id === 'arena') { c.name = 'The Arena'; c.lines = ['Five rivals, one a day', 'Off the Ashwood Trail']; if (knownMaps().has('arena')) c.travel = true; else c.status = 'Reach it on foot'; }
     else if (ZONE_NAMES[id]) {
-      const L = LEADERS.find((x) => x.zone === id), open = test || lv >= GATES[id];
+      const L = LEADERS.find((x) => x.zone === id), open = test || game.gateOpen(id);
       const found = ZONE_TYPES[id].reduce((n, t) => { const ti = ZTYPES.indexOf(t); return n + seen.filter((no) => Math.floor((no - 1) / 6) === ti).length; }, 0);
-      c.name = ZONE_NAMES[id]; c.lines = [ZONE_TYPES[id].join(' and ') + ' critters', found + '/12 species found', L.name + (seals.indexOf(L.id) !== -1 ? ': seal earned' : ': not yet beaten')];
-      if (open) c.travel = true; else c.status = 'Opens at level ' + GATES[id];
+      c.name = ZONE_NAMES[id]; c.lines = [found + '/12 species found', L.name + (seals.indexOf(L.id) !== -1 ? '\u2019s fire: kept' : '\u2019s fire: not yet kept')];
+      if (open) c.travel = true; else c.status = 'The gate is shut';
     } else if (CITY[id]) {
       const v = test || vis.indexOf(id) !== -1;
       if (v) { c.name = CITY[id][0]; c.lines = [CITY[id][2]]; c.travel = true; } else { c.name = 'Undiscovered'; c.lines = ['Somewhere ' + CITY[id][1]]; c.status = 'Find it on foot first'; c.wx = ''; }
@@ -197,7 +192,7 @@ const APP = (() => {
   function renderMap() {
     const here = WORLD.map && WORLD.map.id; if (!mapSel || !MAP_LAYOUT[mapSel]) mapSel = MAP_LAYOUT[here] ? here : 'town';
     renderLayout(); renderCard();
-    $('wm-tod').textContent = { night: 'Night: Dusk critters roam every zone.', dawn: 'Dawn', dusk: 'Dusk', day: 'Daytime' }[timeOfDay()] + (weatherAt('town') ? ' The weather changes at ' + String(WEATHER.nextChange().getHours()).padStart(2, '0') + ':00.' : '');
+    $('wm-tod').textContent = { night: 'Night.', dawn: 'Dawn.', dusk: 'Dusk.', day: 'Daytime.' }[timeOfDay()] + (weatherAt('town') ? ' The weather changes at ' + String(WEATHER.nextChange().getHours()).padStart(2, '0') + ':00.' : '');
   }
   // ---------- the overview: every regular place greyed out until you have been there; secret places only appear once found ----------
   // which maps count as visited: the ones recorded, plus what the save implies for older saves (Sproutvale, and a zone whose trainer or leader you have beaten)
@@ -387,23 +382,41 @@ const APP = (() => {
   const hintQueue = []; let hintBusy = false;
   // the help that leaves as you grow (Meaning: you no longer need it kept for you). Each seal you hold retires one kind of help: the first quiets the tips, the second changes Mira's welcome, the third and fourth change what Mom says. Words only; no price, reward or rule changes.
   const sealCount = () => ((game.state.npc && game.state.npc.seals) || []).length;
+  // the scripted lines (review words pass): one table, so telltest reads every line a scene says (APP.words())
+  const SAY = {
+    fern: ['Someone has the lamp on the west gate lit already. They do, most mornings.'], fernGo: ['Go on, then.'],
+    archCold: ['Eight critters sit around one fire. A ninth seat is carved empty.', 'The stone stays cold.'], archOpen: ['The stone warms.'],
+    door: ['The great door is not locked.', 'The handle is worn bright.'], greatLamp: ['The glass is warm.'],
+    seat: ['Something that has been kept here a very long time opens its eyes.', 'It looks at the empty seat, and then it chooses you instead.'],
+    window: ['Something small is asleep on the sill, curled against the warm glass.', 'It opens one eye.'],
+    forgeDoor: ['A doorway of dry heat, cut into the crater wall.', 'The forge has been quiet for a long time. Something inside is still warm.'],
+    furnace: ['You pull the soot-black door open. A single ember glows in the ash.', 'You blow on it. It brightens, then catches, then roars.'], furnaceLit: ['A coal in the ash shifts and looks up.', 'It climbs out, small and heavy and warm, and settles against your boots.'],
+    watchLit: 'They come most nights now. You are the one they come to.', watchBack: 'Back again.', watchFirst: 'Someone comes to the door most nights.', watchEnough: 'Enough for today. The bench is yours until morning.',
+    watchTop: ['Morning. You kept the whole watch.'], watchTopFirst: 'The lamp was yours all night.', watchTopAgain: 'Kept to morning again.', watchLoss: 'The bench is there. The watch is still yours.',
+    cityDone: ['Thank you.', 'That is today\u2019s. Tomorrow there is another.'], cityAgain: 'That was today\u2019s. Tomorrow there is another.',
+    socketCold: 'A socket, cold.', socketWarm: 'A socket, warm.', postCold: 'A lantern on a post. Cold.', postAhead: 'Lit before you got here.', postMine: 'It stays lit.'
+  };
+  // after the great lamp, the four city shops and Rowan say one thing that has changed (02-F30); the LETGO table above them stays as it is
+  const LIT_LINES = { juniper: ['The lamp over the stall was on when I opened. I had not lit it.'], tove: ['The lamp over the stall was on when I opened. I had not lit it.'], bea: ['The lamp over the stall was on when I opened. I had not lit it.'], marina: ['The lamp over the stall was on when I opened. I had not lit it.'], rowan: ['I saw a light go over the roofs last night. I did not get up.'] };
   const SCAFFOLD = {
     pip: [[1, ['You know all of this already.', 'I just like standing here.']]],
-    mira: [[2, ['Take what you need.']]],
+    mira: [[2, ['Take what you need.']], [4, ['Nothing left on the shelf. There is some at your house.']]],
     fern: [[1, ['You know where to look.']], [3, ['I have been writing about you. Only a little.', 'There is not much left that I can tell you.']]],
     remy: [[1, ['The terminal is where it always was.']], [3, ['Fern is outside less these days.', 'She says she has run out of things to tell the trainers who come through.']]],
     mom: [[2, ['You are home. Good.', 'I stopped tidying the desk. You know where things are.']], [3, ['You did not ask what is for dinner.', 'The lamp in the window is on. I did not light it.']], [4, ['You do not have to tell me where you are going.', 'The door stays open. It always did.']]]
   };
   // the keepers rest once you have carried the light yourself (Meaning: they held it for you until you could). Lines only; [condition, lines].
   const LETGO = {
-    maren: [() => advOf().flags.lampLit, ['The glass has not been warm in my lifetime.', 'I used to stand here all night. I think I will sit down.']],
+    maren: [() => advOf().flags.lampLit, ['It is warm up here now.', 'I used to stand here all night. I think I will sit down.']],
     hale: [() => advOf().flags.forgeLit, ['It is warm in here. I had forgotten.', 'I will not need to watch it.']],
     keeper: [() => advOf().flags.secret, ['The seat is empty again, and it is not sad.', 'I held it so long. It is lighter than I expected.']],
-    joss: [() => advOf().flags.lampLit, ['I did not light it tonight. It lit.', 'I think I am out of work. I do not mind.']],
+    joss: [() => advOf().flags.lampLit, ['I still trim the lamp every dusk. Nobody told me to stop.', 'I saw yours from here last night. I trimmed mine anyway.']],   // the land is not kept more after the lamp: Joss keeps his own
     brandt: [() => advOf().flags.lampLit, ['One cup tonight.']],
     mom: [() => advOf().flags.lampLit, ['There was a light across the ceiling last night. It went the whole way over the roof.', 'I did not worry. Is that not odd?', 'The window was dark when I came down. I left it.']]
   };
   const letGoLines = (n) => { const r = LETGO[n.id]; return r && r[0]() ? r[1] : null; };
+  // the keeper who visibly stops is Mom: once, in the night of darkness (four fires kept, the lamp not yet lit)
+  const darkLines = (n) => (n.id === 'mom' && keptDark() && !advOf().flags.momDark ? ['I did not light it tonight.'] : null);
   const scaffoldLines = (n) => { const rows = SCAFFOLD[n.id]; if (!rows) return null; const c = sealCount(); let out = null; rows.forEach((r) => { if (c >= r[0]) out = r[1]; }); return out; };
   function hint(id, text) {
     if (sealCount() >= 1 && id !== 'online') return;   // with a seal in hand the tips go quiet
@@ -420,31 +433,29 @@ const APP = (() => {
   function checkHints() {
     const st = game.state;
     if (!st.intro) return;
-    if (st.caught.length >= 2) hint('party', 'You have more than one critter now. Put them in your party (Menu, then Party) so they can step in during battles.');
     if ((st.essence || 0) >= 3 && st.caught.length) hint('shop', 'Mira near your home sells potions and charms for essence.');
     const ac = CLOUD.account;
     if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (Menu, then Save) so your progress is saved online and follows you to other devices.');
-    if ((st.essence || 0) >= 15 && st.caught.length) hint('evolve', 'You have enough essence to evolve a critter. Open it in the Dex.');
   }
   async function intro() {
     if (game.state.intro || game.state.caught.length) return;
     await Promise.race([CLOUD.ready, new Promise((r) => setTimeout(r, 12000))]);
     if (game.state.intro || game.state.caught.length) return;
-    showTitle(() => showDialog('Professor Fern', ['Welcome to Sproutvale. I am Professor Fern.', 'Every trainer starts with a partner. Here are three.'], null, openStarter));
+    showTitle(() => showDialog('Professor Fern', SAY.fern, null, openStarter));
   }
   // the title screen (Meaning: the introduction to everything: one lit window in the dark, kept before you did anything; the game begins when you touch that light)
   function showTitle(then) {
     if (window.__noTitle) { then(); return; }
     $('title').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
     const btn = $('title-light');
-    btn.onclick = () => { btn.onclick = null; game.sfx('claim'); $('title').classList.add('out'); WORLD.setPaused(false); WORLD.go('town');   // the same crossing as a zone change, under the fading title
+    btn.onclick = () => { btn.onclick = null; game.sfx('light'); $('title').classList.add('out'); WORLD.setPaused(false); WORLD.go('town');   // the same crossing as a zone change, under the fading title
       setTimeout(() => { $('title').hidden = true; $('title').classList.remove('out'); then(); }, window.__noTransition ? 0 : 650); };
   }
   function openStarter() {
-    const seeds = game.starters(), power = (k) => k.stats.reduce((x, q) => x + q.value, 0);
+    const seeds = game.starters();
     $('st-list').innerHTML = seeds.map((s) => {
       const k = game.make(s, 1);
-      return '<div class="scard"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="120" height="105"><b>' + esc(k.name) + '</b><span>' + k.element.name + ' type · ' + k.natureText.split(':')[0] + '</span><span>Strong vs ' + k.strongVs.replace(' + ', ' and ').toLowerCase() + '</span><span>Power ' + power(k) + '</span><button class="bk-btn gold" data-start="' + s + '">Choose ' + esc(k.name) + '</button></div>';
+      return '<div class="scard"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="120" height="105"><b>' + esc(k.name) + '</b><button class="bk-btn gold" data-start="' + s + '">Choose ' + esc(k.name) + '</button></div>';   // name and picture only: a partner is not a purchase
     }).join('');
     $('starter').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
     const f = $('st-list').querySelector('button'); if (f) f.focus();
@@ -454,17 +465,20 @@ const APP = (() => {
     game.update({ caught: [{ seed: s, stage: 1 }], party: [s], fighter: s, intro: true, seen: [k.speciesNo] }, [{ t: 'keep' }, { t: 'species' }]);
     game.sfx('claim');
     $('starter').hidden = true;
-    showDialog('Professor Fern', ['A good choice. ' + k.name + ' will walk with you.', 'The gate with the lamp on it. Most people start in the tall grass past it, and there is some by your door. Talk to people on the way; they know more than the signs do.'], null);
+    fernHome();
+    showDialog('Professor Fern', SAY.fernGo, null);
   }
+  // Fern stands beside Home's path for the first minute (while !intro) and goes back to the Lab door once you have a partner
+  function fernHome() { const f = (WORLD.allNpcs().town || []).find((n) => n.id === 'fern'); if (f) { f.x = 37; f.y = 11; f.dir = 'down'; } }
   // ---------- party, bag, shop ----------
   const ITEMS = {
-    potion: { name: 'Potion', price: 3, desc: 'Heals 40% HP in battle. Uses your turn.' },
-    super: { name: 'Super Potion', price: 7, desc: 'Fully heals in battle. Uses your turn.' },
+    potion: { name: 'Potion', price: 3, desc: 'Heals 40% HP in battle.' },
+    super: { name: 'Super Potion', price: 7, desc: 'Fully heals in battle.' },
     charm: { name: 'Rare Charm', price: 10, desc: 'Your next 3 wild encounters get sparkling-grass odds.' },
     ticket: { name: 'Roll Ticket', price: 5, desc: 'Gives back 1 roll today. Up to 3 per day.' },
-    herb: { name: 'Mossleaf Remedy', price: 4, desc: 'Heals 40% HP and cures burn, weaken, daze and drain. Uses your turn. Sold in Mossbrook.', city: 'mossbrook' },
-    ward: { name: 'Frost Ward', price: 5, desc: 'Your critter takes 65% less damage from the next 5 hits. Uses your turn. Sold in Frosthold.', city: 'frosthold' },
-    whet: { name: 'Whetstone', price: 5, desc: 'Your critter deals 70% more damage for the rest of the battle. Uses your turn. Sold in Cinderport.', city: 'cinderport' },
+    herb: { name: 'Mossleaf Remedy', price: 4, desc: 'Heals 40% HP and cures burn, weaken, daze and drain. Sold in Mossbrook.', city: 'mossbrook' },
+    ward: { name: 'Frost Ward', price: 5, desc: 'Your critter takes 65% less damage from the next 5 hits. Sold in Frosthold.', city: 'frosthold' },
+    whet: { name: 'Whetstone', price: 5, desc: 'Your critter deals 70% more damage for the rest of the battle. Sold in Cinderport.', city: 'cinderport' },
     lure: { name: 'Tide Lure', price: 12, desc: 'Your next wild critter is a species you have not kept yet, if this area has one. Sold in Coralbay.', city: 'coralbay' }
   };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -515,42 +529,50 @@ const APP = (() => {
     }
     renderBag();
   }
+  // help that leaves (item 14): the five battle items cost nothing from two seals (Mira's 'Take what you need' made true); the Roll Ticket is no longer sold (a day holds what it holds; held tickets still work)
+  const HELP_ITEMS = ['potion', 'super', 'herb', 'ward', 'whet'];
+  const priceOf = (id) => (HELP_ITEMS.indexOf(id) !== -1 && sealCount() >= 2 ? 0 : ITEMS[id].price);
   function renderShop() {
     const bag = bagOf(), ess = game.state.essence || 0;
     $('sh-ess').textContent = ess + ' essence';
     const here = WORLD.map && WORLD.map.id, local = CITY_ITEM[here];
-    $('sh-list').innerHTML = Object.keys(ITEMS).filter((id) => !ITEMS[id].city || id === local).map((id) => {
-      const it = ITEMS[id], can = ess >= it.price;
+    $('sh-list').innerHTML = Object.keys(ITEMS).filter((id) => id !== 'ticket' && (!ITEMS[id].city || id === local)).map((id) => {
+      const it = ITEMS[id], price = priceOf(id), can = ess >= price;
       return '<div class="prow"><span class="pn2"><b>' + it.name + '</b><span>' + it.desc + ' You have ' + bag[id] + '.</span></span>' +
-        '<button class="pbtn' + (can ? ' on' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + ' aria-label="Buy ' + it.name + ' for ' + it.price + ' essence">' + it.price + ' ◆</button></div>';
+        '<button class="pbtn' + (can ? ' on' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + ' aria-label="' + (price ? 'Buy ' + it.name + ' for ' + price + ' essence' : 'Take a ' + it.name) + '">' + (price ? price + ' ◆' : 'Take') + '</button></div>';
     }).join('');
   }
   function buy(id) {
-    const it = ITEMS[id], ess = game.state.essence || 0; if (!it || ess < it.price) return;
-    const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - it.price }); game.sfx('tap'); renderShop();
+    const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket') return; const price = priceOf(id); if (ess < price) return;
+    const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap'); renderShop();
+  }
+  // Home's shelf (item 14): from four seals Mira's stall is bare and the shelf at home holds three Potions each morning (set on the day's first load, never taken away)
+  function shelfTick() {
+    if (!game || sealCount() < 4) return; const today = new Date().toDateString(), f = advOf().flags; if (f.shelfDay === today) return;
+    const bag = bagOf(); bag.potion = Math.max(bag.potion | 0, 3); game.update({ bag: bag }); advSave((a) => { a.flags.shelfDay = today; });
   }
   // ---------- people ----------
   // the Arena's rivals: the one whose step is next waits on the sand (facing the gate); the others sit by their tents in ladder order
   const TENTS = [[5, 6], [8, 6], [5, 9], [8, 9], [5, 13]];
   function placeRivals(list) {
-    const step = game ? game.ladderStep() : 0;
-    (list || []).forEach((n) => { if (!n.ladder) return; const i = n.ladder - 1; if (n.ladder === step + 1) { n.x = 20; n.y = 7; n.dir = 'down'; } else { n.x = TENTS[i][0]; n.y = TENTS[i][1]; n.dir = i % 2 ? 'left' : 'right'; } });
+    const step = game ? game.ladderStep() : 0, fought = game ? game.ladderFoughtToday() : false;
+    (list || []).forEach((n) => { if (!n.ladder) return; const i = n.ladder - 1; if (n.ladder === step + 1) { if (fought) { n.x = 9; n.y = 13; n.dir = 'left'; } else { n.x = 20; n.y = 7; n.dir = 'down'; } } else { n.x = TENTS[i][0]; n.y = TENTS[i][1]; n.dir = i % 2 ? 'left' : 'right'; } });   // once the day's fight is done the next rival sits by the camp fire (the gesture is the rule)
   }
   function npcList() {
     const M = WORLD.MAPS, out = { town: [
-      { id: 'fern', name: 'Professor Fern', x: 37, y: 11, kind: 'request', pal: { h: '#E8E8F0', y: '#F4F7FB', Y: '#C9D3E6', p: '#4A5878' },
+      Object.assign({ id: 'fern', name: 'Professor Fern', x: 37, y: 11, kind: 'request', pal: { h: '#E8E8F0', y: '#F4F7FB', Y: '#C9D3E6', p: '#4A5878' } }, game && game.state && !game.state.intro ? { x: 7, y: 13, dir: 'up' } : {}, {
         need: 'species5', reward: 10,
-        ask: ['Ah, a new trainer! I am Professor Fern. I study critters here at the Lab.', 'Could you help my research? Discover 5 different species and come back. I will make it worth your while.'],
-        progress: (g) => 'You have found ' + (g.state.seen || []).length + ' of 5 species so far. The tall grass outside town is a good start.',
-        thanks: ['Five species already? Wonderful work!', 'Here are 10 essence for your trouble.'],
-        after: ['Keep exploring. The Species page in your Dex shows where each type lives.'] },
+        ask: ['Ah, a new trainer. I am Professor Fern. I study critters here at the Lab.', 'Five kinds, and I will have a page to write.'],
+        progress: (g) => 'The page has ' + (g.state.seen || []).length + ' on it so far.',
+        thanks: ['Five already. I will start the page tonight.'],
+        after: ['The pages are filling up.'] }),
       { id: 'pip', name: 'Pip', x: 25, y: 14, kind: 'talk', pal: { h: '#8A5A34', y: '#7CD957', Y: '#4FA83A' },
-        lines: ['Did you know? Sparkling grass hides rarer critters.', 'Trainers stand still and watch. If they see you, get ready to battle!'] },
+        lines: ['The patch past the gate sparkles in the morning. I have never caught it starting.', 'Rowan has stood in the same spot since breakfast.'] },
       { id: 'mira', name: 'Mira', x: 6, y: 15, kind: 'shop', pal: { h: '#C0392B', y: '#F59ACB', Y: '#D86BA6' },
-        lines: ['Welcome to my stall! Potions for battles, charms for rare finds, tickets for one more roll.'] },
+        lines: ['Potions and charms. Take what you need.'] },
       { lv: 1, id: 'rowan', name: 'Rowan', x: 13, y: 20, dir: 'up', kind: 'trainer', trainer: true, pal: { cap: true, c: '#3C6FE0', y: '#3C6FE0', Y: '#28509E' },
         types: ['Moss', 'Ember'], size: 2, stage: 1,
-        intro: ['Hey, you look new around here!', 'Let me see what your critters can do.'], winLine: 'Wow, you are good! Here is your reward.', beatenLines: ['That was a great battle. Come back tomorrow for a rematch!'] }
+        intro: ['Hey, you look new around here!', 'Let me see what your critters can do.'], winLine: 'Wow, you are good!', beatenLines: ['That was a great battle. Come back tomorrow for a rematch!'] }
     ], arena: [
       // the ladder: five named rivals in a fixed order (ladder 1..5). The one whose turn it is waits on the sand; the others keep to their tents (placeRivals)
       { lv: 8, id: 'juno', name: 'Juno', ladder: 1, kind: 'trainer', trainer: true, pal: { cap: true, c: '#F5C542', y: '#F5C542', Y: '#C9962A' }, types: ['Volt', 'Ember'], size: 3, stage: 2, pick: 0.5, reward: 14,
@@ -591,54 +613,54 @@ const APP = (() => {
       });
     };
     zone('frost', [
-      { lv: 5, id: 'glacia', name: 'Glacia', at: 'leader', kind: 'leader', leader: true, pal: { h: '#DCEBFF', y: '#8FD8EA', Y: '#5E97AE', p: '#2E4A66' }, types: ['Frost', 'Stone'], size: 4, stage: 2, pick: 0.75, firstReward: 25, needs: 'bram',
-        intro: ['I am Glacia, leader of Frost Peaks.', 'My critters were born in the snow. They do not melt easily.'], winLine: 'The cold keeps what it is given. Take the Frost Seal. It will keep.', sealLine: 'The Frost Seal is quiet. Quiet fires last longest. Ember Fields awaits at level 6.', beatenLines: ['Rest by the fire, trainer. We can battle again tomorrow.'] },
+      { lv: 1, id: 'glacia', name: 'Glacia', at: 'leader', kind: 'leader', leader: true, pal: { h: '#DCEBFF', y: '#8FD8EA', Y: '#5E97AE', p: '#2E4A66' }, types: ['Frost', 'Stone'], size: 4, stage: 2, pick: 0.75, firstReward: 25,
+        intro: ['I am Glacia. This is my pool.', 'My critters were born in the snow. They do not melt easily.'], winLine: 'The pool is still. It will stay that way now.', sealLine: 'Nothing up here has moved since you came in.', beatenLines: ['Rest by the fire, trainer. We can battle again tomorrow.'] },
       { lv: 9, id: 'bram', name: 'Hiker Bram', at: 'trainer', kind: 'trainer', trainer: true, pal: { cap: true, c: '#C0392B', y: '#8A5A34', Y: '#6B4626' }, types: ['Frost', 'Stone'], size: 4, stage: 2, pick: 0.5,
         intro: ['These peaks make critters tough.', 'Think yours can handle the cold?'], winLine: 'You climbed right over me! Well earned.', beatenLines: ['My critters need a rest. Tomorrow, then!'] },
       { id: 'sola', name: 'Sola', at: 'entrance', kind: 'request', pal: { h: '#F5D36A', y: '#9CC9D9', Y: '#5E97AE' }, need: 'stone', reward: 6,
-        ask: ['I collect pictures of Stone critters, but they hide so well up here.', 'Could you show me one? Keep a Stone critter and come back.'],
-        progress: () => 'Still no Stone critter? They live in the tall grass here in Frost Peaks.', thanks: ['A Stone critter! It is even rockier than I imagined.', 'Take these 6 essence, as thanks.'], after: ['I will treasure that picture.'] }
+        ask: ['I collect pictures of Stone critters, but they hide so well up here.', 'I draw them. The Stone ones never hold still long enough.'],
+        progress: () => 'They do not come when called. They come when you stop.', thanks: ['A Stone critter! It is even rockier than I imagined.'], after: ['I will treasure that picture.'] }
     ]);
     zone('ember', [
-      { lv: 15, id: 'blaze', name: 'Blaze', at: 'leader', kind: 'leader', leader: true, pal: { cap: true, c: '#1E1A2A', y: '#FF7A45', Y: '#C2410C' }, types: ['Ember', 'Volt'], size: 4, stage: 3, pick: 0.55, firstReward: 30, needs: 'kiki',
-        intro: ['So you made it to the heart of Ember Fields.', 'I am Blaze. My team burns at full power. Ready?'], winLine: 'You did not put it out. You fed it. Take the Ember Seal.', sealLine: 'This one wants feeding every day. Tide Shore opens at level 9.', beatenLines: ['My flames need to rekindle. Come back tomorrow!'] },
+      { lv: 5, id: 'blaze', name: 'Blaze', at: 'leader', kind: 'leader', leader: true, pal: { cap: true, c: '#1E1A2A', y: '#FF7A45', Y: '#C2410C' }, types: ['Ember', 'Volt'], size: 4, stage: 3, pick: 0.55, firstReward: 30,
+        intro: ['I am Blaze. This is my hearth.', 'My team burns at full power. Ready?'], winLine: 'All three at once. The woodpile is lower than it was.', sealLine: 'Someone will stack it again tonight. It is never me.', beatenLines: ['My flames need to rekindle. Come back tomorrow!'] },
       { lv: 10, id: 'kiki', name: 'Kiki', at: 'trainer', kind: 'trainer', trainer: true, pal: { h: '#F28C28', y: '#D8574A', Y: '#A8382E' }, types: ['Ember', 'Volt'], size: 3, stage: 2, pick: 0.55,
         intro: ['It is hot out here, and so are my critters!', 'Ready to feel the heat?'], winLine: 'Okay, okay, you win. That was electric!', beatenLines: ['My team is still cooling down. Come back tomorrow!'] },
       { id: 'dax', name: 'Dax', at: 'entrance', kind: 'request', pal: { cap: true, c: '#F5C542', y: '#4A5878', Y: '#2B3555' }, need: 'evolved', reward: 8,
         ask: ['I heard critters can evolve if you give them essence.', 'I have never seen one! Show me a critter at stage 2 or higher?'],
-        progress: () => 'Evolve a critter in the Dex, then come back. Release extra critters to earn essence.', thanks: ['Whoa, look at the size of it!', 'Here, 8 essence. Thanks for showing me.'], after: ['One day I will evolve mine too.'] }
+        progress: () => 'Pip grew a hand\u2019s width over the summer and I did not notice until it had happened.', thanks: ['Whoa, look at the size of it!', 'Thanks for showing me.'], after: ['One day I will evolve mine too.'] }
     ]);
     zone('moss', [
-      { lv: 11, id: 'wren', name: 'Elder Wren', at: 'leader', kind: 'leader', leader: true, pal: { h: '#E8E8F0', y: '#4E6B19', Y: '#2E4210', p: '#4A3424' }, types: ['Moss', 'Bloom'], size: 3, stage: 2, pick: 0.6, firstReward: 20, needs: 'ivy',
-        intro: ['Welcome, young trainer. I am Elder Wren, leader of Moss Forest.', 'Show me that you and your critters grow together.'], winLine: 'It grows because someone stays beside it. Stay a while. The Moss Seal.', sealLine: 'The first fire is the easiest to keep. Frost Peaks opens at level 3.', beatenLines: ['The forest needs rest. Visit me again tomorrow.'] },
+      { lv: 5, id: 'wren', name: 'Elder Wren', at: 'leader', kind: 'leader', leader: true, pal: { h: '#E8E8F0', y: '#4E6B19', Y: '#2E4210', p: '#4A3424' }, types: ['Moss', 'Bloom'], size: 3, stage: 2, pick: 0.6, firstReward: 20,   // leaders' lv simmed in docs/review/16-balance.md (Wren 5, Glacia 1, Blaze 5, Coral 8)
+        intro: ['I am Wren. This is my garden.', 'The beds take their time.'], winLine: 'Four in bloom. I did not see you hurry.', sealLine: 'The beds will want you back. They always want someone.', beatenLines: ['The forest needs rest. Visit me again tomorrow.'] },
       { lv: 4, id: 'ivy', name: 'Ivy', at: 'trainer', kind: 'trainer', trainer: true, pal: { h: '#2E7D32', y: '#F5A3D0', Y: '#D86BA6' }, types: ['Moss', 'Bloom'], size: 3, stage: 2, pick: 0.3,
         intro: ['Shh, the forest is listening.', 'Let us give it a battle worth hearing.'], winLine: 'Beautifully done. The forest approves.', beatenLines: ['Let the forest rest today. Tomorrow we can battle again.'] },
       { id: 'oak', name: 'Old Oak', at: 'talk', kind: 'talk', pal: { h: '#BDBDBD', y: '#6B8E23', Y: '#4E6B19' },
-        lines: ['Every critter has a nature. Brave ones hit harder but bruise easier.', 'Pick the nature that fits how you like to battle.'] }
+        lines: ['The brave ones in this forest come home bruised.', 'They go out again first.'] }
     ]);
     zone('tide', [
-      { lv: 14, id: 'coral', name: 'Admiral Coral', at: 'leader', kind: 'leader', leader: true, pal: { cap: true, c: '#F8F8F8', y: '#1E2A4A', Y: '#0E1A38', p: '#1E2A4A' }, types: ['Tide', 'Dusk'], size: 5, stage: 3, pick: 0.75, firstReward: 35, needs: 'marlo',
-        intro: ['Admiral Coral, leader of Tide Shore. Five critters, every one a veteran of the storm.', 'Win, and you will have tended every fire in the land.'], winLine: 'The sea gives back what it is given. The Tide Seal is yours.', sealLine: 'Four fires. Someone left a light on for you. Perhaps they still do. The trail north of Sproutvale is open.', beatenLines: ['My fleet is in the harbor. Challenge me again tomorrow.'] },
+      { lv: 8, id: 'coral', name: 'Admiral Coral', at: 'leader', kind: 'leader', leader: true, pal: { cap: true, c: '#F8F8F8', y: '#1E2A4A', Y: '#0E1A38', p: '#1E2A4A' }, types: ['Tide', 'Dusk'], size: 5, stage: 3, pick: 0.75, firstReward: 35,
+        intro: ['I am Coral. This is my lamp hall.', 'Five critters, every one of them came back from a storm.'], winLine: 'Every lamp answered. The chain is down.', sealLine: 'The harbour lamp was already lit when I came down this morning. Nobody here will say who.', beatenLines: ['My fleet is in the harbor. Challenge me again tomorrow.'] },
       { lv: 19, id: 'marlo', name: 'Captain Marlo', at: 'trainer', kind: 'trainer', trainer: true, pal: { cap: true, c: '#1E2A4A', y: '#FFFFFF', Y: '#C9D3E6' }, types: ['Tide', 'Dusk'], size: 4, stage: 3, pick: 0.4,
         intro: ['Ahoy! Four critters, one captain.', 'Can your crew weather all of them?'], winLine: 'You sailed through my whole crew! A fine captain you would make.', beatenLines: ['My crew is resting below deck. Tomorrow, sailor!'] },
       { id: 'nell', name: 'Nell', at: 'entrance', kind: 'request', pal: { h: '#6B3E1E', y: '#3C95DC', Y: '#2A6FB0' }, need: 'rare', reward: 8,
-        ask: ['The waves sometimes wash up rare critters.', 'Have you found a Rare one yet? I would love to see it.'],
-        progress: () => 'Sparkling grass is the best place to find Rare critters.', thanks: ['A Rare critter! It practically glows.', 'Please, take 8 essence.'], after: ['I will keep watching the waves.'] }
+        ask: ['The waves sometimes wash up something rare.', 'Have you found a Rare one yet? I would love to see it.'],
+        progress: () => 'Nothing rare in the row this morning. The sea takes its time.', thanks: ['A Rare critter! It practically glows.'], after: ['I will keep watching the waves.'] }
     ]);
     // Mossbrook (city): Elder Wren moves into her gym; Moss Forest keeps Ivy and Old Oak
     const wren = out.moss.find((n) => n.id === 'wren');
     out.moss = out.moss.filter((n) => n.id !== 'wren');
-    Object.assign(wren, { x: 10, y: 3, dir: 'down', city: 'mossbrook', intro: ['Welcome to Mossbrook, young trainer. I am Elder Wren, leader of this gym.', 'Show me that you and your critters grow together.'] });
+    Object.assign(wren, { x: 10, y: 3, dir: 'down', city: 'mossbrook', intro: ['I am Wren. This is my garden.', 'The beds take their time.'] });
     out['gym-wren'] = [wren];   // the leader waits inside the gym, behind the vines
     out.mossbrook = [
       { id: 'juniper', name: 'Herbalist Juniper', x: 8, y: 10, kind: 'shop', pal: { h: '#6B3FA0', y: '#8E5BC8', Y: '#6B3FA0' },
-        lines: ['Welcome to the Herb Hut! Same remedies as Mira in Sproutvale, brewed with Mossbrook leaves.'] },
+        lines: ['The shelf is full again. It is, every morning.'] },
       { lv: 3, id: 'sorrel', name: 'Forager Sorrel', x: 11, y: 11, dir: 'down', kind: 'trainer', trainer: true, pal: { cap: true, c: '#6B8E23', y: '#C9A26A', Y: '#8A6A44' }, types: ['Bloom', 'Volt'], size: 3, stage: 2, pick: 0.5,
-        intro: ['Hold on, traveler! Mossbrook greets newcomers with a battle.', 'My critters grew up on forest berries. Ready?'], winLine: 'Ha! You earned your welcome. Here is your reward.', beatenLines: ['Rest up and come back tomorrow. The berries will be ripe again.'] },
+        intro: ['Hold on, traveler! Mossbrook greets newcomers with a battle.', 'My critters grew up on forest berries. Ready?'], winLine: 'Ha! You earned your welcome.', beatenLines: ['Tomorrow. The berries will be ripe again.'] },
       { id: 'fennel', name: 'Fennel', x: 24, y: 15, kind: 'talk', pal: { h: '#E8E8F0', y: '#C0503A', Y: '#8A3A28' },
-        lines: ['Mossbrook was built around the old trees, not the other way around.', 'Elder Wren says a critter that rests well battles well.', 'Travellers come back from the Pass with the same story and different endings.'] },
+        lines: ['Mossbrook was built around the old trees, not the other way around.', 'Wren sleeps in the garden some nights. The beds do better for it.', 'Travellers come back from the Pass with the same story and different endings.'] },
       { id: 'bryn', name: 'Bryn', x: 16, y: 16, kind: 'talk', pal: { h: '#8A5A34', y: '#FFD86B', Y: '#E0A830' },
-        lines: ['I saw a shiny critter once! It sparkled like the sun on the pond.', 'My mom says you can go your whole life and not see one. I am still looking!', 'My uncle walked the Ashwood twice and came out two different ways. He says it was the same way.'] }
+        lines: ['I saw a shiny critter once! It sparkled like the sun on the pond.', 'My dad keeps a jar for when I find one. Not if. When.', 'My uncle walked the Ashwood twice and came out two different ways. He says it was the same way.'] }
     ];
     // Frosthold, Cinderport, Coralbay (cities): leaders move into their gyms
     const city = (zoneId, cityId, leaderId, intro0, people) => {
@@ -647,35 +669,35 @@ const APP = (() => {
       Object.assign(L, { x: 19, y: 8, dir: 'down', city: cityId, intro: [intro0].concat(L.intro.slice(1)) });
       out[cityId] = [L].concat(people);
     };
-    city('frost', 'frosthold', 'glacia', 'Welcome to Frosthold. I am Glacia, leader of this gym.', [
-      { id: 'tove', name: 'Quartermaster Tove', x: 8, y: 10, kind: 'shop', pal: { h: '#E8E8F0', y: '#4A6A9A', Y: '#2E4A66' }, lines: ['Supplies for the cold road. Same goods as Sproutvale, packed for the snow.'] },
+    city('frost', 'frosthold', 'glacia', 'I am Glacia. This is my pool.', [
+      { id: 'tove', name: 'Quartermaster Tove', x: 8, y: 10, kind: 'shop', pal: { h: '#E8E8F0', y: '#4A6A9A', Y: '#2E4A66' }, lines: ['Packed for the snow. Counted twice.'] },
       { lv: 8, id: 'pike', name: 'Skier Pike', x: 15, y: 19, dir: 'right', kind: 'trainer', trainer: true, pal: { cap: true, c: '#3E8EF7', y: '#DCEBFF', Y: '#8FB0D6' }, types: ['Frost', 'Tide'], size: 4, stage: 2, pick: 0.6,
-        intro: ['Halt! Nobody enters Frosthold without a snowball fight.', 'Well, a critter battle. Same thing up here.'], winLine: 'Brr, you are tough. Here is your reward.', beatenLines: ['My critters need to thaw out. Tomorrow, rematch!'] },
+        intro: ['I have been throwing snowballs at the gate since dawn. You are the first thing that threw back.', 'Well, a critter battle. Same thing up here.'], winLine: 'Brr, you are tough.', beatenLines: ['My critters need to thaw out. Tomorrow, rematch!'] },
       { id: 'hilde', name: 'Hilde', x: 24, y: 15, kind: 'talk', pal: { h: '#E8C07A', y: '#8E5BC8', Y: '#6B3FA0' }, lines: ['The palisade keeps out the wind, not the critters. They come and go as they like.', 'Some nights there is a light in the pass that is nobody\u2019s.', 'Glacia trains on the ice every morning. Her critters do not slip.'] },
-      { id: 'olaf', name: 'Old Olaf', x: 16, y: 16, kind: 'talk', pal: { h: '#BDBDBD', y: '#5E97AE', Y: '#3E6E8E' }, lines: ['They say a tower stands on Vigil Peak, up the trail north of Sproutvale\u2019s plaza.', 'Only those with all four Leader Seals go up. They say every night up there, someone comes to the door.', 'Before first light the shore gives back things the sea took.'] }
+      { id: 'olaf', name: 'Old Olaf', x: 16, y: 16, kind: 'talk', pal: { h: '#BDBDBD', y: '#5E97AE', Y: '#3E6E8E' }, lines: ['Every night up on the Peak, they say, someone comes to the door.', 'Before first light the shore gives back things the sea took.'] }
     ]);
-    city('ember', 'cinderport', 'blaze', 'Welcome to Cinderport. I am Blaze, and this forge is my gym.', [
-      { id: 'bea', name: 'Bellows Bea', x: 8, y: 10, kind: 'shop', pal: { h: '#3A2A1A', y: '#8A4A2A', Y: '#6A3A2A' }, lines: ['Forge Market! Same remedies as Mira\u2019s, kept warm by the furnace.'] },
+    city('ember', 'cinderport', 'blaze', 'I am Blaze. This is my hearth.', [
+      { id: 'bea', name: 'Bellows Bea', x: 8, y: 10, kind: 'shop', pal: { h: '#3A2A1A', y: '#8A4A2A', Y: '#6A3A2A' }, lines: ['Nothing on this shelf has ever gone cold.'] },
       { lv: 12, id: 'tamsin', name: 'Smith Tamsin', x: 30, y: 6, dir: 'right', kind: 'trainer', trainer: true, pal: { cap: true, c: '#5A4A4A', y: '#FF7A45', Y: '#B83A10' }, types: ['Ember', 'Stone'], size: 4, stage: 2, pick: 0.5,
-        intro: ['You walked down the forge road. That means you face my anvil first!', 'Let us see if your critters are tempered.'], winLine: 'Forged in fire! You earned this reward.', beatenLines: ['The forge needs to cool. Come back tomorrow.'] },
-      { id: 'cole', name: 'Cole', x: 24, y: 15, kind: 'talk', pal: { h: '#2A1A10', y: '#C0503A', Y: '#8A3A28' }, lines: ['Do not touch the lava pool. Ember critters swim in it. You cannot.', 'Blaze says a burn wears down even the toughest critter.', 'The woods west of here are never quiet at dusk, and never loud either.'] },
-      { id: 'ruby', name: 'Ruby', x: 16, y: 16, kind: 'talk', pal: { h: '#C0392B', y: '#FFD86B', Y: '#E0A830' }, lines: ['The miners found a shiny rock critter last week! Shinies are rare, but they show up anywhere.', 'Admiral Coral\u2019s harbor is east, past Tide Shore. The boardwalk starts by the water.'] }
+        intro: ['You walked down the forge road. That means you face my anvil first!', 'Let us see if your critters are tempered.'], winLine: 'Forged in fire!', beatenLines: ['The forge needs to cool. Come back tomorrow.'] },
+      { id: 'cole', name: 'Cole', x: 24, y: 15, kind: 'talk', pal: { h: '#2A1A10', y: '#C0503A', Y: '#8A3A28' }, lines: ['The lava pool has a crust on it some mornings. Not today.', 'Blaze\u2019s hall is the one chimney in town that never smokes. The fire is inside.', 'The woods west of here are never quiet at dusk, and never loud either.'] },
+      { id: 'ruby', name: 'Ruby', x: 16, y: 16, kind: 'talk', pal: { h: '#C0392B', y: '#FFD86B', Y: '#E0A830' }, lines: ['The miners found a shiny rock critter last week! Petra has not stopped talking.'] }
     ]);
-    city('tide', 'coralbay', 'coral', 'Welcome aboard in Coralbay. I am Admiral Coral, leader of this gym.', [
-      { id: 'marina', name: 'Marina', x: 8, y: 10, kind: 'shop', pal: { h: '#E8C07A', y: '#3A8A8A', Y: '#2A6A6A' }, lines: ['Harbor Market! Same goods as Sproutvale, shipped in fresh.'] },
+    city('tide', 'coralbay', 'coral', 'I am Coral. This is my lamp hall.', [
+      { id: 'marina', name: 'Marina', x: 8, y: 10, kind: 'shop', pal: { h: '#E8C07A', y: '#3A8A8A', Y: '#2A6A6A' }, lines: ['The crate comes back half full with every tide. It always does.'] },
       { lv: 15, id: 'rafe', name: 'Deckhand Rafe', x: 27, y: 6, dir: 'right', kind: 'trainer', trainer: true, pal: { cap: true, c: '#2A5A9A', y: '#FFFFFF', Y: '#C9D3E6' }, types: ['Tide', 'Volt'], size: 4, stage: 3, pick: 0.55,
-        intro: ['Ahoy! Nobody walks my pier without a battle.', 'Storm-tested critters, ready to sail.'], winLine: 'Blow me down! A fine battle. Here is your reward.', beatenLines: ['My crew needs a rest. Come back with tomorrow\u2019s tide.'] },
-      { id: 'finn', name: 'Finn', x: 24, y: 15, kind: 'talk', pal: { h: '#8A5A34', y: '#4A9A8A', Y: '#2A6A6A' }, lines: ['Coral was the youngest admiral the harbor ever had. Her critters never lose their footing.', 'Count the waves on the causeway at night. Everyone gets a different number.', 'After her seal, climb the Tower. It is up the trail north of Sproutvale.'] },
+        intro: ['Ahoy! I have coiled this rope four times today. It keeps uncoiling.', 'Storm-tested critters, ready to sail.'], winLine: 'Blow me down! A fine battle.', beatenLines: ['My crew needs a rest. Come back with tomorrow\u2019s tide.'] },
+      { id: 'finn', name: 'Finn', x: 24, y: 15, kind: 'talk', pal: { h: '#8A5A34', y: '#4A9A8A', Y: '#2A6A6A' }, lines: ['Coral was the youngest admiral the harbor ever had. Her critters never lose their footing.', 'Count the waves on the causeway at night. Everyone gets a different number.', 'Coral trims the harbour lamp herself. She says the one on the Peak is the only lamp she has never seen lit.'] },
       { id: 'pearl', name: 'Pearl', x: 16, y: 16, kind: 'talk', pal: { h: '#F4EAD6', y: '#E0A0B8', Y: '#C07898' }, lines: ['I collect shells. My brother collects critter species. He has all 48!', 'Well, he says he does.'] }
     ]);
     // the three other leaders wait inside their trial halls, like Wren
     [['glacia', 'frosthold'], ['blaze', 'cinderport'], ['coral', 'coralbay']].forEach(([id, cid]) => { const L = out[cid].find((n) => n.id === id); out[cid] = out[cid].filter((n) => n.id !== id); Object.assign(L, { x: 10, y: 3, dir: 'down' }); out['gym-' + id] = [L]; });
     // route trainers (one per route; tuned with lbal5.py against the gate's party model)
     const rt = (id, name, x, y, dir, types, size, stage, lv, pick, intro, winLine, pal) => ({ id, name, x, y, dir, kind: 'trainer', trainer: true, types, size, stage, lv, pick, pal, intro, winLine, beatenLines: ['That was a good battle. Come back tomorrow for another.'] });
-    out['route-mf'] = [rt('kai', 'Mountaineer Kai', 16, 7, 'up', ['Moss', 'Frost'], 4, 2, 11, 0.55, ['The pass is steep, and so is my challenge!', 'Highland critters are tough. Prove yours are tougher.'], 'You climbed right over me. Here is your reward.', { cap: true, c: '#4E8A3A', y: '#E8E8F0', Y: '#A8B2C8' })];
-    out['route-cm'] = [rt('elm', 'Woodcutter Elm', 16, 7, 'up', ['Ember', 'Moss'], 4, 2, 11, 0.5, ['Careful, the Ashwood still smoulders.', 'My critters grew up between the embers and the moss. Battle!'], 'You chopped right through my team. Here is your reward.', { cap: true, c: '#8A4A2A', y: '#C9A26A', Y: '#8A6A44' })];
-    out['route-fc'] = [rt('signe', 'Ice Fisher Signe', 16, 7, 'up', ['Frost', 'Tide'], 4, 3, 18, 0.5, ['Shh, you will scare the fish. Unless you want a battle?', 'Of course you do. Everyone on this coast does.'], 'Hooked and landed. You win this one. Here is your reward.', { cap: true, c: '#3E8EF7', y: '#DCEBFF', Y: '#8FB0D6' })];
-    out['route-cc'] = [rt('mako', 'Diver Mako', 16, 7, 'up', ['Tide', 'Ember'], 4, 3, 18, 0.5, ['I just surfaced from the reef. My critters are warmed up!', 'Steam and spray. Let us battle.'], 'You out-swam me! Here is your reward.', { cap: true, c: '#2A6A6A', y: '#FF7A45', Y: '#B83A10' })];
+    out['route-mf'] = [rt('kai', 'Mountaineer Kai', 16, 7, 'up', ['Moss', 'Frost'], 4, 2, 11, 0.55, ['The pass is steep, and so is my challenge!', 'Highland critters are tough. Prove yours are tougher.'], 'The pass is yours, then.', { cap: true, c: '#4E8A3A', y: '#E8E8F0', Y: '#A8B2C8' })];
+    out['route-cm'] = [rt('elm', 'Woodcutter Elm', 16, 7, 'up', ['Ember', 'Moss'], 4, 2, 11, 0.5, ['Careful, the Ashwood still smoulders.', 'My critters grew up between the embers and the moss. Battle!'], 'You chopped right through my team.', { cap: true, c: '#8A4A2A', y: '#C9A26A', Y: '#8A6A44' })];
+    out['route-fc'] = [rt('signe', 'Ice Fisher Signe', 16, 7, 'up', ['Frost', 'Tide'], 4, 3, 18, 0.5, ['Shh, you will scare the fish. Unless you want a battle?', 'Of course you do. Everyone on this coast does.'], 'Hooked and landed. You win this one.', { cap: true, c: '#3E8EF7', y: '#DCEBFF', Y: '#8FB0D6' })];
+    out['route-cc'] = [rt('mako', 'Diver Mako', 16, 7, 'up', ['Tide', 'Ember'], 4, 3, 18, 0.5, ['I just surfaced from the reef. My critters are warmed up!', 'Steam and spray. Let us battle.'], 'You out-swam me!', { cap: true, c: '#2A6A6A', y: '#FF7A45', Y: '#B83A10' })];
     // new people beside the route landmarks and in town (positions are found at load: the free walkable tile nearest the hint)
     const spot = (mapId, hx, hy, taken) => {
       const Mp = M[mapId], at = (x, y) => Mp.grid[y] && ['.', ','].indexOf(Mp.grid[y][x]) !== -1, busy = (x, y) => (out[mapId] || []).some((o) => o.x === x && o.y === y) || (taken || []).some((t) => t[0] === x && t[1] === y);
@@ -685,7 +707,7 @@ const APP = (() => {
     };
     const near = (mapId, propId, dx, dy) => { const p = (M[mapId].props || []).find((q) => q.id === propId); return p ? spot(mapId, p.x + dx, p.y + dy) : spot(mapId, 10, 10); };
     const pers = (id, name, mapId, pos, pal, lines) => { (out[mapId] = out[mapId] || []).push({ id, name, x: pos[0], y: pos[1], dir: 'down', kind: 'talk', pal, lines }); };
-    pers('edda', 'Scholar Edda', 'route-mf', near('route-mf', 'ruin', 5, 1), { h: '#3A2A1A', y: '#8E5BC8', Y: '#6B3FA0' }, ['These carvings show a critter of each type around one fire. I count eight.', 'Highland Pass joins Mossbrook and Frosthold. The arch is older than both.']);
+    pers('edda', 'Scholar Edda', 'route-mf', near('route-mf', 'ruin', 5, 1), { h: '#3A2A1A', y: '#8E5BC8', Y: '#6B3FA0' }, ['These carvings show a critter of each type around one fire. I count eight.', 'The arch is older than both towns. They grew at the two ends of its road.']);
     pers('hob', 'Charcoal Burner Hob', 'route-cm-crossing', spot('route-cm-crossing', 24, 22), { h: '#2A2A2A', y: '#6A5A48', Y: '#4A3A2A' }, ['The fire does what it likes. I only keep it company.', 'People ask whether the wood is dying. I ask whether they are.']);
     pers('isla', 'Net Mender Isla', 'route-fc-skerry', spot('route-fc-skerry', 22, 22), { h: '#C9D0DE', y: '#3A6A9A', Y: '#2A4A7A' }, ['I mend the same net every winter. It has never held a fish. It holds other things.', 'Do not mind the chair. It is not mine.']);
     pers('orrin', 'Tide Reader Orrin', 'route-cc-drowned', spot('route-cc-drowned', 11, 18), { h: '#6A5A3A', y: '#3A8A8A', Y: '#2A6A6A' }, ['I count the waves. Last night I lost count at a number I had not reached.', 'The blossoms are early this year. Or the sea is late.']);
@@ -697,23 +719,23 @@ const APP = (() => {
     // the Forge Below: two smiths guard the cores in the side halls (west one faces east, east one faces west), the Forgemaster waits north of the hub
     const fsp = M['dg-forge'].spots;
     out['dg-forge'] = [
-      rt('dross', 'Smith Dross', fsp.guard1[0], fsp.guard1[1], 'right', ['Stone', 'Ember'], 5, 3, 16, 0.5, ['The west hall belongs to the forge, and so does the core on that pedestal.', 'Win it from me, if you can.'], 'Take the core. The forge chose you before I did.', { h: '#3A2A1A', y: '#8A8498', Y: '#5A566A' }),
+      rt('dross', 'Smith Dross', fsp.guard1[0], fsp.guard1[1], 'right', ['Stone', 'Ember'], 5, 3, 16, 0.5, ['The west hall belongs to the forge, and so does the core on that pedestal.', 'Win it from me, if you can.'], 'The core is yours. The forge chose you before I did.', { h: '#3A2A1A', y: '#8A8498', Y: '#5A566A' }),
       rt('ingot', 'Smith Ingot', fsp.guard2[0], fsp.guard2[1], 'left', ['Ember', 'Volt'], 5, 3, 16, 0.5, ['East hall. One core, one smith, one battle.', 'The hammer is warmed up!'], 'A fine strike. The core is yours.', { h: '#C0392B', y: '#F5C518', Y: '#C99A00' }),
-      Object.assign(rt('hale', 'Forgemaster Hale', fsp.hale[0], fsp.hale[1], 'down', ['Ember', 'Stone'], 5, 3, 18, 0.6, ['Two cores woke the hub. Not many climb down this far.', 'The furnace has been cold since my master laid down his hammer. I keep it cold until someone shows me they can keep it lit.', 'Show me.'], 'The fire knows you. Go and wake it.', { h: '#E8E8F0', y: '#FF8A3D', Y: '#C0503A' }), { boss: true, bonus: 10, afterLines: ['The furnace is yours to wake. Open its door.'] })
+      Object.assign(rt('hale', 'Forgemaster Hale', fsp.hale[0], fsp.hale[1], 'down', ['Ember', 'Stone'], 5, 3, 18, 0.6, ['Two cores. I heard them go in.', 'My master left the hammer where it is. I never moved it.'], 'Both sockets are warm. I had not noticed.', { h: '#E8E8F0', y: '#FF8A3D', Y: '#C0503A' }), { boss: true, bonus: 10, afterLines: ['The hammer is where it was.'] })
     ];
     // the Lamp Tower's guards and the Warden (boss)
     const lsp = M['dg-lamp'].spots;
     out['dg-lamp'] = [
-      rt('bex', 'Lampkeeper Bex', lsp.guard1[0], lsp.guard1[1], 'down', ['Volt', 'Stone'], 5, 3, 20, 0.5, ['Another climber! The second chamber has a keeper, and it is me.', 'Mind the gates. They have a mind of their own.'], 'Light on your feet and on your critters. Go on.', { h: '#2A1A10', y: '#F5C518', Y: '#C99A00' }),
-      rt('odo', 'Lampkeeper Odo', lsp.guard2[0], lsp.guard2[1], 'down', ['Frost', 'Tide'], 5, 3, 20, 0.5, ['Cold up here, is it not? I keep the third chamber warm with battles.', 'Ready?'], 'Well fought. The Warden is waiting above.', { h: '#E8E8F0', y: '#3E8EF7', Y: '#2A5A9A' }),
-      Object.assign(rt('maren', 'Warden Maren', lsp.warden[0], lsp.warden[1], 'down', ['Volt', 'Frost'], 5, 3, 18, 0.5, ['You climbed the whole way. Not many do.', 'The great lamp has been dark since before my grandmother. I keep it, and I keep it dark until someone proves they can carry its light.', 'Show me.'], 'The light knows you. Go and wake it.', { h: '#C9A8FF', y: '#FFF3B0', Y: '#E0C060' }), { boss: true, bonus: 10, afterLines: ['The lamp is yours to wake. Touch the glass.'] })
+      rt('bex', 'Lampkeeper Bex', lsp.guard1[0], lsp.guard1[1], 'down', ['Volt', 'Stone'], 5, 3, 20, 0.5, ['Another climber. The lamp in here went out before I was born.', 'The second chamber has a keeper, and it is me.'], 'Light on your feet and on your critters. Go on.', { h: '#2A1A10', y: '#F5C518', Y: '#C99A00' }),
+      rt('odo', 'Lampkeeper Una', lsp.guard2[0], lsp.guard2[1], 'down', ['Frost', 'Tide'], 5, 3, 20, 0.5, ['Cold up here, is it not? I keep the third chamber warm with battles.', 'Ready?'], 'Well fought. It is colder above.', { h: '#E8E8F0', y: '#3E8EF7', Y: '#2A5A9A' }),
+      Object.assign(rt('maren', 'Warden Maren', lsp.warden[0], lsp.warden[1], 'down', ['Volt', 'Frost'], 5, 3, 18, 0.5, ['You climbed the whole way.', 'I used to stand here all night.'], 'I think I will sit down.', { h: '#C9A8FF', y: '#FFF3B0', Y: '#E0C060' }), { boss: true, bonus: 10, afterLines: ['I am still here. I find I like sitting.'] })   // she sits beside the stair (spots.warden), facing the wall: she never stands between you and the lamp
     ];
     // the Cinder Descent (the Ascent turned upside down): a cook at the camp, an old smelter by the lava bridge, and three trainers (now facing up toward the trail)
     out.descent = [
       rt('kolb', 'Smelter Kolb', 14, 23, 'up', ['Ember', 'Stone'], 3, 3, 18, 0.5, ['The second ledge is mine, climber. Or should I say descender?', 'The heat sharpens my critters. Let us see yours!'], 'Cool as slag. Go on down.', { h: '#2A1A10', y: '#D8574A', Y: '#8A3A28' }),
       rt('yara', 'Cinder Runner Yara', 17, 39, 'up', ['Ember', 'Volt'], 5, 3, 18, 0.5, ['I run this trail every morning before the vents wake up!', 'Race me, in a battle!'], 'Fast and tough. Mind the lava.', { h: '#C0392B', y: '#FFD86B', Y: '#E0A830' }),
-      rt('brec', 'Slag Hauler Brec', 18, 47, 'up', ['Stone', 'Ember'], 5, 3, 18, 0.5, ['The forge is just below. Nobody walks past my wagon without a battle.', 'I have been hauling slag all day and I need some fun.'], 'Hm. The forge is yours to look at.', { h: '#8A5A34', y: '#6A6A86', Y: '#3E3E58' }),
-      { id: 'mirel', name: 'Cook Mirel', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#E8C07A', y: '#FF8A3D', Y: '#C0503A' }, lines: ['Welcome to the rim camp! The trail zig-zags down five ledges to the crater floor. The vents get hot, but the camp never does.', 'The climbers down there sit where they can see the trail. The ash moves when nobody is walking on it.'] },
+      rt('brec', 'Slag Hauler Brec', 18, 47, 'up', ['Stone', 'Ember'], 5, 3, 18, 0.5, ['The forge is just below. The wagon goes down full and comes up full.', 'I have been hauling slag all day and I need some fun.'], 'Hm. The forge is yours to look at.', { h: '#8A5A34', y: '#6A6A86', Y: '#3E3E58' }),
+      { id: 'mirel', name: 'Cook Mirel', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#E8C07A', y: '#FF8A3D', Y: '#C0503A' }, lines: ['The climbers down there sit where they can see the trail. The ash moves when nobody is walking on it.'] },
       { id: 'brand', name: 'Old Brand', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#BDBDBD', y: '#8A5A34', Y: '#5E3C22' }, lines: ['That bridge crosses a river of real lava. It was built before anyone here was born, and it has never burned.', 'Below the crater there is a forge. They say it made every blade in the land, and then it went quiet.'] }
     ];
     out.descent[3].x = near('descent', 'camp', 4, 1)[0]; out.descent[3].y = near('descent', 'camp', 4, 1)[1]; const bs = spot('descent', 11, 27); out.descent[4].x = bs[0]; out.descent[4].y = bs[1];
@@ -721,17 +743,17 @@ const APP = (() => {
     out.ascent = [
       rt('reka', 'Climber Reka', 14, 42, 'down', ['Frost', 'Stone'], 3, 3, 18, 0.5, ['The second ledge is mine. Everybody crosses it, and everybody battles me.', 'Rope up, trainer!'], 'Good footing. Go on up.', { h: '#C0503A', y: '#5E97AE', Y: '#3E6E8E' }),
       rt('joran', 'Skier Joran', 17, 26, 'down', ['Frost', 'Dusk'], 4, 3, 18, 0.5, ['I came down this slope in nine seconds once. Think you can climb it in ten minutes?', 'Show me what you have!'], 'You climb as well as you battle.', { h: '#2A1A10', y: '#E8E8F0', Y: '#9AA3B5' }),
-      rt('dag', 'Ice Climber Dag', 18, 18, 'down', ['Stone', 'Volt'], 5, 3, 18, 0.5, ['The summit is right above us. Nobody passes the last ledge without a battle.', 'My critters have been waiting in the cold all day.'], 'Fine, fine. The beacon is yours to look at.', { h: '#8A5A34', y: '#4A4A7A', Y: '#2E2E58' }),
-      { id: 'ansel', name: 'Guide Ansel', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#BDBDBD', y: '#D8574A', Y: '#8A3A28' }, lines: ['Welcome to base camp! Five ledges lead up to the old beacon, and the trail zig-zags so the wind cannot find you.', 'The climbers sit where they can see the trail. The snow moves when nobody is walking on it. Near the top, it sparkles.'] },
-      { id: 'marta', name: 'Old Marta', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#E8E8F0', y: '#8E5BC8', Y: '#6B3FA0' }, lines: ['The glacier river does not freeze, whatever the climbers say. The log bridge is older than my grandmother.', 'They say the beacon above once lit every road in the land. Four fires and one lamp, and the whole country knew where home was.'] }
+      rt('dag', 'Ice Climber Dag', 18, 18, 'down', ['Stone', 'Volt'], 5, 3, 18, 0.5, ['The summit is right above us. I have not been up it in years.', 'My critters have been waiting in the cold all day.'], 'Fine, fine. The summit is right there.', { h: '#8A5A34', y: '#4A4A7A', Y: '#2E2E58' }),
+      { id: 'ansel', name: 'Guide Ansel', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#BDBDBD', y: '#D8574A', Y: '#8A3A28' }, lines: ['The climbers sit where they can see the trail. The snow moves when nobody is walking on it.'] },
+      { id: 'marta', name: 'Old Marta', x: 0, y: 0, dir: 'down', kind: 'talk', pal: { h: '#E8E8F0', y: '#8E5BC8', Y: '#6B3FA0' }, lines: ['The glacier river does not freeze, whatever the climbers say. The log bridge is older than my grandmother.', 'They say the beacon above once lit every road in the land. My grandmother could see it from her kitchen. She never drew the curtain.'] }
     ];
     out.ascent[3].x = near('ascent', 'camp', 4, 1)[0]; out.ascent[3].y = near('ascent', 'camp', 4, 1)[1]; const ms = spot('ascent', 11, 38); out.ascent[4].x = ms[0]; out.ascent[4].y = ms[1];
     // the Sealed Arch's guards and the Keeper (the Keeper is a boss: bonus essence on the first win, boss music)
     const dsp = M['dg-arch'].spots;
     out['dg-arch'] = [
-      rt('pell', 'Delver Pell', dsp.guard1[0], dsp.guard1[1], 'down', ['Dusk', 'Moss'], 4, 2, 14, 0.5, ['Halt. Nobody crosses the glowing moss without a battle.', 'The seat is kept. So are its rules.'], 'You are stronger than you look. Go on.', { h: '#3A2A1A', y: '#6A6A86', Y: '#3E3E58' }),
+      rt('pell', 'Delver Rook', dsp.guard1[0], dsp.guard1[1], 'down', ['Dusk', 'Moss'], 4, 2, 14, 0.5, ['The moss glows brighter where someone has walked. It is very bright tonight.', 'The seat is kept. So are its rules.'], 'You are stronger than you look. Go on.', { h: '#3A2A1A', y: '#6A6A86', Y: '#3E3E58' }),
       rt('ione', 'Delver Ione', dsp.guard2[0], dsp.guard2[1], 'down', ['Stone', 'Frost'], 4, 2, 14, 0.5, ['The lamp hall is mine. The Keeper is beyond me.', 'Show me you can hold your own first.'], 'Hm. Fair enough. The Keeper is waiting.', { h: '#BDBDBD', y: '#5E97AE', Y: '#3E6E8E' }),
-      Object.assign(rt('keeper', 'Keeper Orlen', dsp.keeper[0], dsp.keeper[1], 'down', ['Dusk', 'Stone'], 5, 3, 17, 0.6, ['You found your way in. Few remember the rhyme.', 'Eight critters were enough for the world, they said. The ninth was kept here, asleep.', 'Prove you can be trusted with the seat.'], 'The seat is yours to approach. It has waited a very long time.', { h: '#E8E8F0', y: '#33226E', Y: '#1E1448' }), { boss: true, bonus: 10, afterLines: ['The seat is quiet now. Go and see it.'] })
+      Object.assign(rt('keeper', 'Keeper Orlen', dsp.keeper[0], dsp.keeper[1], 'down', ['Dusk', 'Stone'], 5, 3, 17, 0.6, ['You found your way in. Few remember the rhyme.', 'Eight seats are warm. One is not.'], 'The fire has not moved. Everything else has.', { h: '#E8E8F0', y: '#33226E', Y: '#1E1448' }), { boss: true, bonus: 10, afterLines: ['I am still here. So is the seat.'] })
     ];
     // residents of the house interiors
     const RES = {
@@ -749,9 +771,11 @@ const APP = (() => {
       'cb-c': ['Pearl\u2019s Mum', ['Pearl is out on the shore again.', 'Every shell on that shelf came back from somewhere. The gap is for the next one.']]
     };
     out['in-home'] = [{ id: 'mom', name: 'Mom', x: 6, y: 4, dir: 'down', kind: 'talk', pal: { h: '#8A5A34', y: '#D8574A', Y: '#A8382E' }, lines: ['Welcome home, sweetie! Did you eat?', 'Your trainer records are on the desk. I keep them tidy for you.'] }];
-    out['in-lab'] = [{ id: 'remy', name: 'Lab Aide Remy', x: 3, y: 5, dir: 'down', kind: 'talk', pal: { h: '#3A2A1A', y: '#E8EEF8', Y: '#9AA3B5' }, lines: ['Professor Fern is usually just outside, greeting new trainers.', 'The Dex terminal records every species you keep. Use it any time.'] }];
+    out['in-lab'] = [{ id: 'remy', name: 'Lab Aide Remy', x: 3, y: 5, dir: 'down', kind: 'talk', pal: { h: '#3A2A1A', y: '#E8EEF8', Y: '#9AA3B5' }, lines: ['Professor Fern is usually just outside, greeting new trainers.', 'The terminal keeps every name. It has never lost one.'] }];
     const RPAL = [{ h: '#8A5A34', y: '#C0503A', Y: '#8A3A28' }, { h: '#E8E8F0', y: '#4A6A9A', Y: '#2E4A66' }, { h: '#3A2A1A', y: '#4FB06D', Y: '#2E6A2C' }, { h: '#C0392B', y: '#E0A0B8', Y: '#C07898' }];
     Object.keys(RES).forEach((pid, i) => { out['in-' + pid] = [Object.assign({ id: 'res-' + pid, name: RES[pid][0], x: 7, y: 3, dir: 'down', kind: 'talk', pal: RPAL[i % RPAL.length], lines: RES[pid][1] }, pid === 'house-moss' ? { x: 4, y: 5, late: true } : {})]; });   // Wil is home only from dusk (the note on the door): `late` is read by the 500 ms rules
+    const RT_BEATEN = { 'route-mf': 'Tomorrow. The wind will have changed by then.', 'route-cm': 'Tomorrow. The embers will still be going.', 'route-fc': 'Tomorrow, with the tide.', 'route-cc': 'Tomorrow. The steam is the same every day; I am not.', ascent: 'Tomorrow. The snow will have filled your tracks.', descent: 'Tomorrow. The vents will still be going.', 'dg-forge': 'Tomorrow. The hammer needs a rest.', 'dg-lamp': 'Tomorrow. I do not go far.', 'dg-arch': 'Tomorrow. The moss will still be glowing.' };   // 02-F19: one voice per place
+    Object.keys(RT_BEATEN).forEach((mid) => (out[mid] || []).forEach((n) => { if (n.trainer && n.beatenLines && n.beatenLines[0] === 'That was a good battle. Come back tomorrow for another.') n.beatenLines = [RT_BEATEN[mid]]; }));
     Object.values(out).forEach((list) => list.forEach((n) => { if (n.trainer) n.reward = 3 + 2 * n.size + (n.stage - 1) * 2; if (n.leader) n.reward = 10; }));
     return out;
   }
@@ -764,6 +788,7 @@ const APP = (() => {
   // ---------- dialogue ----------
   let dlg = null;
   function showDialog(name, lines, choices, onEnd) {
+    if (dlg && dlg.timer) clearInterval(dlg.timer);   // a dialog opened over another: stop the old typewriter (it threw every 28 ms once the old one ended)
     dlg = { name: name, lines: lines, i: 0, shown: 0, choices: choices || null, onEnd: onEnd, timer: null };
     lastOpener = lastOpener || document.activeElement;
     WORLD.setPaused(true); $('hud').hidden = true; $('dlg').hidden = false; $('dlg-name').textContent = name;
@@ -803,24 +828,24 @@ const APP = (() => {
   const advOf = () => { const a = (game && game.state.adv) || {}; return { clues: a.clues || [], open: a.open || {}, flags: a.flags || {} }; };
   function advSave(mut) { const a = advOf(), n = { clues: a.clues.slice(), open: Object.assign({}, a.open), flags: Object.assign({}, a.flags) }; mut(n); game.update({ adv: n }); try { setNear(WORLD.nearest()); } catch (e) {} }   // refresh the action label (e.g. Examine -> Enter)
   // the lantern road (Meaning: the road is kept open by people you never meet): at dusk and night the post just ahead of you is lit, and when you reach it the next one is; the ones behind go dark. Posts ease in and out, so it looks lit by someone.
-  const lampK = {}; let trailDir = {}; let lampStamp = 0, lampDt = 0;
+  const lampK = {}, DAY_POST = 0.35; let trailDir = {}; let lampStamp = 0, lampDt = 0;   // DAY_POST: how far the post ahead burns by day (0.35 to 0.5, the phone picks; review 11 item 11)
   function lampState(o) {
     const M = WORLD.map, tr = M && M.trail, now = performance.now(); if (now - lampStamp > 5) { lampDt = Math.min(0.1, (now - lampStamp) / 1000); lampStamp = now; } const dt = lampDt; let want = 0;
     const tod = timeOfDay(), dark = tod === 'night' || tod === 'dusk';
     const mine = o.own || (!o.wave && !o.always && !!advOf().flags.lampLit);   // after the beacon no lamp lights itself ahead of you: a post lights when you pass it and stays lit (the roads are kept by you now)
-    if (o.day) want = 1;   // lit by day as well: the road someone keeps for you
+    if (o.day) want = o.id === 'gate-lamp' ? gateLampWant() : 1;   // lit by day as well: the road someone keeps for you (the gate lamp goes out in the night of darkness, and after the lamp burns only on a day you lit the window)
     else if (o.always) want = dark ? 1 : 0;
     else if (mine) {
       const f = advOf().flags, key = 'own:' + o.id;
-      if (!f[key] && tr) { const P = WORLD.pos(), px = P.x / 32, py = P.y / 32; let pi = 0, bd = 1e9; tr.cells.forEach((c, i) => { const d = (c[0] - px) * (c[0] - px) + (c[1] - py) * (c[1] - py); if (d < bd) { bd = d; pi = i; } }); if (bd < 36 && pi >= o.trail) advSave((a) => { a.flags[key] = true; }); }
-      want = advOf().flags[key] ? 1 : 0;
+      if (!f[key] && tr) { const P = WORLD.pos(), px = P.x / 32, py = P.y / 32; let pi = 0, bd = 1e9; tr.cells.forEach((c, i) => { const d = (c[0] - px) * (c[0] - px) + (c[1] - py) * (c[1] - py); if (d < bd) { bd = d; pi = i; } }); if (bd < 36 && pi >= o.trail) { advSave((a) => { a.flags[key] = true; }); game.sfx('post'); } }   // your keeping heard once per post
+      want = advOf().flags[key] && (!advOf().flags.lampLit || homeLitNow()) ? 1 : 0;   // after the lamp, the posts you keep burn only on a day the window is lit (the Ascent's own posts still light as you pass before it)
     }
-    else if (o.wave) want = dark && (Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i || Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i + 1) ? 1 : 0;
-    else if (tr && dark) {
+    else if (o.wave) want = (Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i || Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i + 1) ? (dark ? 1 : 0.5) : 0;   // the wave runs by day too, at half (review 11 item 11: the road is kept whatever hour you play)
+    else if (tr) {
       const P = WORLD.pos(), px = P.x / 32, py = P.y / 32; let pi = 0, bd = 1e9; tr.cells.forEach((c, i) => { const d = (c[0] - px) * (c[0] - px) + (c[1] - py) * (c[1] - py); if (d < bd) { bd = d; pi = i; } });
       if (trailDir[M.id] === undefined) trailDir[M.id] = pi < tr.cells.length / 2 ? 1 : -1;
       const dir = trailDir[M.id]; let next = null; tr.lamps.forEach((li) => { const ahead = (li - pi) * dir; if (ahead > 2 && (next === null || ahead < (next - pi) * dir)) next = li; });
-      want = next === o.trail ? 1 : 0;
+      want = next === o.trail ? (dark ? 1 : DAY_POST) : 0;   // by day the post ahead burns low (review 03-F14): the road is kept whether or not you play at night
     }
     const k = lampK[o.id] === undefined ? want : lampK[o.id]; lampK[o.id] = k + Math.sign(want - k) * Math.min(Math.abs(want - k), dt * 1.6); return { k: lampK[o.id] };
   }
@@ -831,9 +856,26 @@ const APP = (() => {
       if (!folCache || folCache.key !== key) { const k = game.make(sd, e ? e.stage : 1), img = new Image(); img.src = PIX.sprite(k, 'icon'); const per = { down: img }; folCache = { key: key, img: img, shiny: !!k.shiny, imgFor: (d) => { if (!per[d]) { const im = new Image(); im.src = PIX.sprite(k, 'icon', d); per[d] = im; } return per[d].complete && per[d].naturalWidth ? per[d] : img; } }; }   // one image per facing, made the first time that facing is needed
       return folCache;
   }
-  // the window at Home: kept lit for you at the very start and once you tend three fires; after the beacon, lit only by you, each day
-  function homeLitNow() { const f = advOf().flags; return f.lampLit ? f.homeLit === new Date().toDateString() : (sealCount() >= 3 || game.state.caught.length <= 1); }
-  function objState(o) { const a = advOf(); if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') { const t = timeOfDay(); return { lit: a.flags.lampLit ? a.flags.homeLit === new Date().toDateString() : (sealCount() >= 3 || t === 'night' || t === 'dusk') }; } /* after the beacon the window is lit only by you, each day */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? (a.flags.lampLit ? 4 : a.clues.length) : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  // the window at Home: kept lit for you at the very start and once you tend three fires; dark from the fourth fire until the lamp (the night of darkness); after the lamp, lit only by you, each day
+  const today = () => new Date().toDateString();
+  const keptDark = () => sealCount() >= 4 && !advOf().flags.lampLit;   // Meaning: the one time help leaves and it hurts, placed where it sends you up (the Ascent is the one road that opens)
+  function homeLitNow() { const f = advOf().flags; return f.lampLit ? f.homeLit === today() : (!keptDark() && (sealCount() >= 3 || game.state.caught.length <= 1)); }
+  // the gate lamp by day: kept for you until the night of darkness; after the lamp it burns only on a day you lit the window
+  const gateLampWant = () => (advOf().flags.lampLit ? (homeLitNow() ? 1 : 0) : (keptDark() ? 0 : 1));
+  // the window as the daily act (Meaning: what you keep is kept only while you keep it): after the lamp the sill lamp takes while you stay beside it (the chamber rule, no button, no dialog); lit, it is the land's answer for the day
+  let wlK = 0, wlStamp = 0;
+  const hasWick = () => game.state.caught.some((e) => e.seed === SECRET2_SEED);
+  function windowlampState(o) {
+    const f = advOf().flags, t = timeOfDay();
+    if (!f.lampLit) return { lit: homeLitNow() || (!keptDark() && (t === 'night' || t === 'dusk')) ? 1 : 0 };   // before the lamp: kept for you (never during the night of darkness)
+    if (f.homeLit === today()) return { lit: 1, wick: !hasWick() };   // wick: Wickling asleep on the sill the first morning the window is lit (package W draws it; touching it is the hand-over)
+    const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - wlStamp) / 1000)); wlStamp = now;
+    const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
+    wlK = near ? Math.min(1, wlK + dt / CL_S) : Math.max(0, wlK - dt * 0.8);
+    if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
+    return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
+  }
+  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -842,21 +884,21 @@ const APP = (() => {
   function journal() {
     const have = advOf().clues, lines = ['Clues about the Sealed Arch: ' + have.length + ' of ' + ADV.CLUES.length + '.'];
     ADV.CLUES.forEach((c) => lines.push(have.indexOf(c.id) !== -1 ? c.note : 'Something on ' + c.where + ' you have not looked at closely.'));
-    if (advOf().open.arch) { const f = advOf().flags; lines.push('The Sealed Arch: ' + (f.rubble ? 'the way north is clear.' : 'rubble blocks the way north. The empty seat, a fire bowl, a lamp and a hull lantern must mean something.') + (((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 ? ' You have beaten the Keeper.' : '') + (advOf().flags.secret ? ' The ninth seat has answered.' : '')); }
-    if (advOf().open.forge) { const f = advOf().flags; lines.push('The Forge Below: ' + (f.forgeLit ? 'the great furnace is lit.' : 'the north gate opens when both hub sockets hold a core (' + ((f['sock:A'] ? 1 : 0) + (f['sock:B'] ? 1 : 0)) + '/2). One core lies in each side hall.')); } else if ((game.state.visited || []).indexOf('descent') !== -1) lines.push('The Cinder Descent leads down to a buried forge.');
-    if (advOf().open.lamp) lines.push('The Lamp Tower: ' + (advOf().flags.lampLit ? 'the great lamp is lit, and its beam crosses the land.' : ['L1', 'L2', 'L3'].filter(lampKept).length + ' of the three lamps below the great lamp burn.')); else if ((game.state.visited || []).indexOf('ascent') !== -1) lines.push('The Cold Ascent leads to an old beacon tower at the top of the peaks.'); else if (have.length === ADV.CLUES.length) lines.push('You have every clue. The arch in Highland Pass should answer now.');
+    if (advOf().open.arch) { const f = advOf().flags; lines.push('The Sealed Arch: ' + (f.rubble ? 'the way north is clear.' : 'rubble blocks the way north.') + (((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 ? ' You have beaten the Keeper.' : '') + (advOf().flags.secret ? ' The ninth seat has answered.' : '')); }
+    if (advOf().open.forge) { const f = advOf().flags; lines.push('The Forge Below: ' + (f.forgeLit ? 'the great furnace is lit.' : 'the north gate is shut.')); } else if ((game.state.visited || []).indexOf('descent') !== -1) lines.push('The Cinder Descent leads down to a buried forge.');
+    if (advOf().open.lamp) lines.push('The Lamp Tower: ' + (advOf().flags.lampLit ? 'the great lamp is lit.' : 'dark chambers, a lamp on a stand in each.')); else if ((game.state.visited || []).indexOf('ascent') !== -1) lines.push('The Cold Ascent climbs north from Frosthold.');
     showDialog('Journal', lines);
   }
   function archUse() {
     const a = advOf();
     if (a.open.arch) { game.sfx('tap'); WORLD.go('dg-arch'); return; }
-    if (a.clues.length < ADV.CLUES.length) { const ruin = ADV.CLUES.find((c) => c.id === 'ruin'); showDialog('The old arch', ['Eight critters sit around one fire. A ninth seat is carved empty.', 'The stone stays cold.'], null, () => gainClue(ruin)); return; }   // looking at the carvings is the first clue
-    showDialog('The old arch', ['Fire for the first. Lamp for the second. Hull for the third.', 'The carved flame between the pillars begins to glow...', 'A passage opens in the old arch.'], null, () => { advSave((x) => { x.open.arch = true; }); game.sfx('claim'); setTimeout(() => { game.sfx('claim'); WORLD.go('dg-arch'); }, 200); });
+    if (a.clues.length < ADV.CLUES.length) { const ruin = ADV.CLUES.find((c) => c.id === 'ruin'); showDialog('The old arch', SAY.archCold, null, () => gainClue(ruin)); return; }   // looking at the carvings is the first clue
+    showDialog('The old arch', SAY.archOpen, null, () => { advSave((x) => { x.open.arch = true; }); game.sfx('claim'); setTimeout(() => { game.sfx('claim'); WORLD.go('dg-arch'); }, 200); });
   }
   function chestUse(o) {
     const key = 'chest:' + o.id; if (advOf().flags[key]) { toast('The chest is empty.'); return; }
     const r = o.reward || {}, bag = Object.assign({}, game.state.bag), parts = [];
-    Object.keys(r).forEach((k) => { if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Roll Ticket' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
+    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Roll Ticket' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
     advSave((a) => { a.flags[key] = true; }); game.update({ bag: bag, essence: (game.state.essence || 0) + (r.essence | 0) }); game.sfx('claim');
     toast('You open the chest: ' + parts.join(' and ') + '!');
   }
@@ -866,43 +908,68 @@ const APP = (() => {
     const seq = (a.flags.rite || []).slice();
     if (seq.indexOf(o.order) !== -1) { toast('It is already lit.'); return; }
     if (o.order === seq.length) {
-      seq.push(o.order); advSave((x) => { x.flags.rite = seq; }); game.sfx('claim');
-      if (seq.length === 3) { toast('The hull\u2019s lantern catches. The empty seat flares gold, and far to the north stone grinds aside.'); setTimeout(() => { advSave((x) => { x.flags.rubble = true; }); applyDungeon(); game.sfx('claim'); }, 700); }
+      seq.push(o.order); advSave((x) => { x.flags.rite = seq; }); game.sfx('rite', o.order);   // fire bowl D4, lamp F4, hull A4: the Arch's own key
+      if (seq.length === 3) { toast('The hull\u2019s lantern catches. The empty seat flares gold, and far to the north stone grinds aside.'); setTimeout(() => { advSave((x) => { x.flags.rubble = true; }); applyDungeon(); game.sfx('seat'); game.sfx('light'); }, 700); }
       else toast(seq.length === 1 ? 'The fire bowl catches. One light burns.' : 'The lamp wakes. Two lights burn.');
     } else {
-      advSave((x) => { x.flags.rite = []; }); game.sfx('tap');
-      toast(a.clues.indexOf('camp') !== -1 ? 'The lights gutter out. The camp rhyme: fire first, then lamp, then hull.' : 'The lights gutter out. Maybe the order matters.');
+      advSave((x) => { x.flags.rite = []; }); game.sfx('douse');
+      toast('The lights gutter out.');   // the order is the road's own order (fire, lamp, hull); a player who walked it knows
     }
   }
   // clear the rubble once the rite is done (also on load)
   function applyDungeon() { const m = WORLD.MAPS['dg-arch']; if (!m || !advOf().flags.rubble) return; const rb = (m.objects || []).filter((x) => x.rubble); if (rb.length) WORLD.openTiles('dg-arch', m.rubble, rb.map((x) => x.id)); }
-  // the ninth seat answers: Veilcrown joins you (level 12, one form); the Dex opens on it
+  // the ninth seat (Meaning: the one left out is counted by someone sitting there): once the Keeper has let you pass, sit in the seat and STAY (the chamber rule, CL_S);
+  // the statues' braziers come up one by one as you stay (seatLit 0..8), the crown is not taken, and Veilcrown joins you as before
+  let seatK = 0, seatLit = 0, seatStamp = 0;
+  function seatState(o) {
+    const a = advOf(), got = game.state.caught.some((e) => e.seed === SECRET_SEED) || a.flags.secret;
+    if (got) { seatLit = 8; return { k: 1, lit: 8, done: true }; }
+    const beaten = ((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1;   // the Keeper stays the guard before the fire
+    const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - seatStamp) / 1000)); seatStamp = now;
+    const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = beaten && d <= CL_REACH && !WORLD.moving();
+    seatK = near ? Math.min(1, seatK + dt / CL_S) : Math.max(0, seatK - dt * 0.8); seatLit = Math.floor(seatK * 8);
+    if (seatK >= 1) { seatK = 0; showDialog('The ninth seat', SAY.seat, null, () => grantSecret(SECRET_SEED)); }
+    return { k: seatK, lit: seatLit, done: false };
+  }
+  // a secret critter joins you (level by SECRETS); quiet = nothing said or played (Slagback stays, unannounced; the dev tools)
   function grantSecret(seed, quiet) {
     seed = seed || SECRET_SEED; const S = SECRETS[seed];
     if (!S || game.state.caught.some((e) => e.seed === seed)) return;
     advSave((a) => { a.flags[S.flag] = true; });
     game.update({ caught: game.state.caught.concat([{ seed: seed, stage: 3, lv: S.lv }]) });
-    toast(S.name + ' joined you!');
     if (quiet) return;
+    toast(S.name + ' joined you!');
     game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]);
     setTimeout(() => { openScreen('dex'); game.setState({ selected: seed, dexView: 'mine', armed: false }); }, 900);   // openScreen clears the selection, so select after opening
   }
   // ---- the Lamp Tower: levers flip gates (open = an odd number of its levers are ON), the beacon door leads in, the great lamp ends the climb ----
   // the Lamp Tower (Meaning: the way home is lit by you): a gate opens once the lamp of its chamber has been kept; a lamp takes while you stay beside it (about CL_S seconds), and a kept lamp is saved. Lighting the beacon counts every lamp as kept (old saves).
-  const CL_S = 2.4, CL_REACH = 1.9; let clK = {}, clStamp = {};   // one clock per lamp
+  const CL_S = 2.4, CL_REACH = 1.9; let clK = {}, clStamp = {}, clTick = {}, clPeak = {};   // CL_S per lamp: a lamp may carry its own `cl` seconds (the great lamp GL: 6 s). The numbers belong to package M.
+  const GL_BELOW = ['L1', 'L2', 'L3'];
   const lampKept = (id) => !!(advOf().flags['cl:' + id] || advOf().flags.lampLit);
+  const glReady = () => GL_BELOW.every(lampKept);   // the great lamp lights only from the three kept below it, checked before anything else (no Warden, no button)
+  // the last act (Meaning: you no longer need it kept for you): the great lamp takes after the longest stay of the game; nothing is given, one line, the beam, silence, then the lit arrangement (package S)
+  let hushUntil = 0;
+  function greatLampLit() {
+    advSave((a) => { a.flags.lampLit = true; a.flags['cl:GL'] = true; a.flags.litOn = today(); a.flags.dayAt = today(); });   // litOn: the title "The lamp was lit" appears the next morning; dayAt: tomorrow's first load begins at Home
+    WORLD.gust(); hushUntil = performance.now() + 2400; if (typeof MUSIC !== 'undefined') MUSIC.play(null); game.sfx('light');   // silence, `light`, then `dg-lamp@lit` from musicTrack: package S
+    setTimeout(() => { if (!dlg) showDialog('The great lamp', SAY.greatLamp); }, 700);
+  }
   function applyLamp() { const m = WORLD.MAPS['dg-lamp']; if (!m || !m.gates) return; Object.keys(m.gates).forEach((gid) => WORLD.setGate('dg-lamp', gid, m.gates[gid].every(lampKept))); }
   function chamberlampState(o) {
     if (lampKept(o.id)) return { lit: 1 };
-    const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - (clStamp[o.id] || now)) / 1000)); clStamp[o.id] = now;   /* one clock per lamp (a shared stamp gave a lamp drawn after another unkept one a dt of 0) */
+    if (o.id === 'GL' && !glReady()) return { lit: 0 };   // a dark glass until the three below burn
+    const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - (clStamp[o.id] || now)) / 1000)); clStamp[o.id] = now;   /* one clock per lamp (a shared stamp gave every lamp drawn after another unkept one a dt of 0) */
     const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
-    let k = clK[o.id] || 0; k = near ? Math.min(1, k + dt / CL_S) : Math.max(0, k - dt * 0.8); clK[o.id] = k;
-    if (k >= 1) { advSave((a) => { a.flags['cl:' + o.id] = true; }); applyLamp(); game.sfx('claim'); }
+    const k0 = clK[o.id] || 0; let k = near ? Math.min(1, k0 + dt / (o.cl || CL_S)) : Math.max(0, k0 - dt * 0.8); clK[o.id] = k;
+    if (k > k0 && k < 1) { clPeak[o.id] = Math.max(clPeak[o.id] || 0, k); if (now - (clTick[o.id] || 0) >= 600) { clTick[o.id] = now; game.sfx('tick', 392 + 392 * k); } }   // the stay heard growing
+    else if (k < k0) { if (k === 0) { if ((clPeak[o.id] || 0) > 0.3) game.sfx('gutter'); clPeak[o.id] = 0; } clTick[o.id] = 0; }   // the withdrawal felt: a lamp that had taken gutters out
+    if (k >= 1) { if (o.id === 'GL') greatLampLit(); else { advSave((a) => { a.flags['cl:' + o.id] = true; }); applyLamp(); game.sfx('light'); } }
     return { lit: k };
   }
   // ---- Wren's Gym: the trial of being tended (Meaning: you grew because someone stayed with you). Press Tend by a seedling, then STAY: it grows about one stage per 2.5 s, two stages to bloom.
   // Step away and it stops, keeping what it grew (a stage is saved the moment it is reached, nothing is ever lost). All four in bloom and the vines draw back. Old saves (Wren beaten, or her seal) find the way open. ----
-  const BED_STAGE_S = 2.5, BED_REACH = 1.9; let tending = null, tendP = 0, tendStamp = 0;
+  const BED_STAGE_S = 2.5, BED_REACH = 1.9, BED_WAIT_S = 0.6; let tending = null, tendP = 0, tendStamp = 0, tendTick = 0, bedNear = {};   // BED_WAIT_S: in reach, still, this long, and the bed is being tended (no button)
   function gymOpen(id) { const f = advOf().flags, npc = game.state.npc || {}; return !!f['gym:' + id] || (npc.cleared || []).indexOf(id) !== -1 || (npc.seals || []).indexOf(id) !== -1; }
   function gymWrenOpen() { return gymOpen('wren'); }
   function applyGym() {
@@ -910,70 +977,81 @@ const APP = (() => {
     ['wren', 'glacia', 'blaze', 'coral'].forEach((id) => { if (WORLD.MAPS['gym-' + id]) WORLD.setGate('gym-' + id, id, gymOpen(id)); });
     const G = WORLD.MAPS['gym-glacia']; if (G && G.pool) { const cells = []; for (let y = G.pool[1]; y <= G.pool[3]; y++) for (let x = G.pool[0]; x <= G.pool[2]; x++) cells.push([x, y]); if (gymOpen('glacia')) WORLD.setTiles('gym-glacia', cells, '.'); else { WORLD.setTiles('gym-glacia', cells, '~'); iceCells = []; stillT = 0; } }   // the whole pool is frozen for good once the trial is done
   }
-  function gymDone(id, line) { advSave((x) => { x.flags['gym:' + id] = true; }); applyGym(); game.sfx('claim'); toast(line); setTimeout(() => toast(line), 900); }
+  function gymDone(id, line) {
+    advSave((x) => { x.flags['gym:' + id] = true; }); applyGym(); game.sfx('claim'); if (line) { toast(line); setTimeout(() => toast(line), 900); }
+    // the seal (Meaning: the fire you tended is the seal; the leader lets go): granted here, the moment the trial is kept, never by a knockout count
+    const npc = Object.assign({ done: [], beaten: {}, cleared: [], seals: [] }, game.state.npc);
+    if ((npc.seals || []).indexOf(id) === -1) { npc.seals = (npc.seals || []).concat([id]); game.update({ npc: npc }, [{ t: 'leader' }]); }
+  }
   // ---- Glacia's Gym: the trial of stillness. Ice forms on the water around you only while you stand still; what you leave behind melts when you move on; the plate under you never melts. ----
-  const STILL_S = 0.8; let iceCells = [], stillT = 0, stillStamp = 0;
+  const STILL_S = 1.2; let iceCells = [], stillT = 0, stillStamp = 0;   // 1.2 s of standing still before the ice takes (review copy; 1.6 if Dan's thumb says it still stutters). APP.stillK() is the forming ratio for the drawing.
   setInterval(() => {
     const M = WORLD.map; if (!M || M.id !== 'gym-glacia' || gymOpen('glacia')) return;
     const now = performance.now(), dt = Math.min(0.3, (now - stillStamp) / 1000); stillStamp = now;
     const P = WORLD.pos(), tx = Math.floor(P.x / 32), ty = Math.floor(P.y / 32), near = (c) => Math.max(Math.abs(c[0] - tx), Math.abs(c[1] - ty)) <= 1;
     if (WORLD.moving()) {
-      stillT = 0; const melt = iceCells.filter((c) => !near(c)); if (melt.length) { WORLD.setTiles('gym-glacia', melt, '~'); iceCells = iceCells.filter(near); }
+      stillT = 0; const melt = iceCells.filter((c) => !near(c)); if (melt.length) { WORLD.setTiles('gym-glacia', melt, '~'); iceCells = iceCells.filter(near); game.sfx('melt'); }
     } else {
       stillT += dt;
-      if (stillT >= STILL_S) { const grow = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = tx + dx, y = ty + dy; if (M.grid[y] && M.grid[y][x] === '~') grow.push([x, y]); } if (grow.length) { WORLD.setTiles('gym-glacia', grow, '.'); iceCells = iceCells.concat(grow); game.sfx('tap'); } }
+      if (stillT >= STILL_S) { const grow = []; for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const x = tx + dx, y = ty + dy; if (M.grid[y] && M.grid[y][x] === '~') grow.push([x, y]); } if (grow.length) { WORLD.setTiles('gym-glacia', grow, '.'); iceCells = iceCells.concat(grow); game.sfx('ice'); } }
     }
     if (ty <= 8 && M.pool && ty < M.pool[1]) gymDone('glacia', 'The pool goes still, and stays.');   // the far shore
   }, 100);
   // ---- Blaze's Gym: the fire that has to be fed. Carry one log at a time from the woodpile; a brazier burns down in BURN_S seconds; all three alight at once opens the way. ----
-  const BURN_S = 14; let carry = false, burn = {}, burnStamp = 0;
+  const BURN_S = 18; let carry = false, burn = {}, burnStamp = 0;   // a brazier burns down in 18 s (review copy: feeding is not hurrying)
   function brazierState(o) {
     const now = performance.now(), dt = Math.min(0.2, Math.max(0, (now - burnStamp) / 1000)); burnStamp = now;
     if (gymOpen('blaze')) return { burn: 1 };
-    Object.keys(burn).forEach((k) => { burn[k] = Math.max(0, burn[k] - dt / BURN_S); });
+    Object.keys(burn).forEach((k) => { const b0 = burn[k], b = Math.max(0, b0 - dt / BURN_S); burn[k] = b; if (b0 > 0.25 && b <= 0.25) game.sfx('gutter'); else if (b0 > 0 && b === 0) game.sfx('out'); });   // the fire heard dying
     return { burn: burn[o.id] || 0 };
   }
-  function woodUse() { if (carry) { toast('You already carry one.'); return; } carry = true; game.sfx('tap'); toast('You take a log.'); }
+  function woodUse() { if (carry) { toast('You already carry one.'); return; } carry = true; game.sfx('log'); toast('You take a log.'); }
   function brazierUse(o) {
     if (gymOpen('blaze')) { toast('It burns steadily.'); return; }
     if (!carry) { toast((burn[o.id] || 0) > 0 ? 'It is burning down.' : 'It is cold.'); return; }
-    carry = false; burn[o.id] = 1; game.sfx('tap'); toast('The fire takes it.');
+    carry = false; burn[o.id] = 1; game.sfx('feed'); toast('The fire takes it.');
     const M = WORLD.MAPS['gym-blaze']; if ((M.objects || []).filter((q) => q.kind === 'gbrazier').every((q) => (burn[q.id] || 0) > 0)) gymDone('blaze', 'Three fires. The slag cracks.');
   }
   // ---- Coral's Gym: answering across the dark. The lamps light in an order (the call), go out, and you touch them in that order (the answer); three rounds, one lamp longer each time. ----
   const CORAL_SEQ = [[2, 0, 4], [1, 3, 0, 2], [4, 1, 3, 0, 2]], CALL_STEP = 0.7;
-  let coral = { round: 0, phase: 'idle', i: 0, t: 0, lit: {}, answered: [] }, coralStamp = 0;
-  function coralReset() { coral = { round: 0, phase: 'idle', i: 0, t: 0, lit: {}, answered: [] }; }
-  function coralCall() { coral.phase = 'call'; coral.i = 0; coral.t = 0; coral.answered = []; coral.lit = {}; }
+  let coral = { round: 0, phase: 'idle', i: 0, t: 0, lit: {}, answered: [], slow: false }, coralStamp = 0;
+  function coralReset() { coral = { round: 0, phase: 'idle', i: 0, t: 0, lit: {}, answered: [], slow: false }; }
+  function coralCall() { coral.phase = 'call'; coral.i = -1; coral.t = 0; coral.answered = []; coral.lit = {}; }
+  const callStep = () => (coral.slow ? 1.0 : CALL_STEP);   // after a wrong answer the call comes again, slower
   setInterval(() => {
     const M = WORLD.map; if (!M || M.id !== 'gym-coral' || gymOpen('coral')) return;
     const now = performance.now(), dt = Math.min(0.2, (now - coralStamp) / 1000); coralStamp = now; coral.t += dt; const seq = CORAL_SEQ[coral.round];
     if (coral.phase === 'idle' && coral.t > 1.2) coralCall();
-    else if (coral.phase === 'call') { const k = Math.floor(coral.t / CALL_STEP); coral.lit = {}; if (k < seq.length) coral.lit[seq[k]] = (coral.t % CALL_STEP) < CALL_STEP * 0.8 ? 1 : 0; else if (coral.t > seq.length * CALL_STEP + 0.6) { coral.phase = 'listen'; coral.t = 0; coral.lit = {}; } }
+    else if (coral.phase === 'call') { const CS = callStep(), k = Math.floor(coral.t / CS); coral.lit = {}; if (k < seq.length) { coral.lit[seq[k]] = (coral.t % CS) < CS * 0.8 ? 1 : 0; if (k !== coral.i) { coral.i = k; game.sfx('lamp', seq[k]); } } else if (coral.t > seq.length * CS + 0.6) { coral.phase = 'listen'; coral.t = 0; coral.lit = {}; } }   // the call is heard: each lamp has its note
     else if (coral.phase === 'listen') { Object.keys(coral.lit).forEach((k) => { coral.lit[k] = Math.max(0, coral.lit[k] - dt * 2.5); }); if (coral.t > 9 && !coral.answered.length) { coral.phase = 'idle'; coral.t = 0; } }
     else if (coral.phase === 'wrong') { const on = Math.floor(coral.t / 0.3) % 2 === 0 && coral.t < 1.2; coral.lit = { 0: on ? 1 : 0, 1: on ? 1 : 0, 2: on ? 1 : 0, 3: on ? 1 : 0, 4: on ? 1 : 0 }; if (coral.t > 1.8) coralCall(); }
-    else if (coral.phase === 'right') { coral.lit = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }; if (coral.t > 1.4) { coral.round += 1; if (coral.round >= CORAL_SEQ.length) { gymDone('coral', 'The lamps stay lit. The chain falls.'); } else coralCall(); } }
+    else if (coral.phase === 'right') { coral.lit = { 0: 1, 1: 1, 2: 1, 3: 1, 4: 1 }; if (coral.t > 1.4) { coral.round += 1; coral.slow = false; if (coral.round >= CORAL_SEQ.length) { gymDone('coral', 'The lamps stay lit. The chain falls.'); } else coralCall(); } }
   }, 50);
   function lampUse(o) {
     if (gymOpen('coral')) { toast('It stays lit.'); return; }
     if (coral.phase !== 'listen') { if (coral.phase === 'call') toast('It is still speaking.'); return; }
-    const seq = CORAL_SEQ[coral.round]; coral.lit[o.n] = 1; game.sfx('tap');
-    if (seq[coral.answered.length] === o.n) { coral.answered.push(o.n); coral.t = 0; if (coral.answered.length === seq.length) { coral.phase = 'right'; coral.t = 0; } }
-    else { coral.phase = 'wrong'; coral.t = 0; }
+    const seq = CORAL_SEQ[coral.round]; coral.lit[o.n] = 1; game.sfx('lamp', o.n);   // the answer in the lamp's own note
+    if (seq[coral.answered.length] === o.n) { coral.answered.push(o.n); coral.t = 0; if (coral.answered.length === seq.length) { coral.phase = 'right'; coral.t = 0; setTimeout(() => game.sfx('right'), 300); } }
+    else { coral.phase = 'wrong'; coral.t = 0; coral.slow = true; setTimeout(() => game.sfx('wrong'), 300); }
   }
   function callampState(o2) { return { lit: gymOpen('coral') ? 1 : (coral.lit[o2.n] || 0) }; }
   const bedStage = (o) => (gymWrenOpen() ? 2 : (advOf().flags['wb:' + o.id] | 0));
   function bedState(o) {   // called every frame the bed is drawn: this is where growth happens
     const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - tendStamp) / 1000)); if (tending === o.id) tendStamp = now;
     let stage = bedStage(o), p = 0;
+    if (tending === null && stage < 2 && !gymWrenOpen()) {   // the stay begins by itself after BED_WAIT_S beside the bed
+      const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), dt2 = Math.min(0.1, Math.max(0, (now - (bedNear['@' + o.id] || now)) / 1000)); bedNear['@' + o.id] = now;   /* one clock per bed: a shared stamp gave every bed drawn after another in the same frame a dt of 0, so the stay never began by the bed drawn last (bed1 at 390 px wide) */
+      if (d <= BED_REACH && !WORLD.moving()) { bedNear[o.id] = (bedNear[o.id] || 0) + dt2; if (bedNear[o.id] >= BED_WAIT_S) { bedNear[o.id] = 0; tending = o.id; tendP = 0; tendStamp = now; } } else bedNear[o.id] = 0;
+    }
     if (tending === o.id && stage < 2) {
       const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5));
       if (d > BED_REACH) { tending = null; tendP = 0; }   // you walked away: it stops, quietly
       else {
         tendP += dt / BED_STAGE_S;
-        if (tendP >= 1) { tendP = 0; stage += 1; const key = 'wb:' + o.id; advSave((x) => { x.flags[key] = stage; }); game.sfx('tap');
+        if (now - tendTick >= 800) { tendTick = now; game.sfx('tend', 262 + 130 * tendP); }   // the stay heard growing
+        if (tendP >= 1) { tendP = 0; stage += 1; const key = 'wb:' + o.id; advSave((x) => { x.flags[key] = stage; }); game.sfx(stage >= 2 ? 'bloom' : 'sprout');
           if (stage >= 2) { tending = null; const M = WORLD.MAPS['gym-wren'], all = (M.objects || []).filter((q) => q.kind === 'gbed').every((q) => (advOf().flags['wb:' + q.id] | 0) >= 2);
-            if (all) { advSave((x) => { x.flags['gym:wren'] = true; }); applyGym(); game.sfx('claim'); toast('The vines draw back.'); setTimeout(() => toast('The vines draw back.'), 900); } else toast('It is in bloom.'); } }
+            if (all) gymDone('wren', null); } }   // no toast: the vines drawing back is the statement
         p = tendP;
       }
     }
@@ -981,52 +1059,36 @@ const APP = (() => {
   }
   // growth happens in bedState (every frame the bed is drawn); walking so far that the bed leaves the screen must end the tending too, so a timer checks the distance as well
   setInterval(() => { if (!tending || !WORLD.map || WORLD.map.id !== 'gym-wren') { tending = null; return; } const o = (WORLD.map.objects || []).find((q) => q.id === tending); if (!o) { tending = null; return; } const P = WORLD.pos(); if (Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)) > BED_REACH) { tending = null; tendP = 0; } }, 250);
-  function gbedUse(o) {
-    if (bedStage(o) >= 2) { toast('It is in bloom.'); return; }
-    if (tending === o.id) { toast('You are already here.'); return; }
-    tending = o.id; tendP = 0; tendStamp = performance.now(); game.sfx('tap'); toast('You kneel by the bed.');
-  }
+  function gbedUse(o) { if (bedStage(o) >= 2) toast(o.text || 'It is in bloom.'); }   // no press: the bed is tended by staying (bedState)
   function beaconDoorUse() {
     if (advOf().open.lamp) { game.sfx('tap'); WORLD.go('dg-lamp'); return; }
-    showDialog('The Beacon', ['The great door is not locked. It never was.', 'It only waited for someone to climb all the way up.'], null, () => { advSave((x) => { x.open.lamp = true; }); game.sfx('claim'); setTimeout(() => WORLD.go('dg-lamp'), 200); });
-  }
-  function greatLampUse() {
-    const beaten = ((game.state.npc && game.state.npc.cleared) || []).indexOf('maren') !== -1;
-    if (!beaten) { toast('The Warden stands between you and the great lamp.'); return; }
-    const lit = advOf().flags.lampLit, got = game.state.caught.some((e) => e.seed === SECRET2_SEED);
-    if (!lit && !['L1', 'L2', 'L3'].every(lampKept)) { toast('The glass stays cold.'); return; }   // the great lamp lights only from the three you kept below it
-    if (lit && got) { toast('The great lamp burns steadily. Its light reaches the whole land.'); return; }
-    if (lit) { showDialog('The great lamp', ['The glass glows warm under your hand. Something small stirs inside it.', 'A spark slips out of the flame, bright and curious, and lands on your shoulder.'], null, () => grantSecret(SECRET2_SEED)); return; }   // lit before Wickling existed, or by the dev tools
-    showDialog('The great lamp', ['You touch the cold glass. A spark answers you.', 'The flame wakes, and a beam of light climbs out of the tower, over the peaks and across the whole land.', 'Far away, in the old arch and the lighthouse, something wakes too.', 'A spark slips out of the flame, bright and curious, and lands on your shoulder.'], null, () => {
-      advSave((x) => { x.flags.lampLit = true; }); WORLD.gust(); game.update({ essence: (game.state.essence || 0) + 30 }); game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]); toast('The beacon is lit! +30 essence.');
-      setTimeout(() => grantSecret(SECRET2_SEED), 1800);
-    });
+    showDialog('The door', SAY.door, null, () => { advSave((x) => { x.open.lamp = true; }); game.sfx('claim'); setTimeout(() => WORLD.go('dg-lamp'), 200); });
   }
   // ---- the Forge Below: cores from the two halls go into the hub sockets (either order); both sockets open the north gate; the furnace ends the run ----
   const CORE_NAME = { A: 'flame', B: 'stone' };
   function applyForge() { const m = WORLD.MAPS['dg-forge']; if (!m) return; const f = advOf().flags; Object.keys(m.pickups || {}).forEach((g) => WORLD.setGate('dg-forge', g, !!f[m.pickups[g]])); Object.keys(m.rules || {}).forEach((g) => WORLD.setGate('dg-forge', g, m.rules[g].every((k) => f[k]))); }
   function forgeDoorUse() {
     if (advOf().open.forge) { game.sfx('tap'); WORLD.go('dg-forge'); return; }
-    showDialog('The forge door', ['A doorway of dry heat, cut into the crater wall.', 'The forge has been quiet for a long time. Something inside is still warm.'], null, () => { advSave((x) => { x.open.forge = true; }); game.sfx('claim'); setTimeout(() => WORLD.go('dg-forge'), 200); });
+    showDialog('The forge door', SAY.forgeDoor, null, () => { advSave((x) => { x.open.forge = true; }); game.sfx('claim'); setTimeout(() => WORLD.go('dg-forge'), 200); });
   }
-  function coreUse(o) { const f = advOf().flags; if (f['core:' + o.core]) return; advSave((x) => { x.flags['core:' + o.core] = true; }); applyForge(); game.sfx('claim'); toast('You lift the core of ' + CORE_NAME[o.core] + '. It is warm in your hands. Carry it to the hub.'); }
+  function coreUse(o) { const f = advOf().flags; if (f['core:' + o.core]) return; advSave((x) => { x.flags['core:' + o.core] = true; }); applyForge(); game.sfx('claim'); toast('You lift the core of ' + CORE_NAME[o.core] + '. It is warm in your hands.'); }
   function socketUse(o) {
     const f = advOf().flags, c = o.core;
-    if (f['sock:' + c]) { toast('The socket glows steadily.'); return; }
-    if (!f['core:' + c]) { toast('A socket for the core of ' + CORE_NAME[c] + '. It belongs in one of the side halls.'); return; }
+    if (f['sock:' + c]) { toast(SAY.socketWarm); return; }
+    if (!f['core:' + c]) { toast(SAY.socketCold); return; }
     advSave((x) => { x.flags['sock:' + c] = true; }); applyForge(); game.sfx('claim');
     const both = advOf().flags['sock:A'] && advOf().flags['sock:B'];
-    toast(both ? 'Both sockets wake. Far to the north, a slab of black iron grinds aside.' : 'The core of ' + CORE_NAME[c] + ' settles into its socket. One more.');
+    toast(both ? 'Both sockets wake. Far to the north, a slab of black iron grinds aside.' : 'The core of ' + CORE_NAME[c] + ' settles into its socket.');
   }
   function furnaceUse() {
     const beaten = ((game.state.npc && game.state.npc.cleared) || []).indexOf('hale') !== -1;
-    if (!beaten) { toast('The Forgemaster stands between you and the great furnace.'); return; }
+    if (!beaten) { toast('The furnace door is shut. The Forgemaster is watching it.'); return; }
     const lit = advOf().flags.forgeLit, got = game.state.caught.some((e) => e.seed === SECRET3_SEED);
-    if (lit && got) { toast('The furnace roars quietly. The whole crater glows.'); return; }
-    if (lit) { showDialog('The great furnace', ['A coal in the ash shifts and looks up.', 'It climbs out, small and heavy and warm, and settles against your boots.'], null, () => grantSecret(SECRET3_SEED)); return; }   // lit before Slagback existed, or by the dev tools
-    showDialog('The great furnace', ['You pull the soot-black door open. A single ember glows in the ash.', 'You blow on it. It brightens, then catches, then roars.', 'Far above, the whole crater lights up, and the old forge wakes for the first time in a very long time.', 'A coal in the ash shifts and looks up. It climbs out, small and heavy and warm.'], null, () => {
-      advSave((x) => { x.flags.forgeLit = true; }); game.update({ essence: (game.state.essence || 0) + 30 }); game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]); toast('The forge is lit! +30 essence.');
-      setTimeout(() => grantSecret(SECRET3_SEED), 1800);
+    if (lit && got) { toast('The furnace roars quietly.'); return; }
+    if (lit) { showDialog('The great furnace', SAY.furnaceLit, null, () => grantSecret(SECRET3_SEED, true)); return; }   // lit before Slagback existed, or by the dev tools
+    showDialog('The great furnace', SAY.furnace, null, () => {
+      advSave((x) => { x.flags.forgeLit = true; }); hushUntil = performance.now() + 2400; hush(1200); game.sfx('forge');   // no essence, no toast, no jingle: silence, then `dg-forge@lit` (package S)
+      setTimeout(() => grantSecret(SECRET3_SEED, true), 1800);   // Slagback stays, unannounced
     });
   }
   function objectUse(o) {
@@ -1036,23 +1098,19 @@ const APP = (() => {
     if (o.kind === 'furnace') { furnaceUse(); return; }
     if (o.kind === 'plaque') { if (o.id === 'arch') archUse(); else if (o.id === 'beacon-door') beaconDoorUse(); else toast(o.text || 'Nothing happens.'); return; }
     if (o.id === 'names' && game.ladderStep() >= 5) { toast(o.text + ' The newest is yours.'); return; }   // the rail, once you have climbed
-    if (o.kind === 'chamberlamp') { toast(lampKept(o.id) ? 'The lamp burns steadily.' : o.text); return; }
+    if (o.kind === 'postlamp' && !o.day) { const f = advOf().flags, mine = o.own || (!o.wave && !o.always && !!f.lampLit); toast(mine && f['own:' + o.id] ? SAY.postMine : (lampK[o.id] || 0) > 0.3 ? SAY.postAhead : SAY.postCold); return; }   // the post says what it is now (02-F8): cold, lit before you came, or kept by you
+    if (o.kind === 'chamberlamp') { toast(lampKept(o.id) ? (o.id === 'GL' ? 'The glass is warm.' : 'The lamp burns steadily.') : (o.id === 'GL' && !glReady() ? 'The glass is cold.' : o.text)); return; }
+    if (o.kind === 'gate') { const gl = WORLD.map.gates && WORLD.map.gates[o.gate]; toast(gl && gl.every(lampKept) ? 'Warm.' : o.text); return; }
+    if (o.id === 'wlog') { const t = game.towerState(); toast(t.best ? 'A book of names and floors, one line a night. The last line is yours: night ' + t.best + '.' : o.text); return; }   // the logbook carries your count
     if (o.clue) { const c = ADV.CLUES.find((q) => q.id === o.clue); showDialog('You look closer', [o.text], null, () => { if (c) gainClue(c); }); return; }
-    if (o.kind === 'windowlamp' && advOf().flags.lampLit && advOf().flags.homeLit !== new Date().toDateString()) { advSave((a) => { a.flags.homeLit = new Date().toDateString(); }); game.sfx('claim'); showDialog('The window', ['You light the lamp in the window. It faces the road.']); return; }   // Meaning: being the keeper is a small daily act
+    if (o.kind === 'windowlamp') { const f = advOf().flags; if (f.lampLit && f.homeLit === today() && !hasWick()) { showDialog('The window', SAY.window, null, () => grantSecret(SECRET2_SEED)); return; } toast(o.text); return; }   // the window is lit by staying (windowlampState); the first lit morning after the lamp, Wickling is on the sill
     if (o.kind === 'gbed') { gbedUse(o); return; }
     if (o.kind === 'woodpile') { woodUse(); return; }
     if (o.kind === 'gbrazier') { brazierUse(o); return; }
     if (o.kind === 'callamp') { lampUse(o); return; }
-    if (o.kind === 'greatlamp') { greatLampUse(); return; }
     if (o.kind === 'chest') { chestUse(o); return; }
     if (o.order !== undefined) { riteUse(o); return; }
-    if (o.kind === 'crown') {
-      const beaten = ((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1;
-      if (!beaten) { toast('The Keeper stands between you and the crown.'); return; }
-      const got = game.state.caught.some((e) => e.seed === SECRET_SEED) || advOf().flags.secret;
-      if (got) { showDialog('The ninth seat', ['The seat is warm. Whatever was kept here is with you now.']); return; }
-      showDialog('The ninth seat', ['The crown lifts from the stone and the dust settles around it.', 'Something that has been kept here a very long time opens its eyes.', 'It looks at you. Then it looks at the empty seat, and it chooses you instead.'], null, () => grantSecret(SECRET_SEED)); return;
-    }
+    if (o.kind === 'seat') { const got = game.state.caught.some((e) => e.seed === SECRET_SEED) || advOf().flags.secret; toast(got ? 'The seat is warm.' : o.text); return; }   // the act is sitting (seatState); the crown stays where it is
     toast(o.text || 'Nothing happens.');
   }
   // ---------- developer tools (unlocked by tapping the ID in the menu 5 times; options are browser-only, never saved or synced) ----------
@@ -1108,25 +1166,28 @@ const APP = (() => {
   function flavorLine(n) {
     const M = WORLD.map, outside = M.interior ? (M.parent || 'town') : M.id, st = game.state.settings || {};
     const tod = st.daynight === false ? 'day' : timeOfDay(), d = new Date();
-    return FLAVOR.pick({ id: n.id.replace(/^res-/, ''), region: (WEATHER.region(outside) || ''), indoor: !!M.interior, weather: weatherAt(outside), tod: tod, salt: d.toDateString() + '#' + Math.floor(d.getHours() / WEATHER.BLOCK_H) + (tod === 'night' ? 'n' : '') });
+    const fid = n.id.replace(/^res-/, ''), id = fid === 'mom' && (advOf().flags.lampLit || keptDark()) ? 'mom-quiet' : fid;   // after the lamp (and in the night of darkness) Mom's "the lamp in the window stays on" is not true: she gets the house's plain night line
+    return FLAVOR.pick({ id: id, region: (WEATHER.region(outside) || ''), indoor: !!M.interior, weather: weatherAt(outside), tod: tod, salt: d.toDateString() + '#' + Math.floor(d.getHours() / WEATHER.BLOCK_H) + (tod === 'night' ? 'n' : '') });
   }
   function talk(n) {
     WORLD.facePlayer(n);
-    const sc = letGoLines(n) || scaffoldLines(n); if (sc) n = Object.assign({}, n, { lines: sc, afterLines: letGoLines(n) ? sc : n.afterLines, after: n.after ? sc : n.after });
+    const dk = darkLines(n), sc = letGoLines(n) || dk || scaffoldLines(n); if (sc) n = Object.assign({}, n, { lines: sc, afterLines: letGoLines(n) ? sc : n.afterLines, after: n.after ? sc : n.after });
+    if (LIT_LINES[n.id] && advOf().flags.lampLit) { const L = LIT_LINES[n.id]; n = Object.assign({}, n, n.trainer ? { intro: L.concat(n.intro.slice(1)), beatenLines: L, afterLines: L } : { lines: L }); }   // after the lamp (02-F30)
+    if (dk) advSave((a) => { a.flags.momDark = true; });
     const g = game, done = (g.state.npc && g.state.npc.done) || [];
     const qcity = Object.keys(CITY_QUESTS).find((c) => CITY_QUESTS[c].giver === n.id);
     if (qcity) {
       const Q = game.cityQuest(qcity);
-      if (Q.claimed) { showDialog(n.name, n.lines.concat(['Thanks again for today! I will have a new favor tomorrow.'])); return; }
-      if (Q.done) { game.claimCityQuest(qcity); game.sfx('claim'); showDialog(n.name, ['You did it! Thank you so much.', 'Here, take this: +' + CQ_REWARD + ' essence and some trainer experience.']); return; }
-      showDialog(n.name, [n.lines[0], 'Could you do me a favor today? Please ' + Q.q.txt + '.', 'Progress: ' + Q.n + '/' + Q.q.n + '. Come back to me when it is done. I have a new favor every day.']); return;
+      if (Q.claimed) { showDialog(n.name, n.lines.concat([SAY.cityAgain])); return; }
+      if (Q.done) { game.claimCityQuest(qcity); game.sfx('claim'); showDialog(n.name, SAY.cityDone); return; }   // the essence and the experience are paid; the counters move (02-F18, 04-W13)
+      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.']); return;   // the progress is on the Quests card, not in her mouth
     }
     if (n.kind === 'talk') {
       const fl = n.id === 'pip' ? null : flavorLine(n), lines = fl ? [fl].concat(n.lines) : n.lines, clue = ADV.CLUES.find((c) => c.npc === n.id && advOf().clues.indexOf(c.id) === -1);   // once you have looked, they stop pointing
       if (clue) { showDialog(n.name, lines.concat(clue.lines)); return; }   // the four people only point at what is in front of them; looking at it is what teaches you
       showDialog(n.name, lines); return;
     }
-    if (n.kind === 'shop') { showDialog(n.name, n.lines, null, () => openPanel('shop')); return; } // shops stay quick: no weather remark
+    if (n.kind === 'shop') { if (n.id === 'mira' && sealCount() >= 4) { showDialog(n.name, n.lines); return; } showDialog(n.name, n.lines, null, () => openPanel('shop')); return; } // shops stay quick: no weather remark; at four seals Mira's stall is bare (the shelf at home is kept)
     if (n.kind === 'request') {
       if (done.indexOf(n.id) !== -1) { showDialog(n.name, n.after); return; }
       if (NEEDS[n.need](g)) {
@@ -1136,17 +1197,9 @@ const APP = (() => {
       }
       showDialog(n.name, n.ask.concat([n.progress(g)])); return;
     }
-    if (n.kind === 'trainer' && n.ladder && !game.ladderReady(n)) { showDialog(n.name, game.ladderStep() + 1 < n.ladder ? n.notYet : n.tomorrow); n.declined = true; return; }   // the Arena ladder: in order, one a day
+    if (n.kind === 'trainer' && n.ladder && !game.ladderReady(n)) { if (game.ladderStep() + 1 < n.ladder) showDialog(n.name, n.notYet); n.declined = true; return; }   // the Arena ladder: in order, one a day. The day's rival sits by the fire and says nothing: that is the answer
     if (n.kind === 'trainer') challenge(n);
-    if (n.kind === 'leader') {
-      const npcSt = g.state.npc || {}, cleared = npcSt.cleared || [];
-      if (cleared.indexOf(n.needs) === -1) {
-        const tn = Object.values(WORLD.allNpcs()).flat().find((x) => x.id === n.needs);
-        showDialog(n.name, [n.intro[0], 'Before you challenge me, prove yourself against ' + (tn ? tn.name : 'the trainer') + ' in ' + mapName(npcHome(n.needs) || n.zoneId) + '.']);
-        return;
-      }
-      challenge(n);
-    }
+    if (n.kind === 'leader') challenge(n);   // the trial was the door; the duel is for XP
   }
   function challenge(n) {
     const g = game;
@@ -1171,15 +1224,18 @@ const APP = (() => {
     const seals = (game.state.npc && game.state.npc.seals) || [];
     const cleared = (game.state.npc && game.state.npc.cleared) || [];
     // trainers: full reward on the first win, half on daily rematches (keeps daily essence close to the pre-city economy)
-    const reward = n.leader ? (seals.indexOf(n.id) === -1 ? n.firstReward : n.reward) : (cleared.indexOf(n.id) === -1 ? n.reward + (n.bonus || 0) : Math.ceil(n.reward / 2));
+    const reward = n.leader ? (cleared.indexOf(n.id) === -1 ? n.firstReward : n.reward) : (cleared.indexOf(n.id) === -1 ? n.reward + (n.bonus || 0) : Math.ceil(n.reward / 2));
     const tr = { id: n.id, name: n.name, team: team, stage: n.stage, lv: n.lv || 1, reward: reward, winLine: n.winLine, leader: !!n.leader, boss: !!n.boss, ladder: n.ladder || 0 };
     if (!ACT.canDuel()) { resumeWorld(); toast('Your lead critter is not ready to fight here.'); return; }
-    if (n.ladder && n.ladder === game.ladderStep() + 1) game.update({ arena: Object.assign({ step: 0 }, game.state.arena, { day: new Date().toDateString() }) });   // the ladder: one fight a day, win or lose
+    // the ladder's day is stamped on a WON step in settleBattle, so a lost ladder fight can be tried again today
     if (ACT.startDuel({ tr: tr, npc: n })) { n.declined = true; resumeWorld(); return; }   // every fight is a duel on the map (the dialog that led here left the world paused)
     resumeWorld();
   }
   // ---------- The Long Watch ----------
   const KEEPER = 'Keeper of the Watch';
+  // the door (Meaning: carrying your own light is not being alone): opens at four seals, and stays open for any save that has already stood a night (tower.runs, tower.best or a live run)
+  const watchOpen = () => { const t = game.towerState(); return sealCount() >= 4 || t.runs > 0 || t.best > 0 || !!t.run || !!game.props.noGates; };
+  const WATCH_LINES = { surge: 'The wind is on the door tonight.', iron: 'Cold one. The blanket is thin.', wind: 'A mild week.', mono: 'They are all of a kind this week.' };   // one observation per twist, no numbers (04-M12)
   function partyLine() {
     return game.towerParty().map((x) => game.make(x.seed, (game.state.caught.find((e) => e.seed === x.seed) || {}).stage || 1).name + ' ' + x.hp + '/' + x.max).join(', ');
   }
@@ -1195,11 +1251,11 @@ const APP = (() => {
     resumeWorld(); toast('Your party is not ready for the night.');
   }
   function towerLobby() {
-    const g = game, t = g.towerState(), seals = ((g.state.npc && g.state.npc.seals) || []).length;
-    if (seals < 4 && !g.props.noGates) { toast("The Long Watch is for those who hold all 4 Leader Seals. You hold " + seals + '.'); return; }
+    const g = game, t = g.towerState();
+    if (!watchOpen()) { toast('The door is shut. Light shows under it.'); return; }
     if (t.run) {
       if (!g.towerParty().some((x) => x.hp > 0)) { g.endTowerRun(); towerLobby(); return; }
-      showDialog(KEEPER, ['The watch is waiting on night ' + t.run.floor + ' of ' + TOWER.floors + '.', 'Your party: ' + partyLine() + '.'], [
+      showDialog(KEEPER, ['The watch waits on night ' + t.run.floor + '.', 'Your party: ' + partyLine() + '.'], [
         { label: 'Keep watching', fn: () => endDialog(towerFloorStart) },
         { label: 'Leave the watch', fn: () => { g.endTowerRun(); endDialog(); toast('The watch is over. Longest: ' + t.best + ' nights.'); } },
         { label: 'Not now', fn: () => endDialog() }
@@ -1207,10 +1263,10 @@ const APP = (() => {
       return;
     }
     const left = g.towerRunsLeft(), party = (g.partySeeds().length ? g.partySeeds() : [g.state.caught[0].seed]).map((sd) => g.make(sd, g.state.caught.find((e) => e.seed === sd).stage).name);
-    const intro = [t.best ? 'Back again. Your longest watch was ' + t.best + ' nights of ' + TOWER.floors + '.' : 'Welcome. Twenty nights, one lamp. Each night someone comes to the door.',
-      'Your party answers every night in a row. HP carries over between nights. Essence is paid only for nights past your longest watch.', 'This week: ' + g.towerTwist().name + '. ' + g.towerTwist().text];
-    if (!left) { showDialog(KEEPER, intro.slice(0, 1).concat(['You have kept today\u2019s ' + TOWER.runsPerDay + ' watches. Come back tomorrow.'])); return; }
-    showDialog(KEEPER, intro.concat(['Watches left today: ' + (g.props.testMode ? 'unlimited (test mode)' : left) + '. You will bring ' + party.join(', ') + '.']), [
+    const tw = g.towerTwist(), lit = !!advOf().flags.lampLit;   // the Keeper observes; the rules are in the weather past the door and in the logbook, never in his mouth. His lines change at lampLit: now they come to you
+    const intro = [lit ? SAY.watchLit : (t.best ? SAY.watchBack : SAY.watchFirst), WATCH_LINES[tw.id] || tw.name + '.'];
+    if (!left) { showDialog(KEEPER, [intro[0], SAY.watchEnough]); return; }
+    showDialog(KEEPER, intro.concat(['You will bring ' + party.join(', ') + '.']), [
       { label: 'Begin the watch', fn: () => { g.startTowerRun(); endDialog(towerFloorStart); } },
       { label: 'Not now', fn: () => endDialog() }
     ]);
@@ -1219,15 +1275,15 @@ const APP = (() => {
     const g = game, t = g.towerState();
     open = false; $('screen').hidden = true;
     if (res.kind === 'win') {
-      const lines = ['Night ' + res.floor + ' kept.' + (res.reward ? ' +' + res.reward + ' essence for a longest watch.' : ''), 'Your party rests: ' + partyLine() + '.'];
+      const lines = ['Night ' + res.floor + '. The lamp held.', 'Your party rests: ' + partyLine() + '.'];   // the essence is paid (settleBattle) and not announced; the logbook carries the count
       setTimeout(() => showDialog(KEEPER, lines, [
         { label: 'Night ' + (res.floor + 1), fn: () => endDialog(towerFloorStart) },
-        { label: 'Rest outside', fn: () => { endDialog(); toast('The watch waits on night ' + (res.floor + 1) + '.'); } }
+        { label: 'Rest', fn: () => { endDialog(); } }
       ]), 60);
     } else if (res.kind === 'top') {
-      setTimeout(() => showDialog(KEEPER, ['Morning. You kept the whole watch.' + (res.reward ? ' +' + res.reward + ' essence.' : ''), res.first ? 'Nobody in Sproutvale has kept it longer. The lamp was yours all night.' : 'Kept to morning again: ' + t.clears + ' times now.']), 60);
+      setTimeout(() => showDialog(KEEPER, SAY.watchTop.concat([res.first ? SAY.watchTopFirst : SAY.watchTopAgain])), 60);
     } else {
-      setTimeout(() => showDialog(KEEPER, ['The lamp went out on night ' + res.floor + '.', 'Longest watch: ' + Math.max(t.best, 0) + ' nights of ' + TOWER.floors + '. Watches left today: ' + (g.props.testMode ? 'unlimited' : g.towerRunsLeft()) + '.']), 60);
+      setTimeout(() => showDialog(KEEPER, ['The lamp went out on night ' + res.floor + '.', SAY.watchLoss]), 60);   // a loss keeps the floor: package M (towerAfter)
     }
   }
   // ---------- the catch pouch (action mode): critters that dropped an orb wait here until you decide ----------
@@ -1236,6 +1292,13 @@ const APP = (() => {
     game.update({ seed: p[0], previewSeed: null, reveal: (game.state.reveal || 0) + 1 });
     game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'pouch', pouchCard: true });
     return true;
+  }
+  // keep by staying: the critter was kept beside you; the same card opens, already kept (nothing to decide)
+  function showKeptCard(seed) {
+    if (open || dlg || menuOpen || mapOpen || panel) return;
+    lastOpener = document.activeElement; game.update({ seed: seed, previewSeed: null, reveal: (game.state.reveal || 0) + 1 });
+    game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'kept', pouchCard: false });
+    open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderScreen();
   }
   function openPouch() {
     if (open || dlg || menuOpen || mapOpen || panel) return;
@@ -1250,18 +1313,17 @@ const APP = (() => {
   }
   // an action-mode duel ended: the same follow-ups the battle screen's close() gives
   function duelDone(tr, npc, won, lines) {
-    const g = game; musicLoop();
+    const g = game; if (tr.tower && won) hush(1200); musicLoop();   // dawn: a bar of silence, then the lamp that does not go out
     const grew = (lines || []).filter((l) => /grew to level/.test(l));
     if (tr.tower) { const res = g.state.towerResult; g.setState({ towerResult: null }); if (res) towerAfterClose(res); if (grew.length) setTimeout(() => toast(grew.join(' ')), 600); return; }
     const sealed = g.state.justSealed;
     if (sealed) {
       g.setState({ justSealed: null });
       const n = Object.values(WORLD.allNpcs()).flat().find((x) => x.id === sealed) || npc, count = ((g.state.npc && g.state.npc.seals) || []).length;
-      const ls = [n.sealLine, 'You now hold ' + count + ' of 4 Leader Seals.'];
-      if (count === 4) ls.push('You have tended every fire in the land. Nobody in Sproutvale has tended so many.');
+      const ls = [n.sealLine];   // the count is on the Seals card; nobody says it (02-F2, 01-F20)
       setTimeout(() => showDialog(n.name, [tr.winLine].concat(ls)), 400); if (grew.length) setTimeout(() => toast(grew.join(' ')), 4200); return;
     }
-    if (won) { setTimeout(() => showDialog(tr.name, [tr.winLine, 'You earned ' + tr.reward + ' essence.'].filter((x) => x && !/^You earned 0 /.test(x))), 400); if (grew.length) setTimeout(() => toast(grew.join(' ')), 3500); }
+    if (won) { setTimeout(() => showDialog(tr.name, [tr.winLine].concat(tr.leader && npc && npc.sealLine ? [npc.sealLine] : []).filter((x) => x)), 400); /* the essence is paid and the counter moves; nobody says the number (02-F7, F18); a leader's second line is what she sees after the trial */ if (grew.length) setTimeout(() => toast(grew.join(' ')), 3500); }
     if (tr.ladder) { placeRivals(WORLD.allNpcs().arena); if (g.state.kindled) { g.setState({ kindled: false }); advSave((a) => { a.flags.kindlemane = true; }); setTimeout(() => toast(SECRETS[SECRET4_SEED].name + ' joined you!'), 3000); } }
     else toast('Your party was knocked out. ' + tr.name + ' wins this round. No penalty; you can try again.');
   }
@@ -1279,8 +1341,7 @@ const APP = (() => {
     if (sealed) {
       const n = Object.values(WORLD.allNpcs()).flat().find((x) => x.id === sealed);
       const count = ((game.state.npc && game.state.npc.seals) || []).length;
-      const lines = [n.sealLine, 'You now hold ' + count + ' of 4 Leader Seals.'];
-      if (count === 4) lines.push('You have tended every fire in the land. Nobody in Sproutvale has tended so many.');
+      const lines = [n.sealLine];
       open = false; $('screen').hidden = true;
       setTimeout(() => showDialog(n.name, lines), 60);
       return;
@@ -1298,13 +1359,13 @@ const APP = (() => {
     if (!n) return;
     if (n.kind === 'sign') {
       const to = n.sign.to, lv = game.levelInfo(game.state.xp || 0).level;
-      toast(n.sign.text + (to && lv < GATES[to] ? (game.props.noGates ? ' Normally opens at level ' + GATES[to] + ' (open now in test mode).' : ' Opens at trainer level ' + GATES[to] + '.') : ''));
+      toast(n.sign.text);   // the sign names the place; a shut gate is seen, not read (gates by fires)
       return;
     }
     if (n.kind === 'water') { fish(n); return; }
     if (n.kind === 'object') { objectUse(n.obj); return; }
     if (n.kind === 'npc') { talk(n.npc); return; }
-    if (n.place.open === 'tower' && n.place.enter) { const seals = ((game.state.npc && game.state.npc.seals) || []).length; if (seals < 4 && !game.props.noGates) { toast("The Long Watch is for those who hold all 4 Leader Seals. You hold " + seals + '.'); return; } }   // the door itself keeps the watch for those who tended all four fires
+    if (n.place.open === 'tower' && n.place.enter && !watchOpen()) { toast('The door is shut. Light shows under it.'); return; }   // the Watch's door: four seals, or a watch already stood
     if (n.place.enter && n.place.open !== 'house' && WORLD.MAPS[n.place.enter]) { game.sfx('tap'); WORLD.go(n.place.enter); return; }
     if (n.place.open === 'tower') { towerLobby(); return; }
     if (n.place.open === 'gym') { const L = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.id === n.place.leader); if (L) talk(L); return; }
@@ -1312,11 +1373,20 @@ const APP = (() => {
     if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else openPanel('shop'); return; }
     openScreen(n.place.open);
   }
+  // the one verb has one label: "Stay" wherever staying is the act (a chamber lamp, a seedling, the ninth seat, the window after the lamp)
+  function stayLabel(o) {
+    const f = advOf().flags;
+    if (o.kind === 'chamberlamp') return lampKept(o.id) ? 'Examine' : 'Stay';
+    if (o.kind === 'gbed') return bedStage(o) >= 2 ? 'Examine' : 'Stay';
+    if (o.kind === 'seat') return ((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 && !(game.state.caught.some((e) => e.seed === SECRET_SEED) || f.secret) ? 'Stay' : 'Examine';
+    if (o.kind === 'windowlamp') return f.lampLit ? (f.homeLit === today() ? (hasWick() ? 'The lamp' : 'Look') : 'Stay') : null;
+    return null;
+  }
   function setNear(n) {
     const b = $('act');
     if (!n) { b.disabled = true; $('act-label').textContent = 'Walk up to a place'; return; }
     b.disabled = false;
-    $('act-label').textContent = n.kind === 'object' ? (n.obj.label || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', lever: 'Pull the lever', gbed: 'Tend', trough: 'Look', woodpile: 'Take a log', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', greatlamp: 'Touch the great lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read quests', tower: 'Enter the Tower', desk: 'Check your records', dexpc: 'Open the Dex', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Enter the gym', house: 'Go inside', shop: 'Browse' })[n.place.open];
+    $('act-label').textContent = n.kind === 'object' ? (n.obj.label || stayLabel(n.obj) || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', trough: 'Look', woodpile: 'Take a log', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read quests', tower: 'Go in', desk: 'Check your records', dexpc: 'Open the Dex', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Go in', house: 'Go inside', shop: 'Browse' })[n.place.open];
   }
   function stick() {
     const zone = $('stick'), knob = $('knob'); let id = null, ox = 0, oy = 0;
@@ -1350,23 +1420,34 @@ const APP = (() => {
       fishing = setTimeout(() => {
         fishing = null; WORLD.setFish(null); WORLD.setPaused(false);
         const local = (M.types || []).filter((t) => t !== 'Tide'), types = Math.random() < 0.7 || !local.length ? ['Tide'] : local;
-        encounter({ types: types, zone: M.name, rare: false, fishing: true });
+        const back = (game.state.returned || []).filter((sd) => !game.state.caught.some((c) => c.seed === sd));   // the water gives back what you let go: one cast in three (item 15)
+        encounter(Object.assign({ types: types, zone: M.name, rare: false, fishing: true }, back.length && Math.random() < 1 / 3 ? { seed: back[Math.floor(Math.random() * back.length)] } : {}));
       }, 650);
     }, wait);
   }
   const ROUTE = { wren: ['Elder Wren', 'Mossbrook', 'west', 'Moss Forest'], glacia: ['Glacia', 'Frosthold', 'north', 'Frost Peaks'], blaze: ['Blaze', 'Cinderport', 'south', 'Ember Fields'], coral: ['Admiral Coral', 'Coralbay', 'east', 'Tide Shore'] };
   const T_HAS = (id) => typeof MUSIC !== 'undefined' && MUSIC.tracks.indexOf(id) !== -1;
+  // silence as a sound (Meaning: a light is lit into quiet, and the music comes back changed): hush(ms) keeps the music off for that long; the loop then plays what the world now wants
+  let hushT = 0;
+  function hush(ms) { hushT = Date.now() + ms; if (typeof MUSIC !== 'undefined') MUSIC.play(null); }
   function musicTrack() {
-    const st = game.state;
+    const st = game.state, f = advOf().flags;
+    if (!$('title').hidden) return null;   // the title is silent until the light is touched (the first sound is one the player causes)
+    if (Date.now() < hushT) return null;
     if (aggroT && !open) { if (dlg || Date.now() - aggroT < 1500) return 'spotted'; aggroT = 0; }
     if (open) aggroT = 0;
-    { const di = ACT.duelInfo(); if (di && !open) return di.boss ? 'boss' : 'battle'; }   // the Watch: only the long nights (5, 10, 15, 20) carry the heavy track; the others are nights, not bosses
-    if (open && st.tab === 'battle') return st.trainer && (st.trainer.warden || st.trainer.leader || st.trainer.boss) ? 'boss' : 'battle';
+    { const di = ACT.duelInfo(); if (di && !open) { if (di.tower) return di.boss ? 'night@long' : 'night'; return di.boss ? 'trial' : 'battle'; } }   // a night of the Watch is a watch, not a fight; a keeper letting go is a trial, not a villain
+    if (open && st.tab === 'battle') return st.trainer && st.trainer.tower ? (st.trainer.warden ? 'night@long' : 'night') : (st.trainer && (st.trainer.warden || st.trainer.leader || st.trainer.boss) ? 'trial' : 'battle');
     if (WORLD.map && WORLD.map.id === 'in-tower') return 'watch';   // the lobby: a lamp that does not go out
-    const id = WORLD.map && (WORLD.map.interior ? WORLD.map.parent : (WORLD.map.base || WORLD.map.id)), alias = { descent: 'ember', ascent: 'frost', arena: 'moss', 'route-mf': 'peak', 'route-cm': 'moss', 'route-fc': 'frost', 'route-cc': 'tide' }[id]; const base = alias || (MUSIC.tracks.indexOf(id) !== -1 ? id : 'town');
-    return !WORLD.map.interior && !WORLD.map.cave && timeOfDay() === 'night' && T_HAS(base + '@night') ? base + '@night' : base;   // at night the same tune, quieter
+    const id = WORLD.map && (WORLD.map.interior ? WORLD.map.parent : (WORLD.map.base || WORLD.map.id)), alias = { descent: 'ember', ascent: 'frost', arena: 'moss', 'route-mf': 'peak', 'route-cm': 'moss', 'route-fc': 'frost', 'route-cc': 'tide', 'gym-wren': 'mossbrook', 'gym-glacia': 'frosthold', 'gym-blaze': 'cinderport', 'gym-coral': 'coralbay' }[id]; const base = alias || (MUSIC.tracks.indexOf(id) !== -1 ? id : 'town');
+    if (base === 'dg-lamp') { const n = f.lampLit ? 3 : ['L1', 'L2', 'L3'].filter(lampKept).length; return n ? 'dg-lamp@' + n : 'dg-lamp'; }   // the music is the fourth lamp: a layer per lamp kept
+    if (base === 'dg-forge' && f.forgeLit) return 'dg-forge@lit';
+    if (base === 'dg-arch' && f.rubble) return 'dg-arch@seat';
+    if (base === 'town' && f.lampLit && f.homeLit !== new Date().toDateString()) return 'town@dark';   // the window dark: the village without its tune until you light it (Home and its interiors)
+    const tod = timeOfDay(), form = tod === 'night' ? '@night' : (tod === 'dusk' || tod === 'dawn' ? '@dusk' : '');
+    return !WORLD.map.interior && !WORLD.map.cave && form && T_HAS(base + form) ? base + form : base;   // at dusk the sound shifts with the light; at night the same tune, quieter
   }
-  function musicLoop() { if (typeof MUSIC === 'undefined' || !game) return; MUSIC.setEnabled(!(game.state.settings && game.state.settings.music === false)); MUSIC.play(musicTrack()); }
+  function musicLoop() { if (typeof MUSIC === 'undefined' || !game) return; MUSIC.setEnabled(!(game.state.settings && game.state.settings.music === false)); if (performance.now() < hushUntil) { MUSIC.play(null); return; } MUSIC.play(musicTrack()); }
   function start2() {
     setInterval(() => { musicLoop(); renderWeather(); applyA11y(); }, 400); applyA11y();
     // things that only exist at certain hours (a lantern at night, ribbons at dusk, a boat at dawn, a light in the water at night): [gate id, true while the thing is GONE]
@@ -1374,10 +1455,13 @@ const APP = (() => {
     let ruleState = {}; const applyRules = () => { if (!game || !WORLD.map) return; const id = WORLD.map.id, rules = WILD_RULES[id]; if (!rules) { ruleState = {}; return; } const t = timeOfDay(); rules.forEach((r) => { const gone = !!r[1](t); if (ruleState[id + r[0]] !== gone) { ruleState[id + r[0]] = gone; WORLD.setGate(id, r[0], gone); } }); };
     // people who keep hours: a `late` resident is away by day and home from dusk
     const applyHours = () => { const all = WORLD.allNpcs(), t = timeOfDay(), home = t === 'dusk' || t === 'night'; Object.keys(all).forEach((k) => all[k].forEach((n) => { if (n.late) n.hidden = !home; })); if (!ACT.dueling()) placeRivals(all.arena); };   // the Arena's rivals keep their places by the ladder's step (not mid-duel)
-    setInterval(() => { applyRules(); applyHours(); }, 500); applyHours();
+    const applyHelp = () => { if (!game) return; const all = WORLD.allNpcs(); (all.town || []).forEach((n) => { if (n.id === 'pip') n.hidden = sealCount() >= 1; }); shelfTick(); };   // help that leaves: Pip has gone from the square once you hold a seal
+    setInterval(() => { applyRules(); applyHours(); applyHelp(); }, 500); applyHours(); applyHelp();
     // action mode (prototype): the lead critter fights live; Attack = tap to use the chosen move, hold to open the wheel
     {
-      let leadCache = { key: '', k: null }; const foePool = {}, benchCache = {}, imgs = {}, atk = $('atk'), wheel = $('wheel'), ring = atk.querySelector('.ring');
+      let leadCache = { key: '', k: null }; const foePool = {}, benchCache = {}, imgs = {}, atk = $('atk'), wheel = $('wheel'), ring = atk.querySelector('.ring'), seenToday = {};
+      const ZONE_OF = { Frost: 'frost', Stone: 'frost', Ember: 'ember', Volt: 'ember', Moss: 'moss', Bloom: 'moss', Tide: 'tide', Dusk: 'tide' };
+      const returnedHere = () => { const M = WORLD.map; if (!M) return []; const zone = M.base || M.id, own = new Set(game.state.caught.map((c) => c.seed)); return (game.state.returned || []).filter((sd) => !own.has(sd) && ZONE_OF[game.make(sd, 1).element.name] === zone); };
       let holdT = null, wheelOn = false, hover = -1, slots = [];
       ACT.bind({
         game: () => game, toast: toast, calm: () => !!(game && game.state.settings && game.state.settings.calm),
@@ -1389,6 +1473,7 @@ const APP = (() => {
           return leadCache.k;
         },
         foe: (types, lead, rare) => {
+          if (!rare && Math.random() < 1 / 3) { const back = returnedHere(); if (back.length) { const sd = back[Math.floor(Math.random() * back.length)]; return game.make(sd, lead.stage || 1, Math.max(1, (lead.lv || 1) + Math.floor(Math.random() * 3) - 1)); } }   // one spawn in three on its home zone: a critter you let go (item 15)
           const key = types.join(',') + (rare ? '+rare' : ''), pool = foePool[key] || (foePool[key] = []);
           if (pool.length < 30) for (let i = 0; i < (rare ? 600 : 150) && pool.length < 30; i++) { const sd = 1 + Math.floor(Math.random() * 999998), k = game.make(sd, 1); if ((!types.length || types.indexOf(k.element.name) !== -1) && (!rare || k.rarity === 'Rare' || k.rarity === 'Mythic')) pool.push(sd); }
           if (!pool.length) return null;
@@ -1406,7 +1491,11 @@ const APP = (() => {
         duelDone: (tr, npc, won, lines) => duelDone(tr, npc, won, lines),
         onKill: (foe, mine) => game.actKill(foe, mine),
         worthy: (k) => game.actWorthy(k), pouchAdd: (sd) => game.actPouchAdd(sd),
-        sfx: (k) => game.sfx(k)
+        keep: (k, woke) => { const r = game.actKeep(k, woke); if (r.ok) showKeptCard(k.seed); return r; },   // keep by staying: the same card afterwards
+        see: (map, no) => { const key = new Date().toDateString() + '|' + map + '|' + no; if (no !== null) { if (seenToday[key]) return; seenToday[key] = true; } game.questTick('see', map); },   // a city favour: the first sighting of a species per map per day, and every kill
+        bag: () => bagOf(), useBag: (id) => { const b = bagOf(); if (!(b[id] > 0)) return false; b[id] -= 1; game.update({ bag: b }); return true; },
+        sfx: (k, a) => game.sfx(k, a),
+        doorCritter: () => !!advOf().flags.lampLit && homeLitNow()   // a lit day: one wild critter waits in the grass by the door (Meaning: what comes to the one who keeps)
       });
       const ctr = () => { const r = ring.getBoundingClientRect(), w = wheel.getBoundingClientRect(); return { x: r.left + r.width / 2 - w.left, y: r.top + r.height / 2 - w.top }; };
       function openWheel() {
@@ -1445,7 +1534,7 @@ const APP = (() => {
       db.addEventListener('click', (ev) => { if (ev.target.closest('button')) ACT.giveUp(); });
       setInterval(() => {
         const di = ACT.duelInfo(), sig = di ? di.name + di.defeated + '/' + di.total + (di.dawn !== null && di.dawn !== undefined ? '/' + Math.round(di.dawn * 40) : '') : '';
-        if (sig !== dbSig) { dbSig = sig; db.hidden = !di; if (di) db.innerHTML = '<b>' + esc(di.tower ? 'Night ' + di.floor : di.name) + '</b>' + (di.tower && di.dawn !== null ? '<span class="dawn" aria-label="until morning"><i style="width:' + Math.round(di.dawn * 100) + '%"></i></span>' : '<span>' + di.defeated + ' of ' + di.total + ' down</span>') + '<button aria-label="Give up the duel">Give up</button>'; }
+        if (sig !== dbSig) { dbSig = sig; db.hidden = !di; if (di) db.innerHTML = '<b>' + esc(di.tower ? 'Night ' + di.floor : di.name) + '</b>' + (di.tower && di.dawn !== null ? '<span class="dawn" aria-label="until morning"><i style="width:' + Math.round(di.dawn * 100) + '%"></i></span>' : LEADERS.some((L) => L.name === di.name) ? '' : '<span>' + di.defeated + ' of ' + di.total + ' down</span>') + '<button aria-label="Give up the duel">Give up</button>'; }
       }, 150);
       setInterval(() => {
         const show = ACT.ready() && !WORLD.paused && !open; if (atk.hidden === show) atk.hidden = !show; if (!show) { if (wheelOn) closeWheel(false); return; }
@@ -1462,20 +1551,23 @@ const APP = (() => {
     renderScreen = TPL.mount($('screen'), screenTpl, comps, () => game.renderVals());
     game.componentDidMount();
     let saved = null; try { saved = JSON.parse(localStorage.getItem('critter-roll:world') || 'null'); } catch (e) {}
+    // a new day begins at Home (Meaning: being the keeper is the first thing you do each day): on the first load of a new real date after the lamp you stand at Home's door with the window dark above you.
+    // Inside a cave, an interior or the Watch's lobby the saved position is kept (the window waits). Within the day the saved position is honoured as before. adv.flags.dayAt (default today) records the return.
+    { const f = advOf().flags; if (f.lampLit) { const at = f.dayAt || today(), Ms = saved && WORLD.MAPS[saved.map]; if (at !== today() && !(Ms && (Ms.cave || Ms.interior))) saved = null; if (at !== today() || !f.dayAt) advSave((a) => { a.flags.dayAt = today(); }); } }
     WORLD.init($('world'), {
       onInteract: interact, onNear: setNear, onEncounter: encounter, npcs: npcList(),
       tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : timeOfDay(),
-      objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
-      exitLocked: (e) => !game.props.noGates && ROUTE_GATES[e.to] && WORLD.map.id.indexOf('route-') !== 0 ? game.levelInfo(game.state.xp || 0).level < ROUTE_GATES[e.to] : WORLD.map.id === 'town' && e.to !== 'town' && !game.props.noGates && (e.to === 'peak' ? ((game.state.npc && game.state.npc.seals) || []).length < 4 : game.levelInfo(game.state.xp || 0).level < GATES[e.to]),
+      objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
+      exitLocked: (e) => !game.props.noGates && ROUTE_GATES[e.to] !== undefined && WORLD.map.id.indexOf('route-') !== 0 ? !game.gateOpen(e.to) : WORLD.map.id === 'town' && e.to !== 'town' && !game.props.noGates && (e.to === 'peak' ? ((game.state.npc && game.state.npc.seals) || []).length < 4 : !game.gateOpen(e.to)),   // gates by fires (seal counts), with the old level rule kept for older saves
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
       critterLead: () => !!(game && game.state.caught.length && !window.__noFollower),   // you steer the critter; the human walks behind it
       follower: APP_FOLLOWER,
-      onLocked: (e) => ROUTE_GATES[e.to] ? toast(mapName(e.to) + ' opens at trainer level ' + ROUTE_GATES[e.to] + '. You are level ' + game.levelInfo(game.state.xp || 0).level + '.') : e.to === 'peak' ? toast("The trail to Vigil Peak opens with all 4 Leader Seals. You hold " + ((game.state.npc && game.state.npc.seals) || []).length + '.') : toast(ZONE_NAMES[e.to] + ' opens at trainer level ' + GATES[e.to] + '. You are level ' + game.levelInfo(game.state.xp || 0).level + '.'),
+      onLocked: (e) => { if (e.to === 'peak') toast('Lashed shut.'); },   // a shut gate says nothing: its lamp is unlit (item 6, the drawing is package W's)
       // sight challenges: only trainers you have never beaten (beaten ones wait for you to talk to them)
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n),
       onSpotted: (n) => { if (!dlg && !open && !menuOpen) challenge(n); else WORLD.setPaused(open || menuOpen || !!dlg); },
-      onMap: (m) => { trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); if (m.id !== 'town' && m.rate > 0 && game) setTimeout(() => hint('zone', 'Each zone has its own two types. The sparkling patch is rare grass with better odds.'), 900); },
-      onGrass: () => hint('grass', 'Tall grass hides wild critters. Keep walking through it to find one.'),
+      onMap: (m) => { trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
+      onGrass: () => {},   // the grass two tiles from the door is the hint; nothing is said
       pos: saved ? { x: saved.x, y: saved.y } : null, map: saved && saved.map
     });
     setNear(WORLD.nearest());
@@ -1563,8 +1655,6 @@ const APP = (() => {
       if (devTaps >= 5 && !game.state.dev) { devTaps = 0; game.update({ dev: true }); renderMenu(); toast('Developer tools unlocked: open Menu, Game, Dev tools. Test mode is also in Settings.'); }
     });
     $('st-list').addEventListener('click', (e) => { const b = e.target.closest('[data-start]'); if (b) chooseStarter(+b.dataset.start); });
-    $('tip').hidden = true;
-    $('tip-close').addEventListener('click', () => { $('tip').hidden = true; try { localStorage.setItem('critter-roll:tip', '1'); } catch (e) {} });
 
     window.addEventListener('keydown', (e) => {
       if (dlg && (e.key === 'Enter' || e.key === ' ') && !(e.target && e.target.closest && e.target.closest('#dlg-choices'))) { e.preventDefault(); advance(); return; }
@@ -1580,6 +1670,6 @@ const APP = (() => {
     intro();
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { homeLitNow: homeLitNow, placeRivals: placeRivals, tending: () => tending, carry: () => carry, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);

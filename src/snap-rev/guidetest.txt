@@ -1,9 +1,0 @@
-no goal pill in the HUD: True | no objective hook or helpers in APP: True
-Pip says: The patch past the gate sparkles in the morning. I have never caught it starting. / Rowan has stood in the same spot since breakfast.
-Pip gives no directions to the next goal: True
-old gold arrow pixels near the player: 0
-map before: frosthold = Undiscovered
-map card fits (scrollW<=clientW): True [266, 266]
-visited after reload: ['town', 'frost', 'frosthold']
-map after: frosthold = Frosthold
-errors: none

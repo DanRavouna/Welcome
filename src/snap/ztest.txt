@@ -13,7 +13,7 @@ map moss {'grass': '124/124', 'rare': '5/5', 'exitsOk': True, 'signsOk': True, '
 map tide {'grass': '137/137', 'rare': '5/5', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map route-mf {'grass': '119/119', 'rare': '4/4', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map route-cm {'grass': '121/121', 'rare': '6/6', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
-map route-fc {'grass': '142/142', 'rare': '7/7', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
+map route-fc {'grass': '127/127', 'rare': '7/7', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map route-cc {'grass': '91/91', 'rare': '6/6', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map route-mf-gate {'grass': '40/40', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map route-mf-hollow {'grass': '99/99', 'rare': '9/9', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
@@ -41,6 +41,9 @@ map gym-blaze {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 
 map gym-coral {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map in-house-pip {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map in-house-mira {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
+map in-ar-a {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
+map in-ar-b {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
+map in-ar-c {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map in-house-fennel {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map in-house-moss {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 map in-house-bryn {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}

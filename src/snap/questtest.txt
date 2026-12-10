@@ -6,8 +6,8 @@ cinderport <quest>
 coralbay <quest>
 sightings count for the quest (at least one registered): True
 mossbrook progress: # / # done True
-bryn: You did it! Thank you so much. / Here, take this: +# essence and some trainer experience.
+bryn: Thank you. / That is today’s. Tomorrow there is another.
 claimed: essence + # | xp + #
-again: Thanks again for today! I will have a new favor tomorrow.
+again: That was today’s. Tomorrow there is another.
 after reload claimed: True
 errors: none

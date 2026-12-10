@@ -55,8 +55,10 @@ class Component extends Base {
       title: typeof d.title === 'string' ? d.title : '',
       shinies: Array.isArray(d.shinies) ? d.shinies.filter((n) => Number.isInteger(n)) : [],
       pouch: Array.isArray(d.pouch) ? d.pouch.filter((n) => Number.isInteger(n)).slice(0, 8) : [],
-      act: { day: d.act && typeof d.act.day === 'string' ? d.act.day : '', n: d.act ? Math.max(0, d.act.n | 0) : 0 },
+      act: { day: d.act && typeof d.act.day === 'string' ? d.act.day : '', n: d.act ? Math.max(0, d.act.n | 0) : 0, tx: d.act ? Math.max(0, d.act.tx | 0) : 0 },
       arena: d.arena && typeof d.arena === 'object' ? { step: Math.max(0, Math.min(5, d.arena.step | 0)), day: typeof d.arena.day === 'string' ? d.arena.day : '' } : { step: 0, day: '' },   // the Arena ladder (was never written: a reload lost the climb); default step 0
+      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],   // critters you let go: met again on their own shore (item 15); default empty
+      lvGates: d.lvGates === true || (d.lvGates === undefined && Array.isArray(d.caught) && d.caught.length > 0),   // a save older than the gates-by-fires build keeps the trainer-level gates as an alternative
       tower: (() => {
         const t = d.tower && typeof d.tower === 'object' ? d.tower : {};
         const r = t.run && typeof t.run === 'object' && Array.isArray(t.run.party) ? { floor: Math.max(1, t.run.floor | 0), party: t.run.party.filter((n) => Number.isInteger(n)).slice(0, 3), hp: t.run.hp && typeof t.run.hp === 'object' ? t.run.hp : {} } : null;
@@ -92,7 +94,7 @@ class Component extends Base {
     try {
       // keep fields this build does not know (written by a newer build or another device): merge them under our own fields instead of dropping them
       let keep = {}; try { const old = JSON.parse(window.localStorage.getItem('critter-roll:v2') || '{}'); if (old && typeof old === 'object') keep = old; } catch (e2) {}
-      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, arena: s.arena })));
+      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena })));
     } catch (e) {}
   }
 
@@ -350,7 +352,9 @@ class Component extends Base {
     };
   }
 
-  sfx(kind, settings) {
+  // Sound effects (Meaning: the acts of keeping are heard, each with its own sound; a pitch of 0 is a rest). `arg` is the second argument some kinds take: Coral's lamp number, a tick's pitch, the rite's order.
+  sfx(kind, arg, settings) {
+    if (arg && typeof arg === 'object' && settings === undefined) { settings = arg; arg = undefined; }   // the older call sfx(kind, settings)
     const cfg = settings || this.state.settings || {};
     if (!cfg.sound) return;
     try {
@@ -359,23 +363,37 @@ class Component extends Base {
       this.ac = this.ac || new AC();
       const ac = this.ac;
       if (ac.state === 'suspended') ac.resume();
-      const seq = {
+      const LAMP_HZ = [523, 587, 659, 784, 880], RITE_HZ = [294, 349, 440];   // Coral's five lamps C5 D5 E5 G5 A5; the rite's fire bowl D4, lamp F4, hull A4 (the Arch's D minor)
+      const S = {
         tap: [[880, 0.04]], roll: [[523, 0.08], [659, 0.1]], rare: [[659, 0.1], [784, 0.1], [988, 0.16]],
         mythic: [[784, 0.1], [988, 0.1], [1175, 0.1], [1568, 0.3]], hit: [[160, 0.07]],
         win: [[523, 0.1], [659, 0.1], [784, 0.1], [1047, 0.28]], lose: [[392, 0.16], [311, 0.24]],
-        slash: [[620, 0.03], [420, 0.05]], level: [[523, 0.08], [784, 0.08], [1047, 0.22]], claim: [[784, 0.07], [1047, 0.14]]
-      }[kind];
+        slash: [[620, 0.03], [420, 0.05]], level: [[523, 0.08], [784, 0.08], [1047, 0.22]], claim: [[784, 0.07], [1047, 0.14]],
+        light: arg === 'long' ? [[523, 0.1], [784, 0.14], [1047, 0.9]] : [[523, 0.08], [784, 0.12], [1047, 0.45]],   // the one sound of a light kept: the title, a lamp, the window, the seat, the great lamp (long)
+        tick: [[+arg || 392, 0.08]], tend: [[+arg || 262, 0.08]], stir: [[+arg || 523, 0.12]],   // a stay heard growing: a lamp taking, a bed tended, the rare grass stirring
+        gutter: [[523, 0.08], [392, 0.16]], out: [[196, 0.3]], feed: [[196, 0.05], [294, 0.08], [392, 0.18]], log: [[147, 0.06]],
+        sprout: [[392, 0.1], [523, 0.16]], bloom: [[392, 0.08], [523, 0.08], [659, 0.3]], ice: [[1568, 0.1], [2093, 0.22]], melt: [[784, 0.08], [523, 0.2]],
+        lamp: [[LAMP_HZ[arg | 0] || 523, 0.3]], wrong: [[262, 0.2], [247, 0.3]], right: LAMP_HZ.map((f) => [f, 0.12]),   // Coral's call and answer
+        rite: [[RITE_HZ[arg | 0] || 294, 0.4]], seat: [[587, 0.8]], douse: [[440, 0.08], [349, 0.08], [294, 0.08]],
+        post: [[1047, 0.06], [1319, 0.14]], keep: [[659, 0.08], [880, 0.08], [1319, 0.26]],
+        dawn: [[330, 0.3], [494, 0.4], [659, 0.9]], knock: [[110, 0.05], [0, 0.1], [110, 0.05]], forge: [[98, 0.2], [147, 0.3], [196, 0.8]]
+      }, seq = S[kind];
       if (!seq) return;
+      const GAIN = { tap: 0.04, hit: 0.06, light: arg === 'long' ? 0.09 : 0.08, tick: 0.04, tend: 0.03, stir: 0.04, ice: 0.05, post: 0.04, dawn: 0.06, knock: 0.08 }, SQUARE = { hit: 1, feed: 1, log: 1, out: 1, knock: 1, forge: 1 };
+      const vol = GAIN[kind] || 0.07, wave = SQUARE[kind] ? 'square' : 'triangle';
       let t = ac.currentTime + 0.01;
-      seq.forEach(([f, d]) => {
-        const o = ac.createOscillator(), g = ac.createGain();
-        o.type = kind === 'hit' ? 'square' : 'triangle';
-        o.frequency.value = f;
-        g.gain.setValueAtTime(0.0001, t);
-        g.gain.exponentialRampToValueAtTime(kind === 'hit' ? 0.06 : 0.1, t + 0.012);
-        g.gain.exponentialRampToValueAtTime(0.0001, t + d);
-        o.connect(g); g.connect(ac.destination);
-        o.start(t); o.stop(t + d + 0.03);
+      seq.forEach(([f, d], i) => {
+        if (f > 0) {
+          const o = ac.createOscillator(), g = ac.createGain(), last = i === seq.length - 1 && (kind === 'light' || kind === 'seat' || kind === 'dawn');
+          o.type = wave;
+          o.frequency.value = f;
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(vol, t + 0.012);
+          if (last) g.gain.setValueAtTime(vol * 0.8, t + d * 0.3);   // the last note of a light decays slowly
+          g.gain.exponentialRampToValueAtTime(0.0001, t + d);
+          o.connect(g); g.connect(ac.destination);
+          o.start(t); o.stop(t + d + 0.03);
+        }
         t += d * 0.9;
       });
     } catch (e) {}
@@ -562,7 +580,7 @@ class Component extends Base {
 
   makeQuests(day, salt) {
     const r = this.rng(this.hashStr(day + '#' + salt));
-    const pool = ['roll', 'keep', 'win', 'adv', 'type', 'evolve', 'special', 'release', 'species'];
+    const pool = ['keep', 'win', 'adv', 'type', 'evolve', 'species'];   // kinds the day can keep: 'roll' and 'special' never progress in action mode, 'release' is not asked for (letting go is return, item 15); their defs stay so old saves still read
     const items = [];
     while (items.length < 3) {
       const key = pool.splice(Math.floor(r() * pool.length), 1)[0];
@@ -902,10 +920,10 @@ class Component extends Base {
       return { name: tn, color: TCOL[tn], count: cells.filter((x) => x.found).length + '/6', cells: dexMissing ? cells.filter((x) => !x.found) : cells };
     }).filter((r) => r.cells.length > 0);
     const speciesChips = [chip('All species', !dexMissing, () => this.setState({ dexMissing: false })), chip('Not yet found', dexMissing, () => this.setState({ dexMissing: true }))];
-    // the bonus species (#49, #50): each shows as ??? once its door has been opened and for good once found; never part of the 48
+    // the bonus species (#49 to #52): each shows only once found (no ??? row announces a secret); never part of the 48
     const bonusDefs = [[SECRET_SEED, !!(st.adv && st.adv.open && st.adv.open.arch)], [SECRET2_SEED, !!(st.adv && st.adv.open && st.adv.open.lamp)], [SECRET3_SEED, !!(st.adv && st.adv.open && st.adv.open.forge)], [SECRET4_SEED, !!(st.arena && st.arena.step >= 5)]];
     const bonusFound = (sd) => st.caught.some((e) => e.seed === sd);
-    const bonusList = bonusDefs.map(([sd, opened]) => { const f = bonusFound(sd), S = SECRETS[sd]; return { show: (f || opened) && (!dexMissing || !f), icon: '', name: f ? S.name : '???', sub: f ? '#0' + S.speciesNo + ' · ' + S.type + ' · ' + S.ability.name : S.hint, sd: sd, f: f }; }).filter((x) => x.show);
+    const bonusList = bonusDefs.map(([sd, opened]) => { const f = bonusFound(sd), S = SECRETS[sd]; return { show: f && !dexMissing, icon: '', name: f ? S.name : '???', sub: f ? '#0' + S.speciesNo + ' · ' + S.type + ' · ' + S.ability.name : S.hint, sd: sd, f: f }; }).filter((x) => x.show);
     if (st.dexView === 'species') bonusList.forEach((x) => { x.icon = PIX.sprite(this.make(x.sd, 3, SECRETS[x.sd].lv), x.f ? 'icon' : 'silhouette'); });
     const spTi = Math.floor((spSel - 1) / 6), spSi = (spSel - 1) % 6, spFound = seen.indexOf(spSel) !== -1;
     const spd = {
@@ -949,11 +967,11 @@ class Component extends Base {
         ['sound', 'Sound effects', 'Chimes for rolls, battles and level-ups.'],
         ['vibrate', 'Vibration', 'Buzz on Mythic rolls, wins and level-ups (Android).'],
         ['calm', 'Reduce motion', 'Skip the roll reveal and hit shakes.'],
-        ['daynight', 'Day and night', 'Tint the world by your local time. Dusk critters come out at night.'],
+        ['daynight', 'Day and night', 'Tint the world by your local time.'],
         ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
         ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
         ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies that wander the world. Looks only.'],
-        ['weather', 'Weather', 'Rain, snow, fog and sun that change every 6 hours and bring out other critters.'],
+        ['weather', 'Weather', 'Rain, snow, fog and sun, changing through the day.'],
         ['test', 'Test mode (developer)', 'Unlimited rolls and all trails open. Turning it on skips the real progression.']
       ].filter((r) => r[0] !== 'test' || st.dev || (st.settings && st.settings.test)).map((r) => {
         const cfg = st.settings || {}, on = !!cfg[r[0]];
@@ -999,7 +1017,7 @@ class Component extends Base {
       showTestTools: tab === 'badges' && testMode,
       seedInput: st.seedInput,
       loadError: st.loadError,
-      releaseLabel: detail && SECRETS[entry.seed] ? 'Cannot be released' : (st.armed ? 'Tap to confirm' : 'Release (+' + releaseGain + ')'),
+      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go' + (releaseGain ? ' (+' + releaseGain + ')' : '')),
       releaseBg: st.armed ? 'rgba(150,40,30,0.85)' : 'rgba(14,26,56,0.78)',
       cannotEvolve: !canEvolve,
       evolveLabel: detail && entry.stage === 3 ? 'Fully evolved' : 'Evolve (−' + evolveCost + ')',
@@ -1052,7 +1070,7 @@ class Component extends Base {
         const seen = (st.seen || []).slice();
         const events = [{ t: 'keep' }];
         if (seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-        this.update({ caught: [{ seed: shownSeed, stage: 1 }].concat(st.caught), seen: seen }, events);
+        this.update({ caught: [{ seed: shownSeed, stage: 1 }].concat(st.caught), seen: seen, returned: (st.returned || []).filter((x) => x !== shownSeed) }, events);   // a critter met again on its shore or on a line leaves the returned pool when kept
         this.sfx('tap');
       },
       release: () => {
@@ -1061,10 +1079,11 @@ class Component extends Base {
         if (!st.armed) { this.setState({ armed: true }); return; }
         this.update({
           caught: st.caught.filter((e) => e.seed !== entry.seed),
+          returned: (st.returned || []).filter((x) => x !== entry.seed).concat([entry.seed]).slice(-40),   // it goes back: met again on its own shore, or on a line
           essence: st.essence + releaseGain,
           selected: null, armed: false,
           fighter: st.fighter === entry.seed ? null : st.fighter,
-          battle: b && b.s[0].k.seed === entry.seed ? null : b
+          battle: st.battle && st.battle.s[0].k.seed === entry.seed ? null : st.battle   /* (b was never defined here: Let it go and Evolve threw) */
         }, [{ t: 'release' }]);
       },
       evolve: () => {
@@ -1072,7 +1091,7 @@ class Component extends Base {
         this.update({
           caught: st.caught.map((e) => (e.seed === entry.seed ? Object.assign({}, e, { stage: e.stage + 1 }) : e)),
           essence: st.essence - evolveCost,
-          battle: b && b.s[0].k.seed === entry.seed ? null : b
+          battle: st.battle && st.battle.s[0].k.seed === entry.seed ? null : st.battle   /* (b was never defined here: Let it go and Evolve threw) */
         }, [{ t: 'evolve' }]);
       },
       addEssence: () => this.update({ essence: st.essence + 10 }),
