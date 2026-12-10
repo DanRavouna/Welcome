@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Space Cube: build, then run tests. From anywhere:  bash space-cube-launcher/tests/run.sh <group or test>...
-# Run the group of what you changed (Dan, 2026-12-10): core always comes along. "all" only when something shared changed.
+# Run the group of what you changed (Dan, 2026-12-10): core always comes along. "all" only when the build or sc.py changed;
+# a line added to shared code (the frame loop, the window, Settings) runs only the groups it is for.
 #   core    bridge                      the page and the app agree on every method   (under a second)
 #   saves   saves                       old saves keep loading: run it whenever saving or the saved state changes
 #   space   time, travel, map, drive    real planet positions, warps, flights, the star map, driving

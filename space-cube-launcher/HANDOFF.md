@@ -33,7 +33,7 @@ The phone loads the page from GitHub Pages (`/space-cube/`). From app 1.12 it st
 bash space-cube-launcher/tests/run.sh test_travel.py   # while working: only the test of what you touched
 bash space-cube-launcher/tests/run.sh window   # before pushing: the group(s) of what you changed; core comes along
 #   groups: core (bridge), saves, space (time travel map drive), window (routines calendar messages battery), music, app (restarts), all
-#   saves whenever saving changed; all only when something every area uses changed (build, sc.py, scene loop)
+#   saves whenever saving changed; all only when the build or sc.py changed; a hook in shared code (frame loop, window, Settings) runs only the groups it is for
 # 3. commit the sources AND the built app/src/main/assets/index.html together, push to main
 gh run list --workflow pages.yml -L 1          # the deploy; if it failed start a FRESH run, do not re-run:
 gh api -X POST repos/DanRavouna/Welcome/actions/workflows/pages.yml/dispatches -f ref=main
