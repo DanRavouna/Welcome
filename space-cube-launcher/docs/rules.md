@@ -40,6 +40,8 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 ## Driving the ship (2026-11-27, Dan asleep: the details below are Claude's choices, to confirm)
 - Dan: a forward pedal on the left above the left pod ("it's more of a forward pedal"), a laser button above the right pod (lasers like the chase squadrons'), gyro steering, a reticle in the middle only once you shoot, gone 10 s after the last shot.
 - Your lasers always meet in the reticle's centre: no wobble, and they fly in your view's frame, so turning the phone never throws them off (Dan, 2026-12-10). The squadrons' shots keep a small wobble.
+- Your lasers hit ships, never whales: 3 hits and the ship breaks apart, its polygons flying off and fading (Dan, 2026-12-10; "we'll set up life later"). One press of FIRE is one hit (its two bolts count once).
+- The pedal is a throttle slider (Dan, 2026-12-10): it stays where you leave it, and its end is 10x the old top speed (the first tick is the old top speed). Chosen: anything that stops driving (a window, the map, pause) sets it back to STOP, so nothing flies on its own.
 - Chosen: the gyro steers only while you drive (pedal or fire in use, and 10 s after), so the home screen never turns by itself; untouched, nothing listens. Turning the phone turns space the opposite way in the camera's frame (all three axes, roll included), like a window. A tap on FIRE fires once, holding it keeps firing. The buttons show only on the plain home view (not over app cubes, groups or the keyboard). The pedal flies through the planet scene you're at and never into a body; at a landmark it only gives the feeling of thrust. A free position is not saved.
 
 ## Messages (2026-12-09)

@@ -242,7 +242,18 @@
   .driveBtn span { font: 700 7px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; }
   .driveBtn.on { color: #fff; box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 22px rgba(125,255,198,.8), inset 0 0 16px rgba(125,255,198,.6); border-color: #7dffc6; }
   body.driveHide .driveBtn { opacity: 0; pointer-events: none; }
-  #gyroNote { position: absolute; left: 14px; bottom: calc(150px + var(--inset-bottom) + 80px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
+  /* the throttle (Dan, 2026-12-10): a slider that stays where you leave it; the first tick is the old full speed, the end is 10x */
+  .driveBtn.thr { width: 200px; border-radius: 31px; display: block; background: rgba(5,12,28,.85); overflow: hidden; }
+  .thrFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(44,198,223,.25), rgba(125,255,198,.55)); pointer-events: none; }
+  .thrTicks { position: absolute; left: 31px; right: 31px; top: 50%; height: 14px; margin-top: -7px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, rgba(185,251,255,.45) 0 1px, transparent 1px 10%); }
+  .thrName { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); opacity: .7; pointer-events: none; }
+  .thrKnob { position: absolute; top: 4px; left: 4px; width: 50px; height: 50px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #f4f8fc, #9aa6b6 70%, #5d6878); box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 12px rgba(95,227,242,.6);
+    display: flex; align-items: center; justify-content: center; color: #0a1424; }
+  .thrKnob span { font-size: 9px; letter-spacing: .04em; }
+  .driveBtn.thr.on .thrKnob { box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 18px rgba(125,255,198,.9); }
+  #gyroNote { position: absolute; left: 22px; bottom: calc(150px + var(--inset-bottom) + 80px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
     color: #ffb36b; text-shadow: 0 0 6px rgba(255,179,107,.7); pointer-events: none; }
   #reticle { position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .5s; }
   #reticle.on { opacity: 1; transition: opacity .12s; }
@@ -704,7 +715,7 @@
   </div>
 </div>
 <div id="console">
-  <button class="driveBtn l" id="drivePedal" aria-label="Fly forward (hold)"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 24 L20 14 L30 24" /><path d="M10 32 L20 22 L30 32" opacity=".55"/></svg><span>THRUST</span></button>
+  <div class="driveBtn l thr" id="drivePedal" role="slider" aria-label="Thrust" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="thrFill" id="thrFill"></div><div class="thrTicks"></div><span class="thrName">THRUST</span><div class="thrKnob" id="thrKnob"><span id="thrRead">STOP</span></div></div>
   <button class="driveBtn r" id="driveFire" aria-label="Fire lasers"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9"/><path d="M20 4 V13 M20 27 V36 M4 20 H13 M27 20 H36"/></svg><span>FIRE</span></button>
   <div id="gyroNote" hidden>NO GYRO SIGNAL</div>
   <div class="deck"></div>
@@ -2765,7 +2776,7 @@ window.CAT = (() => {
     sh.g.position.copy(pos);
   }
   // spread: a squadron's aim wobbles a little; yours does not. layer: where the bolts fly (space, or your view: aimLayer)
-  function fireBolt(from, to, shooterScale, shooterVel, spread = 0.06, layer = shipLayer) {
+  function fireBolt(from, to, shooterScale, shooterVel, spread = 0.06, layer = shipLayer, shot = 0) {
     boltDir.copy(to).sub(from).normalize()
       .add(sqTmp.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(spread)).normalize();
     const aim = from.clone().addScaledVector(boltDir, from.distanceTo(to));   // where both bolts meet (the target, wobble included)
@@ -2779,20 +2790,117 @@ window.CAT = (() => {
       g.quaternion.setFromUnitVectors(FWD, dir);
       g.scale.setScalar(shooterScale);
       layer.add(g);
-      bolts.push({ g, v: dir.multiplyScalar(70).add(shooterVel || new THREE.Vector3()), life: 0.9 });
+      bolts.push({ g, v: dir.multiplyScalar(70).add(shooterVel || new THREE.Vector3()), life: 0.9, shot });   // shot: yours (both bolts of one pull share it)
     });
   }
-  function hitSpark(pos, size) {
+  function hitSpark(pos, size, dur = 0.35) {
     const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: hitTex, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
     sp.position.copy(pos); sp.scale.set(size, size, 1); shipLayer.add(sp);
-    hitFx.push({ sp, t: 0, dur: 0.35, size });
+    hitFx.push({ sp, t: 0, dur, size });
   }
+  // ---- your lasers against the ships (Dan, 2026-12-10): 3 hits and a ship breaks apart, its polygons flying off.
+  // Ships only (never a whale). One trigger pull fires two bolts: they count as one hit. Life comes later: SHIP_HITS for now.
+  const SHIP_HITS = 3, HIT_R = 1.3;                     // HIT_R x the ship's scale: the same reach the squadrons' bolts use
+  const DEBRIS_MAX = 140, DEBRIS_S = 1.8;               // pieces per ship at most; how long they fly before they're gone
+  const debris = [];
+  let kills = 0;
+  const hitW = new THREE.Vector3(), hitA = new THREE.Vector3(), hitB = new THREE.Vector3(), hitInv = new THREE.Matrix4();
+  function boltHitsShip(b, dt) {                        // the bolt's path this frame, against every ship still flying
+    b.g.getWorldPosition(hitB); hitA.copy(b.v).multiplyScalar(-dt).add(hitB);
+    for (const sh of ships) {
+      if (sh.phase === 'jump' || sh.phase === 'gone' || sh.hitBy === b.shot) continue;
+      sh.g.getWorldPosition(hitW);
+      const ab = hitB.clone().sub(hitA), t = Math.max(0, Math.min(1, hitW.clone().sub(hitA).dot(ab) / Math.max(1e-9, ab.lengthSq())));
+      const near = hitA.clone().addScaledVector(ab, t);
+      if (near.distanceTo(hitW) < HIT_R * sh.g.scale.x) {
+        sh.hitBy = b.shot; sh.hits = (sh.hits || 0) + 1;
+        hitInv.copy(shipLayer.matrixWorld).invert();
+        hitSpark(near.applyMatrix4(hitInv), 0.9 * sh.g.scale.x);
+        if (sh.hits >= SHIP_HITS) explodeShip(sh);
+        return true;
+      }
+    }
+    return false;
+  }
+  // Every triangle of the ship's meshes, in space's frame, grouped into up to DEBRIS_MAX pieces; all the pieces are one
+  // geometry and one fading material (one draw, nothing shared with the living ships is touched).
+  function explodeShip(sh) {
+    const g = sh.g; g.updateMatrixWorld(true); shipLayer.updateMatrixWorld(true);
+    hitInv.copy(shipLayer.matrixWorld).invert();
+    const tris = [];
+    g.traverse(o => {
+      if (!o.isMesh || !o.geometry) return;
+      const m = new THREE.Matrix4().multiplyMatrices(hitInv, o.matrixWorld);
+      const geo = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, p = geo.attributes.position;
+      const col = ((Array.isArray(o.material) ? o.material[0] : o.material) || {}).color || new THREE.Color(0xffffff);
+      for (let i = 0; i + 2 < p.count; i += 3) tris.push({ o, col, v: [0, 1, 2].map(k => new THREE.Vector3().fromBufferAttribute(p, i + k).applyMatrix4(m)) });
+      if (geo !== o.geometry) geo.dispose();
+    });
+    const centre = g.position.clone(), s = g.scale.x;
+    const vel = sh.vel && sh.squad ? sh.vel.clone() : sh.dir.clone().multiplyScalar(sh.speed || 0);
+    const per = Math.max(1, Math.ceil(tris.length / DEBRIS_MAX)), pieces = [];
+    for (let i = 0; i < tris.length;) {                  // neighbouring triangles of the same part stay together
+      const part = [tris[i++]];
+      while (part.length < per && i < tris.length && tris[i].o === part[0].o) part.push(tris[i++]);
+      const c = new THREE.Vector3(); part.forEach(t => t.v.forEach(v => c.add(v))); c.divideScalar(part.length * 3);
+      const out = c.clone().sub(centre); if (out.lengthSq() < 1e-6) out.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5);
+      out.normalize();
+      pieces.push({ part, c, local: part.flatMap(t => t.v.map(v => v.clone().sub(c))),
+        v: out.multiplyScalar((1.5 + Math.random() * 3.5) * s).add(vel.clone().multiplyScalar(0.6))
+          .add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(1.2 * s)),
+        axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
+        spin: 2 + Math.random() * 7, q: new THREE.Quaternion() });
+    }
+    const n = pieces.reduce((a, pc) => a + pc.local.length, 0), pos = new Float32Array(n * 3), cols = new Float32Array(n * 3);
+    let k = 0; pieces.forEach(pc => pc.part.forEach(t => t.v.forEach(() => { cols.set([t.col.r, t.col.g, t.col.b], k * 3); k++; })));
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('color', new THREE.BufferAttribute(cols, 3));
+    const mat = new THREE.MeshStandardMaterial({ vertexColors: true, flatShading: true, metalness: 0.35, roughness: 0.55, transparent: true,
+      side: THREE.DoubleSide, emissive: 0xff7a2a, emissiveIntensity: 0.9 });
+    const mesh = new THREE.Mesh(geo, mat); mesh.frustumCulled = false; shipLayer.add(mesh);   // a child of shipLayer: a warp leaves it behind with the rest
+    const fx = { mesh, pieces, t: 0 }; placeDebris(fx); debris.push(fx);
+    hitSpark(centre, 5 * s, 0.6); hitSpark(centre, 2.2 * s, 0.25);   // the blast: a wide slow glow and a quick hot core
+    sh.phase = 'gone'; sh.squad = null; kills++;
+    disposeShip(g); ships.splice(ships.indexOf(sh), 1);
+    try { window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(40); } catch (e) {}
+  }
+  const dbV = new THREE.Vector3();
+  function placeDebris(fx) {                            // each piece: its centre drifts, the piece turns about it
+    const a = fx.mesh.geometry.attributes.position; let k = 0;
+    fx.pieces.forEach(pc => pc.local.forEach(v => { dbV.copy(v).applyQuaternion(pc.q).add(pc.c); a.setXYZ(k++, dbV.x, dbV.y, dbV.z); }));
+    a.needsUpdate = true;
+  }
+  const dbQ = new THREE.Quaternion();
+  function updateDebris(dt) {
+    for (let i = debris.length - 1; i >= 0; i--) {
+      const fx = debris[i]; fx.t += dt; const k = Math.min(1, fx.t / DEBRIS_S);
+      fx.pieces.forEach(pc => { pc.c.addScaledVector(pc.v, dt); pc.v.multiplyScalar(Math.max(0, 1 - 0.35 * dt)); pc.q.premultiply(dbQ.setFromAxisAngle(pc.axis, pc.spin * dt)); });
+      placeDebris(fx);
+      fx.mesh.material.emissiveIntensity = 0.9 * Math.max(0, 1 - fx.t / 0.5);    // glowing hot, then cooling
+      fx.mesh.material.opacity = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
+      if (k >= 1) { shipLayer.remove(fx.mesh); fx.mesh.geometry.dispose(); fx.mesh.material.dispose(); debris.splice(i, 1); }
+    }
+  }
+  // test hook: a ship on the view's line, d ahead, still (so a test can shoot it)
+  window.__shipAhead = (d = 30) => {
+    const g = SHIP_MODELS[0](); g.scale.setScalar(1);
+    const at = camera.position.clone().add(new THREE.Vector3(0, 0, -d)), qI = spaceRig.quaternion.clone().invert();
+    at.sub(spaceRig.position).applyQuaternion(qI); shipLayer.updateMatrixWorld(true);
+    g.position.copy(at.applyMatrix4(new THREE.Matrix4().copy(shipLayer.matrix).invert()));
+    const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(qI); g.quaternion.setFromUnitVectors(FWD, dir);
+    shipLayer.add(g);
+    ships.push({ g, dir, speed: 0, life: 600, age: 0, bank: 0, base: g.quaternion.clone(), wob: 0, test: true });
+    return ships.length;
+  };
+  window.__shipsDebug = () => ({ ships: ships.length, test: ships.filter(sh => sh.test).map(sh => sh.hits || 0), kills, debris: debris.length,
+    spread: debris.map(fx => Math.max(...fx.pieces.map(pc => pc.c.distanceTo(fx.pieces[0].c)))) });
   function updateSquad(dt) {
     // bolts in flight
     for (let i = bolts.length - 1; i >= 0; i--) {
       const b = bolts[i];
       b.life -= dt; b.g.position.addScaledVector(b.v, dt);
       const tgt = squad && squad.target && !squad.target.phase ? squad.target : null;
+      if (b.shot && b.life > 0 && boltHitsShip(b, dt)) b.life = 0;
       if (tgt && b.g.parent === shipLayer && b.g.position.distanceTo(tgt.g.position) < 1.3 * tgt.g.scale.x) { hitSpark(b.g.position, 1.4); b.life = 0; }
       if (b.life <= 0) { b.g.parent && b.g.parent.remove(b.g); bolts.splice(i, 1); }
     }
@@ -2955,6 +3063,7 @@ window.CAT = (() => {
     leaveBehind(dt);
     updateWhale(dt);
     updateSquad(dt);
+    updateDebris(dt);
     updateAvoid(dt);
     nextShipIn -= dt;
     if (warping()) nextShipIn = Math.max(nextShipIn, 1.5);       // nothing arrives mid-warp, and not right as we stop
@@ -5660,7 +5769,7 @@ window.CAT = (() => {
   // way beta does: alpha = up/down, beta = left/right, gamma = roll. Then, on Dan's word (2026-11-28), up/down and
   // left/right each felt reversed: both flipped. Roll is untouched.
   const GYRO = { gain: 1, x: ['alpha', -1], y: ['beta', -1], z: ['gamma', 1] };
-  const drive = { thr: 0, held: false, firing: false, last: 0, owning: false, listening: false, gyroT: 0, gyroSeen: false, since: 0, shotUntil: 0, fireTimer: 0, shots: 0 };
+  const drive = { thr: 0, lev: 0, pid: null, spd: 0, held: false, firing: false, last: 0, owning: false, listening: false, gyroT: 0, gyroSeen: false, since: 0, shotUntil: 0, fireTimer: 0, shots: 0 };
   const pedalEl = document.getElementById('drivePedal'), fireEl = document.getElementById('driveFire');
   const reticleEl = document.getElementById('reticle'), gyroNoteEl = document.getElementById('gyroNote');
   const driving = () => drive.held || drive.firing || (drive.last > 0 && performance.now() - drive.last < DRIVE_HOLD_MS);
@@ -5685,7 +5794,7 @@ window.CAT = (() => {
   function driveUse() { drive.last = performance.now(); gyroListen(true); }
   function driveRelease() {                              // nothing flies or fires on its own (pause, screen off, a window or the map opening...)
     drive.held = drive.firing = false; clearInterval(drive.fireTimer); drive.fireTimer = 0;
-    pedalEl.classList.remove('on'); fireEl.classList.remove('on');
+    setThrottle(0); fireEl.classList.remove('on');
   }
   // Your lasers fly in your view's frame, with no wobble: both meet exactly in the reticle's centre however the phone turns
   // (Dan, 2026-12-10: "always target the reticle precisely"). They meet where they fade, AIM_AT ahead.
@@ -5693,7 +5802,7 @@ window.CAT = (() => {
   function shoot() {
     const from = camera.position.clone().add(shipTmp.set(0, -0.6, -3));
     const to = camera.position.clone().add(shipTmp.set(0, 0, -AIM_AT));
-    fireBolt(from, to, 0.35, null, 0, aimLayer);
+    fireBolt(from, to, 0.35, null, 0, aimLayer, drive.shots + 1);
     drive.shots++; drive.shotUntil = performance.now() + DRIVE_HOLD_MS; reticleEl.classList.add('on');
     try { window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(12); } catch (e) {}
   }
@@ -5702,7 +5811,22 @@ window.CAT = (() => {
     ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => el.addEventListener(t, e => { e.stopPropagation(); up(); }));
     el.addEventListener('contextmenu', e => e.preventDefault());
   };
-  hold(pedalEl, () => { drive.held = true; pedalEl.classList.add('on'); driveUse(); }, () => { if (drive.held) { drive.held = false; pedalEl.classList.remove('on'); driveUse(); } });
+  // The throttle: drag along it; it stays where you leave it (Dan, 2026-12-10). 0 = stopped, 0.1 = the old full speed, 1 = 10x that.
+  const thrFill = document.getElementById('thrFill'), thrKnob = document.getElementById('thrKnob'), thrRead = document.getElementById('thrRead');
+  function setThrottle(v) {
+    v = Math.max(0, Math.min(1, v)); if (v < 0.02) v = 0;
+    drive.lev = v; drive.held = v > 0; pedalEl.classList.toggle('on', v > 0);
+    const w = pedalEl.clientWidth || 200, x = 4 + v * (w - 58);
+    thrKnob.style.transform = `translateX(${x - 4}px)`; thrFill.style.width = (x + 25) + 'px';
+    thrRead.textContent = v ? '×' + (10 * v).toFixed(1) : 'STOP'; pedalEl.setAttribute('aria-valuenow', (10 * v).toFixed(1));
+  }
+  function thrAt(e) { const r = pedalEl.getBoundingClientRect(); setThrottle((e.clientX - r.left - 29) / Math.max(1, r.width - 58)); driveUse(); }
+  pedalEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (drive.pid !== null) return;
+    drive.pid = e.pointerId; try { pedalEl.setPointerCapture(e.pointerId); } catch (x) {} thrAt(e); });
+  pedalEl.addEventListener('pointermove', e => { e.stopPropagation(); if (e.pointerId === drive.pid) thrAt(e); });
+  ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pedalEl.addEventListener(t, e => { e.stopPropagation(); if (e.pointerId === drive.pid) { drive.pid = null; driveUse(); } }));
+  pedalEl.addEventListener('contextmenu', e => e.preventDefault());
+  setThrottle(0);
   hold(fireEl, () => {                                   // a tap fires once; holding keeps firing
     if (drive.firing) return; drive.firing = true; fireEl.classList.add('on'); driveUse(); shoot();
     drive.fireTimer = setInterval(() => { if (drive.firing) { shoot(); driveUse(); } }, 180);
@@ -5715,24 +5839,26 @@ window.CAT = (() => {
     reticleEl.classList.toggle('on', now < drive.shotUntil);
     const hide = openGroupIdx >= 0 || kbdOpen || !!searchInput.value || homeView === 'groups';   // only on the plain home view: never over app cubes
     if (hide !== document.body.classList.contains('driveHide')) { document.body.classList.toggle('driveHide', hide); if (hide) driveRelease(); }
-    drive.thr += ((drive.held ? 1 : 0) - drive.thr) * Math.min(1, dt * (drive.held ? 2.5 : 4));
+    drive.thr += (drive.lev - drive.thr) * Math.min(1, dt * (drive.lev > drive.thr ? 2.5 : 4));
     if (drive.thr < 0.003) { drive.thr = 0; if (drive.owning) { drive.owning = false; navWarp = 1; travelV = 0; worldFov = 55; } return; }
     if (travel || deepJump) { drive.owning = false; return; }         // a flight or a warp owns the ship and the view
     drive.owning = true;
-    navWarp = 1 + 5 * drive.thr; travelV = 0.35 * drive.thr; worldFov = 55 + 6 * drive.thr;
+    const vis = Math.min(2, Math.sqrt(10 * drive.thr));    // the dots and the view: as before up to the old full speed, a little more beyond
+    navWarp = 1 + 5 * vis; travelV = 0.35 * vis; worldFov = 55 + 6 * vis;
     if (!BODY.q) return;                                 // a landmark: no scene to fly through
     if (nav.target) { nav.target = null; navOffset.set(0, 0, 0); }   // leaving the spot you flew to
     const fwd = navTmp2.set(0, 0, -1).applyQuaternion(qInvTmp.copy(spaceRig.quaternion).invert());
     let nearest = Infinity;
     const bodies = NAV.map(n => { const c = navLocal(n, new THREE.Vector3()); nearest = Math.min(nearest, c.distanceTo(shipPos) - n.bodyR); return { c, r: n.bodyR }; });
-    const speed = Math.min(2000, Math.max(0.15, 0.45 * nearest)) * drive.thr;   // faster far from everything, slower close by
-    const next = shipPos.clone().addScaledVector(fwd, speed * dt);
+    const speed = Math.min(2000, Math.max(0.15, 0.45 * nearest)) * 10 * drive.thr;   // faster far from everything, slower close by; 10x the old top speed
+    drive.spd = speed; drive.near = nearest;
+    const next = shipPos.clone().addScaledVector(fwd, Math.min(speed * dt, 0.3 * Math.max(0, nearest)));   // never more than a third of the way to the nearest surface in one frame
     if (bodies.some(b => next.distanceTo(b.c) < b.r * 1.08 && next.distanceTo(b.c) < shipPos.distanceTo(b.c))) return;   // never into a planet or moon
     shipPos.copy(next);
   }
   window.__driveDebug = () => ({ thr: +drive.thr.toFixed(3), held: drive.held, firing: drive.firing, driving: driving(), listening: drive.listening, shots: drive.shots,
     reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), navWarp, owning: drive.owning,
-    ship: shipPos.toArray(), target: nav.target, bolts: bolts.length,
+    ship: shipPos.toArray(), target: nav.target, bolts: bolts.length, lev: drive.lev, spd: drive.spd, near: drive.near, read: thrRead.textContent,
     aim: bolts.filter(b => b.g.parent === aimLayer).map(b => { const v = b.g.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }),   /* your lasers on screen, px */ q: spaceRig.quaternion.toArray(),
     fwd: new THREE.Vector3(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
     up: new THREE.Vector3(0, 1, 0).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
@@ -5841,7 +5967,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 76';
+    tag.textContent = 'SCREEN 2026-12-10 · 77';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

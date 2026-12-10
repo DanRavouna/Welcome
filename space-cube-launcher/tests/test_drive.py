@@ -1,30 +1,41 @@
-"""Driving the ship: the pedal (hold to fly forward), the fire button and its reticle, gyro steering while driving. Sampled over real time."""
+"""Driving the ship: the throttle (a slider that stays where you leave it, up to 10x the old top speed), shooting ships (3 hits and they break apart), the fire button and its reticle, gyro steering while driving. Sampled over real time."""
 import math
 from sc import Game, check, done
 DD = lambda g: g.js('window.__driveDebug()')
 def press(g, sel):
     b = g.js(f"(() => {{ const r = document.querySelector('{sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()")
     g.pg.mouse.move(*b); g.pg.mouse.down(); return b
+def throttle(g, v):                                 # drag the throttle's knob from STOP to v (0..1) and let go
+    r = g.js("(() => { const r = document.getElementById('drivePedal').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; })()")
+    x0, y, w = r[0] + 29, r[1], r[2] - 58
+    g.pg.mouse.move(x0, y); g.pg.mouse.down()
+    for k in range(1, 9): g.pg.mouse.move(x0 + w * v * k / 8, y); g.wait(16)
+    g.pg.mouse.up()
 def gyro(g, alpha=0, beta=0, gamma=0, ms=500):    # devicemotion events every 16 ms, as a phone sends them
     g.pg.evaluate("""([a, b, c, ms]) => new Promise(res => { const t0 = performance.now(); const iv = setInterval(() => {
       window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: a, beta: b, gamma: c }, interval: 16 }));
       if (performance.now() - t0 > ms) { clearInterval(iv); res(); } }, 16); })""", [alpha, beta, gamma, ms])
 with Game() as g:
     g.fresh(); g.wait(1500)
-    d = DD(g); check('home: the pedal and fire buttons show, nothing is driving', not d['hidden'] and not d['driving'] and not d['listening'], d)
+    d = DD(g); check('home: the throttle (at STOP) and fire buttons show, nothing is driving', not d['hidden'] and not d['driving'] and not d['listening'] and d['read'] == 'STOP', d)
     q0 = DD(g)['q']; gyro(g, beta=-90, ms=400); q1 = DD(g)['q']
     check('untouched: turning the phone does nothing (the gyro is not even listened to)', max(abs(a - b) for a, b in zip(q0, q1)) < 0.01 and not DD(g)['listening'], (q0, q1))
-    # the pedal, over real time, facing the planet
+    # the throttle, over real time, facing the planet
     g.js("window.__face('body')"); g.wait(300)
-    d0 = DD(g)['bodyDist']; press(g, '#drivePedal'); samples = []
+    d0 = DD(g)['bodyDist']; throttle(g, 0.1); samples = []
+    d = DD(g); check('drag the throttle to the first tick and let go: it stays there (x1.0, the old top speed)', abs(d['lev'] - 0.1) < 0.02 and d['read'] in ('×0.9', '×1.0', '×1.1'), (d['lev'], d['read']))
     for i in range(15): g.wait(200); samples.append(DD(g)['bodyDist'])
-    check('hold the pedal: the ship flies forward, closer and closer, smoothly', samples[-1] < d0 * 0.9 and all(b <= a + 1e-6 for a, b in zip(samples, samples[1:])), [round(s, 2) for s in [d0] + samples])
+    check('...the ship flies forward on its own, closer and closer, smoothly', samples[-1] < d0 * 0.9 and all(b <= a + 1e-6 for a, b in zip(samples, samples[1:])), [round(s, 2) for s in [d0] + samples])
+    d = DD(g); base = min(2000, max(0.15, 0.45 * d['near']))
+    check('...at the old top speed (speed = 10 x throttle x the old formula)', abs(d['spd'] / base - 10 * d['thr']) < 0.05 and 0.8 < d['spd'] / base < 1.2, (d['spd'], base, d['thr']))
     check('...the dots speed up and the gyro listens', DD(g)['navWarp'] > 2 and DD(g)['listening'], DD(g))
-    for i in range(25): g.wait(1000)            # 30 s in all, straight at the planet
-    dmin = DD(g)['bodyDist']; g.pg.mouse.up()
-    check('held for 30 s straight at the planet: it never gets inside it', dmin > 0, dmin)
-    g.wait(1500); d = DD(g)
-    check('let go: the ship stops, the dots calm down', d['thr'] == 0 and d['navWarp'] == 1 and not d['owning'], d)
+    throttle(g, 1); g.wait(1500); d = DD(g); base = min(2000, max(0.15, 0.45 * d['near']))
+    check('throttle to the end: 10x the old top speed', d['read'] == '×10.0' and 9.5 < d['spd'] / base <= 10.01, (d['read'], d['spd'] / base))
+    for i in range(28): g.wait(1000)            # 30 s in all at full throttle, straight at the planet
+    dmin = DD(g)['bodyDist']
+    check('30 s at full throttle straight at the planet: it never gets inside it', dmin > 0, dmin)
+    throttle(g, 0); g.wait(1500); d = DD(g)
+    check('throttle back to STOP: the ship stops, the dots calm down', d['read'] == 'STOP' and d['thr'] == 0 and d['navWarp'] == 1 and not d['owning'], d)
     # gyro while driving: a turn in the camera's frame; and a yaw while looking 80 deg up stays a yaw
     dot = lambda a, b: sum(x * y for x, y in zip(a, b))
     cross = lambda a, b: [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]]
@@ -59,11 +70,22 @@ with Game() as g:
     check('another shot restarts the 10 s', DD(g)['reticle'])
     g.wait(4600); check('10 s after the last shot the reticle is gone', not DD(g)['reticle'])
     g.wait(500); check('...and driving ends: the gyro is no longer listened to', not DD(g)['listening'] and not DD(g)['driving'], DD(g))
+    # shooting a ship: two bolts per pull count as one hit; 3 hits and it breaks into pieces that fly apart, then fade
+    g.js("window.__shipAhead(30)"); SD = lambda: g.js('window.__shipsDebug()')
+    k0 = SD()['kills']
+    for n in (1, 2):
+        press(g, '#driveFire'); g.wait(30); g.pg.mouse.up(); g.wait(900)
+        check(f'shot {n} at a ship on the reticle: it counts {n} hit(s), the ship is still there', SD()['test'] == [n], SD())
+    press(g, '#driveFire'); g.wait(30); g.pg.mouse.up(); g.wait(700); s1 = SD()
+    check('third hit: the ship is gone and its pieces are flying', s1['test'] == [] and s1['kills'] == k0 + 1 and s1['debris'] == 1, s1)
+    g.wait(500); s2 = SD()
+    check('...the pieces spread further apart over time', s2['debris'] == 1 and s2['spread'][0] > s1['spread'][0] * 1.2, (s1['spread'], s2['spread']))
+    g.wait(1500); check('...and are all gone after about 2 s', SD()['debris'] == 0, SD())
     # everything else still works after driving
     g.fly('TITAN'); check('after driving: a flight to a moon still works', g.js('window.__navDebug()')['target'] == 'TITAN')
     g.js("window.__deepGo('pl:JUPITER')"); g.wait_warp(); check('...a warp still works', g.where() == ('sol', 'JUPITER'))
     g.reload(); check('...and a reload', g.where() == ('sol', 'JUPITER'))
     # no gyro events at all (as here): after 2 s of driving a note says so
-    press(g, '#drivePedal'); g.wait(2600); n = DD(g)['gyroNote']; g.pg.mouse.up()
+    throttle(g, 0.3); g.wait(2600); n = DD(g)['gyroNote']; throttle(g, 0)
     check('no gyro signal: after 2 s of driving a note says so', n)
 done()

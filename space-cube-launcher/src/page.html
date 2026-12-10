@@ -240,7 +240,18 @@
   .driveBtn span { font: 700 7px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; }
   .driveBtn.on { color: #fff; box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 22px rgba(125,255,198,.8), inset 0 0 16px rgba(125,255,198,.6); border-color: #7dffc6; }
   body.driveHide .driveBtn { opacity: 0; pointer-events: none; }
-  #gyroNote { position: absolute; left: 14px; bottom: calc(150px + var(--inset-bottom) + 80px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
+  /* the throttle (Dan, 2026-12-10): a slider that stays where you leave it; the first tick is the old full speed, the end is 10x */
+  .driveBtn.thr { width: 200px; border-radius: 31px; display: block; background: rgba(5,12,28,.85); overflow: hidden; }
+  .thrFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(44,198,223,.25), rgba(125,255,198,.55)); pointer-events: none; }
+  .thrTicks { position: absolute; left: 31px; right: 31px; top: 50%; height: 14px; margin-top: -7px; pointer-events: none;
+    background: repeating-linear-gradient(90deg, rgba(185,251,255,.45) 0 1px, transparent 1px 10%); }
+  .thrName { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); opacity: .7; pointer-events: none; }
+  .thrKnob { position: absolute; top: 4px; left: 4px; width: 50px; height: 50px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #f4f8fc, #9aa6b6 70%, #5d6878); box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 12px rgba(95,227,242,.6);
+    display: flex; align-items: center; justify-content: center; color: #0a1424; }
+  .thrKnob span { font-size: 9px; letter-spacing: .04em; }
+  .driveBtn.thr.on .thrKnob { box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 18px rgba(125,255,198,.9); }
+  #gyroNote { position: absolute; left: 22px; bottom: calc(150px + var(--inset-bottom) + 80px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
     color: #ffb36b; text-shadow: 0 0 6px rgba(255,179,107,.7); pointer-events: none; }
   #reticle { position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .5s; }
   #reticle.on { opacity: 1; transition: opacity .12s; }
@@ -702,7 +713,7 @@
   </div>
 </div>
 <div id="console">
-  <button class="driveBtn l" id="drivePedal" aria-label="Fly forward (hold)"><svg viewBox="0 0 40 40" aria-hidden="true"><path d="M10 24 L20 14 L30 24" /><path d="M10 32 L20 22 L30 32" opacity=".55"/></svg><span>THRUST</span></button>
+  <div class="driveBtn l thr" id="drivePedal" role="slider" aria-label="Thrust" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"><div class="thrFill" id="thrFill"></div><div class="thrTicks"></div><span class="thrName">THRUST</span><div class="thrKnob" id="thrKnob"><span id="thrRead">STOP</span></div></div>
   <button class="driveBtn r" id="driveFire" aria-label="Fire lasers"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9"/><path d="M20 4 V13 M20 27 V36 M4 20 H13 M27 20 H36"/></svg><span>FIRE</span></button>
   <div id="gyroNote" hidden>NO GYRO SIGNAL</div>
   <div class="deck"></div>
