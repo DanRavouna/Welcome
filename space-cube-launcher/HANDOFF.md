@@ -12,7 +12,7 @@ Read this first. It is the short version; the three files in `docs/` hold the de
 ## What it is
 An Android home screen. The phone app (`app/`, Kotlin) is a thin shell around one web page: a 3D view from a ship in space, with your apps as floating cubes. The page is also a small space game: you sit at a planet, see the real sky around you, fly to its moons and warp to other planets, stars and landmarks. A star map shows where you have been.
 
-The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to `main` updates the phone. Settings > Reload fetches the newest; Settings shows the build tag (`SCREEN 2026-12-10 · 69`).
+The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to `main` updates the phone. Settings > Reload fetches the newest; Settings shows the build tag (`SCREEN 2026-12-10 · 70`).
 
 ## The one rule right now
 **Uniformity.** Dan, 2026-11-23: "we cant have multiple parallel systems" and "uniformity is the main rule for now as this will be the base we ll be iterating from". Every place, planet, tag, save and rule goes through ONE path. Before adding anything, find the existing path and extend it. A check on a name (`if (name === 'SATURN')`) is a bug; the data gets a field instead.
@@ -57,6 +57,7 @@ gh api -X POST repos/DanRavouna/Welcome/actions/workflows/pages.yml/dispatches -
 - Planet spin axes lean by the real amount but around an arbitrary line, not toward the real pole.
 
 ## Open items (nothing here is started)
+Done in screen 70: a tap on the clock with the tray open squeezed the calendar down over the console (Dan's screenshot). Now the window folds the CD player all the way up, edge included, and the calendar sits where it does with no music; the edge comes back when it closes.
 Done in screen 69 + app 1.9: Messenger and WhatsApp messages too (`MessageStore.APPS`, each with its colour; the app's name comes from the phone). Instagram works on Dan's phone (his word, 2026-12-10); Messenger and WhatsApp unseen.
 Done in screen 68 + app 1.8: the music tray (rules in `docs/rules.md`, mockup https://claude.ai/artifact/2oSomHQBCwiuHFt6jzCbBx). Media3 1.4.1 (Google's Maven could not be reached from the cloud session to check for a newer one; the build server resolved it). Android side only compiled: no sound has been heard, the media-store library, covers, notification and lock-screen controls are unseen. Play after an album has ended starts it again; Next on its last song does nothing.
 Done in screen 67 + app 1.7: Instagram messages on the home screen (rules in `docs/rules.md`, mockup https://claude.ai/artifact/Hx9NDBiqCHoxLaKhR2wWgJ). Android side only compiled. Not seen on the phone: what Instagram's notifications carry (a MessagingStyle conversation or plain title and text; a Reply action at all), how a conversation is told apart (`shortcutId`, else the title), and whether answering through the Reply action reaches Instagram.

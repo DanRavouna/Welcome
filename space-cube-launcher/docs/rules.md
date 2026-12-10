@@ -51,6 +51,7 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Albums only (no artists, songs list, shuffle, repeat, queue or playlists). Playback goes album by album and stops at the album's end.
 - The playing album's cover is printed on the disc, which spins while it plays. Tap the disc: it ejects into the tray's edge and the albums fill the tray. Tap an album: its cover slides with a spring into the header and its songs drop in. Tap a song: the songs slide out and the disc loads out of the edge like a CD drive, settling slowly.
 - Only while music plays does the tray's edge stay out under the clock (song, pause).
+- Opening the calendar (or any window) closes the CD player all the way, edge included; the edge comes back when the window closes (Dan, 2026-12-10).
 
 ## The star map
 - "This is only a map not the game." It records and shows; the game is where things happen.

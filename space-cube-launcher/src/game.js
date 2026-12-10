@@ -3801,7 +3801,8 @@
   //  (it never goes over the console: a long list inside it scrolls instead, so its buttons always show)
   const HOLO_SCROLL = ['calEvents', 'calResults'];
   function holoPlace() {
-    const clockB = Math.max(document.getElementById('clock').getBoundingClientRect().bottom, document.getElementById('mTray').getBoundingClientRect().bottom);
+    // below the clock, and below where the music tray comes to rest (it may still be folding up as the window opens)
+    const clockB = Math.max(document.getElementById('clock').getBoundingClientRect().bottom, window.__musRestBottom ? window.__musRestBottom() : 0);
     const room = Math.max(160, consoleEl.getBoundingClientRect().top - clockB - 28);
     HOLO_SCROLL.forEach(id => { document.getElementById(id).style.maxHeight = ''; });
     let need = rInner.offsetHeight + 4;
@@ -3814,8 +3815,8 @@
     return { H, Y };
   }
   function openHolo(who) {
-    if (window.musClose) window.musClose();             // one at a time: the music tray goes back up
     holo = who; holoBusy = true;
+    if (window.musClose) window.musClose();             // one at a time: the music tray folds all the way up, edge included (Dan)
     document.body.classList.add('routine');
     closeEverything();
     Object.entries(HOLO_PART).forEach(([k, id]) => { document.getElementById(id).hidden = k !== who; });
@@ -4242,13 +4243,14 @@
   const mFloor = () => { const p = document.getElementById('drivePedal'), c = consoleEl.getBoundingClientRect().top;
     return p && !document.body.classList.contains('driveHide') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
   const mFull = () => Math.max(220, Math.min(560, mFloor() - clockEl.getBoundingClientRect().top - mHidden() - 16));
-  const mRest = () => mState.playing ? mBezel.offsetHeight + M_LIP : 0;     // the whole edge out below the bezel
+  const mRest = () => mState.playing && !holo ? mBezel.offsetHeight + M_LIP : 0;     // the whole edge out below the bezel; none while the window (calendar...) is open
   function mSetH(h, anim) {
     mTray.style.top = mHidden() + 'px'; mTrayIn.style.height = mFull() + 'px';
     mTray.style.transition = anim ? 'height .42s cubic-bezier(.25,.9,.3,1)' : 'none';
     mTray.style.height = Math.max(0, Math.min(mFull(), h - mHidden())) + 'px';      // (the part behind the bezel is not drawn)
   }
   window.__musHeight = () => mTray.getBoundingClientRect().height;
+  window.__musRestBottom = () => mRest() ? mBezel.getBoundingClientRect().top + mRest() : 0;   // where the tray's edge ends once it has come to rest
   function mOpenTray() {
     if (!musSrc()) { mNote(NATIVE ? 'Update the Space Cube app (1.8 or newer) to play your music here.' : 'Your music plays here, on the phone.', false); }
     else if (!(musCall('musAccess') || {}).read) mNote('Space Cube needs access to your music files to play them here.', true);
@@ -4256,7 +4258,7 @@
     if (holo) closeWindow();                              // one at a time: the window folds away
     driveRelease(); mOpen = true; mSetH(mHidden() + mFull(), true);
   }
-  function musClose() { if (!mOpen) return; mOpen = false; mSetH(mRest(), true); }
+  function musClose() { mOpen = false; mSetH(mRest(), true); }                       // (with the window opening: all the way up)
   window.musClose = musClose;
   // ---- pulling: on the clock (a tap there is still the calendar) or on the tray's edge ----
   function mDown(e) { mDrag = { y: e.clientY, h: mTray.getBoundingClientRect().height + (mTray.getBoundingClientRect().height ? mHidden() : 0), moved: false }; }
@@ -4790,7 +4792,7 @@
     cfgList.appendChild(batCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 69';
+    tag.textContent = 'SCREEN 2026-12-10 · 70';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     cfgList.appendChild(tag);
