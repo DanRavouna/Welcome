@@ -11,6 +11,8 @@ import android.os.Looper
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageView
+import android.view.ViewGroup
+import android.webkit.RenderProcessGoneDetail
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
 import android.webkit.WebSettings
@@ -44,16 +46,20 @@ class MainActivity : ComponentActivity() {
         const val LOCAL_URL = "https://appassets.androidplatform.net/assets/index.html"
         const val CAL_REQUEST = 8
         const val MUS_REQUEST = 9
+        const val COVER_FILE = "cover.jpg"
         /** The launcher while it is on screen (event reminders are then drawn by the page instead of a notification). */
         @Volatile var onScreen: MainActivity? = null
+        private var processStarted = false                // false until the first activity of this process: a start from scratch
     }
     private var pendingJs: String? = null               // a reminder or checklist opened from its notification before the page was ready
     private var usingLocal = false
     private var lastLiveTry = 0L
+    @Volatile private var freshNext = false              // the next page load skips the copy kept on the phone (Settings > Reload)
 
-    /** Load the newest screen from the website (a new address each time skips GitHub's 10-minute cache).
-     *  If it can't be reached, the copy inside the app is used again. */
-    fun loadLive() {
+    /** Load the screen at the website's address: from the copy kept on the phone at once ([LivePage]), or, with
+     *  fresh, the newest from the website. If neither works, the copy built into the app is used. */
+    fun loadLive(fresh: Boolean = false) {
+        freshNext = fresh
         usingLocal = false
         lastLiveTry = System.currentTimeMillis()
         web.loadUrl("$LIVE_URL?v=$lastLiveTry")
@@ -127,6 +133,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingJs = EventReminders.jsFor(intent)
+        if (!processStarted) { processStarted = true; Restarts.note(this, "start") }
 
         // Draw space edge to edge: under the status bar and the gesture/navigation bar (both transparent).
         WindowCompat.setDecorFitsSystemWindows(window, false)
@@ -161,8 +168,21 @@ class MainActivity : ComponentActivity() {
             isHorizontalScrollBarEnabled = false
             overScrollMode = WebView.OVER_SCROLL_NEVER
             webViewClient = object : WebViewClient() {
-                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? =
-                    assetLoader.shouldInterceptRequest(request.url)
+                override fun shouldInterceptRequest(view: WebView, request: WebResourceRequest): WebResourceResponse? {
+                    val fresh = request.isForMainFrame && freshNext
+                    if (request.isForMainFrame) freshNext = false
+                    return LivePage.intercept(applicationContext, request.url, fresh) ?: assetLoader.shouldInterceptRequest(request.url)
+                }
+
+                // Android ended the WebView's drawing process (to free memory, or a crash). Unhandled, that takes the whole
+                // app down with it (Android's documentation); handled, only the screen is rebuilt, behind the cover.
+                override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
+                    Restarts.note(this@MainActivity, if (detail.didCrash()) "renderer-crash" else "renderer-killed")
+                    cover.animate().cancel(); cover.alpha = 1f; cover.visibility = View.VISIBLE
+                    (view.parent as? ViewGroup)?.removeView(view)
+                    recreate()
+                    return true
+                }
 
                 // Never leave the launcher page by following a link inside it.
                 override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
@@ -186,9 +206,12 @@ class MainActivity : ComponentActivity() {
         bridge = LauncherBridge(this)
         web.addJavascriptInterface(bridge, "Launcher")
         cover = ImageView(this).apply {
-            setImageResource(R.drawable.space_cover)
-            scaleType = ImageView.ScaleType.CENTER_CROP
             setBackgroundColor(android.graphics.Color.BLACK)
+            // the fly-in's first frame as the page last drew it (kept on the phone), so a start from scratch opens on the
+            // same picture the fly-in starts from; the plain space picture until there is one
+            val last = try { android.graphics.BitmapFactory.decodeFile(java.io.File(filesDir, COVER_FILE).path) } catch (e: Exception) { null }
+            if (last != null) { setImageBitmap(last); scaleType = ImageView.ScaleType.FIT_XY }
+            else { setImageResource(R.drawable.space_cover); scaleType = ImageView.ScaleType.CENTER_CROP }
         }
         setContentView(FrameLayout(this).apply {
             addView(web, FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT)

@@ -127,6 +127,7 @@ class LauncherBridge(private val activity: MainActivity) {
         val bytes = Base64.decode(dataUrl.substring(comma + 1), Base64.DEFAULT)
         val bmp = android.graphics.BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
         activity.setCoverBitmap(bmp)
+        Thread { try { java.io.File(activity.filesDir, MainActivity.COVER_FILE).writeBytes(bytes) } catch (e: Exception) { } }.start()   // for a start from scratch
     }
 
     /** The page has drawn its first fly-in frame: fade out the native cover. */
@@ -322,7 +323,15 @@ class LauncherBridge(private val activity: MainActivity) {
 
     /** Settings > Reload: fetch the newest screen from the website. */
     @JavascriptInterface
-    fun reloadLive() { activity.runOnUiThread { activity.loadLive() } }
+    fun reloadLive() { activity.runOnUiThread { activity.loadLive(fresh = true) } }
+
+    /** Settings > Restarts: {own: [{t, what}], exits: [{t, reason, description}]} (app 1.12+) */
+    @JavascriptInterface
+    fun appExits(): String = Restarts.json(activity).toString()
+
+    /** where the page on screen came from: "saved" (the copy kept on the phone), "website", or "" (app 1.12+) */
+    @JavascriptInterface
+    fun pageSource(): String = LivePage.source
 
     /** App version, shown in Settings. */
     @JavascriptInterface

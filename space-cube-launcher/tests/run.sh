@@ -6,6 +6,7 @@
 #   space   time, travel, map, drive    real planet positions, warps, flights, the star map, driving
 #   window  routines, calendar, messages, battery   the shared hologram window and what shows in it
 #   music   music                       the CD tray (it also checks the calendar opening over it)
+#   app     restarts                    Settings > Restarts: when and why the app restarted
 #   all     every test
 # One test: bash space-cube-launcher/tests/run.sh test_travel.py      Needs: pip install playwright==1.63.0 (and node, for the syntax check in the build)
 cd "$(dirname "$0")" || exit 1
@@ -15,9 +16,10 @@ declare -A G=(
   [space]="test_time.py test_travel.py test_map.py test_drive.py"
   [window]="test_routines.py test_calendar.py test_messages.py test_battery.py"
   [music]="test_music.py"
+  [app]="test_restarts.py"
 )
-G[all]="${G[core]} ${G[saves]} ${G[space]} ${G[window]} ${G[music]}"
-[ $# -eq 0 ] && { echo "Say what to run: core, saves, space, window, music, all, or a test file (see the top of this file)."; exit 2; }
+G[all]="${G[core]} ${G[saves]} ${G[space]} ${G[window]} ${G[music]} ${G[app]}"
+[ $# -eq 0 ] && { echo "Say what to run: core, saves, space, window, music, app, all, or a test file (see the top of this file)."; exit 2; }
 list=""
 for a in "$@"; do
   if [ -n "${G[$a]}" ]; then list+=" ${G[$a]}"
