@@ -4180,7 +4180,7 @@ const ACT = (() => {
   }
   function kill(m, e) {
     const stays = !m.duel && !!(H.worthy && H.worthy(m.k));   // a wild critter you do not keep yet sits down instead of bursting
-    VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 14, !stays); if (!stays) VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 14, 16, 0, 0, 1.2);
+    if (!stays) VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 14, true);   /* a critter that turns to light has no hit effect: its own white burst is the impact */ if (!stays) VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 14, 16, 0, 0, 1.2);
     if (!stays) { E.splice(E.indexOf(m), 1); for (let i = 0; i < 8; i++) FX.push({ k: 'puff', x: m.x, y: m.y - 10, vx: (rand() - 0.5) * 80, vy: -20 - rand() * 50, t: 0, col: m.k.element.color }); }
     if (m.duel) {   // a trainer's critter: its XP is paid when the duel ends, there is nothing to keep
       duel.down += 1; duel.koXp[hero.k.seed] = (duel.koXp[hero.k.seed] || 0) + 8 + 2 * (m.k.lv || 1) + 5 * (m.k.stage || 1);
@@ -4192,7 +4192,7 @@ const ACT = (() => {
     // After GATHER_S every particle has joined: the glow pulses faster and brighter, it is ready, and walking over it keeps it (the same price as any keep).
     // Not picked within READY_S, it fades back into the grass. mode stays 'down' for the whole time (out of the fight); m.ph is 'gather', 'ready' or 'fade'.
     if (stays) { m.mode = 'down'; m.ph = 'gather'; m.gT = 0; m.readyT = 0; m.fadeT = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null;
-      m.parts = []; for (let i = 0; i < KEEP_PARTS; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / (KEEP_PARTS - 1), w: rand() < 0.35 }); } }
+      m.parts = []; for (let i = 0; i < KEEP_PARTS; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, sx: (rand() - 0.5) * 22, sy: -16 + rand() * 26, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / (KEEP_PARTS - 1) }); } }
     const r = H.onKill ? H.onKill(m.k, hero.k) : null;
     if (r) { const o = heroPos(); num(m.x, m.y - 34, '+' + r.xp + ' XP', '#A7F04A'); if (r.ess) num(o.x, o.y - 34, '+' + r.ess + ' essence', '#C9A8FF'); else if (r.txp) num(o.x, o.y - 34, '+' + r.txp + ' trainer XP', '#C9A8FF'); if (r.lv) { num(o.x, o.y - 48, 'Level ' + r.lv + '!', '#FFD86B'); if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); } }   // a foe down is heard as the blow; only a level grown adds a sound
   }
@@ -4201,7 +4201,7 @@ const ACT = (() => {
   // where particle p is at time t after the burst ({x, y} offset in px from the glow's centre), or null once it has joined
   function partAt(p, t) {
     if (t >= p.back + KEEP_BACK_S) return null;
-    if (t < KEEP_OUT_S) { const k = 1 - Math.pow(1 - t / KEEP_OUT_S, 3); return { x: Math.cos(p.a) * p.d * k, y: (Math.sin(p.a) * p.d * 0.7 - p.up) * k }; }   // one burst, out
+    if (t < KEEP_OUT_S) { const k = 1 - Math.pow(1 - t / KEEP_OUT_S, 3), ox = Math.cos(p.a) * p.d, oy = Math.sin(p.a) * p.d * 0.7 - p.up; return { x: p.sx + (ox - p.sx) * k, y: p.sy + (oy - p.sy) * k }; }   // one burst, out of the critter's body
     const hx = Math.cos(p.a) * p.d + Math.sin(t * 2.1 + p.a * 3) * 1.5, hy = Math.sin(p.a) * p.d * 0.7 - p.up + Math.cos(t * 1.7 + p.a * 5) * 1.5;   // hovering where it flew
     if (t < p.back) return { x: hx, y: hy };
     const k = Math.pow((t - p.back) / KEEP_BACK_S, 2); return { x: hx * (1 - k), y: hy * (1 - k) };   // back to the middle, one by one
@@ -4414,12 +4414,12 @@ const ACT = (() => {
     if (!on) return [];
     const out = E.map((m) => ({ y: m.y, fn: (c) => {
       const x = e.snap(m.x - e.cx), y = e.snap(m.y - e.cy); if (x < -40 || x > e.vw + 40 || y < -40 || y > e.vh + 60) return;
-      if (m.mode === 'down') return;   // it has become light: drawVerb draws the particles and the glow
+      if (m.mode === 'down' && !(m.gT < KEEP_OUT_S)) return;   // it has become light: drawVerb draws the particles and the glow (during the burst it is still seen, fading as they leave it)
       c.fillStyle = 'rgba(10,30,10,0.28)'; c.fillRect(x - 8, y - 2, 16, 3); c.fillRect(x - 6, y - 3, 12, 5);
       const sh = m.tele > 0 ? Math.round(Math.sin(e.t * 60) * 1.5) : 0;
       if (Math.hypot(m.dx || 0, m.dy || 0) > 0.05) m.fdir = dir8(m.dx, m.dy); const fim = H.img(m.k, m.fdir || 'down'), mim = fim && fim.complete && fim.naturalWidth ? fim : m.img;   // it faces where it moves
-      const down = m.mode === 'down';
-      if (!(m.flash > 0 && Math.floor(m.flash * 40) % 2) && mim && mim.complete) { const w = 30, h = Math.round(30 * mim.height / Math.max(1, mim.width)) - (down ? 6 : 0); c.imageSmoothingEnabled = false; if (down) c.globalAlpha = 0.85; c.drawImage(mim, Math.round(x - w / 2 + sh), Math.round(y - h), w, h); c.globalAlpha = 1; }
+      const down = m.mode === 'down', burst = down ? Math.max(0, 1 - m.gT / KEEP_OUT_S) : 1;
+      if (!(m.flash > 0 && Math.floor(m.flash * 40) % 2) && mim && mim.complete) { const w = 30, h = Math.round(30 * mim.height / Math.max(1, mim.width)); c.imageSmoothingEnabled = false; if (down) c.globalAlpha = burst; c.drawImage(mim, Math.round(x - w / 2 + sh), Math.round(y - h), w, h); c.globalAlpha = 1; }
       if (down) return;   // sitting where it fell: no type mark, no bar; the ring in drawFx says what is happening
       c.fillStyle = m.k.element.color; c.fillRect(x - 13, y - 44, 5, 5);
       if (m.s.hp < m.s.max) { c.fillStyle = '#1E2A4A'; c.fillRect(x - 13, y - 38, 26, 5); c.fillStyle = '#FF6B6B'; c.fillRect(x - 12, y - 37, Math.max(0, Math.round(24 * m.s.hp / m.s.max)), 3); }
@@ -4450,7 +4450,7 @@ const ACT = (() => {
       const n = joinedOf(m), R = (fade ? 1 - m.fadeT / FADE_S : 1) * ((4 + 8 * n / KEEP_PARTS) * (0.85 + 0.3 * g) + (ready ? 5 : 0));
       c.save();
       if (R > 0.5) { const gr = c.createRadialGradient(mx, my, 0, mx, my, R * 2.2); gr.addColorStop(0, 'rgba(255,255,240,' + Math.min(1, 0.5 + 0.5 * g).toFixed(2) + ')'); gr.addColorStop(0.35, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, (ready ? 0.65 : 0.4) + 0.4 * g); c.fillStyle = gr; c.beginPath(); c.arc(mx, my, R * 2.2, 0, 6.3); c.fill(); c.globalAlpha = 1; }
-      if (!fade) m.parts.forEach((p) => { const q = partAt(p, m.gT); if (!q) return; c.fillStyle = p.w ? '#FFFDF0' : col; c.fillRect(e.snap(mx + q.x) - 1, e.snap(my + q.y) - 1, 3, 3); });
+      if (!fade) m.parts.forEach((p) => { const q = partAt(p, m.gT); if (!q) return; c.fillStyle = '#FFFFFF'; c.fillRect(e.snap(mx + q.x) - 1, e.snap(my + q.y) - 1, 3, 3); });
       c.restore(); });
     FX.forEach((f) => { if (f.k !== 'cold') return; const k = f.t / f.life, fx = e.snap(f.x - e.cx), fy = e.snap(f.y - e.cy); c.save(); c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#DCEFF8'; c.beginPath(); c.ellipse(fx, fy, f.r, f.r * 0.75, 0, 0, 6.3); c.fill(); c.globalAlpha = 0.8 * (1 - k); for (let i = 0; i < 16; i++) { const a = i * 0.39 + 0.2; c.fillStyle = i % 2 ? '#FFFFFF' : '#9CC8FF'; c.fillRect(e.snap(fx + Math.cos(a) * f.r) - 1, e.snap(fy + Math.sin(a) * f.r * 0.75) - 1, 2, 2); } c.restore(); });   // the cold that stays after a Frost critter's slam
   }
