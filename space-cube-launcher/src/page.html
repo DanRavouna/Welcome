@@ -363,7 +363,8 @@
   #msgList { max-height: 40vh; overflow-y: auto; touch-action: pan-y; }
   .msgRow { display: flex !important; align-items: center; gap: 12px; width: 100%; padding: 8px 2px !important; text-align: left; border-bottom: 1px solid rgba(150,255,215,.15) !important; }
   .msgRow i { width: 8px; height: 8px; border-radius: 50%; flex: none; display: block; }
-  .msgRow i.on { background: #ff7ab8; box-shadow: 0 0 6px #ff7ab8; }
+  .msgRow i { background: rgba(150,255,215,.2); }
+  .msgRow .msgFrom { font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; margin-top: 2px; }
   .msgRow .msgTxt { flex: 1; min-width: 0; }
   .msgRow .msgN { font: 600 15px system-ui, sans-serif; overflow-wrap: anywhere; }
   .msgRow .msgP { font: 500 13px system-ui, sans-serif; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -656,20 +657,20 @@
       </div>
       <div id="rMsg" hidden>
         <div id="msgChat">
-          <div class="rHead"><span class="msgSrc">INSTAGRAM</span><b id="msgWhen"></b></div>
+          <div class="rHead"><span class="msgSrc" id="msgApp"></span><b id="msgWhen"></b></div>
           <div class="msgWho" id="msgWho"></div>
           <div class="msgSince" id="msgSince"></div>
           <div class="msgThread" id="msgThread"></div>
           <input class="calIn" id="msgReply" autocomplete="off" enterkeyhint="send" placeholder="Reply…">
           <p class="calMsg" id="msgNote" hidden></p>
-          <div class="rFoot"><button class="rBtn" id="msgSend">SEND</button><button class="rBtn" id="msgOpen">INSTAGRAM</button><button class="rBtn" id="msgLater">LATER</button></div>
+          <div class="rFoot"><button class="rBtn" id="msgSend">SEND</button><button class="rBtn" id="msgOpen">OPEN</button><button class="rBtn" id="msgLater">LATER</button></div>
         </div>
-        <div id="msgSent" hidden><div class="rHead"><span class="msgSrc">INSTAGRAM</span></div><div class="msgOk">SENT</div></div>
+        <div id="msgSent" hidden><div class="rHead"><span class="msgSrc" id="msgSentApp"></span></div><div class="msgOk">SENT</div></div>
         <div id="msgInbox" hidden>
           <div class="rHead"><span class="msgSrc">MESSAGES</span><b id="msgNew"></b></div>
           <div id="msgList"></div>
-          <p class="calMsg">Saved from the day notification access was given: text only. INSTAGRAM opens the full chat with photos.</p>
-          <div class="rFoot"><button class="rBtn" id="msgOpenApp">INSTAGRAM</button><button class="rBtn" id="msgClose">CLOSE</button></div>
+          <p class="calMsg">Saved from the day notification access was given: text only. Open a chat in its app for the full chat with photos.</p>
+          <div class="rFoot"><button class="rBtn" id="msgClose">CLOSE</button></div>
         </div>
       </div>
       <div id="rRemind" hidden>

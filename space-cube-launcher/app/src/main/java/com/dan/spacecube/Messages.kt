@@ -23,7 +23,11 @@ import java.util.concurrent.ConcurrentHashMap
  * The page reads it all as JSON; message text comes from other people: the page only ever shows it as text.
  */
 object MessageStore {
-    val APPS = setOf("com.instagram.android")          // the apps whose messages show (one list: add one here)
+    /** The apps whose messages show, and the colour each one's name is shown in (one list: add one here). */
+    val APPS = mapOf("com.instagram.android" to "#ff7ab8", "com.facebook.orca" to "#5aa9ff", "com.whatsapp" to "#5ee08a")
+    /** The app's own name, as the phone shows it. */
+    fun appName(ctx: Context, pkg: String): String = try { ctx.packageManager.getApplicationLabel(ctx.packageManager.getApplicationInfo(pkg, 0)).toString() } catch (e: Exception) { pkg }
+    private fun app(ctx: Context, pkg: String) = JSONObject().put("pkg", pkg).put("name", appName(ctx, pkg)).put("color", APPS[pkg] ?: "#9fe8c8")
     private const val PREFS = "messages"
     private const val MAX_MSGS = 400                     // per conversation
     private const val MAX_CHATS = 80
@@ -75,7 +79,7 @@ object MessageStore {
         o.keys().forEach { id ->
             val c = o.getJSONObject(id); val a = c.optJSONArray("messages") ?: JSONArray()
             val last = if (a.length() > 0) a.getJSONObject(a.length() - 1) else null
-            list.add(JSONObject().put("id", id).put("title", c.optString("title")).put("app", c.optString("pkg"))
+            list.add(JSONObject().put("id", id).put("title", c.optString("title")).put("app", app(ctx, c.optString("pkg")))
                 .put("last", last?.optString("text") ?: "").put("t", c.optLong("last")).put("unread", c.optInt("unread"))
                 .put("canReply", live[id]?.reply != null))
         }
@@ -85,7 +89,7 @@ object MessageStore {
     /** {id, title, app, since, canReply, messages:[{t, from, text, me}]} */
     fun chat(ctx: Context, id: String): JSONObject? {
         val c = all(ctx).optJSONObject(id) ?: return null
-        return JSONObject().put("id", id).put("title", c.optString("title")).put("app", c.optString("pkg")).put("since", since(ctx))
+        return JSONObject().put("id", id).put("title", c.optString("title")).put("app", app(ctx, c.optString("pkg"))).put("since", since(ctx))
             .put("canReply", live[id]?.reply != null).put("messages", c.optJSONArray("messages") ?: JSONArray())
     }
 
@@ -110,7 +114,7 @@ object MessageStore {
     fun open(ctx: Context, id: String) {
         val l = live[id]
         try { if (l?.open != null) { l.open.send(); return } } catch (e: Exception) { }
-        val pkg = l?.pkg ?: all(ctx).optJSONObject(id)?.optString("pkg") ?: APPS.first()
+        val pkg = l?.pkg ?: all(ctx).optJSONObject(id)?.optString("pkg") ?: APPS.keys.first()
         ctx.packageManager.getLaunchIntentForPackage(pkg)?.let { try { ctx.startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { } }
     }
 }
@@ -127,7 +131,7 @@ class MessageListener : NotificationListenerService() {
     }
 
     private fun take(sbn: StatusBarNotification, quiet: Boolean) {
-        if (sbn.packageName !in MessageStore.APPS) return
+        if (sbn.packageName !in MessageStore.APPS.keys) return
         val n = sbn.notification ?: return
         if ((n.flags and Notification.FLAG_GROUP_SUMMARY) != 0) return
         val ex = n.extras ?: return

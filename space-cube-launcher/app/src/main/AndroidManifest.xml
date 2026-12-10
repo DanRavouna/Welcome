@@ -29,6 +29,10 @@
 
     <!-- Android 11+: declare that we need to see every app that has a home-screen icon -->
     <queries>
+        <!-- the message apps (MessageStore.APPS): their names, and opening them -->
+        <package android:name="com.instagram.android" />
+        <package android:name="com.facebook.orca" />
+        <package android:name="com.whatsapp" />
         <!-- other home screens (left out of the "apps in use" list) -->
         <intent>
             <action android:name="android.intent.action.MAIN" />
