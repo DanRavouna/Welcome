@@ -2295,6 +2295,7 @@ window.CAT = (() => {
   //  They fly in space's own frame, so they turn with the stars.
   // =========================================================
   const shipLayer = new THREE.Group(); spaceRig.add(shipLayer);
+  const aimLayer = new THREE.Group(); scene.add(aimLayer);    // your view's own frame (the camera never turns: space turns around it): your lasers fly here
   const M = (color, extra) => new THREE.MeshStandardMaterial(Object.assign({ color, flatShading: true, metalness: 0.35, roughness: 0.55 }, extra || {}));
   const HULL = M(0xe7ebf0), PANEL = M(0x9aa3b0), DARK = M(0x3a4352), ACCENT = M(0xff6a3d),
         ACC2 = M(0xffc84a), CANOPY = M(0x5fe3f2, { emissive: 0x1aa6c0, emissiveIntensity: 0.6, roughness: 0.2 });
@@ -2763,18 +2764,22 @@ window.CAT = (() => {
     sh.prev = (sh.prev || new THREE.Vector3()).copy(pos);
     sh.g.position.copy(pos);
   }
-  function fireBolt(from, to, shooterScale, shooterVel) {
+  // spread: a squadron's aim wobbles a little; yours does not. layer: where the bolts fly (space, or your view: aimLayer)
+  function fireBolt(from, to, shooterScale, shooterVel, spread = 0.06, layer = shipLayer) {
     boltDir.copy(to).sub(from).normalize()
-      .add(sqTmp.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(0.06)).normalize();
-    [-0.25, 0.25].forEach(side => {                       // twin bolts from both wings
+      .add(sqTmp.set(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(spread)).normalize();
+    const aim = from.clone().addScaledVector(boltDir, from.distanceTo(to));   // where both bolts meet (the target, wobble included)
+    const wing = sqTmp.set(1, 0, 0).applyQuaternion(new THREE.Quaternion().setFromUnitVectors(FWD, boltDir)).clone();
+    [-0.25, 0.25].forEach(side => {                       // twin bolts from both wings, each aimed at the same point
       const g = new THREE.Group();
       const core = new THREE.Mesh(boltGeo, boltMat), glowM = new THREE.Mesh(boltGeo, boltGlowMat);
       glowM.scale.set(4, 4, 1.1); g.add(core, glowM);
-      g.quaternion.setFromUnitVectors(FWD, boltDir);
-      g.position.copy(from).addScaledVector(sqTmp.set(1, 0, 0).applyQuaternion(g.quaternion), side * shooterScale);
+      g.position.copy(from).addScaledVector(wing, side * shooterScale);
+      const dir = aim.clone().sub(g.position).normalize();
+      g.quaternion.setFromUnitVectors(FWD, dir);
       g.scale.setScalar(shooterScale);
-      shipLayer.add(g);
-      bolts.push({ g, v: boltDir.clone().multiplyScalar(70).add(shooterVel || sqTmp.set(0, 0, 0)), life: 0.9 });
+      layer.add(g);
+      bolts.push({ g, v: dir.multiplyScalar(70).add(shooterVel || new THREE.Vector3()), life: 0.9 });
     });
   }
   function hitSpark(pos, size) {
@@ -2788,8 +2793,8 @@ window.CAT = (() => {
       const b = bolts[i];
       b.life -= dt; b.g.position.addScaledVector(b.v, dt);
       const tgt = squad && squad.target && !squad.target.phase ? squad.target : null;
-      if (tgt && b.g.position.distanceTo(tgt.g.position) < 1.3 * tgt.g.scale.x) { hitSpark(b.g.position, 1.4); b.life = 0; }
-      if (b.life <= 0) { shipLayer.remove(b.g); bolts.splice(i, 1); }
+      if (tgt && b.g.parent === shipLayer && b.g.position.distanceTo(tgt.g.position) < 1.3 * tgt.g.scale.x) { hitSpark(b.g.position, 1.4); b.life = 0; }
+      if (b.life <= 0) { b.g.parent && b.g.parent.remove(b.g); bolts.splice(i, 1); }
     }
     for (let i = hitFx.length - 1; i >= 0; i--) {
       const h = hitFx[i]; h.t += dt; const k = h.t / h.dur;
@@ -5682,13 +5687,13 @@ window.CAT = (() => {
     drive.held = drive.firing = false; clearInterval(drive.fireTimer); drive.fireTimer = 0;
     pedalEl.classList.remove('on'); fireEl.classList.remove('on');
   }
+  // Your lasers fly in your view's frame, with no wobble: both meet exactly in the reticle's centre however the phone turns
+  // (Dan, 2026-12-10: "always target the reticle precisely"). They meet where they fade, AIM_AT ahead.
+  const AIM_AT = 60;
   function shoot() {
-    const fwd = shipTmp.set(0, 0, -1).applyQuaternion(camera.quaternion);
-    const down = new THREE.Vector3(0, -1, 0).applyQuaternion(camera.quaternion);
-    const from = camera.position.clone().addScaledVector(fwd, 3).addScaledVector(down, 0.6);
-    const to = camera.position.clone().addScaledVector(fwd, 60);
-    shipLayer.worldToLocal(from); shipLayer.worldToLocal(to);
-    fireBolt(from, to, 0.35);
+    const from = camera.position.clone().add(shipTmp.set(0, -0.6, -3));
+    const to = camera.position.clone().add(shipTmp.set(0, 0, -AIM_AT));
+    fireBolt(from, to, 0.35, null, 0, aimLayer);
     drive.shots++; drive.shotUntil = performance.now() + DRIVE_HOLD_MS; reticleEl.classList.add('on');
     try { window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(12); } catch (e) {}
   }
@@ -5727,7 +5732,8 @@ window.CAT = (() => {
   }
   window.__driveDebug = () => ({ thr: +drive.thr.toFixed(3), held: drive.held, firing: drive.firing, driving: driving(), listening: drive.listening, shots: drive.shots,
     reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), navWarp, owning: drive.owning,
-    ship: shipPos.toArray(), target: nav.target, bolts: bolts.length, q: spaceRig.quaternion.toArray(),
+    ship: shipPos.toArray(), target: nav.target, bolts: bolts.length,
+    aim: bolts.filter(b => b.g.parent === aimLayer).map(b => { const v = b.g.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }),   /* your lasers on screen, px */ q: spaceRig.quaternion.toArray(),
     fwd: new THREE.Vector3(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
     up: new THREE.Vector3(0, 1, 0).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
     bodyDist: BODY.q ? (() => { const v = new THREE.Vector3(); BODY.group.getWorldPosition(v); return v.distanceTo(camera.position) - BODY.eqKm * k; })() : null });
@@ -5835,7 +5841,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 75';
+    tag.textContent = 'SCREEN 2026-12-10 · 76';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

@@ -43,8 +43,18 @@ with Game() as g:
     check('no reticle before shooting', not DD(g)['reticle'])
     b0 = DD(g)['bolts']; press(g, '#driveFire'); g.wait(80); g.pg.mouse.up(); g.wait(100)
     check('tap FIRE: twin lasers fly and the reticle shows', DD(g)['shots'] == 1 and DD(g)['bolts'] >= b0 + 2 and DD(g)['reticle'], DD(g))
+    # one shot while the phone turns: both lasers end in the reticle's centre (sampled over real time)
+    g.wait(1200); press(g, '#driveFire'); g.wait(30); g.pg.mouse.up()
+    s = g.pg.evaluate("""() => new Promise(res => { const out = [], q0 = window.__driveDebug().q, t0 = performance.now(); const iv = setInterval(() => {
+      window.dispatchEvent(new DeviceMotionEvent('devicemotion', { rotationRate: { alpha: 40, beta: -60, gamma: 30 }, interval: 16 }));
+      const d = window.__driveDebug(); if (d.aim.length) out.push(d.aim);
+      if (performance.now() - t0 > 1000) { clearInterval(iv); res({ out, turned: Math.max(...q0.map((v, i) => Math.abs(v - d.q[i]))) }); } }, 16); })""")
+    cx, cy = g.js('[innerWidth / 2, innerHeight / 2]')
+    off = [max(math.hypot(x - cx, y - cy) for x, y in a) for a in s['out']]
+    check('a shot while the phone turns: the view turned, and both lasers close in on the reticle and end in its centre (within 4 px)',
+          s['turned'] > 0.02 and len(off) > 10 and off[-1] < 4 and off[-1] < off[0] / 10, (round(s['turned'], 3), [round(o) for o in off[::6]], round(off[-1], 1)))
     press(g, '#driveFire'); g.wait(700); g.pg.mouse.up()
-    check('hold FIRE: it keeps firing', DD(g)['shots'] >= 4, DD(g)['shots'])
+    check('hold FIRE: it keeps firing', DD(g)['shots'] >= 5, DD(g)['shots'])
     g.wait(6000); press(g, '#driveFire'); g.wait(60); g.pg.mouse.up(); g.wait(6000)
     check('another shot restarts the 10 s', DD(g)['reticle'])
     g.wait(4600); check('10 s after the last shot the reticle is gone', not DD(g)['reticle'])
