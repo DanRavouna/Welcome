@@ -10,7 +10,7 @@ Find a section by searching for its title (the words in capitals); line numbers 
 | `src/game.js` (4,100 lines) | The home screen. One script, one scope. Sections below. |
 | `src/map.js` (300 lines) | The star map, `window.SpaceMap`. Its own three.js scene on its own canvas. |
 | `tools/build.py` | The build. Also runs `build_catalog.py` and syntax-checks each script with node. |
-| `tests/` | `run.sh` builds and runs everything; `sc.py` is the shared helper. |
+| `tests/` | `run.sh` builds and runs a group (core, saves, space, window, music, all) or single tests; the groups are listed at its top; `sc.py` is the shared helper. |
 | `app/` | The Android shell (Kotlin): `MainActivity.kt` hosts the page, `LauncherBridge.kt` is `window.Launcher`, `Routines.kt` (checklist alarms, and the one receiver for all alarms), `Calendars.kt` (`PhoneCalendars`: Android's calendar store; `EventReminders`: one alarm for the next reminder, notification or page), `BatteryLog.kt` (the battery test's readings), `Music.kt` (`MusicLibrary`: albums and songs from the media store, covers; `PlaybackService`: Media3 playback; `MusicPlayer`: the controller, used on the main thread, with a snapshot the page reads), `Messages.kt` (`MessageListener`: notification access; `MessageStore`: the saved conversations, answering through a notification's Reply action; the app list is `MessageStore.APPS`), `SpaceWallpaper.kt`. See `README.md`. |
 
 ## `game.js`, in order

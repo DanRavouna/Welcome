@@ -1,10 +1,37 @@
 #!/usr/bin/env bash
-# Space Cube: build, then run every test against the built page. From anywhere:  bash space-cube-launcher/tests/run.sh
+# Space Cube: build, then run tests. From anywhere:  bash space-cube-launcher/tests/run.sh <group or test>...
+# Run the group of what you changed (Dan, 2026-12-10): core always comes along. "all" only when something shared changed.
+#   core    bridge                      the page and the app agree on every method   (under a second)
+#   saves   saves                       old saves keep loading: run it whenever saving or the saved state changes
+#   space   time, travel, map, drive    real planet positions, warps, flights, the star map, driving
+#   window  routines, calendar, messages, battery   the shared hologram window and what shows in it
+#   music   music                       the CD tray (it also checks the calendar opening over it)
+#   all     every test
 # One test: bash space-cube-launcher/tests/run.sh test_travel.py      Needs: pip install playwright==1.63.0 (and node, for the syntax check in the build)
 cd "$(dirname "$0")" || exit 1
+declare -A G=(
+  [core]="test_bridge.py"
+  [saves]="test_saves.py"
+  [space]="test_time.py test_travel.py test_map.py test_drive.py"
+  [window]="test_routines.py test_calendar.py test_messages.py test_battery.py"
+  [music]="test_music.py"
+)
+G[all]="${G[core]} ${G[saves]} ${G[space]} ${G[window]} ${G[music]}"
+[ $# -eq 0 ] && { echo "Say what to run: core, saves, space, window, music, all, or a test file (see the top of this file)."; exit 2; }
+list=""
+for a in "$@"; do
+  if [ -n "${G[$a]}" ]; then list+=" ${G[$a]}"
+  elif [ -f "$a" ]; then list+=" $a"
+  else echo "Unknown group or test: $a"; exit 2; fi
+done
+[[ " $* " == *" all "* ]] || list="${G[core]} $list"           # core comes with every group
+list=$(echo $list | tr ' ' '\n' | awk '!s[$0]++' | tr '\n' ' ')  # each test once
+missing=$(comm -23 <(ls test_*.py | sort) <(echo ${G[all]} | tr ' ' '\n' | sort))
+[ -n "$missing" ] && { echo "Tests in no group (add them to one): $missing"; exit 2; }
 python3 ../tools/build.py || { echo "BUILD FAILED"; exit 1; }
+echo "Running: $list"
 fail=0
-for t in ${@:-test_saves.py test_travel.py test_map.py test_time.py test_routines.py test_calendar.py test_battery.py test_drive.py test_messages.py test_music.py test_bridge.py}; do
+for t in $list; do
   echo "=== $t"; python3 "$t" > "/tmp/sc-$t.log" 2>&1; rc=$?
   grep -E "^(FAIL|FAILED|all ok|Traceback)" "/tmp/sc-$t.log" || tail -3 "/tmp/sc-$t.log"
   [ $rc -ne 0 ] && { fail=1; echo "    full log: /tmp/sc-$t.log"; }

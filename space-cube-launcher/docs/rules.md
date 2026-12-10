@@ -9,6 +9,7 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Never guess a number or a fact. If you do not know, say so. Real-world data must come from a reputable primary source, checked in the session (NASA, JPL, CDS).
 - Never claim something was verified on the phone. You cannot see the phone.
 - "When i say update a file, i mean i want you to output a file for me to integrate."
+- Tests by area: before pushing, run only the group of what changed, never every test for a one-area change. ("Why are you running warp animations when we are working on the calendar", 2026-12-10.)
 - Fix things for the whole game, never for one case. ("Are you hard fixing only the solar system or is this applying to the whole game ?")
 
 ## The game

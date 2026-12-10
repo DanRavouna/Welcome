@@ -31,7 +31,9 @@ The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to 
 # 1. edit space-cube-launcher/src/*  (or tools/catalog-hand.json for data)
 # 2. bump the build tag in src/game.js:  tag.textContent = 'SCREEN <date> · <n+1>'
 bash space-cube-launcher/tests/run.sh test_travel.py   # while working: only the test of what you touched
-bash space-cube-launcher/tests/run.sh          # once, before pushing: builds, then runs every test (about 3 minutes)
+bash space-cube-launcher/tests/run.sh window   # before pushing: the group(s) of what you changed; core comes along
+#   groups: core (bridge), saves, space (time travel map drive), window (routines calendar messages battery), music, all
+#   saves whenever saving changed; all only when something every area uses changed (build, sc.py, scene loop)
 # 3. commit the sources AND the built app/src/main/assets/index.html together, push to main
 gh run list --workflow pages.yml -L 1          # the deploy; if it failed start a FRESH run, do not re-run:
 gh api -X POST repos/DanRavouna/Welcome/actions/workflows/pages.yml/dispatches -f ref=main
@@ -57,6 +59,7 @@ gh api -X POST repos/DanRavouna/Welcome/actions/workflows/pages.yml/dispatches -
 - Planet spin axes lean by the real amount but around an arbitrary line, not toward the real pole.
 
 ## Open items (nothing here is started)
+Done (tests only): tests grouped by area in `tests/run.sh` (core, saves, space, window, music, all). Measured: bridge under 1 s, time 14 s, saves 78 s; the others were not timed one by one.
 Done in screen 70: a tap on the clock with the tray open squeezed the calendar down over the console (Dan's screenshot). Now the window folds the CD player all the way up, edge included, and the calendar sits where it does with no music; the edge comes back when it closes.
 Done in screen 69 + app 1.9: Messenger and WhatsApp messages too (`MessageStore.APPS`, each with its colour; the app's name comes from the phone). Instagram works on Dan's phone (his word, 2026-12-10); Messenger and WhatsApp unseen.
 Done in screen 68 + app 1.8: the music tray (rules in `docs/rules.md`, mockup https://claude.ai/artifact/2oSomHQBCwiuHFt6jzCbBx). Media3 1.4.1 (Google's Maven could not be reached from the cloud session to check for a newer one; the build server resolved it). Android side only compiled: no sound has been heard, the media-store library, covers, notification and lock-screen controls are unseen. Play after an album has ended starts it again; Next on its last song does nothing.
