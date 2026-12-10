@@ -8,10 +8,10 @@ icon colour strength: visited Sproutvale / Moss Forest / Highland Pass: # # # | 
 visited places are coloured, grey ones are not: True
 count line: Explored # of # places. Tap a place to see it and travel.
 tap Sproutvale: Sproutvale | Home and the Lab | <weather> | You are here
-tap Frost Peaks (grey, you are level #): Frost Peaks | Frost and Stone critters | #/# species found | Glacia: not yet beaten | <weather> | Travel here | travel button: True
-tap where an undiscovered dungeon would be: Frost Peaks | Frost and Stone critters | #/# species found | Glacia: not yet beaten | <weather> | Travel here
-a locked zone at level #: Ember Fields | Ember and Volt critters | #/# species found | Blaze: not yet beaten | <weather> | Travel here | travel button: True
-an undiscovered city: Cinderport | Blaze’s gym | <weather> | Travel here | travel button: True
+tap Frost Peaks (grey, you are level #): Frost Peaks | #/# species found | Glacia’s fire: not yet kept | <weather> | Travel here | travel button: True
+tap where an undiscovered dungeon would be: Frost Peaks | #/# species found | Glacia’s fire: not yet kept | <weather> | Travel here
+a locked zone at level #: Ember Fields | #/# species found | Blaze’s fire: not yet kept | <weather> | Travel here | travel button: True
+an undiscovered city: Cinderport | Blaze’s Hearth | <weather> | Travel here | travel button: True
 a route you walked: Highland Pass | A path between places | <weather> | Reach it on foot | travel button: False
 arrow left from Sproutvale selects: Moss Forest
 Enter travels: moss | map closed: True

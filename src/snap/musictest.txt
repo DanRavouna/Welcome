@@ -2,9 +2,9 @@ bar lengths ok: True
 before tap: {'cur': None, 'want': 'town', 'enabled': True, 'unlocked': False, 'hidden': False, 'running': False}
 after tap: {'cur': 'town', 'want': 'town', 'enabled': True, 'unlocked': True, 'hidden': False, 'running': True}
 ember: ember
-leader (a duel on the map): [True, 'boss']
-back: town
-ember at night: town
+leader (a duel on the map): [True, 'trial']
+back: mossbrook
+ember at night: mossbrook
 the Watch's lobby: watch
 hidden: False
 visible again: True
@@ -20,12 +20,22 @@ frosthold {'peak': 0.043, 'rms': 0.0135, 'secs': 23.4}
 cinderport {'peak': 0.061, 'rms': 0.0129, 'secs': 17.1}
 coralbay {'peak': 0.057, 'rms': 0.0095, 'secs': 19.7}
 dg-arch {'peak': 0.043, 'rms': 0.0135, 'secs': 27.9}
-dg-lamp {'peak': 0.053, 'rms': 0.0106, 'secs': 22.3}
+dg-lamp {'peak': 0.03, 'rms': 0.0095, 'secs': 29.6}
+dg-lamp@1 {'peak': 0.035, 'rms': 0.0108, 'secs': 29.6}
+dg-lamp@2 {'peak': 0.039, 'rms': 0.0121, 'secs': 29.6}
+dg-lamp@3 {'peak': 0.055, 'rms': 0.0135, 'secs': 29.6}
 watch   {'peak': 0.031, 'rms': 0.0097, 'secs': 27.2}
 dg-forge {'peak': 0.057, 'rms': 0.0091, 'secs': 25.1}
 spotted {'peak': 0.058, 'rms': 0.012, 'secs': 12.5}
 battle  {'peak': 0.057, 'rms': 0.012, 'secs': 13.3}
 boss    {'peak': 0.063, 'rms': 0.0153, 'secs': 14.6}
+trial   {'peak': 0.058, 'rms': 0.0098, 'secs': 15.5}
+night   {'peak': 0.056, 'rms': 0.0135, 'secs': 20.5}
+night@long {'peak': 0.06, 'rms': 0.0123, 'secs': 19}
+dg-forge@lit {'peak': 0.059, 'rms': 0.0128, 'secs': 20.5}
+dg-arch@seat {'peak': 0.058, 'rms': 0.0135, 'secs': 27.9}
+town@dark {'peak': 0.046, 'rms': 0.0082, 'secs': 19}
+dg-lamp@lit {'peak': 0.055, 'rms': 0.0135, 'secs': 29.6}
 town {'peak': 0.027, 'rms': 0.0083, 'secs': 24.2}
 moss {'peak': 0.027, 'rms': 0.0083, 'secs': 27.2}
 frost {'peak': 0.027, 'rms': 0.0077, 'secs': 31.5}
@@ -36,4 +46,14 @@ mossbrook {'peak': 0.027, 'rms': 0.0083, 'secs': 28.3}
 frosthold {'peak': 0.027, 'rms': 0.0084, 'secs': 29.6}
 cinderport {'peak': 0.027, 'rms': 0.0083, 'secs': 21.8}
 coralbay {'peak': 0.027, 'rms': 0.0083, 'secs': 25.1}
+town@dusk {'peak': 0.034, 'rms': 0.007, 'secs': 20.9}
+moss@dusk {'peak': 0.034, 'rms': 0.0096, 'secs': 23.6}
+frost@dusk {'peak': 0.035, 'rms': 0.0098, 'secs': 27.2}
+ember@dusk {'peak': 0.035, 'rms': 0.0119, 'secs': 17.5}
+tide@dusk {'peak': 0.034, 'rms': 0.0076, 'secs': 19.9}
+peak@dusk {'peak': 0.034, 'rms': 0.0096, 'secs': 22.8}
+mossbrook@dusk {'peak': 0.035, 'rms': 0.0084, 'secs': 24.8}
+frosthold@dusk {'peak': 0.034, 'rms': 0.0108, 'secs': 25.8}
+cinderport@dusk {'peak': 0.035, 'rms': 0.0105, 'secs': 19}
+coralbay@dusk {'peak': 0.034, 'rms': 0.0076, 'secs': 21.8}
 errors: none

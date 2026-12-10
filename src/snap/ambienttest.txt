@@ -1,7 +1,8 @@
 per-map ambient (planned -> spawned):
 town # -> # butterfly,bird,firefly,leaf
-peak # -> # glint,bird
-ascent # -> # glint,bird
+peak # -> # glint
+arena # -> # butterfly,bird,firefly,leaf
+ascent # -> # glint
 descent # -> # bird,ember
 mossbrook # -> # butterfly,bird,firefly,leaf
 frosthold # -> # glint
@@ -13,7 +14,7 @@ moss # -> # butterfly,bird,firefly,leaf
 tide # -> # crab,bird,leaf,spray
 route-mf # -> # butterfly,bird,firefly,glint,leaf
 route-cm # -> # butterfly,bird,firefly,leaf,ember
-route-fc # -> # glint,crab,bird
+route-fc # -> # glint
 route-cc # -> # crab,bird,spray
 route-mf-gate # -> #
 route-mf-hollow # -> #

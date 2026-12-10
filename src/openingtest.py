@@ -4,7 +4,7 @@ from chk import check, done
 from collections import deque
 errs=[]
 with sync_playwright() as p:
-  b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':780}); pg.on('pageerror',lambda e:errs.append(str(e)))
+  b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':780}); pg.add_init_script("window.__tod='day'; window.__weather='clear'"); pg.on('pageerror',lambda e:errs.append(str(e)))   # daytime and clear weather pinned: the timed walk through the sparkling patch depended on the real hour and day (Dec 2026)
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1500)
   check('a new game opens on the title: one light to touch', pg.is_visible('#title') and pg.is_visible('#title-light'))
   pg.click('#title-light'); pg.wait_for_timeout(80)
