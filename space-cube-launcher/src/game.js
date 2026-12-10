@@ -1805,7 +1805,7 @@
   // ---- your lasers against the ships (Dan, 2026-12-10): 3 hits and a ship breaks apart, its polygons flying off.
   // Ships only (never a whale). One trigger pull fires two bolts: they count as one hit. Life comes later: SHIP_HITS for now.
   const SHIP_HITS = 3, HIT_R = 1.3;                     // HIT_R x the ship's scale: the same reach the squadrons' bolts use
-  const DEBRIS_MAX = 140, DEBRIS_S = 1.8;               // pieces per ship at most; how long they fly before they're gone
+  const DEBRIS_MAX = 140, DEBRIS_HOLD = [3, 5], DEBRIS_FADE = 1;   // pieces per ship at most; each flies 3-5 s (Dan, 2026-12-10), then shrinks away in 1 s
   const debris = [];
   let kills = 0;
   const hitW = new THREE.Vector3(), hitA = new THREE.Vector3(), hitB = new THREE.Vector3(), hitInv = new THREE.Matrix4();
@@ -1853,7 +1853,7 @@
         v: out.multiplyScalar((1.5 + Math.random() * 3.5) * s).add(vel.clone().multiplyScalar(0.6))
           .add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(1.2 * s)),
         axis: new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).normalize(),
-        spin: 2 + Math.random() * 7, q: new THREE.Quaternion() });
+        spin: 2 + Math.random() * 7, q: new THREE.Quaternion(), end: DEBRIS_HOLD[0] + Math.random() * (DEBRIS_HOLD[1] - DEBRIS_HOLD[0]), f: 1 });
     }
     const n = pieces.reduce((a, pc) => a + pc.local.length, 0), pos = new Float32Array(n * 3), cols = new Float32Array(n * 3);
     let k = 0; pieces.forEach(pc => pc.part.forEach(t => t.v.forEach(() => { cols.set([t.col.r, t.col.g, t.col.b], k * 3); k++; })));
@@ -1871,18 +1871,17 @@
   const dbV = new THREE.Vector3();
   function placeDebris(fx) {                            // each piece: its centre drifts, the piece turns about it
     const a = fx.mesh.geometry.attributes.position; let k = 0;
-    fx.pieces.forEach(pc => pc.local.forEach(v => { dbV.copy(v).applyQuaternion(pc.q).add(pc.c); a.setXYZ(k++, dbV.x, dbV.y, dbV.z); }));
+    fx.pieces.forEach(pc => pc.local.forEach(v => { dbV.copy(v).multiplyScalar(pc.f).applyQuaternion(pc.q).add(pc.c); a.setXYZ(k++, dbV.x, dbV.y, dbV.z); }));
     a.needsUpdate = true;
   }
   const dbQ = new THREE.Quaternion();
   function updateDebris(dt) {
     for (let i = debris.length - 1; i >= 0; i--) {
-      const fx = debris[i]; fx.t += dt; const k = Math.min(1, fx.t / DEBRIS_S);
-      fx.pieces.forEach(pc => { pc.c.addScaledVector(pc.v, dt); pc.v.multiplyScalar(Math.max(0, 1 - 0.35 * dt)); pc.q.premultiply(dbQ.setFromAxisAngle(pc.axis, pc.spin * dt)); });
+      const fx = debris[i]; fx.t += dt;
+      fx.pieces.forEach(pc => { pc.f = Math.max(0, Math.min(1, 1 - (fx.t - pc.end) / DEBRIS_FADE)); pc.c.addScaledVector(pc.v, dt); pc.v.multiplyScalar(Math.max(0, 1 - 0.35 * dt)); pc.q.premultiply(dbQ.setFromAxisAngle(pc.axis, pc.spin * dt)); });
       placeDebris(fx);
       fx.mesh.material.emissiveIntensity = 0.9 * Math.max(0, 1 - fx.t / 0.5);    // glowing hot, then cooling
-      fx.mesh.material.opacity = k < 0.55 ? 1 : 1 - (k - 0.55) / 0.45;
-      if (k >= 1) { shipLayer.remove(fx.mesh); fx.mesh.geometry.dispose(); fx.mesh.material.dispose(); debris.splice(i, 1); }
+      if (fx.pieces.every(pc => pc.f <= 0)) { shipLayer.remove(fx.mesh); fx.mesh.geometry.dispose(); fx.mesh.material.dispose(); debris.splice(i, 1); }
     }
   }
   // test hook: a ship on the view's line, d ahead, still (so a test can shoot it)
@@ -1898,7 +1897,7 @@
   };
   window.__clearTestShips = () => { for (let i = ships.length - 1; i >= 0; i--) if (ships[i].test) { disposeShip(ships[i].g); ships.splice(i, 1); } };
   window.__shipsDebug = () => ({ ships: ships.length, test: ships.filter(sh => sh.test).map(sh => sh.hits || 0), kills, debris: debris.length,
-    spread: debris.map(fx => Math.max(...fx.pieces.map(pc => pc.c.distanceTo(fx.pieces[0].c)))) });
+    left: debris.map(fx => fx.pieces.filter(pc => pc.f > 0).length), spread: debris.map(fx => Math.max(...fx.pieces.map(pc => pc.c.distanceTo(fx.pieces[0].c)))) });
   function updateSquad(dt) {
     // bolts in flight
     for (let i = bolts.length - 1; i >= 0; i--) {
@@ -4974,7 +4973,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 79';
+    tag.textContent = 'SCREEN 2026-12-10 · 80';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

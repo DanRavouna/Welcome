@@ -83,7 +83,9 @@ with Game() as g:
     check('third hit: the ship is gone and its pieces are flying', s1['test'] == [] and s1['kills'] == k0 + 1 and s1['debris'] == 1, s1)
     g.wait(500); s2 = SD()
     check('...the pieces spread further apart over time', s2['debris'] == 1 and s2['spread'][0] > s1['spread'][0] * 1.2, (s1['spread'], s2['spread']))
-    g.wait(1500); check('...and are all gone after about 2 s', SD()['debris'] == 0, SD())
+    g.wait(1500); s3 = SD(); check('...all still there 2.7 s after the blast (each flies 3-5 s before it goes)', s3['debris'] == 1 and s3['debris'] == 1 and s3['left'][0] > 0 and s3['left'] == s1['left'], (s1['left'], s3['left']))
+    g.wait(2300); s4 = SD(); check('...then they go one by one, not all at once', s4['debris'] == 1 and 0 < s4['left'][0] < s1['left'][0], s4['left'])
+    g.wait(2200); check('...and are all gone about 6 s after the blast', SD()['debris'] == 0, SD())
     # everything else still works after driving
     throttle(g, 0.5); g.fly('TITAN'); g.wait(2000)
     check('a flight with the throttle on: it goes back to STOP, you arrive and stay', g.js('window.__navDebug()')['target'] == 'TITAN' and DD(g)['read'] == 'STOP', (g.js('window.__navDebug()')['target'], DD(g)['read']))
