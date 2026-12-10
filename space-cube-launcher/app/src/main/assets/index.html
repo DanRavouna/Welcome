@@ -370,10 +370,16 @@
   .msgRow .msgTxt { flex: 1; min-width: 0; }
   .msgRow .msgN { font: 600 15px system-ui, sans-serif; overflow-wrap: anywhere; }
   .msgRow .msgP { font: 500 13px system-ui, sans-serif; opacity: .75; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  #msgBadge { position: fixed; z-index: 32; min-width: 20px; height: 20px; border-radius: 10px; background: #ff7ab8; color: #1a0010; font: 700 11px system-ui, sans-serif;
-    display: grid; place-items: center; padding: 0 5px; box-shadow: 0 0 10px rgba(255,122,184,.9); border: 0; cursor: pointer; }
+  /* the message badge: a small scanline screen with corner brackets, like a targeting readout (Dan's pick, B, 2026-12-10) */
+  #msgBadge { position: fixed; z-index: 32; min-width: 30px; height: 25px; padding: 0 4px; border-radius: 4px; border: 1.5px solid #5fe6ff; cursor: pointer;
+    background: repeating-linear-gradient(0deg, rgba(95,230,255,.16) 0 1px, transparent 1px 3px), rgba(4,30,44,.88);
+    color: #5fe6ff; font: 700 13px 'Orbitron', system-ui, sans-serif; text-shadow: 0 0 7px #5fe6ff; display: grid; place-items: center;
+    box-shadow: 0 0 12px rgba(95,230,255,.45), inset 0 0 8px rgba(95,230,255,.3); -webkit-tap-highlight-color: transparent; }
+  #msgBadge::before, #msgBadge::after { content: ''; position: absolute; width: 5px; height: 5px; border: 1.5px solid #5fe6ff; }
+  #msgBadge::before { left: -4px; top: -4px; border-right: 0; border-bottom: 0; }
+  #msgBadge::after { right: -4px; bottom: -4px; border-left: 0; border-top: 0; }
   #msgBadge[hidden] { display: none; }
-  #msgBadge.quiet { min-width: 12px; height: 12px; padding: 0; opacity: .55; box-shadow: 0 0 6px rgba(255,122,184,.6); }
+  #msgBadge.quiet { min-width: 20px; height: 17px; opacity: .5; }
   .remTitle { font: 600 22px system-ui, sans-serif; margin: 6px 0 4px; overflow-wrap: anywhere; }
   .remMeta { font: 700 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .16em; opacity: .65; display: flex; align-items: center; gap: 8px; }
   .remMeta i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
@@ -5353,7 +5359,7 @@ window.CAT = (() => {
   // =========================================================
   //  MESSAGES (app 1.7+): Instagram, Messenger and WhatsApp messages on the home screen (the apps in MessageStore.APPS,
   //  app 1.9+ for the last two), kept from their notifications (MessageStore.kt). Each chat shows its app's own name and colour.
-  //  A pink badge by the clock counts the conversations with unread messages; tapping it lists them. A new message while
+  //  A small cyan screen by the clock counts the conversations with unread messages; tapping it lists them. A new message while
   //  the home screen is idle is drawn in like a reminder. Answer with SEND (through the notification's Reply action, while
   //  it is up), or OPEN to open the chat in its app. Conversations build up from the day notification access was given.
   //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
@@ -5373,7 +5379,7 @@ window.CAT = (() => {
   function msgBadge() {
     const acc = msgCall('msgAccess'), chats = acc && acc.access ? (msgCall('msgChats') || []) : [];
     const n = chats.filter(c => c.unread > 0).length;
-    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !chats.length;          // nothing unread: a dim dot, still the way in
+    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !chats.length;          // nothing unread: a dim empty screen, still the way in
     msgBadgeEl.classList.toggle('quiet', !n);
     if (chats.length) { const r = clockEl.getBoundingClientRect(); msgBadgeEl.style.left = (r.right - 18) + 'px'; msgBadgeEl.style.top = (r.top - 4) + 'px'; }
     return chats;
@@ -5769,7 +5775,7 @@ window.CAT = (() => {
     cfgList.appendChild(batCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 71';
+    tag.textContent = 'SCREEN 2026-12-10 · 72';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     cfgList.appendChild(tag);

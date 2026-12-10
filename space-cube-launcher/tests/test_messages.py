@@ -32,7 +32,7 @@ with Game(init=SRC) as g:
     g.js("document.getElementById('msgOpen').click()"); g.wait(2000)
     check('the app button opens the chat in its app', g.js('window.__msgState.opened') == ['com.instagram.android/a'] and D(g)['holo'] is None)
     # a conversation that can't be answered now
-    check('nothing unread: the dim dot still opens the list', M(g)['shown'] and M(g)['badge'] == 0)
+    check('nothing unread: the dim empty screen still opens the list', M(g)['shown'] and M(g)['badge'] == 0)
     g.js("document.getElementById('msgBadge').click()"); g.wait(1800)
     g.js("[...document.querySelectorAll('#msgList button')].find(b => b.innerText.includes('another.sample')).click()"); g.wait(300)
     check('no notification up: no reply box, it says to open it in Instagram', g.js("document.getElementById('msgReply').hidden") and 'Instagram opens it' in txt(g, 'msgNote'), txt(g, 'msgNote'))

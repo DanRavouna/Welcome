@@ -4376,7 +4376,7 @@
   // =========================================================
   //  MESSAGES (app 1.7+): Instagram, Messenger and WhatsApp messages on the home screen (the apps in MessageStore.APPS,
   //  app 1.9+ for the last two), kept from their notifications (MessageStore.kt). Each chat shows its app's own name and colour.
-  //  A pink badge by the clock counts the conversations with unread messages; tapping it lists them. A new message while
+  //  A small cyan screen by the clock counts the conversations with unread messages; tapping it lists them. A new message while
   //  the home screen is idle is drawn in like a reminder. Answer with SEND (through the notification's Reply action, while
   //  it is up), or OPEN to open the chat in its app. Conversations build up from the day notification access was given.
   //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
@@ -4396,7 +4396,7 @@
   function msgBadge() {
     const acc = msgCall('msgAccess'), chats = acc && acc.access ? (msgCall('msgChats') || []) : [];
     const n = chats.filter(c => c.unread > 0).length;
-    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !chats.length;          // nothing unread: a dim dot, still the way in
+    msgBadgeEl.textContent = n ? String(n) : ''; msgBadgeEl.hidden = !chats.length;          // nothing unread: a dim empty screen, still the way in
     msgBadgeEl.classList.toggle('quiet', !n);
     if (chats.length) { const r = clockEl.getBoundingClientRect(); msgBadgeEl.style.left = (r.right - 18) + 'px'; msgBadgeEl.style.top = (r.top - 4) + 'px'; }
     return chats;
@@ -4792,7 +4792,7 @@
     cfgList.appendChild(batCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 71';
+    tag.textContent = 'SCREEN 2026-12-10 · 72';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     cfgList.appendChild(tag);

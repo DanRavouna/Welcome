@@ -53,14 +53,20 @@ object MessageStore {
         val c = o.optJSONObject(id) ?: JSONObject().put("pkg", pkg).put("messages", JSONArray()).put("unread", 0)
         c.put("title", title)
         val a = c.getJSONArray("messages")
-        val seen = HashSet<String>(); for (i in 0 until a.length()) a.getJSONObject(i).let { seen.add(it.optLong("t").toString() + "|" + it.optString("text")) }
-        var fresh = 0
+        // a message is kept once: the same time and text, or the same sender and text as one of the last 10 (an app re-posting its
+        // notification can stamp the same message with a new time). It counts as unread only if newer than the last time the chat
+        // was opened here (Dan, 2026-12-10: the count never went down).
+        val seen = HashSet<String>(); val recent = HashSet<String>()
+        for (i in 0 until a.length()) a.getJSONObject(i).let { seen.add(it.optLong("t").toString() + "|" + it.optString("text"))
+            if (i >= a.length() - 10) recent.add(it.optString("from") + "|" + it.optBoolean("me") + "|" + it.optString("text")) }
+        val seenAt = c.optLong("seenAt")
+        var fresh = 0; var added = 0
         for (m in msgs) {
-            val k = m.optLong("t").toString() + "|" + m.optString("text")
-            if (!seen.add(k)) continue
-            a.put(m); if (!m.optBoolean("me")) fresh++
+            if (!seen.add(m.optLong("t").toString() + "|" + m.optString("text"))) continue
+            if (!recent.add(m.optString("from") + "|" + m.optBoolean("me") + "|" + m.optString("text"))) continue
+            a.put(m); added++; if (!m.optBoolean("me") && m.optLong("t") > seenAt) fresh++
         }
-        if (fresh == 0 && o.has(id)) return false
+        if (added == 0 && o.has(id)) return false
         val trimmed = if (a.length() > MAX_MSGS) JSONArray().also { n -> for (i in a.length() - MAX_MSGS until a.length()) n.put(a.get(i)) } else a
         c.put("messages", trimmed).put("unread", c.optInt("unread") + fresh).put("last", System.currentTimeMillis())
         o.put(id, c)
@@ -94,7 +100,7 @@ object MessageStore {
     }
 
     @Synchronized fun seen(ctx: Context, id: String) {
-        val o = all(ctx); o.optJSONObject(id)?.let { it.put("unread", 0); put(ctx, o) }
+        val o = all(ctx); o.optJSONObject(id)?.let { it.put("unread", 0).put("seenAt", System.currentTimeMillis()); put(ctx, o) }
     }
 
     /** Answers through the notification's Reply action. Returns false if the conversation can't be answered now. */

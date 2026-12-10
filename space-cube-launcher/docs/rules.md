@@ -44,7 +44,7 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 ## Messages (2026-12-09)
 - Instagram, Messenger and WhatsApp (2026-12-10) messages answered from the home screen, each chat in its app's name and colour, through the phone's notifications (notification access, given once in Android's settings, from Settings > Messages). Instagram has no way in for a personal account; unofficial logins were ruled out (account risk).
 - Both, as Dan chose: the conversation is saved from the day access is given (text only, your answers included), and INSTAGRAM opens the chat in the app (with its history and photos).
-- A pink badge by the clock counts the conversations with unread messages (a dim dot when none are unread); tapping it lists them. A new message while the home screen is idle is drawn in, in the shared window, with a buzz. SEND answers through the notification's own Reply action, while that notification is up.
+- A badge by the clock, a small cyan scanline screen with corner brackets (Dan's pick, 2026-12-10), counts the conversations with unread messages (dim and empty when none are unread); tapping it lists them. Opening a chat in the window marks it read; a message that only comes back because its app re-posted the notification does not count again. A new message while the home screen is idle is drawn in, in the shared window, with a buzz. SEND answers through the notification's own Reply action, while that notification is up.
 
 ## The music tray (2026-12-09)
 - The phone's own music files (not streaming apps), played in the background with Android's notification and lock-screen controls.
