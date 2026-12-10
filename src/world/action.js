@@ -199,7 +199,7 @@ const ACT = (() => {
     });
   }
   function kill(m, e) {
-    const stays = !m.duel && !!(H.worthy && H.worthy(m.k));   // a wild critter you do not keep yet sits down instead of bursting
+    const stays = !m.duel && (!!m.forceKeep || !!(H.worthy && H.worthy(m.k)));   // a wild critter you do not keep yet sits down instead of bursting
     if (!stays) VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 14, true);   /* a critter that turns to light has no hit effect: its own white burst is the impact */ if (!stays) VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 14, 16, 0, 0, 1.2);
     if (!stays) { E.splice(E.indexOf(m), 1); for (let i = 0; i < 8; i++) FX.push({ k: 'puff', x: m.x, y: m.y - 10, vx: (rand() - 0.5) * 80, vy: -20 - rand() * 50, t: 0, col: m.k.element.color }); }
     if (m.duel) {   // a trainer's critter: its XP is paid when the duel ends, there is nothing to keep
@@ -212,7 +212,7 @@ const ACT = (() => {
     // After GATHER_S every particle has joined: the glow pulses faster and brighter, it is ready, and walking over it keeps it (the same price as any keep).
     // Not picked within READY_S, it fades back into the grass. mode stays 'down' for the whole time (out of the fight); m.ph is 'gather', 'ready' or 'fade'.
     if (stays) { m.mode = 'down'; m.ph = 'gather'; m.gT = 0; m.readyT = 0; m.fadeT = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null;
-      m.parts = []; for (let i = 0; i < KEEP_PARTS; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, sx: (rand() - 0.5) * 22, sy: -16 + rand() * 26, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / (KEEP_PARTS - 1) }); } }
+      m.parts = []; const NP = keepParts(); for (let i = 0; i < NP; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, sx: (rand() - 0.5) * 22, sy: -16 + rand() * 26, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / Math.max(1, NP - 1) }); } }
     const r = H.onKill ? H.onKill(m.k, hero.k) : null;
     if (r) { const o = heroPos(); num(m.x, m.y - 34, '+' + r.xp + ' XP', '#A7F04A'); if (r.ess) num(o.x, o.y - 34, '+' + r.ess + ' essence', '#C9A8FF'); else if (r.txp) num(o.x, o.y - 34, '+' + r.txp + ' trainer XP', '#C9A8FF'); if (r.lv) { num(o.x, o.y - 48, 'Level ' + r.lv + '!', '#FFD86B'); if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); } }   // a foe down is heard as the blow; only a level grown adds a sound
   }
@@ -226,9 +226,11 @@ const ACT = (() => {
     if (t < p.back) return { x: hx, y: hy };
     const k = Math.pow((t - p.back) / KEEP_BACK_S, 2); return { x: hx * (1 - k), y: hy * (1 - k) };   // back to the middle, one by one
   }
+  const KT = () => (typeof window !== 'undefined' && window.__keepTune) || {};   // the tuner page's sliders; empty in play
+  const keepParts = () => Math.max(1, Math.min(400, KT().parts | 0 || KEEP_PARTS)), glow0 = () => (+KT().glow0 > 0 ? +KT().glow0 : 9), glowEnd = () => (+KT().glowEnd > 0 ? +KT().glowEnd : 23);   // glow radii in px: at the start, and when ready
   const joinedOf = (m) => m.parts ? m.parts.filter((p) => m.gT >= p.back + KEEP_BACK_S).length : 0;
   // the glow's brightness 0..1 at this moment: a slow pulse while it gathers, a faster and stronger one when it is ready
-  function glowOf(m) { if (m.ph === 'ready') return 0.75 + 0.25 * Math.sin(m.readyT * Math.PI * 2 * 3); if (m.ph === 'fade') return Math.max(0, 0.6 * (1 - m.fadeT / FADE_S)); return (0.25 + 0.35 * joinedOf(m) / KEEP_PARTS) * (0.8 + 0.2 * Math.sin(m.gT * Math.PI * 2 * 1.1)); }
+  function glowOf(m) { if (m.ph === 'ready') return 0.75 + 0.25 * Math.sin(m.readyT * Math.PI * 2 * 3); if (m.ph === 'fade') return Math.max(0, 0.6 * (1 - m.fadeT / FADE_S)); return (0.25 + 0.35 * joinedOf(m) / Math.max(1, (m.parts || []).length)) * (0.8 + 0.2 * Math.sin(m.gT * Math.PI * 2 * 1.1)); }
   function stepDown(m, e, dt) {
     m.gT += dt; const o = heroPos(), dist = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y));
     if (m.ph !== 'fade' && dist <= 2 * e.TS) E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } });
@@ -467,7 +469,7 @@ const ACT = (() => {
     E.forEach((m) => { if (!(m.frozen > 0)) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy); c.fillStyle = 'rgba(190,225,255,0.45)'; c.fillRect(mx - 13, my - 30, 26, 28); c.fillStyle = '#FFFFFF'; [[-9, -24], [6, -12], [-2, -4]].forEach(([a, b]) => c.fillRect(mx + a, my + b, 2, 2)); });
     // the keep: the particles of the burst and the glow they gather into (white-hot at the centre, the critter's colour around it)
     E.forEach((m) => { if (m.mode !== 'down' || !m.parts) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy) - 12, col = m.k.element.color, g = glowOf(m), ready = m.ph === 'ready', fade = m.ph === 'fade';
-      const n = joinedOf(m), R = (fade ? 1 - m.fadeT / FADE_S : 1) * ((9 + 8 * n / KEEP_PARTS) * (0.85 + 0.3 * g) + (ready ? 6 : 0));
+      const n = joinedOf(m), N = m.parts.length || 1, g0 = glow0(), gE = glowEnd(), R = (fade ? 1 - m.fadeT / FADE_S : 1) * (ready ? (gE - 6) * (0.85 + 0.3 * g) + 6 : (g0 + (gE - 6 - g0) * n / N) * (0.85 + 0.3 * g));
       c.save();
       if (R > 0.5) { const gr = c.createRadialGradient(mx, my, 0, mx, my, R * 2.2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,' + Math.min(1, 0.7 + 0.3 * g).toFixed(2) + ')'); gr.addColorStop(0.72, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, (ready ? 0.65 : 0.4) + 0.4 * g); c.fillStyle = gr; c.beginPath(); c.arc(mx, my, R * 2.2, 0, 6.3); c.fill(); c.globalAlpha = 1; }
       if (!fade) m.parts.forEach((p) => { const q = partAt(p, m.gT); if (!q) return; c.fillStyle = '#FFFFFF'; c.fillRect(e.snap(mx + q.x) - 1, e.snap(my + q.y) - 1, 3, 3); });
@@ -514,6 +516,7 @@ const ACT = (() => {
   }
   return {
     bind, step, items, drawFx, active, attack, swapTo, startDuel, giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
     duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
     cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, get down() { return st.down > 0; },
