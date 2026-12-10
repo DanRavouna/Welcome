@@ -36,7 +36,7 @@ with Game(init=SRC) as g:
     tap(g, '#mSList .mRow >> nth=1'); g.wait(320)
     ys = []
     for k in range(24): ys.append(round(g.js("document.getElementById('mSlot').getBoundingClientRect().top - document.querySelector('.mWell').getBoundingClientRect().top"))); g.wait(70)
-    check('a song: the album plays from it', g.js('window.__musState.played') == [[11, 1]])
+    check('a song: the album plays from it', g.js('window.__musState.played') == [['11', 1]], g.js('window.__musState.played'))
     check('...the disc comes up from the edge, settles, and stays (no jump)', ys[0] > 150 and abs(ys[-1] - ys[-2]) <= 1 and min(ys) < ys[-1], ys)
     check('...the player shows the song', M(g)['view'] == 'mPlayer' and '<img' in g.js("document.getElementById('mN').textContent"))
     tap(g, '#mPP'); g.wait(300); check('pause', not g.js('window.__musState.playing'))
@@ -67,7 +67,7 @@ with Game(init=SRC) as g:
     pull(g, -400, '#mLip'); g.wait(3500)
     check('the album ends: it stops, and the edge goes back up', not g.js('window.__musState.playing') and M(g)['height'] < 1, M(g))
     g.reload(); g.wait(1500)
-    g.js("window.__musSource.musPlay(22, 0)"); g.wait(6000)
+    g.js("window.__musSource.musPlay('22', 0)"); g.wait(6000)
     check('playing after a reload (or from the lock screen): the edge comes out by itself', 40 < M(g)['height'] < 80, M(g)['height'])
 with Game(init='window.__musNoAccess = true;\n' + SRC) as g:
     g.fresh(); g.wait(1500); pull(g)

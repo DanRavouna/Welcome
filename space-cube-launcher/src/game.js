@@ -4233,7 +4233,7 @@
     mCover(el, id); mArtQueue.push([id, el]);
     if (mArtBusy) return; mArtBusy = true;
     const next = () => { const j = mArtQueue.shift(); if (!j) { mArtBusy = false; return; }
-      if (!mArt.has(j[0])) mArt.set(j[0], mSafeArt(musCall('musArt', j[0])));
+      if (!mArt.has(j[0])) mArt.set(j[0], mSafeArt(musCall('musArt', String(j[0]))));
       mCover(j[1], j[0]); document.querySelectorAll(`[data-mcov="${j[0]}"]`).forEach(e => mCover(e, j[0])); setTimeout(next, 16); };
     setTimeout(next, 16);
   }
@@ -4254,7 +4254,7 @@
   function mOpenTray() {
     if (!musSrc()) { mNote(NATIVE ? 'Update the Space Cube app (1.8 or newer) to play your music here.' : 'Your music plays here, on the phone.', false); }
     else if (!(musCall('musAccess') || {}).read) mNote('Space Cube needs access to your music files to play them here.', true);
-    else if (mState.album >= 0 && mState.count) mShowPlayer(); else mShowAlbums();
+    else if (mState.count > 0) mShowPlayer(); else mShowAlbums();
     if (holo) closeWindow();                              // one at a time: the window folds away
     driveRelease(); mOpen = true; mSetH(mHidden() + mFull(), true);
   }
@@ -4268,7 +4268,7 @@
   function mUp() { if (!mDrag) return; const d = mDrag; mDrag = null; if (!d.moved) return;
     mSwallowClick = true; setTimeout(() => { mSwallowClick = false; }, 400);
     const h = mTray.getBoundingClientRect().height; if (h > mFull() * 0.4) mOpenTray(); else musClose(); }
-  function mOpenTrayContent() { if (!musSrc() || !(musCall('musAccess') || {}).read) return; if (mState.album >= 0 && mState.count) mShowPlayer(); else mShowAlbums(); }
+  function mOpenTrayContent() { if (!musSrc() || !(musCall('musAccess') || {}).read) return; if (mState.count > 0) mShowPlayer(); else mShowAlbums(); }
   [mBezel, mEl('mLip')].forEach(el => { el.style.touchAction = 'none';
     el.addEventListener('pointerdown', e => { if (e.target.closest('#mLipPP')) return; try { el.setPointerCapture(e.pointerId); } catch (x) {} mDown(e); });
     el.addEventListener('pointermove', mMove); el.addEventListener('pointerup', mUp); el.addEventListener('pointercancel', mUp); });
@@ -4289,7 +4289,7 @@
   }
   function mFillTracks(list, albumId) {
     list.textContent = '';
-    (musCall('musSongs', albumId) || []).forEach((t, j) => { const r = calEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
+    (musCall('musSongs', String(albumId)) || []).forEach((t, j) => { const r = calEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
       r.append(calEl('span', 'mNo', String(t.track || j + 1)), calEl('span', 'mTt', t.title || '(no title)'), calEl('span', 'mD', mm2(t.duration || 0))); list.appendChild(r); });
     mMarkCur();
   }
@@ -4299,14 +4299,14 @@
     mEl('mHN').textContent = a.title || '(no album)'; mEl('mHA').textContent = [(a.artist || '').toUpperCase(), (a.songs || 0) + ' SONGS'].filter(Boolean).join(' · ');
     mFillTracks(mEl('mSList'), albumId); mView('mSongs');
   }
-  function mShowPlayer() { if (mState.album >= 0) { mFillTracks(mEl('mTracks'), mState.album); mEl('mLbl').textContent = (mState.albumTitle || '').toUpperCase(); } mView('mPlayer'); mPaint(); }
+  function mShowPlayer() { if (mState.count > 0) { mFillTracks(mEl('mTracks'), mState.album); mEl('mLbl').textContent = (mState.albumTitle || '').toUpperCase(); } mView('mPlayer'); mPaint(); }
   function mMarkCur() { document.querySelectorAll('#mTray .mRow').forEach(r => r.classList.toggle('cur', String(r.dataset.a) === String(mState.album) && +r.dataset.j === mState.index)); }
   // ---- what is playing (the app's snapshot; the position runs on between reads) ----
   const PAUSE_P = '<path d="M7 5h4v14H7zM13 5h4v14h-4z"/>', PLAY_P = '<path d="M7 4v16l13-8z"/>';
   function mRead() { const st = musCall('musState'); if (st) mState = st; return mState; }
   function mPos() { return Math.min(mState.duration || 0, (mState.position || 0) + (mState.playing ? Date.now() - (mState.at || Date.now()) : 0)); }
   function mPaint() {
-    const st = mState, has = st.album >= 0 && st.count > 0;
+    const st = mState, has = st.count > 0;
     mEl('mN').textContent = has ? (st.title || '(no title)') : 'Choose an album';
     mEl('mA').textContent = has ? [(st.artist || '').toUpperCase(), (st.albumTitle || '').toUpperCase()].filter(Boolean).join(' · ') : 'TAP THE DISC';
     const k = st.duration ? mPos() / st.duration : 0;
@@ -4325,7 +4325,7 @@
     if (mOpen || mState.playing || mTray.getBoundingClientRect().height || mTick % 10 === 0) { mRead(); mPaint(); } }, 500);
   setTimeout(() => { if (musSrc()) { mRead(); mPaint(); } }, 2500);
   // ---- controls ----
-  mEl('mPP').addEventListener('click', () => { if (!(mState.album >= 0 && mState.count)) { mShowAlbums(); return; } musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mPP').addEventListener('click', () => { if (!(mState.count > 0)) { mShowAlbums(); return; } musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
   mEl('mLipPP').addEventListener('click', e => { e.stopPropagation(); musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
   mEl('mPrev').addEventListener('click', () => { musDo('musPrev'); setTimeout(window.onMusicChanged, 120); });
   mEl('mNext').addEventListener('click', () => { musDo('musNext'); setTimeout(window.onMusicChanged, 120); });
@@ -4348,10 +4348,10 @@
     [...mEl('mSList').children].forEach((r, k) => r.animate([{ opacity: 0, transform: 'translateY(-34px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 380 + 70 * Math.min(k, 12), easing: M_SPRING, fill: 'backwards' }));
   });
   mEl('mHead').addEventListener('click', mShowAlbums);
-  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musDo('musPlay', +r.dataset.a, +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
+  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musDo('musPlay', String(r.dataset.a), +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
   mEl('mSList').addEventListener('click', async e => {
     const r = e.target.closest('button'); if (!r || mBusy) return;
-    musDo('musPlay', +r.dataset.a, +r.dataset.j);
+    musDo('musPlay', String(r.dataset.a), +r.dataset.j);
     if (mCalm()) { mRead(); mShowPlayer(); return; }
     mBusy = true;
     mEl('mSongs').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(70px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
@@ -4792,7 +4792,7 @@
     cfgList.appendChild(batCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 70';
+    tag.textContent = 'SCREEN 2026-12-10 · 71';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     cfgList.appendChild(tag);

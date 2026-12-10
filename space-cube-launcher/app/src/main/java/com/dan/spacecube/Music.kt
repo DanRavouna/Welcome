@@ -59,12 +59,12 @@ object MusicLibrary {
         return out
     }
 
-    /** [{id, title, artist, songs}] by album name */
+    /** [{id (text), title, artist, songs}] by album name */
     fun albums(ctx: Context): JSONArray {
         val out = JSONArray()
         songs(ctx).groupBy { it.albumId }.values.sortedBy { it[0].album.lowercase() }.forEach { s ->
             val artists = s.map { it.artist }.filter { it.isNotBlank() && it != "<unknown>" }.distinct()
-            out.put(JSONObject().put("id", s[0].albumId).put("title", s[0].album).put("artist", if (artists.size == 1) artists[0] else if (artists.isEmpty()) "" else "Various artists")
+            out.put(JSONObject().put("id", s[0].albumId.toString()).put("title", s[0].album).put("artist", if (artists.size == 1) artists[0] else if (artists.isEmpty()) "" else "Various artists")
                 .put("songs", s.size))
         }
         return out
@@ -167,11 +167,11 @@ object MusicPlayer {
         }
     }
 
-    /** {connected, playing, ended, album (id), index, count, position, duration, at (when position was read), title, artist, albumTitle} */
+    /** {connected, playing, ended, album (id as text, "" when none), index, count, position, duration, at (when position was read), title, artist, albumTitle} */
     private fun snapshot() {
         val c = controller ?: return
         val item = c.currentMediaItem
-        val albumId = item?.mediaId?.substringBefore('/')?.toLongOrNull() ?: -1L
+        val albumId = item?.mediaId?.substringBefore('/') ?: ""
         state = JSONObject().put("connected", true).put("playing", c.isPlaying).put("ended", c.playbackState == Player.STATE_ENDED)
             .put("album", albumId).put("index", c.currentMediaItemIndex).put("count", c.mediaItemCount)
             .put("position", c.currentPosition).put("duration", if (c.duration == C.TIME_UNSET) 0 else c.duration).put("at", System.currentTimeMillis())

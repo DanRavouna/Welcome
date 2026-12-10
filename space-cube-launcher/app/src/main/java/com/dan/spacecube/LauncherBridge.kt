@@ -212,6 +212,8 @@ class LauncherBridge(private val activity: MainActivity) {
         PhoneCalendars.add(activity, cal.toLong(), title, begin.toLong(), end.toLong(), allDay).toDouble()
 
     // ---- the music tray (APK 1.8+): the phone's music files, album by album ----
+    // Album ids cross the bridge as TEXT both ways (1.10): Android's ids are 64-bit and the page's numbers are not, and a
+    // text id passed into a number parameter did not arrive (Dan, 2026-12-10: an album showed no songs).
     /** {"read": bool, "error": the last thing that went wrong, or ""} */
     @JavascriptInterface
     fun musAccess(): String = JSONObject().put("read", MusicLibrary.canRead(activity))
@@ -226,14 +228,14 @@ class LauncherBridge(private val activity: MainActivity) {
 
     /** [{id, title, track, duration}] */
     @JavascriptInterface
-    fun musSongs(albumId: Double): String = MusicLibrary.albumSongsJson(activity, albumId.toLong()).toString()
+    fun musSongs(albumId: String): String = albumId.toLongOrNull()?.let { MusicLibrary.albumSongsJson(activity, it).toString() } ?: "[]"
 
     /** the album's cover as a JPEG data URL, or "" */
     @JavascriptInterface
-    fun musArt(albumId: Double): String = MusicLibrary.art(activity, albumId.toLong())
+    fun musArt(albumId: String): String = albumId.toLongOrNull()?.let { MusicLibrary.art(activity, it) } ?: ""
 
     @JavascriptInterface
-    fun musPlay(albumId: Double, index: Double) { MusicPlayer.playAlbum(activity, albumId.toLong(), index.toInt()) }
+    fun musPlay(albumId: String, index: Double) { albumId.toLongOrNull()?.let { MusicPlayer.playAlbum(activity, it, index.toInt()) } }
 
     @JavascriptInterface
     fun musToggle() { MusicPlayer.toggle(activity) }

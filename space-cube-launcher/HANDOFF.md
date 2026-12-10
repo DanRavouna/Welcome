@@ -12,7 +12,7 @@ Read this first. It is the short version; the three files in `docs/` hold the de
 ## What it is
 An Android home screen. The phone app (`app/`, Kotlin) is a thin shell around one web page: a 3D view from a ship in space, with your apps as floating cubes. The page is also a small space game: you sit at a planet, see the real sky around you, fly to its moons and warp to other planets, stars and landmarks. A star map shows where you have been.
 
-The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to `main` updates the phone. Settings > Reload fetches the newest; Settings shows the build tag (`SCREEN 2026-12-10 · 70`).
+The phone loads the page live from GitHub Pages (`/space-cube/`), so pushing to `main` updates the phone. Settings > Reload fetches the newest; Settings shows the build tag (`SCREEN 2026-12-10 · 71`).
 
 ## The one rule right now
 **Uniformity.** Dan, 2026-11-23: "we cant have multiple parallel systems" and "uniformity is the main rule for now as this will be the base we ll be iterating from". Every place, planet, tag, save and rule goes through ONE path. Before adding anything, find the existing path and extend it. A check on a name (`if (name === 'SATURN')`) is a bug; the data gets a field instead.
@@ -59,6 +59,7 @@ gh api -X POST repos/DanRavouna/Welcome/actions/workflows/pages.yml/dispatches -
 - Planet spin axes lean by the real amount but around an arbitrary line, not toward the real pole.
 
 ## Open items (nothing here is started)
+Done in screen 71 + app 1.10: an album showed no songs on Dan's phone. The page sent the album id as text into the app's number parameter. Album ids now cross the bridge as text both ways (`musSongs`, `musArt`, `musPlay`, `musAlbums` ids, `musState.album`, "" when none); the stand-in refuses a number. Needs app 1.10: with 1.9 the songs list stays empty. The cause is read from the code, not seen on the phone.
 Done (tests only): tests grouped by area in `tests/run.sh` (core, saves, space, window, music, all). Measured: bridge under 1 s, time 14 s, saves 78 s; the others were not timed one by one.
 Done in screen 70: a tap on the clock with the tray open squeezed the calendar down over the console (Dan's screenshot). Now the window folds the CD player all the way up, edge included, and the calendar sits where it does with no music; the edge comes back when it closes.
 Done in screen 69 + app 1.9: Messenger and WhatsApp messages too (`MessageStore.APPS`, each with its colour; the app's name comes from the phone). Instagram works on Dan's phone (his word, 2026-12-10); Messenger and WhatsApp unseen.
