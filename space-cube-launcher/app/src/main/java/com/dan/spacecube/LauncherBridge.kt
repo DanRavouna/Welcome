@@ -327,6 +327,9 @@ class LauncherBridge(private val activity: MainActivity) {
 
     /** Settings > Restarts: {own: [{t, what}], exits: [{t, reason, description}]} (app 1.12+) */
     @JavascriptInterface
+    fun appNote(what: String, ms: Double) { Restarts.note(activity, what, ms.toLong()) }
+
+    @JavascriptInterface
     fun appExits(): String = Restarts.json(activity).toString()
 
     /** where the page on screen came from: "saved" (the copy kept on the phone), "website", or "" (app 1.12+) */

@@ -28,7 +28,7 @@ musfake = set(re.findall(r"\b(mus\w+):", (R / 'tests/mussource.js').read_text())
 check('the page calls music methods', len(musused) >= 8, sorted(musused))
 check('every one is in the app bridge', musused <= musbridged, sorted(musused - musbridged))
 check('...and in the tests\' stand-in', musused <= musfake, sorted(musused - musfake))
-appused = {'appExits', 'pageSource'}
+appused = {'appExits', 'pageSource', 'appNote'}
 appbridged = set(re.findall(r"@JavascriptInterface\s+fun (\w+)\(", kt))
 appfake = set(re.findall(r"\b(\w+):", (R / 'tests/exitsource.js').read_text()))
 check('the page calls the restart record and the page source', all(re.search(r"\b" + m + r"\b", js) for m in appused))

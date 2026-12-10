@@ -54,6 +54,7 @@ class MainActivity : ComponentActivity() {
     private var pendingJs: String? = null               // a reminder or checklist opened from its notification before the page was ready
     private var usingLocal = false
     private var lastLiveTry = 0L
+    private var webGone = false                         // the WebView's renderer went away: rebuild on the next return
     @Volatile private var freshNext = false              // the next page load skips the copy kept on the phone (Settings > Reload)
 
     /** Load the screen at the website's address: from the copy kept on the phone at once ([LivePage]), or, with
@@ -176,11 +177,14 @@ class MainActivity : ComponentActivity() {
 
                 // Android ended the WebView's drawing process (to free memory, or a crash). Unhandled, that takes the whole
                 // app down with it (Android's documentation); handled, only the screen is rebuilt, behind the cover.
+                // Usually that happens while another app is in front: then the screen is rebuilt when you come back, not at once
+                // (rebuilding at once would take back the memory Android just freed).
                 override fun onRenderProcessGone(view: WebView, detail: RenderProcessGoneDetail): Boolean {
                     Restarts.note(this@MainActivity, if (detail.didCrash()) "renderer-crash" else "renderer-killed")
                     cover.animate().cancel(); cover.alpha = 1f; cover.visibility = View.VISIBLE
                     (view.parent as? ViewGroup)?.removeView(view)
-                    recreate()
+                    webGone = true
+                    if (onScreen === this@MainActivity) recreate()
                     return true
                 }
 
@@ -196,10 +200,10 @@ class MainActivity : ComponentActivity() {
 
                 // Website unreachable (offline...): fall back to the copy inside the app.
                 override fun onReceivedError(view: WebView, request: WebResourceRequest, error: WebResourceError) {
-                    if (request.isForMainFrame && !usingLocal) { usingLocal = true; view.loadUrl(LOCAL_URL) }
+                    if (request.isForMainFrame && !usingLocal) { usingLocal = true; LivePage.source = ""; view.loadUrl(LOCAL_URL) }
                 }
                 override fun onReceivedHttpError(view: WebView, request: WebResourceRequest, response: WebResourceResponse) {
-                    if (request.isForMainFrame && !usingLocal && response.statusCode >= 400) { usingLocal = true; view.loadUrl(LOCAL_URL) }
+                    if (request.isForMainFrame && !usingLocal && response.statusCode >= 400) { usingLocal = true; LivePage.source = ""; view.loadUrl(LOCAL_URL) }
                 }
             }
         }
@@ -280,6 +284,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onResume() {
         super.onResume()
+        if (webGone) { recreate(); return }
         onScreen = this
         Thread { try { EventReminders.schedule(applicationContext); BatteryLog.changed(applicationContext) } catch (e: Exception) { } }.start()   // pick up new events; battery test reading
         if (cover.visibility == View.VISIBLE) { handler.removeCallbacks(coverFailsafe); handler.postDelayed(coverFailsafe, 3000) }
@@ -292,7 +297,7 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         if (onScreen === this) onScreen = null
         Thread { try { BatteryLog.changed(applicationContext) } catch (e: Exception) { } }.start()   // battery test: Space Cube left the screen
-        js("window.setPaused && window.setPaused(true)")   // the page stops drawing; the WebView itself stays warm
+        if (!webGone) js("window.setPaused && window.setPaused(true)")   // the page stops drawing; the WebView itself stays warm
         super.onPause()
     }
 
@@ -301,9 +306,9 @@ class MainActivity : ComponentActivity() {
         unregisterReceiver(packageReceiver)
         unregisterReceiver(unlockReceiver)
         MusicPlayer.release()                              // (the music goes on in its own service)
-        web.destroy()
+        try { web.destroy() } catch (e: Exception) { }
         super.onDestroy()
     }
 
-    fun js(code: String): Unit = runOnUiThread { web.evaluateJavascript(code, null) }
+    fun js(code: String): Unit = runOnUiThread { if (!webGone) web.evaluateJavascript(code, null) }   // (never into a WebView whose renderer is gone)
 }

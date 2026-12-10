@@ -85,16 +85,19 @@ object LivePage {
 object Restarts {
     private const val PREFS = "restarts"
 
-    /** "start" (the app started from scratch), "renderer-crash", "renderer-killed" */
-    fun note(ctx: Context, what: String) {
+    private val WORDS = setOf("start", "renderer-crash", "renderer-killed", "gl-lost", "slow-resume")
+
+    /** "start" (the app started from scratch), "renderer-crash", "renderer-killed"; from the page: "gl-lost", "slow-resume" (ms) */
+    fun note(ctx: Context, what: String, ms: Long = 0) {
+        if (what !in WORDS) return                          // only fixed words are kept
         val p = ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
         val a = try { JSONArray(p.getString("log", "[]")) } catch (e: Exception) { JSONArray() }
-        a.put(JSONObject().put("t", System.currentTimeMillis()).put("what", what))
+        a.put(JSONObject().put("t", System.currentTimeMillis()).put("what", what).put("ms", ms.coerceIn(0L, 600_000L)))
         val keep = JSONArray(); for (i in maxOf(0, a.length() - 20) until a.length()) keep.put(a.get(i))
         p.edit().putString("log", keep.toString()).commit()                // commit: the process may be about to go
     }
 
-    /** {own: [{t, what}], exits: [{t, reason (Android's code), description}]} */
+    /** {own: [{t, what, ms}], exits: [{t, reason (Android's code), description}]} */
     fun json(ctx: Context): JSONObject {
         val own = try { JSONArray(ctx.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getString("log", "[]")) } catch (e: Exception) { JSONArray() }
         val exits = JSONArray()

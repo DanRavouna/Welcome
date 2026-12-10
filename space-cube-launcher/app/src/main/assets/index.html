@@ -4598,6 +4598,7 @@ window.CAT = (() => {
   function drawOneFrame() { oneFrame = true; try { tick(); } finally { oneFrame = false; } }
   function tick() {
     const tickW0 = performance.now();                  // (the battery test measures each frame's work)
+    if (resumeAt) { const d = tickW0 - resumeAt; resumeAt = 0; if (d > 400) appNote('slow-resume', d); }   // Settings > Restarts
     const t = clock.getElapsedTime();
     if (arrivalT < 1) {
       if (!arrivalHeld) arrivalT = Math.min(1, arrivalT + Math.min((performance.now() - prev) / 1000, 0.05) / ARRIVAL_S);
@@ -4695,7 +4696,7 @@ window.CAT = (() => {
     batFrame(tickW0);
     if (!paused && !oneFrame && !mapOpen) requestAnimationFrame(tick);
   }
-  let paused = false, mapOpen = false;
+  let paused = false, mapOpen = false, resumeAt = 0;   // resumeAt: back on screen, waiting for the first frame
   function openMap() {
     if (!window.SpaceMap || deepJump || travel) return;
     closeEverything(); cancelLock(); mapOpen = true; window.SpaceMap.open();
@@ -5535,13 +5536,17 @@ window.CAT = (() => {
   //  RESTARTS (Settings): when Space Cube started from scratch, and why Android ended it before (app 1.12+).
   //  Dan saw a freeze coming back to the home screen; this tells which cause it was instead of guessing.
   // =========================================================
+  // freezes that are not restarts, written to the same record: the 3D context lost, or a slow first frame on coming back
+  const appNote = (what, ms) => { try { const s = exitSrc(); s && s.appNote && s.appNote(what, Math.round(ms || 0)); } catch (e) {} };
+  renderer.domElement.addEventListener('webglcontextlost', () => appNote('gl-lost', 0));
   const exitSrc = () => (window.Launcher && window.Launcher.appExits) ? window.Launcher : (window.__exitSource || null);
   // Android's reason codes (developer.android.com, ApplicationExitInfo), in plain words
   const EXIT_WHY = { 0: 'reason not known', 1: 'it closed itself', 2: 'stopped by Android (a signal; on some phones this is how running out of memory shows)',
     3: 'Android needed the memory', 4: 'it crashed', 5: 'it crashed (native code)', 6: 'it stopped responding', 7: 'it failed to start',
     8: 'a permission changed', 9: 'it used too much of the phone', 10: 'stopped on request', 11: 'stopped by you', 12: 'a part it needs ended',
     13: 'other', 14: 'frozen by Android', 15: 'its state changed', 16: 'the app was updated', 17: 'over its memory limit', 18: 'Android saw something unusual' };
-  const EXIT_OWN = { start: 'started from scratch', 'renderer-crash': 'the screen\'s drawing part crashed: rebuilt', 'renderer-killed': 'Android ended the screen\'s drawing part: rebuilt' };
+  const EXIT_OWN = { start: 'started from scratch', 'renderer-crash': 'the screen\'s drawing part crashed: rebuilt', 'renderer-killed': 'Android ended the screen\'s drawing part: rebuilt',
+    'gl-lost': 'the 3D picture was lost by the phone', 'slow-resume': 'slow coming back' };
   const exitWhen = t => { const d = new Date(t); return d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
   function exitCard() {
     const card = document.createElement('div'); card.className = 'gCard'; card.id = 'exitCard';
@@ -5550,10 +5555,10 @@ window.CAT = (() => {
     const src = exitSrc();
     if (!src) { note(NATIVE ? 'Update the Space Cube app (1.12 or newer) to see when and why it restarted.' : 'When and why Space Cube restarted shows here on the phone.'); return card; }
     let d = null; try { d = JSON.parse(src.appExits()); } catch (e) {}
-    const rows = [...((d && d.own) || []).map(o => ({ t: o.t, text: EXIT_OWN[o.what] || String(o.what) })),
+    const rows = [...((d && d.own) || []).map(o => ({ t: o.t, text: (EXIT_OWN[o.what] || String(o.what)) + (o.ms ? ': ' + (o.ms / 1000).toFixed(1) + ' s' : '') })),
                   ...((d && d.exits) || []).map(o => ({ t: o.t, text: 'ended: ' + (EXIT_WHY[o.reason] || 'reason ' + o.reason) }))]
       .filter(r => r.t > 0).sort((a, b) => b.t - a.t).slice(0, 8);
-    note('After a freeze, look here (newest on top): a start from scratch, and why Android ended Space Cube just before it.');
+    note('After a freeze, look here (newest on top): a start from scratch, and why Android ended Space Cube just before it; or a slow return. Nothing new after a freeze means it was neither.');
     if (!rows.length) note('Nothing recorded yet.');
     rows.forEach(r => { const row = calEl('div', 'exitRow'); row.appendChild(calEl('b', '', exitWhen(r.t))); row.appendChild(calEl('span', '', r.text)); card.appendChild(row); });
     return card;
@@ -5805,7 +5810,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 73';
+    tag.textContent = 'SCREEN 2026-12-10 · 74';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
@@ -5927,6 +5932,7 @@ window.CAT = (() => {
   window.onUnlock = () => { if (arrivalHeld) releaseArrival(); else playArrival(); };
   let pausedAt = 0;
   window.setPaused = p => {
+    if (!p && paused) resumeAt = performance.now();         // back on screen: how long until the first frame (Settings > Restarts)
     if (!p) { try { syncPhoneRecents(); updateEmptyHint(); msgBadge(); window.onMusicChanged && window.onMusicChanged(); } catch (e) {} }
     if (p) { pausedAt = Date.now(); driveRelease(); }
     else if (arrivalHeld) releaseArrival();                 // came back after the screen was off
