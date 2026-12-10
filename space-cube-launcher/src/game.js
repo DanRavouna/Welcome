@@ -1896,7 +1896,7 @@
     return ships.length;
   };
   window.__clearTestShips = () => { for (let i = ships.length - 1; i >= 0; i--) if (ships[i].test) { disposeShip(ships[i].g); ships.splice(i, 1); } };
-  window.__shipsDebug = () => ({ ships: ships.length, test: ships.filter(sh => sh.test).map(sh => sh.hits || 0), kills, debris: debris.length,
+  window.__shipsDebug = () => ({ ships: ships.length, test: ships.filter(sh => sh.test).map(sh => sh.hits || 0), testDist: ships.filter(sh => sh.test).map(sh => sh.g.getWorldPosition(new THREE.Vector3()).distanceTo(camera.position)), kills, debris: debris.length,
     left: debris.map(fx => fx.pieces.filter(pc => pc.f > 0).length), spread: debris.map(fx => Math.max(...fx.pieces.map(pc => pc.c.distanceTo(fx.pieces[0].c)))) });
   function updateSquad(dt) {
     // bolts in flight
@@ -1950,14 +1950,15 @@
   //  (the same speed the dots stream by), and is gone once it's well behind. Nothing new arrives mid-warp.
   // =========================================================
   const lbFwd = new THREE.Vector3(), lbD = new THREE.Vector3();
-  // Driving with the throttle is not a warp: the ships keep coming and stay around you, so you can shoot while moving (Dan, 2026-12-10)
+  // Driving with the throttle is not a warp: the ships keep coming, so you can shoot while moving (Dan, 2026-12-10). They still slide back
+  // past you at the dots' extra speed (leaveBehind), so at a low throttle you slowly gain on a ship ahead, at a high one you pass them.
   const cruising = () => drive.owning && !travel && !deepJump;
   const warping = () => !!(travel || deepJump) || (warp > 1.5 && !cruising());
   function dropWhale() {
     shipLayer.remove(whale.g); whale.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); whale = null;
   }
   function leaveBehind(dt) {
-    const extra = cruising() ? 0 : ourSpeed() * (warp - 1);
+    const extra = ourSpeed() * (warp - 1);
     if (Math.abs(extra) < 0.01) return;
     lbFwd.set(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert());
     lbD.copy(lbFwd).multiplyScalar(-extra * dt);
@@ -2071,7 +2072,7 @@
     updateSquad(dt);
     updateDebris(dt);
     updateAvoid(dt);
-    nextShipIn -= dt;
+    nextShipIn -= dt * (cruising() ? Math.sqrt(warp) : 1);       // driving, you pass ships faster, so more come
     if (warping()) nextShipIn = Math.max(nextShipIn, 1.5);       // nothing arrives mid-warp, and not right as we stop
     if (nextShipIn <= 0 && ships.length < 9) { spawnShip(); nextShipIn = 2 + Math.random() * 4; }   // avg every 4 s; up to 9 at once now that they stay 10-30 s
     for (let i = ships.length - 1; i >= 0; i--) {
@@ -2594,7 +2595,7 @@
     LOCAL = [];
     const s = curPlace(); if (!s.planets) return;
     const here = planetOf(s, deep.planet), C = here ? orbitPos(s, here) : new THREE.Vector3();          // the body you're at (the star: the centre)
-    const P = localShip.copy(C).addScaledVector(BODY.group.position, -1 / k);                            // the ship, parked beside it (km): every body is seen from here
+    const P = shipKm(localShip);                                                                         // the ship (km from the star): every body is seen from here
     if (here) {                                          // the star: its glow is drawn by buildDest, so it needs no dot of its own
       const o = { deep: true, local: true, kind: 'star', id: 'star:' + s.id, name: SKY.byId.get(s.id).name, host: s, q: null, pos: s.pos, ly: s.ly,
         distKm: P.length(), dirLocal: P.clone().negate().normalize(), facts: deepFacts(s) };
@@ -2608,6 +2609,16 @@
       o.sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: pointTexture(q.rgb || (cls === 'giant' ? '255,225,180' : cls === 'rocky' ? '230,200,170' : '170,210,255')), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 }));
       skyRig.add(o.sprite); ALL_DEEP.push(o); LOCAL.push(o);
     });
+  }
+  // where the ship is in its system (km from the star): beside the body you're at, plus however far you've driven
+  var lmTmp = new THREE.Vector3();
+  function shipKm(out) {
+    const s = curPlace(), here = s.planets ? planetOf(s, deep.planet) : null;
+    return out.copy(here ? orbitPos(s, here) : out.set(0, 0, 0)).addScaledVector(lmTmp.copy(shipPos).sub(BODY.group.position), 1 / k);
+  }
+  function measureLocal() {                             // while driving: every body's distance and direction from where you are now
+    const P = shipKm(localShip);
+    LOCAL.forEach(o => { const v = (o.q ? orbitPos(o.host, o.q) : lmTmp.set(0, 0, 0)).sub(P); o.distKm = v.length(); o.dirLocal.copy(v.normalize()); });
   }
   const deepDist = o => o.pos.distanceTo(deep.here);
   const relDir = (o, out) => o.dirLocal ? out.copy(o.dirLocal) : out.copy(o.pos).sub(deep.here).normalize();
@@ -3103,12 +3114,13 @@
     const placed = [];
     DLABELS.forEach((L, i) => {
       const p = picks[i]; if (!p) { if (L.key != null) { L.g.style.display = 'none'; L.key = L.o = null; } return; }
-      if (L.o !== p.o) { L.o = p.o; [L.sx, L.sy] = (p.o.q && p.o.q.side) || [1, -1];
-        setTagText(L, p.o.name + '  ' + (p.o.distKm != null ? distText(p.o) : fmtLy(deepDist(p.o)))); reportSeen(p.o); }
+      if (L.o !== p.o) { L.o = p.o; [L.sx, L.sy] = (p.o.q && p.o.q.side) || [1, -1]; L.txt = null; reportSeen(p.o); }
+      const txt = p.o.name + '  ' + (p.o.distKm != null ? distText(p.o) : fmtLy(deepDist(p.o)));   // (the distance counts down as you drive)
+      if (txt !== L.txt) { L.txt = txt; setTagText(L, txt); }
       let b = tagBox(L, p.x, p.y, 4, 0);
       for (let n = 1; n < 6 && placed.some(r => Math.abs(r.y - b.y1) < 13 && b.l < r.r && r.l < b.r); n++) b = tagBox(L, p.x, p.y, 4, n * 13);   // a longer line steps past a tag already there
       placed.push({ y: b.y1, l: b.l, r: b.r });
-      const key = p.o.id + '|' + p.x.toFixed(1) + '|' + p.y.toFixed(1) + '|' + b.y1.toFixed(1);
+      const key = p.o.id + '|' + p.x.toFixed(1) + '|' + p.y.toFixed(1) + '|' + b.y1.toFixed(1) + '|' + L.txt;
       if (L.key === key) return;                         // nothing moved: leave the page alone
       if (L.key == null) L.g.style.display = '';
       L.key = key; drawTag(L, p.x, p.y, 4, b, 4);
@@ -3174,7 +3186,8 @@
     deep.q = was.q || null;
   }
 
-  window.__face = what => { const d = what === 'star' ? BODY.starDir.clone() : navLocal(NAV[0], new THREE.Vector3()).sub(shipPos); faceQuat(d, qFace); spaceRig.quaternion.copy(qFace); syncSysRig(); };
+  window.__face = what => { const lo = LOCAL.find(o => o.q && o.q.name.toUpperCase() === what);   // 'star', 'body', or a planet of this system by name
+    const d = lo ? lo.dirLocal.clone() : what === 'star' ? BODY.starDir.clone() : navLocal(NAV[0], new THREE.Vector3()).sub(shipPos); faceQuat(d, qFace); spaceRig.quaternion.copy(qFace); syncSysRig(); };
   window.__navGo = name => { const n = NAV.find(x => x.name === name); if (n) engage(n); return !!n; };
   window.__navList = () => NAV.map(n => ({ name: n.name, facts: n.facts, side: [n.t.sx, n.t.sy] }));
   window.__navDebug = () => ({ target: nav.target, lock: navLock && navLock.name, travel: !!travel, ship: shipPos.toArray().map(v => +v.toFixed(2)) });
@@ -3811,7 +3824,7 @@
     camera.fov = worldFov; camera.near = 1; camera.far = 3000; camera.updateProjectionMatrix();
     renderer.render(skyScene, camera);                // 0) the starry backdrop
     renderer.clearDepth();
-    camera.near = sysNear; camera.updateProjectionMatrix();
+    camera.near = sysNear; camera.far = Math.max(3000, 2 * BODY.group.position.distanceTo(shipPos)); camera.updateProjectionMatrix();   // (driven far from it: it shrinks away, never cut off)
     renderer.render(sysScene, camera);
     if (warpVeil > 0.003) { veilMat.uniforms.k.value = warpVeil; veilMat.uniforms.aspect.value = innerWidth / innerHeight; renderer.render(veilScene, veilCam); }
     camera.near = n0; camera.far = f0; camera.updateProjectionMatrix();
@@ -4854,17 +4867,39 @@
     if (!BODY.q) return;                                 // a landmark: no scene to fly through
     if (nav.target) { nav.target = null; navOffset.set(0, 0, 0); }   // leaving the spot you flew to
     const fwd = navTmp2.set(0, 0, -1).applyQuaternion(qInvTmp.copy(spaceRig.quaternion).invert());
-    let nearest = Infinity;
-    const bodies = NAV.map(n => { const c = navLocal(n, new THREE.Vector3()); nearest = Math.min(nearest, c.distanceTo(shipPos) - n.bodyR); return { c, r: n.bodyR }; });
-    const speed = Math.min(2000, Math.max(0.15, 0.45 * nearest)) * 10 * drive.thr;   // faster far from everything, slower close by; 10x the old top speed
-    drive.spd = speed; drive.near = nearest;
-    const next = shipPos.clone().addScaledVector(fwd, Math.min(speed * dt, Math.max(0.01, 0.3 * nearest)));   // never more than a third of the way to the nearest surface in one frame
+    // Speed comes from what you're heading for (Dan, 2026-12-10): a body of this scene, or a far planet of the system, that lies
+    // on your path; heading for nothing, from the nearest body (as before, at most 2000). Every step stays well short of any surface.
+    let nearest = Infinity, ahead = null;
+    const onPath = (c, r) => { const v = c.clone().sub(shipPos), along = v.dot(fwd); if (along <= 0) return;
+      const off = v.clone().addScaledVector(fwd, -along).length(), d = v.length() - r;
+      if (off < Math.max(3 * r, 0.06 * along) && (!ahead || d < ahead.d)) ahead = { d }; };
+    const bodies = NAV.map(n => { const c = navLocal(n, new THREE.Vector3()); nearest = Math.min(nearest, c.distanceTo(shipPos) - n.bodyR); onPath(c, n.bodyR); return { c, r: n.bodyR }; });
+    measureLocal();
+    // a far planet near the reticle (within FAR_CONE): you fly straight at it, however slightly off you're aiming (at these distances
+    // a tenth of a degree misses it by millions of km), unless something of this scene is on your path first
+    let far = null, farA = FAR_CONE;
+    LOCAL.forEach(o => { if (!o.q) return; const a = o.dirLocal.angleTo(fwd); if (a < farA) { farA = a; far = o; } });
+    if (far) { const d = far.distKm * k - far.diamKm / 2 * k; if (!ahead || d < ahead.d) { ahead = { d }; fwd.copy(far.dirLocal); } else far = null; }
+    const base = ahead ? 0.45 * ahead.d : Math.min(2000, Math.max(0.15, 0.45 * nearest));
+    const speed = Math.max(0.15, base) * 10 * drive.thr;   // 10x the old top speed at the end of the throttle
+    drive.spd = speed; drive.near = ahead ? ahead.d : nearest; drive.far = far ? far.id : null;
+    const next = shipPos.clone().addScaledVector(fwd, Math.min(speed * dt, Math.max(0.01, 0.3 * Math.min(nearest, ahead ? ahead.d : Infinity))));   // never more than a third of the way to a surface in one frame
     if (bodies.some(b => next.distanceTo(b.c) < b.r * 1.08 && next.distanceTo(b.c) < shipPos.distanceTo(b.c))) return;   // never into a planet or moon
     shipPos.copy(next);
+    // close enough that the far planet shows at its real size: it becomes the planet you're at, at the distance it really is
+    if (far && far.diamKm / far.distKm * (innerHeight / 2) / Math.tan(THREE.MathUtils.degToRad(worldFov / 2)) >= LOCAL_PX[1]) driveArrive(far);   // (its real size, not its marker's)
+  }
+  const FAR_CONE = 0.1;                                // rad, about 6 deg
+  function driveArrive(o) {
+    measureLocal();
+    const dir = o.dirLocal.clone(), dKm = o.distKm;
+    arriveAt(o.host, dir, o.q.name);                     // the one way to be at a place (the same a warp uses at its swap)
+    shipPos.copy(dir).multiplyScalar(KM_SCENE - dKm * k); sysWorld.position.copy(shipPos).negate(); syncSysRig();
+    measureLocal(); saveDeep();
   }
   window.__driveDebug = () => ({ thr: +drive.thr.toFixed(3), held: drive.held, firing: drive.firing, driving: driving(), listening: drive.listening, shots: drive.shots,
     reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), navWarp, owning: drive.owning,
-    ship: shipPos.toArray(), target: nav.target, bolts: bolts.length, lev: drive.lev, spd: drive.spd, near: drive.near, read: thrRead.textContent,
+    ship: shipPos.toArray(), target: nav.target, bolts: bolts.length, lev: drive.lev, spd: drive.spd, near: drive.near, far: drive.far, read: thrRead.textContent,
     aim: bolts.filter(b => b.g.parent === aimLayer).map(b => { const v = b.g.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }),   /* your lasers on screen, px */ q: spaceRig.quaternion.toArray(),
     fwd: new THREE.Vector3(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
     up: new THREE.Vector3(0, 1, 0).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
@@ -4973,7 +5008,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 80';
+    tag.textContent = 'SCREEN 2026-12-10 · 81';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

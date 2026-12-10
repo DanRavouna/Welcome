@@ -52,7 +52,7 @@ Find a section by searching for its title (the words in capitals); line numbers 
 - Calendar data: `calCall(name, ...)` on `window.Launcher` (app 1.5+) or `window.__calSource`. No source, or no access: a note in the window (with ALLOW). Event titles only ever go in as text (`calEl`, `textContent`); colours are checked (`safeColor`).
 
 ### DRIVING (after the battery test)
-- `drive` state; `driveUpdate(dt)` runs first every frame: throttle, moving `shipPos` along the view (speed from the nearest body, never into one), the gyro switching off 10 s after the last use, the reticle, hiding the buttons off the plain home view. It writes `navWarp` / `travelV` / `worldFov` only when no flight or warp owns them, and restores them.
+- `drive` state; `driveUpdate(dt)` runs first every frame: throttle, moving `shipPos` along the view (speed from what's ahead: a scene body, or a far planet near the reticle, flown at straight and arrived at with `driveArrive` = `arriveAt`; never into a body), `measureLocal` (the system's planets measured from the ship), the gyro switching off 10 s after the last use, the reticle, hiding the buttons off the plain home view. It writes `navWarp` / `travelV` / `worldFov` only when no flight or warp owns them, and restores them.
 - Gyro: `devicemotion` listened to only while driving; `GYRO` holds the gain and the signs (one place to flip a direction). `driveRelease()` (from `closeEverything`, pause, screen off) lets go of both buttons.
 
 ### Every frame (`animate`)

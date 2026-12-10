@@ -34,8 +34,11 @@ with Game() as g:
     for i in range(28): g.wait(1000)            # 30 s in all at full throttle, straight at the planet
     dmin = DD(g)['bodyDist']
     check('30 s at full throttle straight at the planet: it never gets inside it', dmin > 0, dmin)
-    g.js("window.__shipAhead(30)"); g.wait(12000); sd = g.js('window.__shipsDebug()')
-    check('...while the throttle is on, ships keep coming and stay around you (a still ship ahead is still there 12 s later)', sd['ships'] >= 2 and sd['test'] == [0], sd)
+    g.js("window.__shipAhead(60)"); t0 = g.js('window.__shipsDebug()')['testDist'][0]; g.wait(1500); t1 = g.js('window.__shipsDebug()')['testDist']
+    check('...while the throttle is on you gain on a ship ahead (it comes closer)', t1 and t1[0] < t0 - 10, (t0, t1))
+    n = []
+    for i in range(10): g.wait(1000); n.append(g.js('window.__shipsDebug()')['ships'])
+    check('...and ships keep coming while you drive (at full throttle)', max(n) >= 3 and sum(n) / len(n) >= 1.5, n)
     g.js("window.__clearTestShips()")
     throttle(g, 0); g.wait(1500); d = DD(g)
     check('throttle back to STOP: the ship stops, the dots calm down', d['read'] == 'STOP' and d['thr'] == 0 and d['navWarp'] == 1 and not d['owning'], d)
@@ -94,4 +97,17 @@ with Game() as g:
     # no gyro events at all (as here): after 2 s of driving a note says so
     throttle(g, 0.3); g.wait(2600); n = DD(g)['gyroNote']; throttle(g, 0)
     check('no gyro signal: after 2 s of driving a note says so', n)
+    # a far planet: from Saturn, aim near Jupiter and drive: its tag counts down, you fly straight at it and end up at Jupiter
+    g.js("window.__deepGo('pl:SATURN')"); g.wait_warp(); g.js("window.__face('JUPITER')"); g.wait(500)
+    tag = lambda: g.js("[...document.querySelectorAll('text')].map(t => t.textContent).find(t => t.startsWith('JUPITER')) || ''")
+    tags = [tag()]; throttle(g, 0.1); arrived = None
+    for i in range(40):
+        g.wait(1000); tags.append(tag())
+        if g.where() == ('sol', 'JUPITER'): arrived = i + 1; break
+    au = [float(t.split()[-2]) for t in tags if t.endswith('AU')]
+    check('driving at x1 toward Jupiter from Saturn: its distance on the tag counts down', len(au) >= 3 and all(b <= a for a, b in zip(au, au[1:])) and au[-1] < au[0] / 3, tags)
+    check('...and you arrive at Jupiter (about 17 s at x1)', arrived is not None and arrived < 30, arrived)
+    g.wait(1000); d = DD(g); throttle(g, 0)
+    check('...Jupiter is there, ahead, at a real distance, and you keep flying toward it', d['bodyDist'] is not None and d['bodyDist'] > 0 and d['far'] is None, d['bodyDist'])
+    g.reload(); check('...a reload keeps you at Jupiter', g.where() == ('sol', 'JUPITER'))
 done()

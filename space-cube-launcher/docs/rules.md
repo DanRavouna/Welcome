@@ -43,7 +43,8 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Your lasers hit ships, never whales: 3 hits and the ship breaks apart, its polygons flying off and fading (Dan, 2026-12-10; "we'll set up life later"). One press of FIRE is one hit (its two bolts count once).
 - The pieces fly 3 to 5 s each before they fade (Dan, 2026-12-10).
 - The pedal is a throttle slider (Dan, 2026-12-10): it stays where you leave it, and its end is 10x the old top speed (the first tick is the old top speed). Chosen: anything that stops driving (a window, the map, pause) sets it back to STOP, so nothing flies on its own.
-- Driving with the throttle is not a warp: ships keep coming and stay around you, so you can shoot while moving (Dan, 2026-12-10).
+- Driving with the throttle is not a warp: ships keep coming, so you can shoot while moving; they still fall behind at your speed, so you can gain on one (Dan, 2026-12-10).
+- Your speed comes from what you're heading for, not the nearest body; the throttle flies you to the other planets of the system: aim near one and you fly straight at it, its distance counts down, and you arrive there (Dan, 2026-12-10).
 - Chosen: the gyro steers only while you drive (pedal or fire in use, and 10 s after), so the home screen never turns by itself; untouched, nothing listens. Turning the phone turns space the opposite way in the camera's frame (all three axes, roll included), like a window. A tap on FIRE fires once, holding it keeps firing. The buttons show only on the plain home view (not over app cubes, groups or the keyboard). The pedal flies through the planet scene you're at and never into a body; at a landmark it only gives the feeling of thrust. A free position is not saved.
 
 ## Messages (2026-12-09)
