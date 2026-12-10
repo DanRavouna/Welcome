@@ -36,7 +36,7 @@ with sync_playwright() as p:
     a=pg.evaluate("({n:APP.game.state.caught.length, used:APP.game.state.used|0, cost:APP.game.actKeepCost(APP.game.make(window.__k,1)).cost})")
     tap(); ck('the knock-out lands', landed())
     f=[x for x in pg.evaluate("ACT.foes()") if x['mode']=='down']
-    ck('at 0 HP it bursts into particles that will gather (mode down, gathering, 28 particles, none joined yet)', len(f)==1 and f[0]['ph']=='gather' and f[0]['parts']==28 and f[0]['joined']<=1, f)
+    ck('at 0 HP it bursts into particles that will gather (mode down, gathering, 48 particles, none joined yet)', len(f)==1 and f[0]['ph']=='gather' and f[0]['parts']==48 and f[0]['joined']<=1, f)
     ck('no orb drops and nothing goes into the pouch', pg.evaluate("ACT.orbs().length")==0 and pg.evaluate("APP.game.state.pouch.length")==0)
     # 2. stand on it from the start: not picked while it gathers, picked the moment it is ready (5 s), logged over real time
     pg.evaluate("(()=>{const m=ACT.enemies.find(x=>x.mode==='down'); WORLD.setPos(m.x, m.y+4)})()"); pg.wait_for_timeout(200)
@@ -51,9 +51,9 @@ with sync_playwright() as p:
     foe('new'); n0=pg.evaluate("APP.game.state.caught.length"); tap(); ck('the second knock-out lands', landed())
     pg.evaluate("(()=>{const p=WORLD.pos(); const q={x:p.x-9*32, y:p.y}; WORLD.setPos(q.x,q.y); const h=ACT.hero; if(h){h.x=q.x; h.y=q.y;}})()")
     L=log_foes(16600)
-    js=[r[2] for r in L if r[4]]; full=[r[0] for r in L if r[2]==28]; ready=[r[0] for r in L if r[1]=='ready']; gone=[r[0] for r in L if not r[4]]
-    ck('the particles come back one by one: the joined count only grows, through at least 20 distinct steps', all(js[i]>=js[i-1] for i in range(1,len(js))) and len(set(js))>=20, sorted(set(js)))
-    ck('all 28 have joined at about 5 s (4.6 to 5.4 s), and that is when it is ready', full and ready and 4600<=full[0]<=5400 and abs(full[0]-ready[0])<80, [full[:1], ready[:1]])
+    js=[r[2] for r in L if r[4]]; full=[r[0] for r in L if r[2]==48]; ready=[r[0] for r in L if r[1]=='ready']; gone=[r[0] for r in L if not r[4]]
+    ck('the particles come back one by one: the joined count only grows, through at least 30 distinct steps', all(js[i]>=js[i-1] for i in range(1,len(js))) and len(set(js))>=30, sorted(set(js)))
+    ck('all of them have joined at about 5 s (4.6 to 5.4 s), and that is when it is ready', full and ready and 4600<=full[0]<=5400 and abs(full[0]-ready[0])<80, [full[:1], ready[:1]])
     g1=[r for r in L if 2000<=r[0]<=4500 and r[1]=='gather']; g2=[r for r in L if 6000<=r[0]<=14000 and r[1]=='ready']
     h1, h2 = hz(g1), hz(g2); b1=sum(r[3] for r in g1)/max(1,len(g1)); bb2=sum(r[3] for r in g2)/max(1,len(g2))
     ck('ready, the glow pulses faster (about 3 a second, at least twice the gathering pulse)', h2>=2.4 and h2>=2*h1*0.9, [round(h1,2), round(h2,2)])

@@ -216,7 +216,7 @@ const ACT = (() => {
     const r = H.onKill ? H.onKill(m.k, hero.k) : null;
     if (r) { const o = heroPos(); num(m.x, m.y - 34, '+' + r.xp + ' XP', '#A7F04A'); if (r.ess) num(o.x, o.y - 34, '+' + r.ess + ' essence', '#C9A8FF'); else if (r.txp) num(o.x, o.y - 34, '+' + r.txp + ' trainer XP', '#C9A8FF'); if (r.lv) { num(o.x, o.y - 48, 'Level ' + r.lv + '!', '#FFD86B'); if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); } }   // a foe down is heard as the blow; only a level grown adds a sound
   }
-  const GATHER_S = 5, READY_S = 10, FADE_S = 0.8, KEEP_PARTS = 28, KEEP_OUT_S = 0.35, KEEP_BACK_S = 0.35, PICK_R = 1.2, KEEP_CALM_R = 5;   // 5 s to gather; ready for 10 s; picked within 1.2 tiles (the old orb's reach); while you are near it the others within 5 tiles let you be
+  const GATHER_S = 5, READY_S = 10, FADE_S = 0.8, KEEP_PARTS = 48, KEEP_OUT_S = 0.35, KEEP_BACK_S = 0.35, PICK_R = 1.2, KEEP_CALM_R = 5;   // 5 s to gather; ready for 10 s; picked within 1.2 tiles (the old orb's reach); while you are near it the others within 5 tiles let you be
   let spentAt = 0;
   // where particle p is at time t after the burst ({x, y} offset in px from the glow's centre), or null once it has joined
   function partAt(p, t) {
@@ -467,9 +467,9 @@ const ACT = (() => {
     E.forEach((m) => { if (!(m.frozen > 0)) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy); c.fillStyle = 'rgba(190,225,255,0.45)'; c.fillRect(mx - 13, my - 30, 26, 28); c.fillStyle = '#FFFFFF'; [[-9, -24], [6, -12], [-2, -4]].forEach(([a, b]) => c.fillRect(mx + a, my + b, 2, 2)); });
     // the keep: the particles of the burst and the glow they gather into (white-hot at the centre, the critter's colour around it)
     E.forEach((m) => { if (m.mode !== 'down' || !m.parts) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy) - 12, col = m.k.element.color, g = glowOf(m), ready = m.ph === 'ready', fade = m.ph === 'fade';
-      const n = joinedOf(m), R = (fade ? 1 - m.fadeT / FADE_S : 1) * ((4 + 8 * n / KEEP_PARTS) * (0.85 + 0.3 * g) + (ready ? 5 : 0));
+      const n = joinedOf(m), R = (fade ? 1 - m.fadeT / FADE_S : 1) * ((9 + 8 * n / KEEP_PARTS) * (0.85 + 0.3 * g) + (ready ? 6 : 0));
       c.save();
-      if (R > 0.5) { const gr = c.createRadialGradient(mx, my, 0, mx, my, R * 2.2); gr.addColorStop(0, 'rgba(255,255,240,' + Math.min(1, 0.5 + 0.5 * g).toFixed(2) + ')'); gr.addColorStop(0.35, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, (ready ? 0.65 : 0.4) + 0.4 * g); c.fillStyle = gr; c.beginPath(); c.arc(mx, my, R * 2.2, 0, 6.3); c.fill(); c.globalAlpha = 1; }
+      if (R > 0.5) { const gr = c.createRadialGradient(mx, my, 0, mx, my, R * 2.2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.45, 'rgba(255,255,255,' + Math.min(1, 0.7 + 0.3 * g).toFixed(2) + ')'); gr.addColorStop(0.72, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, (ready ? 0.65 : 0.4) + 0.4 * g); c.fillStyle = gr; c.beginPath(); c.arc(mx, my, R * 2.2, 0, 6.3); c.fill(); c.globalAlpha = 1; }
       if (!fade) m.parts.forEach((p) => { const q = partAt(p, m.gT); if (!q) return; c.fillStyle = '#FFFFFF'; c.fillRect(e.snap(mx + q.x) - 1, e.snap(my + q.y) - 1, 3, 3); });
       c.restore(); });
     FX.forEach((f) => { if (f.k !== 'cold') return; const k = f.t / f.life, fx = e.snap(f.x - e.cx), fy = e.snap(f.y - e.cy); c.save(); c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#DCEFF8'; c.beginPath(); c.ellipse(fx, fy, f.r, f.r * 0.75, 0, 0, 6.3); c.fill(); c.globalAlpha = 0.8 * (1 - k); for (let i = 0; i < 16; i++) { const a = i * 0.39 + 0.2; c.fillStyle = i % 2 ? '#FFFFFF' : '#9CC8FF'; c.fillRect(e.snap(fx + Math.cos(a) * f.r) - 1, e.snap(fy + Math.sin(a) * f.r * 0.75) - 1, 2, 2); } c.restore(); });   // the cold that stays after a Frost critter's slam

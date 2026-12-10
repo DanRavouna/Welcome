@@ -8,7 +8,7 @@ ok kept at the price of any keep, and it is the one that was knocked out
 ok the kept one is off the map
 ok the second knock-out lands
 ok the particles come back one by one: the joined count only grows, through at least # distinct steps
-ok all # have joined at about # s (# to # s), and that is when it is ready
+ok all of them have joined at about # s (# to # s), and that is when it is ready
 ok ready, the glow pulses faster (about # a second, at least twice the gathering pulse)
 ok ready, the glow is brighter (mean at least # times the gathering glow)
 ok not picked, it fades back into the grass at about # s (# to #), not kept
