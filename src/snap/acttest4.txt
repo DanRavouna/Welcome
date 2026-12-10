@@ -9,8 +9,9 @@ ok the kept one is off the map
 ok the second knock-out lands
 ok the particles come back one by one: the joined count only grows, through at least # distinct steps
 ok all of them have joined at about # s (# to # s), and that is when it is ready
-ok ready, the glow pulses faster (about # a second, at least twice the gathering pulse)
-ok ready, the glow is brighter (mean at least # times the gathering glow)
+ok the pulse speeds up gradually: about # a second at the burst, # when ready, never slowing, no step over # between frames
+ok the glow brightens gradually: ready it is at least # times as bright as in the first second, and no frame jumps more than #
+ok the glow grows gradually to its final size: never shrinks, no step over # px between frames, final size (#) reached when ready
 ok not picked, it fades back into the grass at about # s (# to #), not kept
 ok review copy: a pouch held from before still opens the card with Keep and Let it go
 errors: none

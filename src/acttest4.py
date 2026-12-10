@@ -23,7 +23,7 @@ with sync_playwright() as p:
     foe(kind); tap(); pg.wait_for_timeout(600)
   if REV:
     def log_foes(ms):   # [t, ph, joined, glow, still on the map (1/0), kept count] of the critter just knocked out, every frame, against the clock
-      return pg.evaluate("""(ms)=>new Promise(res=>{const out=[];const t0=performance.now();const tick=()=>{const f=ACT.foes().find(m=>m.mode==='down');out.push([Math.round(performance.now()-t0), f?f.ph:null, f?f.joined:0, f?f.glow:0, f?1:0, APP.game.state.caught.length]); if(performance.now()-t0<ms) requestAnimationFrame(tick); else res(out);}; requestAnimationFrame(tick);})""", ms)
+      return pg.evaluate("""(ms)=>new Promise(res=>{const out=[];const t0=performance.now();const tick=()=>{const f=ACT.foes().find(m=>m.mode==='down');out.push([Math.round(performance.now()-t0), f?f.ph:null, f?f.joined:0, f?f.glow:0, f?1:0, APP.game.state.caught.length, f?f.size:0, f?f.pulse:0]); if(performance.now()-t0<ms) requestAnimationFrame(tick); else res(out);}; requestAnimationFrame(tick);})""", ms)
     def landed():
       for _ in range(40):
         if pg.evaluate("ACT.foes().some(f=>f.mode==='down')"): return True
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     a=pg.evaluate("({n:APP.game.state.caught.length, used:APP.game.state.used|0, cost:APP.game.actKeepCost(APP.game.make(window.__k,1)).cost})")
     tap(); ck('the knock-out lands', landed())
     f=[x for x in pg.evaluate("ACT.foes()") if x['mode']=='down']
-    ck('at 0 HP it bursts into particles that will gather (mode down, gathering, 48 particles, none joined yet)', len(f)==1 and f[0]['ph']=='gather' and f[0]['parts']==48 and f[0]['joined']<=1, f)
+    ck('at 0 HP it bursts into particles that will gather (mode down, gathering, 200 particles, none joined yet)', len(f)==1 and f[0]['ph']=='gather' and f[0]['parts']==200 and f[0]['joined']<=1, f)
     ck('no orb drops and nothing goes into the pouch', pg.evaluate("ACT.orbs().length")==0 and pg.evaluate("APP.game.state.pouch.length")==0)
     # 2. stand on it from the start: not picked while it gathers, picked the moment it is ready (5 s), logged over real time
     pg.evaluate("(()=>{const m=ACT.enemies.find(x=>x.mode==='down'); WORLD.setPos(m.x, m.y+4)})()"); pg.wait_for_timeout(200)
@@ -51,13 +51,18 @@ with sync_playwright() as p:
     foe('new'); n0=pg.evaluate("APP.game.state.caught.length"); tap(); ck('the second knock-out lands', landed())
     pg.evaluate("(()=>{const p=WORLD.pos(); const q={x:p.x-9*32, y:p.y}; WORLD.setPos(q.x,q.y); const h=ACT.hero; if(h){h.x=q.x; h.y=q.y;}})()")
     L=log_foes(16600)
-    js=[r[2] for r in L if r[4]]; full=[r[0] for r in L if r[2]==48]; ready=[r[0] for r in L if r[1]=='ready']; gone=[r[0] for r in L if not r[4]]
+    js=[r[2] for r in L if r[4]]; full=[r[0] for r in L if r[2]==200]; ready=[r[0] for r in L if r[1]=='ready']; gone=[r[0] for r in L if not r[4]]
     ck('the particles come back one by one: the joined count only grows, through at least 30 distinct steps', all(js[i]>=js[i-1] for i in range(1,len(js))) and len(set(js))>=30, sorted(set(js)))
     ck('all of them have joined at about 5 s (4.6 to 5.4 s), and that is when it is ready', full and ready and 4600<=full[0]<=5400 and abs(full[0]-ready[0])<80, [full[:1], ready[:1]])
-    g1=[r for r in L if 2000<=r[0]<=4500 and r[1]=='gather']; g2=[r for r in L if 6000<=r[0]<=14000 and r[1]=='ready']
-    h1, h2 = hz(g1), hz(g2); b1=sum(r[3] for r in g1)/max(1,len(g1)); bb2=sum(r[3] for r in g2)/max(1,len(g2))
-    ck('ready, the glow pulses faster (about 3 a second, at least twice the gathering pulse)', h2>=2.4 and h2>=2*h1*0.9, [round(h1,2), round(h2,2)])
-    ck('ready, the glow is brighter (mean at least 1.6 times the gathering glow)', bb2>=1.6*b1, [round(b1,2), round(bb2,2)])
+    # everything eases from the burst to ready together (Dan, Dec 2026): the pulse speeds up and the glow brightens gradually, no jump at ready
+    pr=[(r[0], r[7]) for r in L if r[4] and r[1] in ('gather','ready')]
+    ck('the pulse speeds up gradually: about 1 a second at the burst, 3 when ready, never slowing, no step over 0.1 between frames', abs(pr[0][1]-1.1)<0.15 and abs([v for t,v in pr if t>=5600][0]-3.0)<0.01 and all(pr[i][1]>=pr[i-1][1]-1e-6 and pr[i][1]-pr[i-1][1]<=0.1 for i in range(1,len(pr))), [pr[0], [x for x in pr if x[0]%1000<20]])
+    e0=[r[3] for r in L if 0<=r[0]<=1000 and r[4]]; e2=[r[3] for r in L if 6000<=r[0]<=14000 and r[1]=='ready']; steps=[abs(L[i][3]-L[i-1][3]) for i in range(1,len(L)) if L[i][4] and L[i-1][4] and L[i][1] in ('gather','ready')]
+    m0, m2 = sum(e0)/max(1,len(e0)), sum(e2)/max(1,len(e2))
+    ck('the glow brightens gradually: ready it is at least 1.6 times as bright as in the first second, and no frame jumps more than 0.15', m2>=1.6*m0 and max(steps)<=0.15, [round(m0,2), round(m2,2), round(max(steps),3)])
+    sz=[(r[0], r[6]) for r in L if r[4] and r[1] in ('gather','ready')]
+    jumps=[round(sz[i][1]-sz[i-1][1],2) for i in range(1,len(sz)) if abs(sz[i][1]-sz[i-1][1])>1.0]
+    ck('the glow grows gradually to its final size: never shrinks, no step over 1 px between frames, final size (10) reached when ready', all(sz[i][1]>=sz[i-1][1]-1e-6 for i in range(1,len(sz))) and not jumps and abs([v for t,v in sz if t>=5600][0]-10)<0.01, [sz[0], [x for x in sz if x[0]%1000<20], jumps[:3]])
     ck('not picked, it fades back into the grass at about 15.8 s (15.2 to 16.5), not kept', gone and 15200<=gone[0]<=16500 and pg.evaluate("APP.game.state.caught.length")==n0, [gone[:1], pg.evaluate("ACT.foes()")])
     # 4. seeds already in the pouch from before still open the card
     pg.evaluate("APP.game.update({pouch:[57]})"); pg.wait_for_timeout(200); pg.click('#pouch'); pg.wait_for_timeout(600); t=pg.inner_text('#screen')
