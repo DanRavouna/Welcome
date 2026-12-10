@@ -2,14 +2,23 @@
 import math
 from sc import Game, check, done
 DD = lambda g: g.js('window.__driveDebug()')
+def pull(g, up=True):                              # a drag on the console's deck, up (the buttons come out) or down (they go back)
+    x, y = g.js("[innerWidth / 2, innerHeight - 25]")
+    g.pg.mouse.move(x, y); g.pg.mouse.down()
+    for k in range(1, 7): g.pg.mouse.move(x, y + (-12 if up else 12) * k); g.wait(16)
+    g.pg.mouse.up(); g.wait(400)
+def out(g):
+    if g.js('window.__driveDebug()')['tucked']: pull(g)
 def press(g, sel):
+    out(g)
     b = g.js(f"(() => {{ const r = document.querySelector('{sel}').getBoundingClientRect(); return [r.x + r.width / 2, r.y + r.height / 2]; }})()")
     g.pg.mouse.move(*b); g.pg.mouse.down(); return b
 def throttle(g, v):                                 # drag the throttle's knob from STOP to v (0..1) and let go
-    r = g.js("(() => { const r = document.getElementById('drivePedal').getBoundingClientRect(); return [r.x, r.y + r.height / 2, r.width]; })()")
-    x0, y, w = r[0] + 29, r[1], r[2] - 58
-    g.pg.mouse.move(x0, y); g.pg.mouse.down()
-    for k in range(1, 9): g.pg.mouse.move(x0 + w * v * k / 8, y); g.wait(16)
+    out(g)
+    r = g.js("(() => { const r = document.getElementById('drivePedal').getBoundingClientRect(); return [r.x + r.width / 2, r.bottom, r.height]; })()")
+    x, y0, h = r[0], r[1] - 29, r[2] - 58                # vertical: STOP at the bottom
+    g.pg.mouse.move(x, y0); g.pg.mouse.down()
+    for k in range(1, 9): g.pg.mouse.move(x, y0 - h * v * k / 8); g.wait(16)
     g.pg.mouse.up()
 def gyro(g, alpha=0, beta=0, gamma=0, ms=500):    # devicemotion events every 16 ms, as a phone sends them
     g.pg.evaluate("""([a, b, c, ms]) => new Promise(res => { const t0 = performance.now(); const iv = setInterval(() => {
@@ -17,7 +26,14 @@ def gyro(g, alpha=0, beta=0, gamma=0, ms=500):    # devicemotion events every 16
       if (performance.now() - t0 > ms) { clearInterval(iv); res(); } }, 16); })""", [alpha, beta, gamma, ms])
 with Game() as g:
     g.fresh(); g.wait(1500)
-    d = DD(g); check('home: the throttle (at STOP) and fire buttons show, nothing is driving', not d['hidden'] and not d['driving'] and not d['listening'] and d['read'] == 'STOP', d)
+    d = DD(g); check('home: the throttle and fire buttons are tucked in the console, nothing is driving', d['tucked'] and not d['driving'] and not d['listening'] and d['read'] == 'STOP', d)
+    vis = lambda: g.js("(() => { const r = document.getElementById('driveFire').getBoundingClientRect(), c = document.getElementById('console').getBoundingClientRect(); return [+getComputedStyle(document.getElementById('driveFire')).opacity, r.bottom <= c.top]; })()")
+    check('...and not seen', vis()[0] < 0.05, vis())
+    pull(g); g.wait(300); check('pull up from the console: they come out, above it', not DD(g)['tucked'] and vis()[0] > 0.95 and vis()[1], vis())
+    pull(g, False); g.wait(300); check('pull down: they go back', DD(g)['tucked'] and vis()[0] < 0.05, vis())
+    pull(g); g.wait(10800); check('out but unused for 10 s: they go back by themselves', DD(g)['tucked'], DD(g)['tucked'])
+    empty = g.js("document.getElementById('recentEmpty').innerText.trim()")
+    check('no line of text on the empty home screen', 'SEARCH' not in empty, empty)
     q0 = DD(g)['q']; gyro(g, beta=-90, ms=400); q1 = DD(g)['q']
     check('untouched: turning the phone does nothing (the gyro is not even listened to)', max(abs(a - b) for a, b in zip(q0, q1)) < 0.01 and not DD(g)['listening'], (q0, q1))
     # the throttle, over real time, facing the planet

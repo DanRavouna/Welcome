@@ -4383,7 +4383,7 @@
   const mHidden = () => mBezel.offsetHeight / 2;
   // h (below) counts from the bezel's top: the tray starts at its middle, so h = the bezel's half + the tray's own height.
   const mFloor = () => { const p = document.getElementById('drivePedal'), c = consoleEl.getBoundingClientRect().top;
-    return p && !document.body.classList.contains('driveHide') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
+    return p && !document.body.classList.contains('driveHide') && !document.body.classList.contains('driveIn') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
   const mFull = () => Math.max(220, Math.min(560, mFloor() - clockEl.getBoundingClientRect().top - mHidden() - 16));
   const mRest = () => mState.playing && !holo ? mBezel.offsetHeight + M_LIP : 0;     // the whole edge out below the bezel; none while the window (calendar...) is open
   function mSetH(h, anim) {
@@ -4788,7 +4788,7 @@
   // way beta does: alpha = up/down, beta = left/right, gamma = roll. Then, on Dan's word (2026-11-28), up/down and
   // left/right each felt reversed: both flipped. Roll is untouched.
   const GYRO = { gain: 1, x: ['alpha', -1], y: ['beta', -1], z: ['gamma', 1] };
-  const drive = { thr: 0, lev: 0, pid: null, spd: 0, held: false, firing: false, last: 0, owning: false, listening: false, gyroT: 0, gyroSeen: false, since: 0, shotUntil: 0, fireTimer: 0, shots: 0 };
+  const drive = { tucked: true, outAt: 0, thr: 0, lev: 0, pid: null, spd: 0, held: false, firing: false, last: 0, owning: false, listening: false, gyroT: 0, gyroSeen: false, since: 0, shotUntil: 0, fireTimer: 0, shots: 0 };
   const pedalEl = document.getElementById('drivePedal'), fireEl = document.getElementById('driveFire');
   const reticleEl = document.getElementById('reticle'), gyroNoteEl = document.getElementById('gyroNote');
   const driving = () => drive.held || drive.firing || (drive.last > 0 && performance.now() - drive.last < DRIVE_HOLD_MS);
@@ -4835,17 +4835,32 @@
   function setThrottle(v) {
     v = Math.max(0, Math.min(1, v)); if (v < 0.02) v = 0;
     drive.lev = v; drive.held = v > 0; pedalEl.classList.toggle('on', v > 0);
-    const w = pedalEl.clientWidth || 200, x = 4 + v * (w - 58);
-    thrKnob.style.transform = `translateX(${x - 4}px)`; thrFill.style.width = (x + 25) + 'px';
+    const h = pedalEl.clientHeight || 210, y = v * (h - 58);                // vertical (Dan, 2026-12-10): STOP at the bottom, x10 at the top
+    thrKnob.style.transform = `translateY(${-y}px)`; thrFill.style.height = (y + 29) + 'px';
     thrRead.textContent = v ? '×' + (10 * v).toFixed(1) : 'STOP'; pedalEl.setAttribute('aria-valuenow', (10 * v).toFixed(1));
   }
-  function thrAt(e) { const r = pedalEl.getBoundingClientRect(); setThrottle((e.clientX - r.left - 29) / Math.max(1, r.width - 58)); driveUse(); }
+  function thrAt(e) { const r = pedalEl.getBoundingClientRect(); setThrottle((r.bottom - e.clientY - 29) / Math.max(1, r.height - 58)); driveUse(); }
   pedalEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (drive.pid !== null) return;
     drive.pid = e.pointerId; try { pedalEl.setPointerCapture(e.pointerId); } catch (x) {} thrAt(e); });
   pedalEl.addEventListener('pointermove', e => { e.stopPropagation(); if (e.pointerId === drive.pid) thrAt(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pedalEl.addEventListener(t, e => { e.stopPropagation(); if (e.pointerId === drive.pid) { drive.pid = null; driveUse(); } }));
   pedalEl.addEventListener('contextmenu', e => e.preventDefault());
   setThrottle(0);
+  // The throttle and FIRE stay tucked in the console until you pull them up from it; pulling down puts them back (and stops you).
+  function driveTuck(tuck) {
+    drive.tucked = tuck; document.body.classList.toggle('driveIn', tuck);
+    if (tuck) driveRelease(); else drive.outAt = performance.now();
+  }
+  document.body.classList.add('driveIn');
+  (() => {
+    const deck = consoleEl.querySelector('.deck'); let y0 = null, id = null;
+    deck.addEventListener('pointerdown', e => { e.stopPropagation(); y0 = e.clientY; id = e.pointerId; try { deck.setPointerCapture(id); } catch (x) {} });
+    deck.addEventListener('pointermove', e => { if (e.pointerId !== id || y0 === null) return; e.stopPropagation();
+      const dy = e.clientY - y0;
+      if (dy < -30 && drive.tucked) { driveTuck(false); y0 = null; }
+      else if (dy > 30 && !drive.tucked) { driveTuck(true); y0 = null; } });
+    ['pointerup', 'pointercancel'].forEach(t => deck.addEventListener(t, e => { e.stopPropagation(); if (e.pointerId === id) { y0 = null; id = null; } }));
+  })();
   hold(fireEl, () => {                                   // a tap fires once; holding keeps firing
     if (drive.firing) return; drive.firing = true; fireEl.classList.add('on'); driveUse(); shoot();
     drive.fireTimer = setInterval(() => { if (drive.firing) { shoot(); driveUse(); } }, 180);
@@ -4857,7 +4872,8 @@
     if (drive.listening) gyroNoteEl.hidden = drive.gyroSeen || now - drive.since < 2000;
     reticleEl.classList.toggle('on', now < drive.shotUntil);
     const hide = openGroupIdx >= 0 || kbdOpen || !!searchInput.value || homeView === 'groups';   // only on the plain home view: never over app cubes
-    if (hide !== document.body.classList.contains('driveHide')) { document.body.classList.toggle('driveHide', hide); if (hide) driveRelease(); }
+    if (hide !== document.body.classList.contains('driveHide')) { document.body.classList.toggle('driveHide', hide); if (hide) { driveRelease(); driveTuck(true); } }
+    if (!drive.tucked && !driving() && now - drive.outAt > DRIVE_HOLD_MS) driveTuck(true);   // unused for 10 s (throttle at STOP, not firing): back into the console
     drive.thr += (drive.lev - drive.thr) * Math.min(1, dt * (drive.lev > drive.thr ? 2.5 : 4));
     if (drive.thr < 0.003) { drive.thr = 0; if (drive.owning) { drive.owning = false; navWarp = 1; travelV = 0; worldFov = 55; } return; }
     if (travel || deepJump) { drive.owning = false; if (drive.lev) setThrottle(0); return; }   // a flight or a warp owns the ship and the view (and stops the throttle: you arrive and stay)
@@ -4898,7 +4914,7 @@
     measureLocal(); saveDeep();
   }
   window.__driveDebug = () => ({ thr: +drive.thr.toFixed(3), held: drive.held, firing: drive.firing, driving: driving(), listening: drive.listening, shots: drive.shots,
-    reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), navWarp, owning: drive.owning,
+    reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), tucked: drive.tucked, navWarp, owning: drive.owning,
     ship: shipPos.toArray(), target: nav.target, bolts: bolts.length, lev: drive.lev, spd: drive.spd, near: drive.near, far: drive.far, read: thrRead.textContent,
     aim: bolts.filter(b => b.g.parent === aimLayer).map(b => { const v = b.g.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }),   /* your lasers on screen, px */ q: spaceRig.quaternion.toArray(),
     fwd: new THREE.Vector3(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
@@ -5008,7 +5024,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 81';
+    tag.textContent = 'SCREEN 2026-12-10 · 82';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

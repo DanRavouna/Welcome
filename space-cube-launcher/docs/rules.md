@@ -42,6 +42,7 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Your lasers always meet in the reticle's centre: no wobble, and they fly in your view's frame, so turning the phone never throws them off (Dan, 2026-12-10). The squadrons' shots keep a small wobble.
 - Your lasers hit ships, never whales: 3 hits and the ship breaks apart, its polygons flying off and fading (Dan, 2026-12-10; "we'll set up life later"). One press of FIRE is one hit (its two bolts count once).
 - The pieces fly 3 to 5 s each before they fade (Dan, 2026-12-10).
+- Less clutter (Dan, 2026-12-10): the throttle is vertical; the throttle and FIRE stay tucked in the console until you pull them up from it; pulling down, or 10 s unused, puts them back. No "search to launch an app" text on the empty home.
 - The pedal is a throttle slider (Dan, 2026-12-10): it stays where you leave it, and its end is 10x the old top speed (the first tick is the old top speed). Chosen: anything that stops driving (a window, the map, pause) sets it back to STOP, so nothing flies on its own.
 - Driving with the throttle is not a warp: ships keep coming, so you can shoot while moving; they still fall behind at your speed, so you can gain on one (Dan, 2026-12-10).
 - Your speed comes from what you're heading for, not the nearest body; the throttle flies you to the other planets of the system: aim near one and you fly straight at it, its distance counts down, and you arrive there (Dan, 2026-12-10).

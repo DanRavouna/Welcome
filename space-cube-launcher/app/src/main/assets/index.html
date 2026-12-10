@@ -242,18 +242,22 @@
   .driveBtn span { font: 700 7px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; }
   .driveBtn.on { color: #fff; box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 22px rgba(125,255,198,.8), inset 0 0 16px rgba(125,255,198,.6); border-color: #7dffc6; }
   body.driveHide .driveBtn { opacity: 0; pointer-events: none; }
+  /* tucked into the console until you pull them up from it (Dan, 2026-12-10): they slide down behind the deck */
+  .driveBtn { transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1); }
+  body.driveIn .driveBtn { transform: translateY(calc(100% + 70px)); opacity: 0; pointer-events: none; }
+  #console .deck { pointer-events: auto; touch-action: none; }
   /* the throttle (Dan, 2026-12-10): a slider that stays where you leave it; the first tick is the old full speed, the end is 10x */
-  .driveBtn.thr { width: 200px; border-radius: 31px; display: block; background: rgba(5,12,28,.85); overflow: hidden; }
-  .thrFill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: linear-gradient(90deg, rgba(44,198,223,.25), rgba(125,255,198,.55)); pointer-events: none; }
-  .thrTicks { position: absolute; left: 31px; right: 31px; top: 50%; height: 14px; margin-top: -7px; pointer-events: none;
-    background: repeating-linear-gradient(90deg, rgba(185,251,255,.45) 0 1px, transparent 1px 10%); }
-  .thrName { position: absolute; right: 12px; top: 50%; transform: translateY(-50%); opacity: .7; pointer-events: none; }
-  .thrKnob { position: absolute; top: 4px; left: 4px; width: 50px; height: 50px; border-radius: 50%; pointer-events: none;
+  .driveBtn.thr { height: 210px; border-radius: 31px; display: block; background: rgba(5,12,28,.85); overflow: hidden; }
+  .thrFill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, rgba(44,198,223,.25), rgba(125,255,198,.55)); pointer-events: none; }
+  .thrTicks { position: absolute; top: 31px; bottom: 31px; left: 50%; width: 14px; margin-left: -7px; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(185,251,255,.45) 0 1px, transparent 1px 10%); background-position: 0 100%; }
+  .thrName { position: absolute; top: 10px; left: 0; right: 0; text-align: center; opacity: .7; pointer-events: none; }
+  .thrKnob { position: absolute; bottom: 4px; left: 4px; width: 50px; height: 50px; border-radius: 50%; pointer-events: none;
     background: radial-gradient(circle at 40% 35%, #f4f8fc, #9aa6b6 70%, #5d6878); box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 12px rgba(95,227,242,.6);
     display: flex; align-items: center; justify-content: center; color: #0a1424; }
   .thrKnob span { font-size: 9px; letter-spacing: .04em; }
   .driveBtn.thr.on .thrKnob { box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 18px rgba(125,255,198,.9); }
-  #gyroNote { position: absolute; left: 22px; bottom: calc(150px + var(--inset-bottom) + 80px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
+  #gyroNote { position: absolute; left: 22px; bottom: calc(150px + var(--inset-bottom) + 228px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
     color: #ffb36b; text-shadow: 0 0 6px rgba(255,179,107,.7); pointer-events: none; }
   #reticle { position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .5s; }
   #reticle.on { opacity: 1; transition: opacity .12s; }
@@ -619,7 +623,7 @@
 <div id="groupTitle"></div>
 <button id="groupBack" class="roundBtn" aria-label="Back to groups">←</button>
 <button id="hideBtn" class="roundBtn" aria-label="Show groups">▦</button>
-<div id="recentEmpty"><div>SEARCH TO LAUNCH AN APP</div><button id="usageAsk" class="chromeBtn" style="display:none">Allow usage access</button><p id="usageWhy" >So apps you open anywhere show up here</p></div>
+<div id="recentEmpty"><button id="usageAsk" class="chromeBtn" style="display:none">Allow usage access</button><p id="usageWhy" >So apps you open anywhere show up here</p></div>
 <div id="appScreen">
   <button id="backBtn">← Back</button>
   <div id="appName">App</div>
@@ -5379,7 +5383,7 @@ window.CAT = (() => {
   const mHidden = () => mBezel.offsetHeight / 2;
   // h (below) counts from the bezel's top: the tray starts at its middle, so h = the bezel's half + the tray's own height.
   const mFloor = () => { const p = document.getElementById('drivePedal'), c = consoleEl.getBoundingClientRect().top;
-    return p && !document.body.classList.contains('driveHide') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
+    return p && !document.body.classList.contains('driveHide') && !document.body.classList.contains('driveIn') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
   const mFull = () => Math.max(220, Math.min(560, mFloor() - clockEl.getBoundingClientRect().top - mHidden() - 16));
   const mRest = () => mState.playing && !holo ? mBezel.offsetHeight + M_LIP : 0;     // the whole edge out below the bezel; none while the window (calendar...) is open
   function mSetH(h, anim) {
@@ -5784,7 +5788,7 @@ window.CAT = (() => {
   // way beta does: alpha = up/down, beta = left/right, gamma = roll. Then, on Dan's word (2026-11-28), up/down and
   // left/right each felt reversed: both flipped. Roll is untouched.
   const GYRO = { gain: 1, x: ['alpha', -1], y: ['beta', -1], z: ['gamma', 1] };
-  const drive = { thr: 0, lev: 0, pid: null, spd: 0, held: false, firing: false, last: 0, owning: false, listening: false, gyroT: 0, gyroSeen: false, since: 0, shotUntil: 0, fireTimer: 0, shots: 0 };
+  const drive = { tucked: true, outAt: 0, thr: 0, lev: 0, pid: null, spd: 0, held: false, firing: false, last: 0, owning: false, listening: false, gyroT: 0, gyroSeen: false, since: 0, shotUntil: 0, fireTimer: 0, shots: 0 };
   const pedalEl = document.getElementById('drivePedal'), fireEl = document.getElementById('driveFire');
   const reticleEl = document.getElementById('reticle'), gyroNoteEl = document.getElementById('gyroNote');
   const driving = () => drive.held || drive.firing || (drive.last > 0 && performance.now() - drive.last < DRIVE_HOLD_MS);
@@ -5831,17 +5835,32 @@ window.CAT = (() => {
   function setThrottle(v) {
     v = Math.max(0, Math.min(1, v)); if (v < 0.02) v = 0;
     drive.lev = v; drive.held = v > 0; pedalEl.classList.toggle('on', v > 0);
-    const w = pedalEl.clientWidth || 200, x = 4 + v * (w - 58);
-    thrKnob.style.transform = `translateX(${x - 4}px)`; thrFill.style.width = (x + 25) + 'px';
+    const h = pedalEl.clientHeight || 210, y = v * (h - 58);                // vertical (Dan, 2026-12-10): STOP at the bottom, x10 at the top
+    thrKnob.style.transform = `translateY(${-y}px)`; thrFill.style.height = (y + 29) + 'px';
     thrRead.textContent = v ? '×' + (10 * v).toFixed(1) : 'STOP'; pedalEl.setAttribute('aria-valuenow', (10 * v).toFixed(1));
   }
-  function thrAt(e) { const r = pedalEl.getBoundingClientRect(); setThrottle((e.clientX - r.left - 29) / Math.max(1, r.width - 58)); driveUse(); }
+  function thrAt(e) { const r = pedalEl.getBoundingClientRect(); setThrottle((r.bottom - e.clientY - 29) / Math.max(1, r.height - 58)); driveUse(); }
   pedalEl.addEventListener('pointerdown', e => { e.preventDefault(); e.stopPropagation(); if (drive.pid !== null) return;
     drive.pid = e.pointerId; try { pedalEl.setPointerCapture(e.pointerId); } catch (x) {} thrAt(e); });
   pedalEl.addEventListener('pointermove', e => { e.stopPropagation(); if (e.pointerId === drive.pid) thrAt(e); });
   ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(t => pedalEl.addEventListener(t, e => { e.stopPropagation(); if (e.pointerId === drive.pid) { drive.pid = null; driveUse(); } }));
   pedalEl.addEventListener('contextmenu', e => e.preventDefault());
   setThrottle(0);
+  // The throttle and FIRE stay tucked in the console until you pull them up from it; pulling down puts them back (and stops you).
+  function driveTuck(tuck) {
+    drive.tucked = tuck; document.body.classList.toggle('driveIn', tuck);
+    if (tuck) driveRelease(); else drive.outAt = performance.now();
+  }
+  document.body.classList.add('driveIn');
+  (() => {
+    const deck = consoleEl.querySelector('.deck'); let y0 = null, id = null;
+    deck.addEventListener('pointerdown', e => { e.stopPropagation(); y0 = e.clientY; id = e.pointerId; try { deck.setPointerCapture(id); } catch (x) {} });
+    deck.addEventListener('pointermove', e => { if (e.pointerId !== id || y0 === null) return; e.stopPropagation();
+      const dy = e.clientY - y0;
+      if (dy < -30 && drive.tucked) { driveTuck(false); y0 = null; }
+      else if (dy > 30 && !drive.tucked) { driveTuck(true); y0 = null; } });
+    ['pointerup', 'pointercancel'].forEach(t => deck.addEventListener(t, e => { e.stopPropagation(); if (e.pointerId === id) { y0 = null; id = null; } }));
+  })();
   hold(fireEl, () => {                                   // a tap fires once; holding keeps firing
     if (drive.firing) return; drive.firing = true; fireEl.classList.add('on'); driveUse(); shoot();
     drive.fireTimer = setInterval(() => { if (drive.firing) { shoot(); driveUse(); } }, 180);
@@ -5853,7 +5872,8 @@ window.CAT = (() => {
     if (drive.listening) gyroNoteEl.hidden = drive.gyroSeen || now - drive.since < 2000;
     reticleEl.classList.toggle('on', now < drive.shotUntil);
     const hide = openGroupIdx >= 0 || kbdOpen || !!searchInput.value || homeView === 'groups';   // only on the plain home view: never over app cubes
-    if (hide !== document.body.classList.contains('driveHide')) { document.body.classList.toggle('driveHide', hide); if (hide) driveRelease(); }
+    if (hide !== document.body.classList.contains('driveHide')) { document.body.classList.toggle('driveHide', hide); if (hide) { driveRelease(); driveTuck(true); } }
+    if (!drive.tucked && !driving() && now - drive.outAt > DRIVE_HOLD_MS) driveTuck(true);   // unused for 10 s (throttle at STOP, not firing): back into the console
     drive.thr += (drive.lev - drive.thr) * Math.min(1, dt * (drive.lev > drive.thr ? 2.5 : 4));
     if (drive.thr < 0.003) { drive.thr = 0; if (drive.owning) { drive.owning = false; navWarp = 1; travelV = 0; worldFov = 55; } return; }
     if (travel || deepJump) { drive.owning = false; if (drive.lev) setThrottle(0); return; }   // a flight or a warp owns the ship and the view (and stops the throttle: you arrive and stay)
@@ -5894,7 +5914,7 @@ window.CAT = (() => {
     measureLocal(); saveDeep();
   }
   window.__driveDebug = () => ({ thr: +drive.thr.toFixed(3), held: drive.held, firing: drive.firing, driving: driving(), listening: drive.listening, shots: drive.shots,
-    reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), navWarp, owning: drive.owning,
+    reticle: reticleEl.classList.contains('on'), gyroNote: !gyroNoteEl.hidden, hidden: document.body.classList.contains('driveHide'), tucked: drive.tucked, navWarp, owning: drive.owning,
     ship: shipPos.toArray(), target: nav.target, bolts: bolts.length, lev: drive.lev, spd: drive.spd, near: drive.near, far: drive.far, read: thrRead.textContent,
     aim: bolts.filter(b => b.g.parent === aimLayer).map(b => { const v = b.g.getWorldPosition(new THREE.Vector3()).project(camera); return [(v.x + 1) / 2 * innerWidth, (1 - v.y) / 2 * innerHeight]; }),   /* your lasers on screen, px */ q: spaceRig.quaternion.toArray(),
     fwd: new THREE.Vector3(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert()).toArray(),
@@ -6004,7 +6024,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 81';
+    tag.textContent = 'SCREEN 2026-12-10 · 82';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
