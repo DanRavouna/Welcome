@@ -4188,26 +4188,43 @@ const ACT = (() => {
       return;
     }
     spawnT = Math.min(spawnT, 8); if (H.see) H.see(mapId, null);   // a kill counts as a sighting for a city favour
-    // Keep by staying (Meaning: the loop's verb is the trials' verb): a wild critter you do not keep yet is not removed at 0 HP. It sits down where it is for DOWN_S;
-    // stay beside it and a ring fills over KEEP_S, and it is kept (the same price as any keep). Walk away and it gets up and wanders off. No orb, no pouch for it.
-    if (stays) { m.mode = 'down'; m.downT = DOWN_S; m.ring = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null; }
+    // The keep (Dan, Dec 2026): a wild critter you do not keep yet bursts at 0 HP into many particles, which come back one by one to a pulsing glow where it fell.
+    // After GATHER_S every particle has joined: the glow pulses faster and brighter, it is ready, and walking over it keeps it (the same price as any keep).
+    // Not picked within READY_S, it fades back into the grass. mode stays 'down' for the whole time (out of the fight); m.ph is 'gather', 'ready' or 'fade'.
+    if (stays) { m.mode = 'down'; m.ph = 'gather'; m.gT = 0; m.readyT = 0; m.fadeT = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null;
+      m.parts = []; for (let i = 0; i < KEEP_PARTS; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / (KEEP_PARTS - 1), w: rand() < 0.35 }); } }
     const r = H.onKill ? H.onKill(m.k, hero.k) : null;
     if (r) { const o = heroPos(); num(m.x, m.y - 34, '+' + r.xp + ' XP', '#A7F04A'); if (r.ess) num(o.x, o.y - 34, '+' + r.ess + ' essence', '#C9A8FF'); else if (r.txp) num(o.x, o.y - 34, '+' + r.txp + ' trainer XP', '#C9A8FF'); if (r.lv) { num(o.x, o.y - 48, 'Level ' + r.lv + '!', '#FFD86B'); if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); } }   // a foe down is heard as the blow; only a level grown adds a sound
   }
-  const DOWN_S = 8, KEEP_S = 1.5, KEEP_REACH = 1.2, KEEP_CALM_R = 5;   // a down critter waits DOWN_S; a ring fills over KEEP_S while you or your critter stand within KEEP_REACH tiles; the others within KEEP_CALM_R tiles let you be
+  const GATHER_S = 5, READY_S = 10, FADE_S = 0.8, KEEP_PARTS = 28, KEEP_OUT_S = 0.35, KEEP_BACK_S = 0.35, PICK_R = 1.2, KEEP_CALM_R = 5;   // 5 s to gather; ready for 10 s; picked within 1.2 tiles (the old orb's reach); while you are near it the others within 5 tiles let you be
   let spentAt = 0;
+  // where particle p is at time t after the burst ({x, y} offset in px from the glow's centre), or null once it has joined
+  function partAt(p, t) {
+    if (t >= p.back + KEEP_BACK_S) return null;
+    if (t < KEEP_OUT_S) { const k = 1 - Math.pow(1 - t / KEEP_OUT_S, 3); return { x: Math.cos(p.a) * p.d * k, y: (Math.sin(p.a) * p.d * 0.7 - p.up) * k }; }   // one burst, out
+    const hx = Math.cos(p.a) * p.d + Math.sin(t * 2.1 + p.a * 3) * 1.5, hy = Math.sin(p.a) * p.d * 0.7 - p.up + Math.cos(t * 1.7 + p.a * 5) * 1.5;   // hovering where it flew
+    if (t < p.back) return { x: hx, y: hy };
+    const k = Math.pow((t - p.back) / KEEP_BACK_S, 2); return { x: hx * (1 - k), y: hy * (1 - k) };   // back to the middle, one by one
+  }
+  const joinedOf = (m) => m.parts ? m.parts.filter((p) => m.gT >= p.back + KEEP_BACK_S).length : 0;
+  // the glow's brightness 0..1 at this moment: a slow pulse while it gathers, a faster and stronger one when it is ready
+  function glowOf(m) { if (m.ph === 'ready') return 0.75 + 0.25 * Math.sin(m.readyT * Math.PI * 2 * 3); if (m.ph === 'fade') return Math.max(0, 0.6 * (1 - m.fadeT / FADE_S)); return (0.25 + 0.35 * joinedOf(m) / KEEP_PARTS) * (0.8 + 0.2 * Math.sin(m.gT * Math.PI * 2 * 1.1)); }
   function stepDown(m, e, dt) {
-    m.downT -= dt; const o = heroPos(), near = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y)) <= KEEP_REACH * e.TS;
-    if (near) { m.ring = Math.min(1, (m.ring || 0) + dt / KEEP_S); E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } }); }
-    else m.ring = Math.max(0, (m.ring || 0) - dt / KEEP_S);
-    if (m.ring >= 1) {
-      const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
-      if (r && r.ok) { E.splice(E.indexOf(m), 1); VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 10, 12, 0, 0, 0.9); num(m.x, m.y - 26, '+ ' + m.k.name, '#FFE9A0'); return; }   // the keep sound is played by game.actKeep
-      // refused: the day's light is spent (one line, not every time), or the price is more than what is left
-      if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
-      m.mode = 'leave'; m.leaveT = 1.5; m.ring = 0; return;
+    m.gT += dt; const o = heroPos(), dist = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y));
+    if (m.ph !== 'fade' && dist <= 2 * e.TS) E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } });
+    if (m.ph === 'gather' && m.gT >= GATHER_S) { m.ph = 'ready'; m.readyT = 0; }
+    if (m.ph === 'ready') {
+      m.readyT += dt;
+      if (dist < PICK_R * e.TS && performance.now() - (m.refusedAt || 0) > 2000) {
+        const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
+        if (r && r.ok) { E.splice(E.indexOf(m), 1); VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 12, 12, 0, 0, 0.9); num(m.x, m.y - 26, '+ ' + m.k.name, '#FFE9A0'); return; }   // the keep sound is played by game.actKeep
+        // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
+        m.refusedAt = performance.now();
+        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
+      }
+      if (m.readyT >= READY_S) { m.ph = 'fade'; m.fadeT = 0; }
     }
-    if (m.downT <= 0) { m.mode = 'leave'; m.leaveT = 1.5; m.ring = 0; }   // nobody stayed: it gets up and wanders off
+    if (m.ph === 'fade') { m.fadeT += dt; if (m.fadeT >= FADE_S) E.splice(E.indexOf(m), 1); }   // not picked: back into the grass
   }
   // help that works, then leaves (item 14): in a duel a Potion (Super first) is used for you under 30% HP, a Remedy when burn / sap / weak sits on you; a number, no toast, no button
   function lookAfter(o) {
@@ -4397,6 +4414,7 @@ const ACT = (() => {
     if (!on) return [];
     const out = E.map((m) => ({ y: m.y, fn: (c) => {
       const x = e.snap(m.x - e.cx), y = e.snap(m.y - e.cy); if (x < -40 || x > e.vw + 40 || y < -40 || y > e.vh + 60) return;
+      if (m.mode === 'down') return;   // it has become light: drawVerb draws the particles and the glow
       c.fillStyle = 'rgba(10,30,10,0.28)'; c.fillRect(x - 8, y - 2, 16, 3); c.fillRect(x - 6, y - 3, 12, 5);
       const sh = m.tele > 0 ? Math.round(Math.sin(e.t * 60) * 1.5) : 0;
       if (Math.hypot(m.dx || 0, m.dy || 0) > 0.05) m.fdir = dir8(m.dx, m.dy); const fim = H.img(m.k, m.fdir || 'down'), mim = fim && fim.complete && fim.naturalWidth ? fim : m.img;   // it faces where it moves
@@ -4427,9 +4445,12 @@ const ACT = (() => {
     E.forEach((m) => { if (m.rooted > 0) { const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy), k = Math.min(1, (2.4 - m.rooted) * 4); c.fillStyle = '#5E3C22'; [[-10, 0], [8, -2], [-4, 3], [3, 2], [-7, -4], [10, 3]].forEach(([a, b2], i) => { if (i / 6 < k) { c.fillRect(mx + a, my + b2, 3, 2); c.fillRect(mx + a + 1, my + b2 - 2, 1, 2); } }); c.fillStyle = '#4FB06D'; [[-9, -6], [9, -5], [0, -3]].forEach(([a, b2], i) => { if (i / 3 < k) c.fillRect(mx + a, my + b2, 2, 2); }); }
       if (m.pull > 0) { VFX.trail('Tide', '#3E8EF7', m.x, m.y - 10); } });
     E.forEach((m) => { if (!(m.frozen > 0)) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy); c.fillStyle = 'rgba(190,225,255,0.45)'; c.fillRect(mx - 13, my - 30, 26, 28); c.fillStyle = '#FFFFFF'; [[-9, -24], [6, -12], [-2, -4]].forEach(([a, b]) => c.fillRect(mx + a, my + b, 2, 2)); });
-    // keep by staying: a ring fills around the one sitting down while you stay beside it (the rare grass's sparkles, gathered)
-    E.forEach((m) => { if (m.mode !== 'down') return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy), k = m.ring || 0; c.save(); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; c.beginPath(); c.ellipse(mx, my + 2, 17, 9, 0, 0, 6.3); c.stroke();
-      if (k > 0) { c.strokeStyle = '#FFE9A0'; c.lineWidth = 3; c.beginPath(); c.ellipse(mx, my + 2, 17, 9, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); for (let i = 0; i < 6; i++) { const ph = (e.t * 0.9 + i * 0.37) % 1, a = i * 1.05 + e.t * 0.6, r = 12 + k * 8; c.fillStyle = 'rgba(255,248,200,' + (0.9 * k * (1 - ph)).toFixed(2) + ')'; c.fillRect(e.snap(mx + Math.cos(a) * r) - 1, e.snap(my - 4 - ph * (12 + k * 16)) - 1, 2, 2); } }
+    // the keep: the particles of the burst and the glow they gather into (white-hot at the centre, the critter's colour around it)
+    E.forEach((m) => { if (m.mode !== 'down' || !m.parts) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy) - 12, col = m.k.element.color, g = glowOf(m), ready = m.ph === 'ready', fade = m.ph === 'fade';
+      const n = joinedOf(m), R = (fade ? 1 - m.fadeT / FADE_S : 1) * ((4 + 8 * n / KEEP_PARTS) * (0.85 + 0.3 * g) + (ready ? 5 : 0));
+      c.save();
+      if (R > 0.5) { const gr = c.createRadialGradient(mx, my, 0, mx, my, R * 2.2); gr.addColorStop(0, 'rgba(255,255,240,' + Math.min(1, 0.5 + 0.5 * g).toFixed(2) + ')'); gr.addColorStop(0.35, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, (ready ? 0.65 : 0.4) + 0.4 * g); c.fillStyle = gr; c.beginPath(); c.arc(mx, my, R * 2.2, 0, 6.3); c.fill(); c.globalAlpha = 1; }
+      if (!fade) m.parts.forEach((p) => { const q = partAt(p, m.gT); if (!q) return; c.fillStyle = p.w ? '#FFFDF0' : col; c.fillRect(e.snap(mx + q.x) - 1, e.snap(my + q.y) - 1, 3, 3); });
       c.restore(); });
     FX.forEach((f) => { if (f.k !== 'cold') return; const k = f.t / f.life, fx = e.snap(f.x - e.cx), fy = e.snap(f.y - e.cy); c.save(); c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#DCEFF8'; c.beginPath(); c.ellipse(fx, fy, f.r, f.r * 0.75, 0, 0, 6.3); c.fill(); c.globalAlpha = 0.8 * (1 - k); for (let i = 0; i < 16; i++) { const a = i * 0.39 + 0.2; c.fillStyle = i % 2 ? '#FFFFFF' : '#9CC8FF'; c.fillRect(e.snap(fx + Math.cos(a) * f.r) - 1, e.snap(fy + Math.sin(a) * f.r * 0.75) - 1, 2, 2); } c.restore(); });   // the cold that stays after a Frost critter's slam
   }
@@ -4473,7 +4494,7 @@ const ACT = (() => {
   }
   return {
     bind, step, items, drawFx, active, attack, swapTo, startDuel, giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
-    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ring: m.ring || 0, downT: m.downT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
     cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, get down() { return st.down > 0; },
     get enemies() { return E; }, moves: () => (hero ? hero.k.kit.map((m, i) => ({ name: m.name, kind: m.kind, sub: m.sub, i: i })) : []),
