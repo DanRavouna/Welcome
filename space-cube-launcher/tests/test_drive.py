@@ -34,6 +34,9 @@ with Game() as g:
     for i in range(28): g.wait(1000)            # 30 s in all at full throttle, straight at the planet
     dmin = DD(g)['bodyDist']
     check('30 s at full throttle straight at the planet: it never gets inside it', dmin > 0, dmin)
+    g.js("window.__shipAhead(30)"); g.wait(12000); sd = g.js('window.__shipsDebug()')
+    check('...while the throttle is on, ships keep coming and stay around you (a still ship ahead is still there 12 s later)', sd['ships'] >= 2 and sd['test'] == [0], sd)
+    g.js("window.__clearTestShips()")
     throttle(g, 0); g.wait(1500); d = DD(g)
     check('throttle back to STOP: the ship stops, the dots calm down', d['read'] == 'STOP' and d['thr'] == 0 and d['navWarp'] == 1 and not d['owning'], d)
     # gyro while driving: a turn in the camera's frame; and a yaw while looking 80 deg up stays a yaw

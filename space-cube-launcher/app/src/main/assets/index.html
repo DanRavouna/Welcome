@@ -2892,6 +2892,7 @@ window.CAT = (() => {
     ships.push({ g, dir, speed: 0, life: 600, age: 0, bank: 0, base: g.quaternion.clone(), wob: 0, test: true });
     return ships.length;
   };
+  window.__clearTestShips = () => { for (let i = ships.length - 1; i >= 0; i--) if (ships[i].test) { disposeShip(ships[i].g); ships.splice(i, 1); } };
   window.__shipsDebug = () => ({ ships: ships.length, test: ships.filter(sh => sh.test).map(sh => sh.hits || 0), kills, debris: debris.length,
     spread: debris.map(fx => Math.max(...fx.pieces.map(pc => pc.c.distanceTo(fx.pieces[0].c)))) });
   function updateSquad(dt) {
@@ -2946,12 +2947,14 @@ window.CAT = (() => {
   //  (the same speed the dots stream by), and is gone once it's well behind. Nothing new arrives mid-warp.
   // =========================================================
   const lbFwd = new THREE.Vector3(), lbD = new THREE.Vector3();
-  const warping = () => !!(travel || deepJump) || warp > 1.5;
+  // Driving with the throttle is not a warp: the ships keep coming and stay around you, so you can shoot while moving (Dan, 2026-12-10)
+  const cruising = () => drive.owning && !travel && !deepJump;
+  const warping = () => !!(travel || deepJump) || (warp > 1.5 && !cruising());
   function dropWhale() {
     shipLayer.remove(whale.g); whale.g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); whale = null;
   }
   function leaveBehind(dt) {
-    const extra = ourSpeed() * (warp - 1);
+    const extra = cruising() ? 0 : ourSpeed() * (warp - 1);
     if (Math.abs(extra) < 0.01) return;
     lbFwd.set(0, 0, -1).applyQuaternion(spaceRig.quaternion.clone().invert());
     lbD.copy(lbFwd).multiplyScalar(-extra * dt);
@@ -5967,7 +5970,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 78';
+    tag.textContent = 'SCREEN 2026-12-10 · 79';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
