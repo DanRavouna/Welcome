@@ -225,6 +225,7 @@ Order follows the gates (zones at trainer level 1/3/6/9, climbs at 11/13, the Wa
   - Not done: a bot that moves, so control has a value in the sim; until then the leaders' and the Watch's numbers stand on the mash bot.
 
 ## Watch items
+- Dec 2026: the Arena ladder (`state.arena`) is now saved (it was never written, so a reload reset the climb; old saves load with step 0), and each chamber lamp in the Lamp Tower keeps its own stay clock (a shared clock could stall a lamp drawn after another unkept one; never seen on the shipped map, fixed as found in the review copy). `roundtriptest` pins the ladder on both builds. towertest, twisttest and itemtest print the real week's Watch rule and the day's city quest, so their snapshots drift with the calendar (same on the build before this fix).
 - Old cached copies of the page on another device would drop the `tower` save key (and any newer field) if THEY write; this build no longer does that to others (see Save compatibility).
 - Not yet verified on a real phone: touch feel, sound, vibration, Pixelify Sans font, real cloud sync.
 - Early essence may feel slow after the roll rework. Leveling pace assumptions (≈Lv5 at Wren, ≈Lv13 at Coral) are estimates.

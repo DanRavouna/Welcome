@@ -14,7 +14,8 @@ with sync_playwright() as p:
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_function("typeof APP!=='undefined' && APP.game")
   REV=pg.evaluate("APP.build")=='review'
   if REV:   # the review copy's new save fields (11's items 7, 9, 15): act.tx (trainer XP paid after the rolls), returned (critters let go), lvGates (the old level gates kept for older saves)
-    FIX['act']=dict(FIX['act'], tx=4); FIX['returned']=[5,6]; FIX['lvGates']=True; FIX['arena']={'step':2,'day':'Mon Jan 01 2029'}   # arena: the ladder, which no build saved before (fixed in the review copy)
+    FIX['act']=dict(FIX['act'], tx=4); FIX['returned']=[5,6]; FIX['lvGates']=True
+  FIX['arena']={'step':2,'day':'Mon Jan 01 2029'}   # the Arena ladder: saved by both builds since Dec 2026 (a reload used to lose the climb)
   pg.evaluate("(f)=>APP.game.update(f)", FIX); pg.wait_for_timeout(300)
   pg.reload(); pg.wait_for_function("typeof APP!=='undefined' && APP.game"); pg.wait_for_timeout(600)
   st=pg.evaluate("APP.game.state")
