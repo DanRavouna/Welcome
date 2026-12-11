@@ -174,3 +174,16 @@ These are models with stated assumptions, not play logs:
 - the bot sessions in `02` suggest a keep every 9 to 17 s while critters are near, which fits the 60-a-day model.
 
 Whether 6 essence feels like a fair thanks from Bryn, whether Fern's payment reads as a visit or as an errand, and whether a slower level number on the HUD feels like less progress can only be judged by Dan playing the preview.
+
+## 8. Addendum: Mom's table instead of Mom's favour (Dan, 2026-12-11)
+
+Dan took the creative director's alternative: Mom leaves 6 essence on Home's table each morning, unasked, until the fourth fire; after that the table is empty. Re-run with `src/econsim.py` (150 players a model; the table taken on 80% of mornings, days 1 to 6; no board favour):
+
+| Model | Essence a day, days 1 to 7 | Essence a day, days 1 to 30 | Party stage 2 / lead stage 3 / party stage 3 |
+|---|---|---|---|
+| Engaged, keeps all: today / replacement / table | 59.8 / 61.8 / 65.1 | 49.2 / 51.6 / 52.6 | 1/2/4, 1/2/4, 1/2/4 |
+| Engaged, collector: today / replacement / table | 63.0 / 65.4 / 68.9 | 48.2 / 51.7 / 52.7 | 1/2/4, 1/2/4, 1/2/4 |
+| Casual, keeps all: today / replacement / table | 52.1 / 56.3 / 59.6 | 41.6 / 46.0 / 47.1 | 2/3/5, 1/2/5, 1/2/4 |
+| Casual, collector: today / replacement / table | 52.0 / 57.2 / 60.0 | 40.5 / 46.9 / 47.4 | 1/2/5, 1/2/4, 1/2/4 |
+
+The table pays a little more than the favour did in the first week (+5% to +6%), because it is not limited to two errands a day; evolves land on the same days for engaged players and up to a day earlier for casual ones. The essence stops after the fourth fire, which is the point of it. Trainer XP is unchanged by the choice (the favour's 40 XP was on top of the city favours, about 1% of the day).
