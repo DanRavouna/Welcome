@@ -1,6 +1,6 @@
 # 07 UI rework: the build plan (Dec 2026)
 
-Built from Dan's answers (`05-decisions.md`), the income and items decision (`06-income-and-items.md`), and the creative director's sign-off on it. Nothing below is built until Dan approves this plan.
+Built from Dan's answers (`05-decisions.md`), the income and items decision (`06-income-and-items.md`), and the creative director's sign-off on it. **Approved by Dan on 2026-12-11, with the three recommendations: Mom's table, two Potions and 8 essence in the Highland Pass chest, and no Bag page.**
 
 ## How it is delivered
 
