@@ -18,8 +18,9 @@ OWN = re.compile(r'"own:[\w-]+":(?:true|false),?')   # which lanterns on a climb
 QUEST = re.compile(r'\{"k":"(?:see|keep|beat)"[^}]*\}')   # which of the three daily city quests is on offer rotates by date
 HINT = re.compile(r'You have more than one critter now[^|]*|Mira near your home sells[^|]*|You have enough essence to evolve a critter\. Open it in the Dex\.|Tip: sign in[^|]*')   # one-time tips land on a toast at a moment that depends on timing
 NIGHT = re.compile(r'@(?:night|dusk)\b')   # the place themes have night and dusk versions chosen by the real clock
+TOD = re.compile(r"('on': ')(?:dawn|day|dusk|night)'")   # the time of day a critter was kept is written on its page from the real clock (UI rework phase 7)
 QDONE = re.compile(r'("q":<quest>,"n":)[^,]*,"done":(?:true|false)')   # whether today's favour is done by the test's act depends on which favour the date picked
-def norm(l): return QDONE.sub(r'\1<n>,"done":<b>', NIGHT.sub('', HINT.sub('<tip>', OWN.sub('', QUEST.sub('<quest>', WEATHER.sub('<weather>', DATE.sub('<date>', l)))))))
+def norm(l): return TOD.sub(r"\1<tod>'", QDONE.sub(r'\1<n>,"done":<b>', NIGHT.sub('', HINT.sub('<tip>', OWN.sub('', QUEST.sub('<quest>', WEATHER.sub('<weather>', DATE.sub('<date>', l))))))))
 def lines(path, mask=False):
     try: raw = open(path, errors='replace').read().split('\n')
     except Exception: return []
