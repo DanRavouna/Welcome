@@ -23,10 +23,10 @@ with sync_playwright() as p:
     pg.evaluate("window.__r=Math.random; Math.random=()=>0.999")
     pg.screenshot(path='/tmp/t_goal.png')
     pg.evaluate("(()=>{ const M=WORLD.map; for(let y=0;y<M.H;y++)for(let x=0;x<M.W;x++) if(M.grid[y][x]==='W'){ WORLD.setPos((x+0.5)*WORLD.TS,(y+0.7)*WORLD.TS); WORLD.step(1/60); return; } })()")
-    pg.wait_for_timeout(250); t1=pg.inner_text('#toast')
+    pg.wait_for_timeout(250); t1=pg.evaluate("WORLD.lastSay()")
     pg.evaluate("WORLD.setPos(21.9*WORLD.TS, 23.6*WORLD.TS); WORLD.step(1/60)"); pg.wait_for_timeout(5000)
     pg.evaluate("(()=>{ const M=WORLD.map; for(let y=0;y<M.H;y++)for(let x=0;x<M.W;x++) if(M.grid[y][x]==='W'){ WORLD.setPos((x+0.5)*WORLD.TS,(y+0.7)*WORLD.TS); WORLD.step(1/60); return; } })()"); pg.wait_for_timeout(250)
-    print('grass hint first time:', t1[:45], '| shown again?', pg.evaluate("document.getElementById('toast').hidden ? 'no' : document.getElementById('toast').textContent.slice(0,30)"), '| hints saved:', pg.evaluate("APP.game.state.hints"))
+    print('grass hint first time:', t1[:45], '| shown again?', pg.evaluate("document.getElementById('toast').hidden ? 'no' : WORLD.lastSay().slice(0,30)"), '| hints saved:', pg.evaluate("APP.game.state.hints"))
     # zone + battle hints
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:true})})")
     pg.evaluate("WORLD.enter('moss')"); pg.wait_for_timeout(1300); print('zone hint:', pg.evaluate("APP.game.state.hints.includes('zone')"))

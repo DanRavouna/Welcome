@@ -51,10 +51,10 @@ with sync_playwright() as p:
     if not pg.evaluate("ACT.dueling()"): break
     pg.evaluate("(()=>{const p=WORLD.pos(),m=ACT.enemies.find(x=>x.duel);if(m){m.x=p.x+4;m.y=p.y+10;m.cd=0;if(m.tele<=0){m.kind='melee';m.aim={x:p.x,y:p.y};m.tele=0.02}}})()")
   pg.evaluate("clearInterval(window.__lowAll)")
-  print('party knocked out loses the duel:', not pg.evaluate("ACT.dueling()"), '| no extra essence:', S()['ess']==a['ess'], '| toast:', pg.inner_text('#toast')[:50])
+  print('party knocked out loses the duel:', not pg.evaluate("ACT.dueling()"), '| no extra essence:', S()['ess']==a['ess'], '| toast:', pg.evaluate("WORLD.lastSay()")[:50])
   pg.wait_for_timeout(4500)
   # 3) giving up and leaving the map
-  go('town'); start('rowan'); duelFoe(); pg.click('#duel button'); pg.wait_for_timeout(200); print('give up ends it with no reward:', not pg.evaluate("ACT.dueling()"), '| toast:', pg.inner_text('#toast')[:40])
+  go('town'); start('rowan'); duelFoe(); pg.click('#duel button'); pg.wait_for_timeout(200); print('give up ends it with no reward:', not pg.evaluate("ACT.dueling()"), '| toast:', pg.evaluate("WORLD.lastSay()")[:40])
   start('rowan'); duelFoe(); pg.evaluate("WORLD.enter('moss'); WORLD.setPaused(false)"); pg.wait_for_timeout(600); print('leaving the map ends it:', not pg.evaluate("ACT.dueling()"))
   # 4) a gym leader in a city: seal dialog
   go('frosthold'); a=S(); start('glacia'); n=win(); pg.wait_for_timeout(1500); c=S()

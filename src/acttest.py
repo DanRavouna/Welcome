@@ -41,7 +41,7 @@ with sync_playwright() as p:
   print('knocked out:', pg.evaluate("[ACT.down, ACT.enemies.every(m=>m.mode==='idle')]"), '| can it attack while down:', pg.evaluate("ACT.attack()"))
   pg.wait_for_timeout(4300); print('recovers (stands up again):', pg.evaluate("[ACT.down, ACT.hero.hp>1]"))
   # kill + respawn
-  pg.wait_for_timeout(500); place(2,38); pg.evaluate("ACT.enemies[0].s.hp=1"); n0=pg.evaluate("ACT.enemies.length"); tap(); pg.wait_for_timeout(500); print('kill removes it:', n0, '->', pg.evaluate("ACT.enemies.length"), '| toast:', pg.inner_text('#toast')[:30])
+  pg.wait_for_timeout(500); place(2,38); pg.evaluate("ACT.enemies[0].s.hp=1"); n0=pg.evaluate("ACT.enemies.length"); tap(); pg.wait_for_timeout(500); print('kill removes it:', n0, '->', pg.evaluate("ACT.enemies.length"), '| toast:', pg.evaluate("WORLD.lastSay()")[:30])
   # interior / non-grass maps: off
   pg.evaluate("WORLD.enter('mossbrook')"); pg.wait_for_timeout(500); print('city (no grass): button hidden', pg.evaluate("document.getElementById('atk').hidden"))
   pg.evaluate("WORLD.enter('dg-arch')"); pg.wait_for_timeout(500); print('dungeon (not in this prototype): button hidden', pg.evaluate("document.getElementById('atk').hidden"))

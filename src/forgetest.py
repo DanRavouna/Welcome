@@ -17,7 +17,7 @@ with sync_playwright() as p:
       pg.evaluate("APP.advance()"); pg.wait_for_timeout(40)
   def enter():
     pg.evaluate("APP.close&&APP.close(); WORLD.enter('dg-forge'); WORLD.npcs.forEach(n=>n.declined=true); WORLD.map.rate=0; WORLD.setPaused(false)")
-  def act(): pg.wait_for_timeout(250); pg.click('#act'); pg.wait_for_timeout(300); return pg.inner_text('#toast')[:85]
+  def act(): pg.wait_for_timeout(250); pg.click('#act'); pg.wait_for_timeout(300); return pg.evaluate("WORLD.lastSay()")[:85]
   flags=lambda: pg.evaluate("JSON.stringify(APP.game.state.adv.flags)")
   gate=lambda: pg.evaluate("WORLD.objects.filter(x=>x.gate==='gb').every(x=>x.hidden)?'open':'shut'")
   # 1) the door on the Descent, then the hub

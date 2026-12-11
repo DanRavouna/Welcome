@@ -39,6 +39,6 @@ with sync_playwright() as p:
   # looking at a thing
   pg.evaluate("WORLD.enter('in-house-fennel'); WORLD.setPaused(false)"); pg.wait_for_timeout(200); pg.evaluate("(()=>{const o=WORLD.map.objects.find(q=>q.kind==='armchair');WORLD.setPos((o.x+0.5)*32,(o.y-0.5)*32)})()"); pg.wait_for_timeout(200)
   check('by the armchair the action is Examine', pg.inner_text('#act-label')=='Examine', pg.inner_text('#act-label')); pg.evaluate("document.getElementById('act').click()"); pg.wait_for_timeout(150)
-  check('and it says what you see', 'worn' in pg.inner_text('#toast'), pg.inner_text('#toast'))
+  check('and it says what you see', 'worn' in pg.evaluate("WORLD.lastSay()"), pg.evaluate("WORLD.lastSay()"))
   check('no page errors', not errs, errs); b.close()
 done()

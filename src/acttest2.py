@@ -36,7 +36,7 @@ with sync_playwright() as p:
   # auto-swap when the lead is knocked out
   pg.wait_for_timeout(900)
   seedA=pg.evaluate("ACT.hero.k.seed"); pg.evaluate("(()=>{ACT.hero.hp=1;const p=WORLD.pos(),m=ACT.enemies[0];m.x=p.x+4;m.y=p.y+10;m.mode='chase';m.cd=0;m.tele=0.01;ACT.enemies.slice(1).forEach(o=>{o.x=p.x+900;o.hx=o.x})})()"); pg.wait_for_timeout(2200)
-  print('lead knocked out -> next critter steps in:', seedA, '->', pg.evaluate("APP.game.state.fighter"), '| toast:', pg.inner_text('#toast')[:50])
+  print('lead knocked out -> next critter steps in:', seedA, '->', pg.evaluate("APP.game.state.fighter"), '| toast:', pg.evaluate("WORLD.lastSay()")[:50])
   print('the fainted one cannot be swapped to:', pg.evaluate("(()=>{const f=ACT.benchList().find(b=>!b.ok);return f?ACT.swapTo(f.seed):'none fainted'})()"))
   # all fainted -> everyone recovers to half
   pg.evaluate("(()=>{ACT.benchList(); })()"); pg.wait_for_timeout(500)

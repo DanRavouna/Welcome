@@ -24,7 +24,7 @@ with sync_playwright() as p:
     if REV: ck('review copy: a shut gate names no level on the map', 'level' not in ' '.join(cards).lower() and 'The gate is shut' in cards[4], cards[4])
     pg.screenshot(path='/tmp/m_map.png')
     pg.evaluate("APP.mapSelect('frost')"); print('travel button in card:', pg.locator('#wm-info [data-travel]').evaluate_all("els=>els.map(e=>e.dataset.travel)"))
-    pg.click('[data-travel="frost"]'); pg.wait_for_timeout(200); print('after travel:', pg.evaluate("WORLD.map.id"), '|', pg.inner_text('#loc-name'), '| toast:', pg.inner_text('#toast'))
+    pg.click('[data-travel="frost"]'); pg.wait_for_timeout(200); print('after travel:', pg.evaluate("WORLD.map.id"), '|', pg.inner_text('#loc-name'), '| toast:', pg.evaluate("WORLD.lastSay()"))
     pg.click('#b-menu'); pg.click('[data-tile="map"]'); pg.wait_for_timeout(150)
     print('here marker on frost:', 'You are here' in pg.evaluate("document.getElementById('wm-info').innerText"), '| moss travel from frost ->', end=' ')
     pg.evaluate("APP.mapSelect('moss')"); pg.click('[data-travel="moss"]'); pg.wait_for_timeout(150); print(pg.evaluate("WORLD.map.id"))

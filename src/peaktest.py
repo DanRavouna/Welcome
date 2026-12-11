@@ -20,7 +20,7 @@ with sync_playwright() as p:
   pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false})})")
   pg.evaluate("WORLD.enter('town'); WORLD.setPos(26.9*WORLD.TS, 2.3*WORLD.TS)")
   for _ in range(40): pg.evaluate("WORLD.input.jy=-1; WORLD.step(1/30)")
-  print('no seals -> still in town:', pg.evaluate("WORLD.map.id"), '| toast:', pg.inner_text('#toast')[:70])
+  print('no seals -> still in town:', pg.evaluate("WORLD.map.id"), '| toast:', pg.evaluate("WORLD.lastSay()")[:70])
   pg.evaluate("WORLD.input.jy=0; APP.game.update({npc:Object.assign({},APP.game.state.npc,{seals:['wren','glacia','blaze','coral']})})")
   for _ in range(40): pg.evaluate("WORLD.input.jy=-1; WORLD.step(1/30)")
   pos=pg.evaluate("[WORLD.map.id, +(WORLD.pos().x/WORLD.TS).toFixed(1), +(WORLD.pos().y/WORLD.TS).toFixed(1)]") if pg.evaluate("typeof WORLD.pos==='function'") else pg.evaluate("WORLD.map.id")

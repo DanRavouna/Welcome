@@ -30,6 +30,9 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - Fern's milestones and the board: what you used to be paid by a counter, people give you in person.
   - The kept page: what you have kept is written in ink on paper, not lit on glass; gold is only for kept light.
   - The keep walks with you: a kept critter is not a card you dismiss; it comes along a little, then goes home ahead of you.
+  - The HUD and controls: only what the moment needs is drawn (the action button when something is near, the joystick where your thumb lands, the bench as marks); you are the portrait, not a menu button.
+  - The lantern in your hand: the day's light is something you carry, not a number you watch; each keep spends a little of its flame.
+  - Slips and object lines: the world speaks where things are; the screen only holds what has no place.
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")

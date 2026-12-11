@@ -17,7 +17,7 @@ with sync_playwright() as p:
   lit=lambda: pg.evaluate("(()=>{const o=WORLD.objects.find(q=>q.id==='wlamp');return !!APP.objState(o).lit})()") if pg.evaluate("typeof APP.objState==='function'") else None
   pg.evaluate("WORLD.enter('in-home'); WORLD.setPaused(false)"); pg.wait_for_timeout(300)
   check('Home holds the two chairs (one has always been yours)', 'twochairs' in pg.evaluate("WORLD.objects.map(o=>o.kind)"), pg.evaluate("WORLD.objects.map(o=>o.kind)"))
-  at('wlamp'); press(); first=pg.inner_text('#toast'); fin()
+  at('wlamp'); press(); first=pg.evaluate("WORLD.lastSay()"); fin()
   check('before the beacon the window lamp is only something to look at', first and 'windowsill' in first, first)
   if REV:
     today=pg.evaluate("new Date().toDateString()")
@@ -40,7 +40,7 @@ with sync_playwright() as p:
     ck('review copy: standing beside it, the window takes after about 2.4 s (2.0 to 3.2 s from the press)', on and 1700<=on[0]+250<=3200, on[:1])
     check('the light is remembered for today only', pg.evaluate("APP.game.state.adv.flags.homeLit")==today, pg.evaluate("APP.game.state.adv.flags.homeLit"))
     check('review copy: lit, the window shows the light and the `light` sound plays', wl()==1 and pg.evaluate("APP.homeLitNow()") and 'light' in pg.evaluate("window.__sfx"), pg.evaluate("window.__sfx"))
-    fin(); pg.wait_for_timeout(1500); at('wlamp'); press(); again=pg.inner_text('#toast'); fin()   # (after the title's toast)
+    fin(); pg.wait_for_timeout(1500); at('wlamp'); press(); again=pg.evaluate("WORLD.lastSay()"); fin()   # (after the title's toast)
     check('lit once, the lamp goes back to being something to look at for the rest of the day', again and 'windowsill' in again, again)
     # the village's music follows the window (package S): town@dark until it is lit, then town
     pg.evaluate("window.__tod='day'; APP.game.update({adv:{clues:[],open:{arch:true,lamp:true},flags:{lampLit:true,homeLit:'never'}}}); WORLD.enter('town'); WORLD.setPaused(false)"); pg.wait_for_timeout(1500)
@@ -59,7 +59,7 @@ with sync_playwright() as p:
     check('after the beacon, touching the window lamp lights it (you keep it now)', says=='You light the lamp in the window. It faces the road.', says)
     today=pg.evaluate("new Date().toDateString()")
     check('the light is remembered for today only', pg.evaluate("APP.game.state.adv.flags.homeLit")==today, pg.evaluate("APP.game.state.adv.flags.homeLit"))
-    at('wlamp'); press(); again=pg.inner_text('#toast'); fin()
+    at('wlamp'); press(); again=pg.evaluate("WORLD.lastSay()"); fin()
     check('lit once, the lamp goes back to being something to look at for the rest of the day', again and 'windowsill' in again, again)
     # the town glow follows the same flag
     pg.evaluate("WORLD.enter('town'); WORLD.setPaused(false)"); pg.wait_for_timeout(200)

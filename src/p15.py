@@ -38,7 +38,7 @@ with sync_playwright() as p:
     # bag: charm + ticket
     pg.click('#b-menu'); pg.click('[data-tile="bag"]'); pg.wait_for_timeout(150)
     pg.click('[data-use="charm"]'); pg.wait_for_timeout(80); print('charm active:', pg.evaluate("APP.game.state.charm"), '|', pg.inner_text('#bg-note'))
-    pg.click('[data-use="ticket"]'); pg.wait_for_timeout(80); print('ticket in test mode ->', pg.inner_text('#toast'))
+    pg.click('[data-use="ticket"]'); pg.wait_for_timeout(80); print('ticket in test mode ->', pg.evaluate("WORLD.lastSay()"))
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false}), day:new Date().toDateString(), used:20})")
     pg.click('[data-use="ticket"]'); pg.wait_for_timeout(80); print('ticket real mode: used 20 ->', pg.evaluate("APP.game.state.used"), '| tickets', pg.evaluate("APP.game.state.tickets"))
     pg.click('#bag-close')

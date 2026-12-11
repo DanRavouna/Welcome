@@ -1,0 +1,12 @@
+ok the sign's words float over the sign
+ok no slip or box opens for it
+ok the last thing said is the sign’s words (WORLD.lastSay)
+ok screen readers hear it
+ok the line stays while it is read, then goes (gone # to # s after it came)
+ok it never blinks out and back while shown
+ok walk away from it and the line goes early (within # s)
+ok news with no place is a slip just under the place sign, on its left edge
+ok a page open for # s does not use up the slip’s time
+ok after the page closes it stays its time (# to # s), then goes
+ok no "+N essence" or "trainer XP" floats are made at kills
+ok no page errors

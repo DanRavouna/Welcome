@@ -1,6 +1,6 @@
 const APP = (() => {
   const $ = (id) => document.getElementById(id);
-  let game, renderScreen, open = false, queued = false, lastOpener = null, toastTimer = null;
+  let game, renderScreen, open = false, queued = false, lastOpener = null;
   function schedule() { if (queued) return; queued = true; requestAnimationFrame(() => { queued = false; paint(); }); }
   let lastLevel = null;
   function paint() {
@@ -31,8 +31,8 @@ const APP = (() => {
     if ((game.state.lure || 0) > 0) {
       const seen = game.state.seen || []; let pick = null;
       for (let i = 0; i < 400 && pick === null; i++) { const sd = game.pickSeed(info.types, !!info.rare); if (seen.indexOf(game.make(sd, 1).speciesNo) === -1) pick = sd; }
-      if (pick !== null) { info = Object.assign({}, info, { seed: pick }); setTimeout(() => toast('The Tide Lure worked: a species you have not kept yet!'), 900); }
-      else setTimeout(() => toast('The Tide Lure stays set: you have kept every species of this area. Try another zone or route.'), 900);
+      if (pick !== null) { info = Object.assign({}, info, { seed: pick }); setTimeout(() => toast('The lure worked.'), 900); }
+      else setTimeout(() => toast('The lure stays set.'), 900);
     }
     if ((game.state.charm || 0) > 0 && !info.rare) { info = Object.assign({}, info, { rare: true }); game.update({ charm: game.state.charm - 1 }); }
     const night = timeOfDay() === 'night' && game.state.settings && game.state.settings.daynight !== false;
@@ -274,7 +274,7 @@ const APP = (() => {
   function travel(id) {
     closeMap();
     if (WORLD.map.id === id) return;
-    WORLD.go(id, ZONE_NAMES[id] && WORLD.map.id !== 'town' ? 'town' : null); toast('You travel to ' + mapName(id) + '.');
+    WORLD.go(id, ZONE_NAMES[id] && WORLD.map.id !== 'town' ? 'town' : null);   // the place sign drops; nothing else is said
   }
   // ---------- save backup ----------
   const SAVE_KEYS = ['critter-roll:v2', 'critter-roll:world', 'critter-roll:id', 'critter-roll:tip'];
@@ -427,7 +427,6 @@ const APP = (() => {
   function checkHints() {
     const st = game.state;
     if (!st.intro) return;
-    if ((st.essence || 0) >= 3 && st.caught.length) hint('shop', 'Mira near your home sells potions and charms for essence.');
     const ac = CLOUD.account;
     if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (Menu, then Save) so your progress is saved online and follows you to other devices.');
   }
@@ -517,9 +516,9 @@ const APP = (() => {
       const t = st.tickets && st.tickets.day === today ? st.tickets : { day: today, count: 0 };
       const en = game.energy();
       if (game.props.testMode) { toast('Test mode already gives unlimited rolls. Keep the ticket for later.'); return; }
-      if (t.count >= 3) { toast('You can use up to 3 Roll Tickets per day.'); return; }
-      if (en.used <= 0) { toast('You have all your rolls already. Save the ticket.'); return; }
-      bag.ticket -= 1; game.update({ bag: bag, used: en.used - 1, day: en.today, tickets: { day: today, count: t.count + 1 } }); game.sfx('claim'); toast('+1 roll for today.');
+      if (t.count >= 3) { toast('No more tickets today.'); return; }
+      if (en.used <= 0) { toast('Your light is full.'); return; }
+      bag.ticket -= 1; game.update({ bag: bag, used: en.used - 1, day: en.today, tickets: { day: today, count: t.count + 1 } }); game.sfx('claim'); toast('One more light today.');
     }
     renderBag();
   }
@@ -873,7 +872,7 @@ const APP = (() => {
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
-    toast('You will remember this. (Journal)');
+    game.sfx('tap');
   }
   function journal() {
     const have = advOf().clues, lines = ['Clues about the Sealed Arch: ' + have.length + ' of ' + ADV.CLUES.length + '.'];
@@ -1359,11 +1358,26 @@ const APP = (() => {
     if (lastOpener && lastOpener.focus) lastOpener.focus();
   }
   function say(text) { const el = $('sr-live'); if (!el) return; el.textContent = ''; setTimeout(() => { el.textContent = text; }, 30); }   // words for screen readers only (the world shows the rest)
-  function toast(text) {
-    const t = $('toast'); t.textContent = text; t.hidden = false;
-    clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800);
+  // news (UI rework phase 6; Meaning: the world speaks where things are, the screen only holds what has no place): said during an interaction, it is a line over the thing you touched (WORLD.line);
+  // otherwise it is a small paper slip under the place sign, whose time only runs while no page is open. Screen readers hear both. WORLD.lastSay() holds the last of either.
+  let speakAt = null, slipLeft = 0;
+  function spotOf(n) {
+    const TS = WORLD.TS; if (!n) return null;
+    if (n.kind === 'object') return { x: (n.obj.x + 0.5) * TS, y: n.obj.y * TS };
+    if (n.kind === 'sign') return { x: (n.sign.x + 0.5) * TS, y: n.sign.y * TS };
+    if (n.kind === 'place' && n.place.door) return { x: (n.place.door[0] + 0.9) * TS, y: n.place.door[1] * TS };
+    if (n.kind === 'water') return { x: (n.x + 0.5) * TS, y: n.y * TS };
+    return null;
   }
-  function interact(n) {
+  function toast(text) {
+    const t = $('toast'); if (WORLD.noteSay) WORLD.noteSay(text);
+    if (speakAt && text) { WORLD.line(text, speakAt.x, speakAt.y); say(text); return; }
+    t.textContent = text; t.hidden = !text; slipLeft = text ? 3800 : 0;
+  }
+  function pageUp() { return open || !!dlg || menuOpen || mapOpen || !!panel || !$('bk').hidden || !$('cf').hidden || !$('starter').hidden || !$('title').hidden; }
+  setInterval(() => { const t = $('toast'); if (!t || t.hidden) return; if (!pageUp()) slipLeft -= 100; if (slipLeft <= 0) t.hidden = true; }, 100);   // a slip is held while a page is open
+  function interact(n) { speakAt = spotOf(n); try { return interact0(n); } finally { speakAt = null; } }
+  function interact0(n) {
     if (dlg) { advance(); return; }
     if (!n) return;
     if (n.kind === 'sign') {
@@ -1433,12 +1447,12 @@ const APP = (() => {
   // ---------- fishing: water critters bite (70% Tide, else the area's own types); uses a sighting like grass ----------
   function fish(w) {
     if (fishing || open || dlg || menuOpen || mapOpen || panel) return;
-    if (!game.state.caught.length) { toast('You need a critter first. Look in the tall grass!'); return; }
-    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { toast('No sightings or rolls left today. Fishing uses them too.'); return; }
+    if (!game.state.caught.length) { toast('You need a critter first.'); return; }
+    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { toast('The day\u2019s light is spent.'); return; }
     const M = WORLD.map; WORLD.setPaused(true); WORLD.setFish({ x: w.x, y: w.y, bite: false }); game.sfx('tap'); toast('You cast your line...');
     const wait = 900 + Math.random() * 1500;
     fishing = setTimeout(() => {
-      WORLD.setFish({ x: w.x, y: w.y, bite: true }); game.buzz(30); game.sfx('roll'); toast('Something bit!');
+      WORLD.setFish({ x: w.x, y: w.y, bite: true }); game.buzz(30); game.sfx('roll'); WORLD.line('Something bit!', (w.x + 0.5) * WORLD.TS, w.y * WORLD.TS); say('Something bit!');
       fishing = setTimeout(() => {
         fishing = null; WORLD.setFish(null); WORLD.setPaused(false);
         const local = (M.types || []).filter((t) => t !== 'Tide'), types = Math.random() < 0.7 || !local.length ? ['Tide'] : local;
@@ -1612,7 +1626,7 @@ const APP = (() => {
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
       critterLead: () => !!(game && game.state.caught.length && !window.__noFollower),   // you steer the critter; the human walks behind it
       follower: APP_FOLLOWER,
-      onLocked: (e) => { if (e.to === 'peak') toast('Lashed shut.'); },   // a shut gate says nothing: its lamp is unlit (item 6, the drawing is package W's)
+      onLocked: (e) => { if (e.to === 'peak') { const q = WORLD.pos(); WORLD.line('Lashed shut.', q.x, q.y - 8); say('Lashed shut.'); } },   // a shut gate says nothing: its lamp is unlit (item 6, the drawing is package W's)
       // sight challenges: only trainers you have never beaten (beaten ones wait for you to talk to them)
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n),
       onSpotted: (n) => { if (!dlg && !open && !menuOpen) challenge(n); else WORLD.setPaused(open || menuOpen || !!dlg); },

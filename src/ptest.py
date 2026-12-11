@@ -12,19 +12,19 @@ with sync_playwright() as p:
     # gates: real mode, level 1
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false}), xp:0})")
     pg.evaluate("WORLD.enter('town'); WORLD.setPos(21.9*WORLD.TS, 3.6*WORLD.TS)"); pg.wait_for_timeout(100)
-    m=pg.evaluate(push,[0,-1]); t=pg.inner_text('#toast')
+    m=pg.evaluate(push,[0,-1]); t=pg.evaluate("WORLD.lastSay()")
     print('north at Lv1 ->', m, '| toast:', t)
     pg.wait_for_timeout(300); pg.screenshot(path='/tmp/p_gate.png')
     pg.evaluate("WORLD.enter('town'); WORLD.setPos(1.6*WORLD.TS, 17.2*WORLD.TS)")
     print('west at Lv1 ->', pg.evaluate(push,[-1,0]))
     pg.evaluate("WORLD.enter('town')")
-    pg.evaluate("APP.game.update({xp:200})"); pg.wait_for_timeout(200); print('level-up toast:', pg.inner_text('#toast'), '| level', pg.evaluate("APP.game.levelInfo(APP.game.state.xp).level"))
+    pg.evaluate("APP.game.update({xp:200})"); pg.wait_for_timeout(200); print('level-up toast:', pg.evaluate("WORLD.lastSay()"), '| level', pg.evaluate("APP.game.levelInfo(APP.game.state.xp).level"))
     pg.evaluate("WORLD.setPos(21.9*WORLD.TS, 1.6*WORLD.TS)"); print('north at Lv3 ->', pg.evaluate(push,[0,-1]))
     pg.evaluate("WORLD.enter('town'); WORLD.setPos(21.9*WORLD.TS, 32.4*WORLD.TS)"); print('south (Ember) at Lv3 ->', pg.evaluate(push,[0,1]))
     # sign text
     pg.evaluate("WORLD.enter('town')"); pg.evaluate("APP.toast('')")
     sign=pg.evaluate("""() => { const s=WORLD.SIGNS.find(s=>s.to==='tide'); WORLD.setPos((s.x-0.5)*WORLD.TS,(s.y+0.6)*WORLD.TS); WORLD.step(1/60); return WORLD.nearest() && WORLD.nearest().kind; }""")
-    pg.click('#act'); print('tide sign:', sign, '|', pg.inner_text('#toast'))
+    pg.click('#act'); print('tide sign:', sign, '|', pg.evaluate("WORLD.lastSay()"))
     # leader requires zone trainer
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:true})})")
     pg.evaluate("WORLD.enter('gym-wren')")   # Wren waits inside her gym hall now

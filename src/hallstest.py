@@ -28,12 +28,12 @@ with sync_playwright() as p:
   # the Long Watch
   at_door('peak','tower'); check('tower door: Enter the Tower', pg.inner_text('#act-label')==('Go in' if pg.evaluate("APP.build||''")=='review' else 'Enter the Tower')); press()   # the review copy's label is "Go in" (02-F33)
   if REV:   # the review copy (11's item 23): the door is shut without a word of rule; a save that has already kept a night keeps it open
-    check('without four seals the door refuses and you stay outside', pg.evaluate("WORLD.map.id")=='peak' and 'The door is shut' in pg.inner_text('#toast') and 'seal' not in pg.inner_text('#toast').lower(), pg.inner_text('#toast'))
+    check('without four seals the door refuses and you stay outside', pg.evaluate("WORLD.map.id")=='peak' and 'The door is shut' in pg.evaluate("WORLD.lastSay()") and 'seal' not in pg.evaluate("WORLD.lastSay()").lower(), pg.evaluate("WORLD.lastSay()"))
     pg.evaluate("APP.game.update({tower:Object.assign({},APP.game.state.tower,{best:3})})"); press()
     check('review copy: a save that kept a night (tower.best 3, no seals) goes in', pg.evaluate("WORLD.map.id")=='in-tower', pg.evaluate("WORLD.map.id"))
     pg.evaluate("APP.game.update({tower:{best:0,day:'',runs:0,clears:0,run:null}})"); at_door('peak','tower')
   else:
-    check('without four seals the door refuses and you stay outside', pg.evaluate("WORLD.map.id")=='peak' and 'is for those who hold all 4' in pg.inner_text('#toast'), pg.inner_text('#toast'))
+    check('without four seals the door refuses and you stay outside', pg.evaluate("WORLD.map.id")=='peak' and 'is for those who hold all 4' in pg.evaluate("WORLD.lastSay()"), pg.evaluate("WORLD.lastSay()"))
   pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{seals:['wren','glacia','blaze','coral']})})"); press()
   check('with four seals it leads into the lobby of the Watch', pg.evaluate("WORLD.map.id")=='in-tower')
   check('the lobby: two lamps that stay lit, a bench with a blanket, the book of nights', sorted(pg.evaluate("WORLD.map.objects.map(o=>o.kind)"))==['blanketbench','logbook','walllamp','walllamp'])

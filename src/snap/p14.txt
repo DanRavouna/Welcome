@@ -10,7 +10,7 @@ Ember Fields | #/# species found | Blaze’s fire: not yet kept | <weather> | Tr
 Tide Shore | #/# species found | Admiral Coral’s fire: not yet kept | <weather> | The gate is shut
 ok review copy: a shut gate names no level on the map
 travel button in card: ['frost']
-after travel: frost | Frost Peaks | toast: You travel to Frost Peaks.
+after travel: frost | Frost Peaks | toast:
 here marker on frost: True | moss travel from frost -> moss
 gates: see map texts
 time of day by hour: {'#': 'night', '#': 'dawn', '#': 'day', '#': 'dusk', '#': 'night'}

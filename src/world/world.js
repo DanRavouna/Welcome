@@ -1081,6 +1081,27 @@ const WORLD = (() => {
   // the lantern (UI rework phase 5; Meaning: the day's light is something you carry, not a number you watch): the trainer holds it in the near hand; its flame is the day's light and shrinks with each keep.
   // Placeholder pixel art in the sprite's style (ink outline, 2x pixels) until Dan's; it sways a pixel with the walk; at dusk and night it throws a little light.
   let lanternLast = null, lanternPend = null;
+  // object lines (UI rework phase 6; Meaning: the world speaks where things are): a line floats over the thing that said it, in pixel lettering, one at a time; it fades in, holds, fades out,
+  // and fades early if you walk away from it. lastSay() is the last thing said by a line or a slip (the tests read it where they once read the toast).
+  let sayLine = null, said = '';
+  function line(text, wx, wy) { said = text || ''; if (!text) { sayLine = null; return; } sayLine = { text: String(text), x: wx, y: wy, t0: performance.now(), dur: Math.min(6000, 2400 + 45 * String(text).length), map: M ? M.id : '' }; }
+  function drawLine(cx, cy) {
+    const L = sayLine; if (!L) return; if (!M || L.map !== M.id) { sayLine = null; return; }
+    const now = performance.now(), t = now - L.t0, far = Math.hypot(P.x - L.x, P.y - L.y) > 7 * TS;
+    if (far && !L.farT) L.farT = now;
+    const end = L.farT ? Math.min(L.dur, L.farT - L.t0 + 400) : L.dur;
+    if (t >= end + 500) { sayLine = null; return; }
+    const a = t < 200 ? t / 200 : t > end ? Math.max(0, 1 - (t - end) / 500) : 1, still = opts.still && opts.still(), rise = still ? 0 : Math.round(6 * Math.min(1, t / 400));
+    ctx.save(); ctx.font = '700 14px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const words = L.text.split(' '), rows = []; let cur = '';
+    words.forEach((w) => { const tryS = cur ? cur + ' ' + w : w; if (ctx.measureText(tryS).width > 200 && cur) { rows.push(cur); cur = w; } else cur = tryS; }); if (cur) rows.push(cur);
+    const wMax = Math.max.apply(null, rows.map((r) => ctx.measureText(r).width)), vwN = vw;
+    let x = Math.round(L.x - cx), y = Math.round(L.y - cy - 18 - rise - (rows.length - 1) * 17);
+    x = Math.max(8 + wMax / 2, Math.min(vwN - 8 - wMax / 2, x)); y = Math.max(24, y);
+    ctx.globalAlpha = a; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#2B1E12'; ctx.fillStyle = '#FFF4DC';
+    rows.forEach((r, i) => { ctx.strokeText(r, x, y + i * 17); ctx.fillText(r, x, y + i * 17); });
+    ctx.restore();
+  }
   function drawLantern(x, y, dir, f) {
     const L = opts.lantern ? opts.lantern() : null; if (!L) { lanternLast = null; return; }
     const k = Math.max(0, Math.min(1, L.k)), side = (dir.indexOf('left') !== -1 ? -1 : 1) * (dir.indexOf('up') === 0 ? 11 : 7), sway = f === 1 ? -1 : f === 2 ? 1 : 0;
@@ -1273,6 +1294,7 @@ const WORLD = (() => {
     if (lanternPend) { drawLantern(lanternPend[0], lanternPend[1], lanternPend[2], lanternPend[3]); lanternPend = null; }
     if (typeof ACT !== 'undefined') ACT.drawFx(actEnv);
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'air', ambEnv);
+    drawLine(cx, cy);
     if (fishAt) { // bobber
       const bx = snap((fishAt.x + 0.5) * TS - cx), by = snap((fishAt.y + 0.55) * TS - cy + Math.sin(tAnim * (fishAt.bite ? 22 : 4)) * (fishAt.bite ? 3 : 1.5));
       ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx - 8, by + 3, 16, 2);
@@ -1377,7 +1399,7 @@ const WORLD = (() => {
     try { const h = /[#&]mapedits=([^&]+)/.exec(location.hash); if (h) applyMapEdits(JSON.parse(decodeURIComponent(escape(atob(h[1].replace(/-/g, '+').replace(/_/g, '/')))))); } catch (e) { /* bad draft in the URL */ }
   }
   return {
-    lantern: () => lanternLast, init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
+    lantern: () => lanternLast, line, lastSay: () => said, noteSay: (t) => { said = t || ''; }, lineNow: () => (sayLine ? { text: sayLine.text, x: sayLine.x, y: sayLine.y, t: performance.now() - sayLine.t0 } : null), init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
     // clear tiles (and the objects standing on them) of a map, e.g. rubble after the rite; redraws the ground if it is the current map
     // open or close a gate (all objects with `gate: id`): hidden + walkable when open, solid when closed
     setGate: (mapId, gateId, open) => { const m = MAPS[mapId]; if (!m) return; (m.objects || []).forEach((o) => { if (o.gate !== gateId) return; o.hidden = !!open; m.grid[o.y][o.x] = open ? '.' : 'O'; }); },

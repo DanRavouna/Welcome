@@ -48,20 +48,20 @@ with sync_playwright() as p:
     print('detail:', [l for l in pg.inner_text('#screen').split('\n') if 'Wickling' in l or 'Afterglow' in l or 'Seed' in l][:4])
     pg.click("#screen button:has-text('It stays with you')"); pg.click("#screen button:has-text('It stays with you')"); pg.wait_for_timeout(200); print('release blocked:', has()); pg.evaluate("APP.close()")
     check('review copy: the sill is empty after (drawn)', not pg.evaluate("APP.objState(WORLD.objects.find(q=>q.id==='wlamp')).wick"))
-    win(); pg.click('#act'); pg.wait_for_timeout(300); print('lit and owned:', pg.inner_text('#toast')[:60]); check('review copy: touching the window again opens nothing', not pg.evaluate("!!APP.dialog")); finish()
+    win(); pg.click('#act'); pg.wait_for_timeout(300); print('lit and owned:', pg.evaluate("WORLD.lastSay()")[:60]); check('review copy: touching the window again opens nothing', not pg.evaluate("!!APP.dialog")); finish()
   else:
     # the great lamp, three ways
     pg.evaluate("APP.game.update({adv:{clues:[],open:{arch:true,lamp:true},flags:{'cl:L1':true,'cl:L2':true,'cl:L3':true}}}); WORLD.enter('dg-lamp'); WORLD.npcs.forEach(n=>n.declined=true)")
     def lamp():
       pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='greatlamp');WORLD.setPos((o.x-0.5)*WORLD.TS,(o.y+0.5)*WORLD.TS)})()"); pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"); pg.wait_for_timeout(300); pg.click('#act'); pg.wait_for_timeout(300)
     has=lambda: pg.evaluate("APP.game.state.caught.some(e=>e.seed===SECRET2_SEED)")
-    lamp(); print('before the Warden falls:', pg.inner_text('#toast')[:55], '| has Wickling:', has())
+    lamp(); print('before the Warden falls:', pg.evaluate("WORLD.lastSay()")[:55], '| has Wickling:', has())
     pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{cleared:(APP.game.state.npc.cleared||[]).concat(['maren'])})})")
     e0=pg.evaluate("APP.game.state.essence"); lamp(); n=pg.evaluate("APP.dialog.lines.length"); finish(); pg.wait_for_timeout(3600)
     print('first light: dialogue', n, 'lines | lit:', pg.evaluate("!!APP.game.state.adv.flags.lampLit"), '| essence +', pg.evaluate("APP.game.state.essence")-e0, '| Wickling:', has(), '| flag:', pg.evaluate("!!APP.game.state.adv.flags.wickling"), '| Dex opened on it:', pg.evaluate("APP.game.state.selected===SECRET2_SEED && !document.getElementById('screen').hidden"))
     print('detail:', [l for l in pg.inner_text('#screen').split('\n') if 'Wickling' in l or 'Afterglow' in l or 'Seed' in l][:4]); pg.screenshot(path='/tmp/wick-detail.png')
     pg.click("#screen button:has-text('Cannot be released')"); pg.click("#screen button:has-text('Cannot be released')"); pg.wait_for_timeout(200); print('release blocked:', has()); pg.evaluate("APP.close()")
-    lamp(); print('lit and owned:', pg.inner_text('#toast')[:60])
+    lamp(); print('lit and owned:', pg.evaluate("WORLD.lastSay()")[:60])
     # lit before Wickling existed (or by the dev tools): the lamp hands it over on the next touch
     pg.evaluate("APP.game.update({caught:APP.game.state.caught.filter(e=>e.seed!==SECRET2_SEED),adv:{clues:[],open:{arch:true,lamp:true},flags:{lampLit:true}}})"); lamp(); n=pg.evaluate("APP.dialog.lines.length"); finish(); pg.wait_for_timeout(1500)
     print('lit earlier, no Wickling: dialogue', n, 'lines | Wickling now:', has())

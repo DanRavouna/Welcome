@@ -77,18 +77,18 @@ with sync_playwright() as p:
     check('review copy: one line, "The glass is warm."', pg.evaluate("APP.dialog && APP.dialog.lines")==['The glass is warm.'], pg.evaluate("APP.dialog && APP.dialog.lines"))
     finish()
     check('review copy: lit without the Warden (Maren never a gate)', pg.evaluate("!!APP.game.state.adv.flags.lampLit") and 'maren' not in (pg.evaluate("APP.game.state.npc.cleared") or []))
-    ck('review copy: nothing given: essence unchanged, no title shown today, no essence toast, no jingle, no Wickling here', pg.evaluate("APP.game.state.essence")==e0 and pg.evaluate("APP.game.state.titles.slice()")==t0 and 'essence' not in pg.inner_text('#toast') and 'mythic' not in pg.evaluate("window.__sfx") and not has_wick(), [pg.evaluate("APP.game.state.essence")-e0, pg.inner_text('#toast'), pg.evaluate("window.__sfx")])
+    ck('review copy: nothing given: essence unchanged, no title shown today, no essence toast, no jingle, no Wickling here', pg.evaluate("APP.game.state.essence")==e0 and pg.evaluate("APP.game.state.titles.slice()")==t0 and 'essence' not in pg.evaluate("WORLD.lastSay()") and 'mythic' not in pg.evaluate("window.__sfx") and not has_wick(), [pg.evaluate("APP.game.state.essence")-e0, pg.evaluate("WORLD.lastSay()"), pg.evaluate("window.__sfx")])
     print('lit:', pg.evaluate("APP.game.state.adv.flags.lampLit"), '| essence +', pg.evaluate("APP.game.state.essence")-e0)
   else:
     def lamp_use():
       pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='greatlamp');WORLD.setPos((o.x-0.5)*WORLD.TS,(o.y+0.5)*WORLD.TS)})()"); pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"); pg.wait_for_timeout(250); pg.click('#act'); pg.wait_for_timeout(300)
-    lamp_use(); print('lamp before the Warden falls:', pg.inner_text('#toast')[:60])
+    lamp_use(); print('lamp before the Warden falls:', pg.evaluate("WORLD.lastSay()")[:60])
     pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{cleared:(APP.game.state.npc.cleared||[]).concat(['maren'])})})")
-    pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{'cl:L3':false})})})"); lamp_use(); print('Warden down but one lamp below unkept:', pg.inner_text('#toast')[:40])
+    pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{'cl:L3':false})})})"); lamp_use(); print('Warden down but one lamp below unkept:', pg.evaluate("WORLD.lastSay()")[:40])
     pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{'cl:L3':true})})})")
     e0=pg.evaluate("APP.game.state.essence"); lamp_use(); print('lamp dialogue:', pg.evaluate("APP.dialog&&APP.dialog.lines.length"), 'lines'); finish(); pg.wait_for_timeout(400)
     print('lit:', pg.evaluate("APP.game.state.adv.flags.lampLit"), '| essence +', pg.evaluate("APP.game.state.essence")-e0, '| title:', pg.evaluate("APP.game.state.titles.indexOf('lamp')!==-1"))
-    e1=pg.evaluate("APP.game.state.essence"); lamp_use(); print('again:', pg.inner_text('#toast')[:50], '| essence unchanged:', pg.evaluate("APP.game.state.essence")==e1)
+    e1=pg.evaluate("APP.game.state.essence"); lamp_use(); print('again:', pg.evaluate("WORLD.lastSay()")[:50], '| essence unchanged:', pg.evaluate("APP.game.state.essence")==e1)
   # 5) the beam on the Ascent (pixels above the lantern get brighter once lit), journal, music
   def beam_lum():
     pg.evaluate("WORLD.enter('ascent'); WORLD.setPos(14.5*WORLD.TS,11*WORLD.TS)"); pg.evaluate("[0,1,2,3,4,5,6,7,8,9].forEach(()=>WORLD.step(1/30))"); pg.wait_for_timeout(1200)

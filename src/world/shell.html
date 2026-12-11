@@ -292,6 +292,8 @@ button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices butt
 #c-lamp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0;border:0}   /* phase 5: the lamp chip goes (the lantern carries the light); its words stay for screen readers */
 .mlight{display:block;font-family:var(--px);font-weight:700;font-size:13px;color:var(--ink)}
 #toast{pointer-events:none}   /* news never takes a touch: the joystick under it must still work */
+/* phase 6: the remaining news is a small paper slip under the place sign */
+#toast{left:calc(12px + env(safe-area-inset-left,0px));top:calc(64px + env(safe-area-inset-top,0px));bottom:auto;transform:none;max-width:min(250px,62vw);padding:6px 10px;font-size:14px;line-height:1.35;text-align:left;border-width:2px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
 /* the action button only when something is near (its label says what) */
 #act[disabled]{display:none}
 /* the floating joystick: the left half of the screen below the top band; it appears where the thumb lands and fades on release; nothing is drawn at rest */

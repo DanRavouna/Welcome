@@ -65,8 +65,8 @@ with sync_playwright() as p:
   print('act label by chest:', pg.inner_text('#act-label'))
   if pg.inner_text('#act-label')!='Open the chest': print('   DEBUG', pg.evaluate("({map:WORLD.map.id,paused:WORLD.paused,tr:WORLD.transitioning,dlg:!!APP.dialog,pos:WORLD.pos(),near:(()=>{const n=WORLD.nearest();return n?n.kind:null})(),chest:(()=>{const o=WORLD.objects.find(x=>x.id==='chest1');return o?[o.x,o.y]:null})()})"))
   b0=pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]"); pg.click('#act'); pg.wait_for_timeout(300)
-  b1=pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]"); print('chest: potions/essence', b0,'->',b1, '| toast:', pg.inner_text('#toast')[:60])
-  pg.wait_for_timeout(300); pg.click('#act'); pg.wait_for_timeout(300); print('second try:', pg.inner_text('#toast')[:40], '| unchanged:', pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]")==b1)
+  b1=pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]"); print('chest: potions/essence', b0,'->',b1, '| toast:', pg.evaluate("WORLD.lastSay()")[:60])
+  pg.wait_for_timeout(300); pg.click('#act'); pg.wait_for_timeout(300); print('second try:', pg.evaluate("WORLD.lastSay()")[:40], '| unchanged:', pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]")==b1)
   # statues + seat text
   print('statue/seat lines:', pg.evaluate("WORLD.objects.filter(o=>o.kind==='statue'||o.kind==='seat').map(o=>o.text.slice(0,32))"))
   # darkness: lit near the player, dark far away (sample the canvas)
@@ -88,8 +88,8 @@ with sync_playwright() as p:
   def use(oid):
     pg.evaluate(f"(()=>{{const o=WORLD.objects.find(x=>x.id==='{oid}');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.5)*WORLD.TS)}})()")
     for _ in range(4): pg.evaluate("WORLD.step(1/30)")
-    pg.wait_for_timeout(120); pg.click('#act'); pg.wait_for_timeout(250); return pg.inner_text('#toast')[:70]
-  print('rubble touched:', pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='rb1');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.5)*WORLD.TS);return 1})()") and (lambda: (pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"), pg.wait_for_timeout(120), pg.click('#act'), pg.wait_for_timeout(250), pg.inner_text('#toast')[:60])[-1])())
+    pg.wait_for_timeout(120); pg.click('#act'); pg.wait_for_timeout(250); return pg.evaluate("WORLD.lastSay()")[:70]
+  print('rubble touched:', pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='rb1');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.5)*WORLD.TS);return 1})()") and (lambda: (pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"), pg.wait_for_timeout(120), pg.click('#act'), pg.wait_for_timeout(250), pg.evaluate("WORLD.lastSay()")[:60])[-1])())
   print('1 lamp first (wrong):', use('rite1'), '| lit:', pg.evaluate("APP.game.state.adv.flags.rite"))
   print('2 fire:', use('rite0'), '| lit:', pg.evaluate("APP.game.state.adv.flags.rite"))
   print('3 hull too early (wrong):', use('rite2'), '| lit:', pg.evaluate("APP.game.state.adv.flags.rite"))
@@ -105,7 +105,7 @@ with sync_playwright() as p:
   # wild moss in the gallery, crown before/after the Keeper
   print('dungeon wild critters:', pg.evaluate("[WORLD.map.types,WORLD.map.rate, WORLD.map.grid.flat().filter(c=>c==='W').length+' moss tiles']"))
   pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='crown');WORLD.setPos((o.x-0.5)*WORLD.TS,(o.y+0.5)*WORLD.TS)})()"); pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"); pg.wait_for_timeout(250)
-  pg.click('#act'); pg.wait_for_timeout(250); print('crown before the Keeper falls:', pg.inner_text('#toast')[:60])
+  pg.click('#act'); pg.wait_for_timeout(250); print('crown before the Keeper falls:', pg.evaluate("WORLD.lastSay()")[:60])
   pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{cleared:(APP.game.state.npc.cleared||[]).concat(['keeper'])})})")
   pg.click('#act'); pg.wait_for_timeout(300); print('crown after:', pg.evaluate("APP.dialog&&APP.dialog.lines[0].slice(0,50)")); finish()
   pg.wait_for_timeout(1400); pg.evaluate("APP.close()")   # the ninth seat answered: the Dex opened on the new critter; close it (details: secrettest.py)

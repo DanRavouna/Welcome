@@ -215,7 +215,7 @@ const ACT = (() => {
     if (stays) { m.mode = 'down'; m.ph = 'gather'; m.gT = 0; m.pulseP = 0; m.noiseO = rand() * 1000; m.readyT = 0; m.fadeT = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null;
       m.parts = []; const NP = keepParts(); for (let i = 0; i < NP; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, sx: (rand() - 0.5) * 22, sy: -16 + rand() * 26, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / Math.max(1, NP - 1) }); } }
     const r = H.onKill ? H.onKill(m.k, hero.k) : null;
-    if (r) { const o = heroPos(); num(m.x, m.y - 34, '+' + r.xp + ' XP', '#A7F04A'); if (r.ess) num(o.x, o.y - 34, '+' + r.ess + ' essence', '#C9A8FF'); else if (r.txp) num(o.x, o.y - 34, '+' + r.txp + ' trainer XP', '#C9A8FF'); if (r.lv) { num(o.x, o.y - 48, 'Level ' + r.lv + '!', '#FFD86B'); if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); } }   // a foe down is heard as the blow; only a level grown adds a sound
+    if (r && r.lv) { if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); }   // a foe down is heard as the blow; no floating rewards (UI rework phase 6); only a level grown adds a slip and a sound
   }
   const GATHER_S = 5, READY_S = 10, FADE_S = 0.8, KEEP_PARTS = 200, KEEP_OUT_S = 0.35, KEEP_BACK_S = 0.35, PICK_R = 1.2, KEEP_CALM_R = 5;   // 5 s to gather; ready for 10 s; picked within 1.2 tiles (the old orb's reach); while you are near it the others within 5 tiles let you be
   let spentAt = 0;

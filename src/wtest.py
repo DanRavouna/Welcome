@@ -39,7 +39,7 @@ with sync_playwright() as p:
     # sign (back in town: the Arena has none)
     pg.evaluate("WORLD.enter('town')"); pg.wait_for_timeout(150)
     s=pg.evaluate("(()=>{const s=WORLD.SIGNS[0]; return [s.x, s.y+1];})()")
-    print('sign walk:', pg.evaluate(walk_js, s)); pg.click('#act'); pg.wait_for_timeout(200); print('toast:', pg.inner_text('#toast'))
+    print('sign walk:', pg.evaluate(walk_js, s)); pg.click('#act'); pg.wait_for_timeout(200); print('toast:', pg.evaluate("WORLD.lastSay()"))
     pg.screenshot(path='/tmp/w_sign.png')
     print('console errors:', errors if errors else 'none')
     b.close()

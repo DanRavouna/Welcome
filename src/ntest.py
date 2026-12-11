@@ -60,7 +60,7 @@ with sync_playwright() as p:
           const me=g.state.caught[0]; const nb=g.newBattle(g.make(me.seed,me.stage,me.lv||1), g.make(team[0],n.stage,n.lv||1), 0); if(won) nb.s[1].hp=0; else nb.s[0].hp=0;
           return g.actDuelEnd({id:n.id,name:n.name,team:team,stage:n.stage,lv:n.lv||1,reward:reward,winLine:n.winLine,leader:!!n.leader,boss:!!n.boss}, won, {lead:nb.s[0],foe:nb.s[1],bench:[],part:{[me.seed]:true},koXp:{}});}""", [nid, won])
     pg.locator('#dlg-choices button', has_text='Battle!').click(); pg.wait_for_timeout(300)
-    print('no battle screen opens (every fight is a duel on the map; without a follower the trainer says so):', pg.evaluate("document.getElementById('screen').hidden"), '|', pg.inner_text('#toast')[:60])
+    print('no battle screen opens (every fight is a duel on the map; without a follower the trainer says so):', pg.evaluate("document.getElementById('screen').hidden"), '|', pg.evaluate("WORLD.lastSay()")[:60])
     rolls_before=pg.evaluate("APP.game.state.used"); e0=pg.evaluate("APP.game.state.essence")
     settle('rowan')
     st=pg.evaluate("({ess:APP.game.state.essence, wins:APP.game.state.wins, beaten:APP.game.beatenToday('rowan')})"); print('after (settle):', st, '| rolls used:', pg.evaluate("APP.game.state.used")-rolls_before, '| essence +', st['ess']-e0)
