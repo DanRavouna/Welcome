@@ -1068,13 +1068,29 @@ const WORLD = (() => {
     const B = body || P, x = Math.round(sx * dpr) / dpr, y = Math.round(sy * dpr) / dpr;
     if (!body) lastPlayerScreen = { x: x, y: y };
     ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10, y - 2, 20, 4); ctx.fillRect(x - 8, y - 4, 16, 8);
-    const f = B.moving ? (Math.floor((B.step || 0) / 1.6) % 2 ? 1 : 2) : 0;
-    ctx.drawImage(FR[B.dir || 'down'][f], x - 16, y - 38, 32, 40);
+    const f = B.moving ? (Math.floor((B.step || 0) / 1.6) % 2 ? 1 : 2) : 0, dirN = B.dir || 'down', lBehind = dirN.indexOf('up') === 0;
+    if (lBehind) drawLantern(x, y, dirN, f);   // facing away, the lantern hangs on the far side of the body (a sliver shows beside it)
+    ctx.drawImage(FR[dirN][f], x - 16, y - 38, 32, 40);
+    if (!lBehind) lanternPend = [x, y, dirN, f];   // in front: drawn after every sprite, so the critter walking beside you never covers it
     const t = M.grid[Math.floor(B.y / TS)] && M.grid[Math.floor(B.y / TS)][Math.floor(B.x / TS)];
     if (t === 'W' || t === 'Z') {
       const pal = PXW.PAL[M.id] || PXW.PAL.town, sway = rustle > 0 ? (Math.floor(tAnim * 20) % 2) * 2 : 0;
       for (let i = -3; i <= 3; i++) { const bx = x + i * 5 + sway; ctx.fillStyle = pal.tb; ctx.fillRect(bx - 2, y - 8, 4, 10); ctx.fillStyle = t === 'Z' ? '#FFF7D6' : pal.th; ctx.fillRect(bx - 2, y - 10, 2, 4); }
     }
+  }
+  // the lantern (UI rework phase 5; Meaning: the day's light is something you carry, not a number you watch): the trainer holds it in the near hand; its flame is the day's light and shrinks with each keep.
+  // Placeholder pixel art in the sprite's style (ink outline, 2x pixels) until Dan's; it sways a pixel with the walk; at dusk and night it throws a little light.
+  let lanternLast = null, lanternPend = null;
+  function drawLantern(x, y, dir, f) {
+    const L = opts.lantern ? opts.lantern() : null; if (!L) { lanternLast = null; return; }
+    const k = Math.max(0, Math.min(1, L.k)), side = (dir.indexOf('left') !== -1 ? -1 : 1) * (dir.indexOf('up') === 0 ? 11 : 7), sway = f === 1 ? -1 : f === 2 ? 1 : 0;
+    const lx = Math.round(x + side + sway), ly = Math.round(y - 14 + (f ? 1 : 0)), hF = k > 0 ? Math.max(1, Math.round(4 * k)) : 0;
+    const tint = opts.tint ? opts.tint() : 'day';
+    if (hF && (tint === 'night' || tint === 'dusk')) { const gr = ctx.createRadialGradient(lx, ly + 5, 1, lx, ly + 5, 10 + 16 * k); gr.addColorStop(0, 'rgba(255,210,122,' + (0.32 * (0.4 + 0.6 * k)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gr; ctx.fillRect(lx - 28, ly - 23, 56, 56); }
+    ctx.fillStyle = '#2B1E12'; ctx.fillRect(lx - 1, ly - 2, 2, 2); ctx.fillRect(lx - 3, ly, 6, 2); ctx.fillRect(lx - 3, ly + 2, 6, 6); ctx.fillRect(lx - 3, ly + 8, 6, 1);
+    ctx.fillStyle = '#3A2E22'; ctx.fillRect(lx - 2, ly + 3, 4, 4);
+    if (hF) { ctx.fillStyle = '#FFD27A'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, hF); ctx.fillStyle = '#FFF3C4'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, 1); }
+    lanternLast = { k: k, h: hF, x: lx, y: ly, behind: dir.indexOf('up') === 0, t: performance.now() };
   }
   function drawCritterAt(fol, wx, wy, moving, cx, cy, snap, isBody, dir) {
     const x = snap(wx - cx), y = snap(wy - cy), hop = moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
@@ -1254,6 +1270,7 @@ const WORLD = (() => {
       ctx.drawImage(n.frames[n.dir][0], x - 16, y - 38, 32, 40);
       if (n.alert > 0) { ctx.fillStyle = '#1E2A4A'; ctx.fillRect(x - 8, y - 66, 16, 22); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x - 6, y - 64, 12, 18); ctx.fillStyle = '#D8574A'; ctx.fillRect(x - 2, y - 61, 4, 9); ctx.fillRect(x - 2, y - 50, 4, 3); }
     });
+    if (lanternPend) { drawLantern(lanternPend[0], lanternPend[1], lanternPend[2], lanternPend[3]); lanternPend = null; }
     if (typeof ACT !== 'undefined') ACT.drawFx(actEnv);
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'air', ambEnv);
     if (fishAt) { // bobber
@@ -1360,7 +1377,7 @@ const WORLD = (() => {
     try { const h = /[#&]mapedits=([^&]+)/.exec(location.hash); if (h) applyMapEdits(JSON.parse(decodeURIComponent(escape(atob(h[1].replace(/-/g, '+').replace(/_/g, '/')))))); } catch (e) { /* bad draft in the URL */ }
   }
   return {
-    init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
+    lantern: () => lanternLast, init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
     // clear tiles (and the objects standing on them) of a map, e.g. rubble after the rite; redraws the ground if it is the current map
     // open or close a gate (all objects with `gate: id`): hidden + walkable when open, solid when closed
     setGate: (mapId, gateId, open) => { const m = MAPS[mapId]; if (!m) return; (m.objects || []).forEach((o) => { if (o.gate !== gateId) return; o.hidden = !!open; m.grid[o.y][o.x] = open ? '.' : 'O'; }); },

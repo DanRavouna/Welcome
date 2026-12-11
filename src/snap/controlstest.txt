@@ -1,0 +1,26 @@
+ok the place sign is top left
+ok the portrait is top right and draws the trainer
+ok the level chip sits under the portrait, centred on it
+ok essence is off the HUD (its element stays in the page for older readers)
+ok nothing near: no action button is drawn
+ok something near: the action button shows what it does
+ok in a city nothing roams, so there is no attack button
+ok at rest nothing is drawn
+ok it appears where the thumb lands (within # px)
+ok dragging steers (down)
+ok releasing stops the walk at once
+ok on release it fades out over about # s (gone # to # s after), never brightening
+ok the fade is gradual (in between values while fading, not a jump)
+ok a touch on the right half does not start the joystick
+ok where something can be fought, the attack button is there
+ok the wheel has four slots and no bench
+ok slots # to # are marks for quick, heavy and guard (no words)
+ok slot # is the type's verb, by name
+ok a duel starts
+ok the rival's critters are marks in the slip, one each
+ok the slip says Leave, not Give up, and counts no bodies
+ok the action button offers the next critter
+ok the action button swaps it in
+ok Leave ends the duel and the world is playable
+ok after the duel the action button is the world's again
+ok no page errors

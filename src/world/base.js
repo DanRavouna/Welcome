@@ -57,9 +57,9 @@ class Component extends Base {
       pouch: Array.isArray(d.pouch) ? d.pouch.filter((n) => Number.isInteger(n)).slice(0, 8) : [],
       act: { day: d.act && typeof d.act.day === 'string' ? d.act.day : '', n: d.act ? Math.max(0, d.act.n | 0) : 0, tx: d.act ? Math.max(0, d.act.tx | 0) : 0 },
       arena: d.arena && typeof d.arena === 'object' ? { step: Math.max(0, Math.min(5, d.arena.step | 0)), day: typeof d.arena.day === 'string' ? d.arena.day : '' } : { step: 0, day: '' },   // the Arena ladder (was never written: a reload lost the climb); default step 0
-      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],
+      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],   // critters you let go: met again on their own shore (item 15); default empty
       unseen: Array.isArray(d.unseen) ? d.unseen.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: kept critters whose page has not been looked at yet ("new" mark); default empty
-      ring: Array.isArray(d.ring) ? d.ring.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: first-ever species kept, ringed in their type colour until looked at; default empty   // critters you let go: met again on their own shore (item 15); default empty
+      ring: Array.isArray(d.ring) ? d.ring.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: first-ever species kept, ringed in their type colour until looked at; default empty
       lvGates: d.lvGates === true || (d.lvGates === undefined && Array.isArray(d.caught) && d.caught.length > 0),   // a save older than the gates-by-fires build keeps the trainer-level gates as an alternative
       tower: (() => {
         const t = d.tower && typeof d.tower === 'object' ? d.tower : {};

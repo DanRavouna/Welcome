@@ -22,12 +22,12 @@ with sync_playwright() as p:
   pg.evaluate("APP.game.update({act:{day:'Mon Jan 01 2001',n:99}})"); pg.wait_for_timeout(300); pg.wait_for_timeout(450); e2=pg.evaluate("APP.game.state.essence"); kill(); print('a new day resets the cap: +', pg.evaluate("APP.game.state.essence")-e2, '| counter', pg.evaluate("APP.game.state.act.n"))
   # reward maths (no clock): bigger foe pays more, capped by the ratio
   print('xp for foe lv 10/15/30 vs lead lv 15:', pg.evaluate("(()=>{const g=APP.game,l=g.make(2,3,15);return [10,15,30].map(n=>{const f=g.make(7,3,n);const c=JSON.parse(JSON.stringify(g.state.caught));const before=g.state.caught[0].xp||0,lv=g.state.caught[0].lv;g.update({caught:g.state.caught.map((e,i)=>i?e:Object.assign({},e,{lv:15,xp:0}))});const r=g.actKill(f,l);return r.xp})})()"))
-  # swap from the wheel: hold, drag to the first bench slot
+  # the wheel holds the four moves only (UI rework phase 4: in a duel the action button swaps, see controlstest); the swap itself, through ACT.swapTo
   pg.evaluate("APP.game.update({caught:APP.game.state.caught.map((e,i)=>i?e:Object.assign({},e,{lv:15,xp:0}))})"); pg.wait_for_timeout(500)
   pg.mouse.move(cx,cy); pg.mouse.down(); pg.wait_for_timeout(450)
-  print('wheel has 4 moves + 2 bench slots:', pg.evaluate("[document.querySelectorAll('#wheel .slot').length, document.querySelectorAll('#wheel .slot.sw').length]"), '| bench text:', pg.evaluate("[...document.querySelectorAll('#wheel .sw')].map(s=>s.innerText.replace(/\\n/g,' '))"))
-  r=pg.evaluate("[...document.querySelectorAll('#wheel .slot')].map(s=>{const r=s.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})"); print('all 6 slots on screen:', all(x[0]>=0 and x[2]<=390 and x[1]>=0 and x[3]<=780 for x in r))
-  sl=pg.locator('#wheel .sw').nth(0).bounding_box(); pg.mouse.move(sl['x']+sl['width']/2, sl['y']+sl['height']/2, steps=5); pg.wait_for_timeout(80); pg.mouse.up(); pg.wait_for_timeout(300)
+  print('wheel has 4 moves and no bench slots:', pg.evaluate("[document.querySelectorAll('#wheel .slot').length, document.querySelectorAll('#wheel .slot.sw').length]"))
+  r=pg.evaluate("[...document.querySelectorAll('#wheel .slot')].map(s=>{const r=s.getBoundingClientRect();return [r.left,r.top,r.right,r.bottom]})"); print('all 4 slots on screen:', all(x[0]>=0 and x[2]<=390 and x[1]>=0 and x[3]<=780 for x in r))
+  pg.mouse.up(); pg.wait_for_timeout(300); pg.evaluate("ACT.swapTo(ACT.benchList()[0].seed)"); pg.wait_for_timeout(300)
   print('swapped: lead is now seed', pg.evaluate("APP.game.state.fighter"), '| hero', pg.evaluate("ACT.hero.k.name"))
   # swapping to a fainted critter is refused
   pg.wait_for_timeout(900); pg.evaluate("(()=>{const b=ACT.benchList();window.__t=b})()")

@@ -72,7 +72,8 @@ const APP = (() => {
   }
   function renderMenu() {
     const st = game.state, lv = game.levelInfo(st.xp || 0);
-    $('m-title').textContent = 'Level';   // titles are gone (UI rework) $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';
+    $('m-title').textContent = 'Level'; $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';   // titles are gone (UI rework)
+    { const en = game.energy(), el = $('m-light'); if (el) el.textContent = game.props.testMode ? 'The day\u2019s light: test' : en.left === 0 ? 'The day\u2019s light is spent' : 'The day\u2019s light: ' + en.left + ' left'; }   // the count of keeps left shows when the portrait is touched (UI rework phase 5)
     $('m-sound').setAttribute('aria-pressed', st.settings && st.settings.sound ? 'true' : 'false');
     $('m-sound-off').setAttribute('display', st.settings && st.settings.sound ? 'none' : 'inline');
     const tiles = menuTiles(), byId = {}; tiles.forEach((t) => { byId[t.id] = t; });
@@ -136,7 +137,7 @@ const APP = (() => {
   function stillMotion() { return !!((game && game.state.settings && game.state.settings.calm) || (reduceMQ && reduceMQ.matches)); }
   function weatherText(k) { const K = WEATHER.KINDS[k]; return K ? K.label : ''; }   // the weather is its name; what it brings out is met, not read (02-F25)
   // accessibility: Settings "Larger text" and "High contrast" become classes on <html> (CSS in shell.html)
-  function applyA11y() { const s = (game && game.state.settings) || {}, h = document.documentElement; h.classList.toggle('bigtext', s.bigtext === true); h.classList.toggle('hc', s.contrast === true); }
+  function applyA11y() { const s = (game && game.state.settings) || {}, h = document.documentElement; h.classList.toggle('bigtext', s.bigtext === true); h.classList.toggle('hc', s.contrast === true); h.classList.toggle('still', stillMotion()); }
   let wxShown = null;
   function renderWeather() {
     if (!game) return;
@@ -1393,23 +1394,35 @@ const APP = (() => {
   }
   function setNear(n) {
     const b = $('act');
+    if (typeof ACT !== 'undefined' && ACT.dueling && ACT.dueling()) return;   // a duel owns the button (duelAct)
     if (!n) { b.disabled = true; $('act-label').textContent = 'Walk up to a place'; return; }
     b.disabled = false;
     $('act-label').textContent = n.kind === 'object' ? (n.obj.label || stayLabel(n.obj) || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', trough: 'Look', woodpile: 'Take a log', momgift: 'Take it', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read the board', tower: 'Go in', desk: 'Check your records', dexpc: 'Open the Dex', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Go in', house: 'Go inside', shop: 'Browse' })[n.place.open];
   }
+  // the floating joystick (UI rework phase 4): it appears where the left thumb lands on the left half of the screen and fades on release; nothing is drawn at rest
   function stick() {
-    const zone = $('stick'), knob = $('knob'); let id = null, ox = 0, oy = 0;
+    const zone = $('stick'), base = $('sbase'), knob = $('knob'); let id = null, ox = 0, oy = 0;
     const R = 46;
     const move = (e) => {
       const dx = e.clientX - ox, dy = e.clientY - oy, d = Math.hypot(dx, dy) || 1, k = Math.min(1, d / R);
       WORLD.input.jx = (dx / d) * k; WORLD.input.jy = (dy / d) * k;
       knob.style.transform = 'translate(' + (dx / d) * Math.min(d, R) + 'px,' + (dy / d) * Math.min(d, R) + 'px)';
     };
-    zone.addEventListener('pointerdown', (e) => { id = e.pointerId; zone.setPointerCapture(id); const r = zone.getBoundingClientRect(); ox = r.left + r.width / 2; oy = r.top + r.height / 2; move(e); });
+    zone.addEventListener('pointerdown', (e) => {
+      if (id !== null) return; id = e.pointerId; try { zone.setPointerCapture(id); } catch (x) {}
+      const r = zone.getBoundingClientRect(); ox = e.clientX; oy = e.clientY;
+      base.style.left = (ox - r.left) + 'px'; base.style.top = (oy - r.top) + 'px'; base.classList.add('on'); stickT = performance.now(); move(e);
+    });
     zone.addEventListener('pointermove', (e) => { if (e.pointerId === id) move(e); });
-    const end = (e) => { if (e.pointerId !== id) return; id = null; WORLD.input.jx = 0; WORLD.input.jy = 0; knob.style.transform = ''; };
+    const end = (e) => { if (e.pointerId !== id) return; id = null; WORLD.input.jx = 0; WORLD.input.jy = 0; knob.style.transform = ''; base.classList.remove('on'); stickT = -performance.now(); };
     zone.addEventListener('pointerup', end); zone.addEventListener('pointercancel', end);
   }
+  // the portrait (UI rework phase 4): the trainer's head and shoulders from the walking sprite, at 3x; a placeholder until Dan's art
+  function drawPortrait() {
+    const c = $('portrait'); if (!c || typeof PXW === 'undefined') return; const g = c.getContext('2d'), f = PXW.frames().down[0];
+    g.clearRect(0, 0, c.width, c.height); g.imageSmoothingEnabled = false; g.drawImage(f, 0, 0, 16, 16, 1, 2, 16, 16);
+  }
+  let stickT = 0;   // when the thumb last landed (positive) or lifted (negative): read by the tests
   function start() {
     let tries = 0;
     const ready = () => { try { return localStorage.getItem('critter-roll:v2') !== null || localStorage.getItem('critter-roll:meta') === null; } catch (e) { return true; } };
@@ -1514,21 +1527,28 @@ const APP = (() => {
         doorCritter: () => !!advOf().flags.lampLit && homeLitNow()   // a lit day: one wild critter waits in the grass by the door (Meaning: what comes to the one who keeps)
       });
       const ctr = () => { const r = ring.getBoundingClientRect(), w = wheel.getBoundingClientRect(); return { x: r.left + r.width / 2 - w.left, y: r.top + r.height / 2 - w.top }; };
+      // the wheel (UI rework phase 4): fixed marks for quick, heavy and guard on slots 1 to 3, the type's verb on slot 4 (placeholder pixel marks until Dan's art); swapping is the action button's in a duel
+      const MARK = {
+        quick: '<svg width="26" height="26" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M10 1h2v2h-2zM8 3h2v2H8zM6 5h2v2H6zM4 7h2v2H4zM2 9h2v2H2z"/></svg>',
+        heavy: '<svg width="26" height="26" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M9 1h3v3H9zM7 3h3v3H7zM5 5h3v3H5zM3 7h3v3H3zM1 9h3v3H1z"/></svg>',
+        guard: '<svg width="26" height="26" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h9v1H2zM2 2h1v5H2zM10 2h1v5h-1zM3 7h1v2H3zM9 7h1v2H9zM4 9h1v1H4zM8 9h1v1H8zM5 10h3v1H5zM6 11h1v1H6zM6 3h1v5H6zM4 5h5v1H4z"/></svg>'
+      };
+      const KIND = ['quick', 'heavy', 'guard'];
       function openWheel() {
-        const mv = ACT.moves(); if (!mv.length) return; wheelOn = true; hover = -1; const c = ctr(), bn = ACT.benchList();
+        const mv = ACT.moves(); if (!mv.length) return; wheelOn = true; hover = -1; const c = ctr(), lead = ACT.hero && ACT.hero.k;
         const at = (deg, R, i) => ({ x: c.x + Math.cos(deg * Math.PI / 180) * R, y: c.y + Math.sin(deg * Math.PI / 180) * R, i: i });
-        slots = mv.map((m, i) => at(180 + i * 32, 124, i)).concat(bn.map((b, j) => at(200 + j * 40, 205, 4 + j)));
-        const sub = (m, i) => ({ attack: i === 0 ? 'quick' : 'heavy', guard: 'guard', status: 'special' }[m.kind] || '');
-        wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" style="left:' + slots[i].x.toFixed(0) + 'px;top:' + slots[i].y.toFixed(0) + 'px">' + esc(m.name) + '<small>' + sub(m, i) + '</small></div>').join('')
-          + bn.map((b, j) => '<div class="slot sw' + (b.ok ? '' : ' off') + '" data-i="' + (4 + j) + '" style="left:' + slots[4 + j].x.toFixed(0) + 'px;top:' + slots[4 + j].y.toFixed(0) + 'px">' + esc(b.name) + '<small>' + (b.ok ? 'swap · ' + b.pct + '%' : 'fainted') + '</small></div>').join('');
+        slots = mv.map((m, i) => at(180 + i * 32, 124, i));
+        const verbName = lead ? ACT.verbName(lead.element.name) : '';
+        wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '" style="left:' + slots[i].x.toFixed(0) + 'px;top:' + slots[i].y.toFixed(0) + 'px">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
         wheel.hidden = false; if (game.buzz) game.buzz([12]);
+        { const W = wheel.getBoundingClientRect().width || window.innerWidth; [].forEach.call(wheel.querySelectorAll('.slot'), (el) => { const r = el.getBoundingClientRect(), over = r.right + r.width * 0.08 - (W - 4); if (over > 0) { const q = slots[+el.dataset.i]; q.x -= over; el.style.left = q.x.toFixed(0) + 'px'; } }); }   // every slot inside the screen, even grown under the thumb
       }
       function wheelHover(cx, cy) {
         const w = wheel.getBoundingClientRect(), x = cx - w.left, y = cy - w.top; let best = -1, bd = 52;
         slots.forEach((s) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s.i; } });
         if (best !== hover) { hover = best; [].forEach.call(wheel.querySelectorAll('.slot'), (el) => el.classList.toggle('on', +el.dataset.i === hover)); }
       }
-      function closeWheel(pick) { wheelOn = false; wheel.hidden = true; if (pick && hover >= 0) { if (hover < 4) { ACT.setSel(hover); if (game.sfx) game.sfx('tap'); } else { const b = ACT.benchList()[hover - 4]; if (b) ACT.swapTo(b.seed); } } }
+      function closeWheel(pick) { wheelOn = false; wheel.hidden = true; if (pick && hover >= 0 && hover < 4) { ACT.setSel(hover); if (game.sfx) game.sfx('tap'); } }
       // a charge move (Ember's Scorch) is fed by holding the button; the wheel then opens by dragging off the button instead of by holding
       let charging = false, downX = 0, downY = 0;
       atk.addEventListener('pointerdown', (e) => { e.preventDefault(); try { atk.setPointerCapture(e.pointerId); } catch (x) {} wheelOn = false; clearTimeout(holdT); downX = e.clientX; downY = e.clientY; charging = ACT.chargeable() && ACT.chargeStart(); if (!charging) holdT = setTimeout(openWheel, 260); });
@@ -1546,16 +1566,29 @@ const APP = (() => {
         const n = (game.state.pouch || []).length, show = ACT.enabled() && n > 0 && !WORLD.paused && !open;
         if (pb.hidden === show) pb.hidden = !show; if (show && n !== pbN) { pbN = n; pb.querySelector('b').textContent = n; pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); }
       }, 150);
-      const db = $('duel'); let dbSig = '';
+      const db = $('duel'); let dbSig = '', actDuel = false;
       db.addEventListener('click', (ev) => { if (ev.target.closest('button')) ACT.giveUp(); });
+      // a duel (UI rework phase 4): the rival's critters as marks in a slip at the top, with Leave; the Watch's dawn as a strip of sky. The action button swaps in the next critter.
       setInterval(() => {
         const di = ACT.duelInfo(), sig = di ? di.name + di.defeated + '/' + di.total + (di.dawn !== null && di.dawn !== undefined ? '/' + Math.round(di.dawn * 40) : '') : '';
-        if (sig !== dbSig) { dbSig = sig; db.hidden = !di; if (di) db.innerHTML = '<b>' + esc(di.tower ? 'Night ' + di.floor : di.name) + '</b>' + (di.tower && di.dawn !== null ? '<span class="dawn" aria-label="until morning"><i style="width:' + Math.round(di.dawn * 100) + '%"></i></span>' : LEADERS.some((L) => L.name === di.name) ? '' : '<span>' + di.defeated + ' of ' + di.total + ' down</span>') + '<button aria-label="Give up the duel">Give up</button>'; }
+        if (sig !== dbSig) {
+          dbSig = sig; db.hidden = !di;
+          if (di) {
+            const marks = '<span class="marks" role="img" aria-label="' + (di.total - di.defeated) + ' of ' + di.total + ' left">' + (di.marks || []).map((c, i) => '<i class="' + (i < di.defeated ? 'down' : '') + '" style="background:' + c + '"></i>').join('') + '</span>';
+            const sky = di.tower && di.dawn !== null ? '<span class="dawn" role="img" aria-label="until morning"><i style="width:' + Math.round((1 - di.dawn) * 100) + '%"></i></span>' : '';
+            db.innerHTML = '<b>' + esc(di.tower ? 'Night ' + di.floor : di.name) + '</b>' + (sky || marks) + '<button aria-label="Leave the duel">Leave</button>';
+          }
+        }
+        const b = $('act');
+        if (di) {
+          const nb = ACT.nextBench(); actDuel = true;
+          b.disabled = !nb; $('act-label').textContent = nb ? 'Swap in ' + nb.name : 'Walk up to a place';
+        } else if (actDuel) { actDuel = false; setNear(WORLD.nearest()); }
       }, 150);
       setInterval(() => {
         const show = ACT.ready() && !WORLD.paused && !open; if (atk.hidden === show) atk.hidden = !show; if (!show) { if (wheelOn) closeWheel(false); return; }
         atk.style.setProperty('--cd', ACT.cdFrac().toFixed(2));
-        const mv = ACT.moves()[ACT.sel]; const l = $('atk-label'); if (mv && l.textContent !== mv.name) l.textContent = mv.name;
+        const mv = ACT.moves()[ACT.sel], lk = ACT.hero && ACT.hero.k, l = $('atk-label'), nm = !mv ? '' : ACT.sel < 3 ? ['Quick', 'Heavy', 'Guard'][ACT.sel] : (lk && ACT.verbName(lk.element.name)) || mv.name; if (mv && l.textContent !== nm) l.textContent = nm;
       }, 80);
     }
     setInterval(() => { if (!document.hidden && game) game.addPlayTime(0.5); }, 30000);
@@ -1573,6 +1606,7 @@ const APP = (() => {
     WORLD.init($('world'), {
       onInteract: interact, onNear: setNear, onEncounter: encounter, npcs: npcList(),
       tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : timeOfDay(),
+      lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
       objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
       exitLocked: (e) => !game.props.noGates && ROUTE_GATES[e.to] !== undefined && WORLD.map.id.indexOf('route-') !== 0 ? !game.gateOpen(e.to) : WORLD.map.id === 'town' && e.to !== 'town' && !game.props.noGates && (e.to === 'peak' ? ((game.state.npc && game.state.npc.seals) || []).length < 4 : !game.gateOpen(e.to)),   // gates by fires (seal counts), with the old level rule kept for older saves
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
@@ -1587,7 +1621,8 @@ const APP = (() => {
       pos: saved ? { x: saved.x, y: saved.y } : null, map: saved && saved.map
     });
     setNear(WORLD.nearest());
-    $('act').addEventListener('click', () => interact(WORLD.nearest()));
+    drawPortrait();
+    $('act').addEventListener('click', () => { if (ACT.dueling()) { const nb = ACT.nextBench(); if (nb && ACT.swapTo(nb.seed)) game.sfx('tap'); return; } interact(WORLD.nearest()); });   // in a duel the action button swaps in the next critter (UI rework phase 4)
     $('b-menu').addEventListener('click', openMenu);
     $('wm-close').addEventListener('click', closeMap);
     ['party', 'bag', 'shop'].forEach((id) => { $(id + '-close').addEventListener('click', closePanel); });

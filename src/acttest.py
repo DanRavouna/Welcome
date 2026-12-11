@@ -10,7 +10,7 @@ with sync_playwright() as p:
   print('without the critter (test hook) the old game is used: no attack button, no enemies:', pg.evaluate("[document.getElementById('atk').hidden, ACT.enemies.length, ACT.active()]"))
   pg.evaluate("window.__noFollower=false"); pg.wait_for_timeout(1200)
   print('on by default: button shown, enemies spawned:', pg.evaluate("[!document.getElementById('atk').hidden, ACT.enemies.length, ACT.active()]"))
-  box=pg.locator('#atk').bounding_box(); e=pg.locator('#act').bounding_box()
+  pg.evaluate("document.getElementById('act').disabled=false"); box=pg.locator('#atk').bounding_box(); e=pg.locator('#act').bounding_box(); pg.evaluate("document.getElementById('act').disabled=true")   # the action button shows only when something is near (UI rework phase 4): shown here to measure its place
   print('attack button sits above the interact button:', box['y']+box['height'] <= e['y']+4, '| same side:', abs((box['x']+box['width']/2)-(e['x']+e['width']/2))<40)
   # grass encounters are off
   pg.evaluate("WORLD.map.rate=1"); enc=pg.evaluate("(()=>{let n=0;const o=APP.game;return !!ACT.active()})()"); print('active while on (random encounters suppressed in world.js):', enc)

@@ -2,7 +2,7 @@ one kill: xp # -> # | essence + # | act counter {"day":"<date>","n":#,"tx":#}
 after #+ kills essence stops: + # | counter # | lead lv # -> #
 a new day resets the cap: + # | counter #
 xp for foe lv #/#/# vs lead lv #: [#...]
-wheel has # moves + # bench slots: [#...] | bench text: ['Loxtitan swap · #%', 'Vexwing swap · #%']
+wheel has # moves and no bench slots: [#...]
 all # slots on screen: True
 swapped: lead is now seed # | hero Loxtitan
 swap back works, and a fainted one is refused: True | lead knocked out -> next critter steps in: # -> # | toast: Velcolossus ★ was knocked out. Go, Loxtitan!
