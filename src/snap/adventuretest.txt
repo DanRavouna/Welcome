@@ -7,7 +7,6 @@ looking at the arch gave the first clue: ['ruin']
 dell points (talking gives no clue); looking at clue-camp: "Scratched into the hearthstone, old and shallow: t" | clues now # (looking twice counts once)
 joss points (talking gives no clue); looking at clue-lighthouse: "A brass plate set in the step, an arrow worn by ma" | clues now # (looking twice counts once)
 neri points (talking gives no clue); looking at clue-wreck: "A carved stone, salt-white: eight critters at a fi" | clues now # (looking twice counts once)
-journal tile sub: #/# clues
 journal lines: # | Clues about the Sealed Arch: # of #.
 after the #th clue: map dg-arch | open flag True | saved: {'arch': True}
 wanted track in the dungeon: dg-arch | has a track of its own: True

@@ -800,9 +800,9 @@ const WORLD = (() => {
   }));
   // Sproutvale: your home (trainer records desk) and the Lab (Dex terminal); Fern stays outside for the intro
   // Home (Meaning: where you are kept): the lamp in the window that Mom did not light, a picture of two people one much smaller, your coat on its peg, still fitting. The Lab (being studied, and believed in): Fern's pages about a trainer with your name, a basket where small things slept and will again.
-  [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], m: [[8, 2]], s: [[9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
-      places: [{ id: 'desk', name: 'Trainer records', x: 8, y: 2, w: 1, h: 1, kind: 'device', door: [8, 2], open: 'badges' }],
-      objects: [{ id: 'gift', kind: 'momgift', x: 4, y: 5, reach: 1.4 }, { id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }] }],
+  [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], s: [[8, 2], [9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
+      places: [{ id: 'book', name: 'Fern\u2019s book', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],   // the house is the menu (UI rework phase 7): the shelf holds Fern's book of the kept, the map hangs on the wall, the journal lies on the table
+      objects: [{ id: 'gift', kind: 'momgift', x: 4, y: 5, reach: 1.4 }, { id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }, { id: 'wallmap', kind: 'homemap', x: 3, y: 2, label: 'Look at the map' }, { id: 'journal', kind: 'journal', x: 5, y: 5, label: 'Read the journal' }] }],
    ['lab', { W: 14, H: 10, style: 'lab', layout: { s: [[1, 2], [2, 2], [3, 2], [4, 2]], m: [[8, 2], [9, 2], [10, 2], [11, 2]], t: [[5, 6], [6, 6], [7, 6]], p: [[1, 8], [12, 8]], h: [[12, 5]], r: [4, 4, 9, 7] },
       places: [{ id: 'dexpc', name: 'Dex terminal', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],
       objects: [{ id: 'notes', kind: 'notes', x: 6, y: 2, text: 'Pages in Fern\u2019s hand, pinned in order. The newest ones are about a trainer with your name.' }, { id: 'basket', kind: 'critterbasket', x: 10, y: 8, text: 'A basket with a folded blanket. Something small slept here, and will again.' }] }]].forEach(([pid, opt], i) => {
@@ -989,6 +989,7 @@ const WORLD = (() => {
     M.places.forEach((p) => { if (p.inert) return; const [dx, dy] = p.door; const d = Math.hypot(tx - (dx + 1), ty - (dy + (dy === p.y && p.h > 1 ? -0.1 : 1.1))); if (d < bd) { bd = d; best = { kind: 'place', place: p }; } });   // a door on the top row of a building is stood at from above (the Arena's gate)
     M.signs.forEach((s) => { const d = Math.hypot(tx - (s.x + 0.5), ty - (s.y + 0.5)); if (d < Math.min(bd, 1.6)) { bd = d; best = { kind: 'sign', sign: s }; } });
     (M.objects || []).forEach((o) => { if (o.hidden) return; const d = Math.hypot(tx - (o.x + 0.5), ty - (o.y + 0.5)); if (d < Math.min(bd, o.reach || 1.7)) { bd = d; best = { kind: 'object', obj: o }; } });
+    if (postsOn()) M.exits.forEach((e) => { const at = tagAt(e), d = Math.hypot(tx - at[0], ty - (at[1] + 0.6)); if (d < Math.min(bd, 1.5)) { bd = d; best = { kind: 'post', exit: e, x: at[0], y: at[1] }; } });   // a road signpost: the map opens there
     if (!best && !(M.theme && M.theme.lava) && !M.interior) { // fishing: water next to you
       const fx = Math.floor(tx), fy = Math.floor(ty - 0.3), dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, f = dirs[P.dir] || [0, 1];
       const cand = [[fx + f[0], fy + f[1]], [fx, fy - 1], [fx, fy + 1], [fx - 1, fy], [fx + 1, fy]];
@@ -1121,6 +1122,18 @@ const WORLD = (() => {
     ctx.imageSmoothingEnabled = false; const va = isBody && typeof ACT !== 'undefined' && ACT.veilAlpha ? ACT.veilAlpha() : 1; if (va < 1) ctx.globalAlpha = va; ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - h - hop), w, h); if (va < 1) ctx.globalAlpha = 1;   // veiled (Dusk's verb): drawn faint
     if (fol.shiny && Math.floor(tAnim * 1.5) % 3 === 0) { const sx = x + 10 - (Math.floor(tAnim * 6) % 3) * 6, sy = y - h - 2 - hop; ctx.fillStyle = '#FFF3B0'; ctx.fillRect(sx - 1, sy - 4, 2, 8); ctx.fillRect(sx - 4, sy - 1, 8, 2); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(sx - 1, sy - 1, 2, 2); }
     if (isBody) { const t = M.grid[Math.floor(wy / TS)] && M.grid[Math.floor(wy / TS)][Math.floor(wx / TS)]; if (t === 'W' || t === 'Z') { const pal = PXW.PAL[M.id] || PXW.PAL.town, sway = rustle > 0 ? (Math.floor(tAnim * 20) % 2) * 2 : 0; for (let i = -3; i <= 3; i++) { const bx = x + i * 5 + sway; ctx.fillStyle = pal.tb; ctx.fillRect(bx - 2, y - 8, 4, 10); ctx.fillStyle = t === 'Z' ? '#FFF7D6' : pal.th; ctx.fillRect(bx - 2, y - 10, 2, 4); } } }
+  }
+  // where an exit's tag (or signpost) stands, in tiles; outside (roads, towns, the open places) it is a wooden signpost the action button reaches
+  function tagAt(e) { const mid = (e.a + e.b + 1) / 2; return e.edge === 'n' ? [mid, 0.7] : e.edge === 's' ? [mid, M.H - 0.7] : e.edge === 'w' ? [1.8, mid - 18 / TS] : [M.W - 1.8, mid - 18 / TS]; }
+  function postsOn() { return !M.interior && !M.dark && !(opts.noPosts && opts.noPosts(M.id)); }
+  function drawPost(text, sx, sy) {
+    ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
+    const w = Math.round((ctx.measureText(text).width + 16) / 2) * 2, x = Math.round((sx - w / 2) * dpr) / dpr, y = Math.round((sy - 11) * dpr) / dpr, px = Math.round(sx) - 3;
+    ctx.fillStyle = '#2A1E14'; ctx.fillRect(px, y + 18, 6, 18); ctx.fillStyle = '#7A5230'; ctx.fillRect(px + 1, y + 18, 4, 17);   // the stake
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px - 3, y + 34, 12, 3);
+    ctx.fillStyle = '#2A1E14'; ctx.fillRect(x, y + 2, w, 18); ctx.fillRect(x + 2, y, w - 4, 22);
+    ctx.fillStyle = '#A87A48'; ctx.fillRect(x + 2, y + 2, w - 4, 18); ctx.fillStyle = '#C9986A'; ctx.fillRect(x + 2, y + 2, w - 4, 2); ctx.fillStyle = '#7A5230'; ctx.fillRect(x + 2, y + 18, w - 4, 2);
+    ctx.fillStyle = '#FFF4DC'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + w / 2, y + 11);
   }
   function drawTag(text, sx, sy, gold) {
     ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
@@ -1357,10 +1370,8 @@ const WORLD = (() => {
     if (M.dark) drawDark(cx, cy, pxs, pys);
     // no words over the places or the rare grass (Dan, Nov 2026): a place reads from its shape and its mark, the rare grass from its sparkle; the name comes at the door (the action button)
     M.exits.forEach((e) => {
-      const name = MAPS[e.to] ? MAPS[e.to].name : e.to;
-      let tx, ty; const mid = (e.a + e.b + 1) / 2;
-      if (e.edge === 'n') { tx = mid * TS - cx; ty = 0.7 * TS - cy; } else if (e.edge === 's') { tx = mid * TS - cx; ty = (M.H - 0.7) * TS - cy; } else if (e.edge === 'w') { tx = 1.8 * TS - cx; ty = mid * TS - cy - 18; } else { tx = (M.W - 1.8) * TS - cx; ty = mid * TS - cy - 18; }
-      if (tx > -80 && tx < vw + 80 && ty > -20 && ty < vh + 20) drawTag('To ' + name, tx, ty, false);   // just the place name; the level requirement is told when you touch the gate
+      const name = MAPS[e.to] ? MAPS[e.to].name : e.to, at = tagAt(e), tx = at[0] * TS - cx, ty = at[1] * TS - cy;
+      if (tx > -80 && tx < vw + 80 && ty > -20 && ty < vh + 40) { if (postsOn()) drawPost(name, tx, ty); else drawTag('To ' + name, tx, ty, false); }   // just the place name; the level requirement is told when you touch the gate. Outside, the tag is a signpost: the map opens there (UI rework phase 7)
     });
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, flash * 3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (TR) transitionFx();
@@ -1377,7 +1388,7 @@ const WORLD = (() => {
     if (collides(P.x, P.y)) { P.x = M.spawn[0] * TS; P.y = M.spawn[1] * TS; } // a saved spot that became solid (layout change): back to the entrance
     if (collides(P.x, P.y) || P.x < 0 || P.y < 0 || P.x > M.W * TS || P.y > M.H * TS) { P.x = M.spawn[0] * TS; P.y = M.spawn[1] * TS; }
     resize(); window.addEventListener('resize', resize);
-    window.addEventListener('keydown', (e) => { if (paused) return; input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (e.key === 'Enter' || e.key === ' ' || e.key === 'e') { const n = nearest(); if (n && opts.onInteract) { e.preventDefault(); opts.onInteract(n); } } if (e.key.startsWith('Arrow')) e.preventDefault(); });
+    window.addEventListener('keydown', (e) => { if (paused || e.defaultPrevented) return; input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (e.key === 'Enter' || e.key === ' ' || e.key === 'e') { const n = nearest(); if (n && opts.onInteract) { e.preventDefault(); opts.onInteract(n); } } if (e.key.startsWith('Arrow')) e.preventDefault(); });
     window.addEventListener('keyup', (e) => { input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
     if (opts.onMap) opts.onMap(M);
     requestAnimationFrame(frame);

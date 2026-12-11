@@ -24,7 +24,7 @@ const APP = (() => {
   let outNotice = 0;
   function encounter(info) {
     if (open || dlg || menuOpen || mapOpen || panel || !$('bk').hidden || !$('cf').hidden || !$('starter').hidden || !$('title').hidden) return;
-    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { if (Date.now() - outNotice > 20000) { outNotice = Date.now(); hintQueue.length = 0; hintBusy = true; toast('The grass rustles. The day\u2019s light is spent.'); setTimeout(() => { hintBusy = false; pumpHints(); }, 4600); } return; }
+    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { if (Date.now() - outNotice > 20000) { outNotice = Date.now(); hintQueue.length = 0; hintBusy = true; if (!offerTicket()) toast('The grass rustles. The day\u2019s light is spent.'); setTimeout(() => { hintBusy = false; pumpHints(); }, 4600); } return; }
     const calm = game.state.settings && game.state.settings.calm;
     WORLD.setPaused(true); if (!calm) WORLD.flash(); game.sfx('tap');
     lastOpener = document.activeElement;
@@ -49,51 +49,33 @@ const APP = (() => {
     const cb = document.getElementById('close-screen'); if (cb) cb.focus();
   }
   let menuOpen = false;
-  function menuTiles() {
-    const st = game.state, v = game.renderVals(), lv = game.levelInfo(st.xp || 0);
-    const I = {
-      dex: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', species: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5',
-      trainer: 'M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9-4.3-4.1 5.9-.8z', quests: 'M5 21V4M5 4h11l-2 4 2 4H5',
-      badges: 'M8 4h8v5a4 4 0 0 1-8 0zM12 13v4M8 21h8M9 17h6', settings: 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z',
-      lock: 'M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3'
-    };
-    return [
-      { id: 'dex', label: 'Dex', sub: st.caught.length + ' critters kept', icon: I.dex, wide: true },
-      { id: 'species', label: 'Species', sub: (st.seen || []).length + '/48', icon: I.species },
-      ...(st.dev ? [{ id: 'dev', label: 'Dev tools', sub: 'Skip gates, teleport', icon: 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16' }] : []),
-      { id: 'journal', label: 'Journal', sub: advOf().clues.length + '/' + ADV.CLUES.length + ' clues', icon: 'M6 3h10a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2zM6 19a2 2 0 0 1 2-2h10M10 8h5M10 12h5' },
-      { id: 'settings', label: 'Settings', sub: 'Sound, motion', icon: I.settings },
-      { id: 'map', label: 'Map', sub: 'Travel anywhere open', icon: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14' },
-      { id: 'backup', label: 'Save', sub: 'Online, backup', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
-      { id: 'seals', label: 'Fires', sub: ((st.npc && st.npc.seals) || []).length + '/4 kept', icon: 'M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z' },
-      { id: 'bag', label: 'Bag', sub: (Object.values(bagOf()).reduce((x, y) => x + y, 0)) + ' items', icon: 'M5 8h14l-1 12H6zM9 8V6a3 3 0 0 1 6 0v2' },
-      { id: 'party', label: 'Party', sub: game.partySeeds().length + '/3 critters', icon: 'M8 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM16 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM2 20c0-3 3-5 6-5s6 2 6 5M12 20c0-3 3-5 6-5s4 1 4 3' }
-    ];
-  }
   function renderMenu() {
     const st = game.state, lv = game.levelInfo(st.xp || 0);
     $('m-title').textContent = 'Level'; $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';   // titles are gone (UI rework)
     { const en = game.energy(), el = $('m-light'); if (el) el.textContent = game.props.testMode ? 'The day\u2019s light: test' : en.left === 0 ? 'The day\u2019s light is spent' : 'The day\u2019s light: ' + en.left + ' left'; }   // the count of keeps left shows when the portrait is touched (UI rework phase 5)
     $('m-sound').setAttribute('aria-pressed', st.settings && st.settings.sound ? 'true' : 'false');
     $('m-sound-off').setAttribute('display', st.settings && st.settings.sound ? 'none' : 'inline');
-    const tiles = menuTiles(), byId = {}; tiles.forEach((t) => { byId[t.id] = t; });
-    const GROUPS = [['critters', 'My critters', ['dex', 'species', 'party', 'bag'], 'M12 3l3 6 6 1-4.5 4.5 1 6.5L12 17l-5.5 3 1-6.5L3 10l6-1z'], ['journey', 'Journey', ['map', 'journal', 'seals'], 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14'], ['game', 'Game', ['settings', 'backup', 'dev'], 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z']];
-    const open = menuGroupsOpen();
-    const tileHtml = (t) => '<button class="tile' + (t.wide ? ' wide' : '') + (t.locked ? ' locked' : '') + '" data-tile="' + t.id + '"' + (t.locked ? ' aria-disabled="true"' : '') + '>' +
-      '<span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t.icon + '"></path></svg></span>' +
-      '<span class="tl">' + t.label + '</span><span class="ts">' + t.sub + '</span>' + (t.badge ? '<span class="tb">' + t.badge + '</span>' : '') + '</button>';
-    $('m-grid').innerHTML = GROUPS.map(([gid, label, ids, icon]) => {
-      const ts = ids.map((i) => byId[i]).filter(Boolean), isOpen = open.indexOf(gid) !== -1, ready = ts.reduce((n, x) => n + (x.badge ? 1 : 0), 0);
-      return '<section class="mgroup' + (isOpen ? ' open' : '') + '"><button class="mhead" data-group="' + gid + '" aria-expanded="' + (isOpen ? 'true' : 'false') + '" aria-controls="mg-' + gid + '">' +
-        '<span class="mhi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icon + '"></path></svg></span>' +
-        '<span class="mht"><b>' + label + '</b><span>' + ts.map((x) => x.label).join(' · ') + '</span></span>' + (ready && !isOpen ? '<span class="tb mhb">' + ts.filter((x) => x.badge).map((x) => x.badge).join(', ') + '</span>' : '') +
-        '<svg class="mchev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"></path></svg></button>' +
-        '<div class="mbody" id="mg-' + gid + '"' + (isOpen ? '' : ' hidden') + '>' + ts.map(tileHtml).join('') + '</div></section>';
-    }).join('');
+    // the pocket (UI rework phase 7): away from home you carry only your three walkers, save and settings; the rest lives in the house
+    const party = game.partySeeds();
+    const walker = (seed, i) => {
+      const e = st.caught.find((c) => c.seed === seed); if (!e) return '';
+      const k = game.make(e.seed, e.stage);
+      return '<div class="walker"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="48" height="42"><span class="wn"><b>' + esc(k.name) + '</b><span>' + k.element.name + (i === 0 ? ', walks first' : '') + '</span></span>' +
+        (i > 0 ? '<button class="pbtn" data-first="' + seed + '" aria-label="Let ' + esc(k.name) + ' walk first">First</button>' : '') +
+        '<button class="pbtn" data-page="' + seed + '" aria-label="Read ' + esc(k.name) + '\u2019s page">Page</button></div>';
+    };
+    const btn = (id, label, icon) => '<button class="tile" data-tile="' + id + '"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icon + '"></path></svg></span><span class="tl">' + label + '</span></button>';
+    $('m-grid').innerHTML = '<section class="pocket"><h3 class="ph">Walking with you</h3>' +
+      (party.length ? party.map(walker).join('') : '<p class="pmuted pe">No one walks with you yet.</p>') + '</section>' +
+      '<div class="prow3">' + btn('backup', 'Save', 'M12 3v12M7 10l5 5 5-5M5 21h14') + btn('settings', 'Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2') +
+      (st.dev ? btn('dev', 'Dev tools', 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16') : '') + '</div>';
   }
-  // which menu sections are open (a UI preference, kept in this browser only; the first section starts open)
-  function menuGroupsOpen() { try { const v = JSON.parse(localStorage.getItem('critter-roll:menu') || 'null'); if (Array.isArray(v)) return v; } catch (e) {} return ['critters']; }
-  function toggleMenuGroup(gid) { const o = menuGroupsOpen(), i = o.indexOf(gid); if (i === -1) o.push(gid); else o.splice(i, 1); try { localStorage.setItem('critter-roll:menu', JSON.stringify(o)); } catch (e) {} renderMenu(); const h = document.querySelector('[data-group="' + gid + '"]'); if (h) h.focus(); }
+  function pocketClick(e) {
+    const f = e.target.closest('[data-first]'), pg = e.target.closest('[data-page]'), t = e.target.closest('[data-tile]');
+    if (f) { const s = +f.dataset.first, p = game.partySeeds().filter((x) => x !== s); p.unshift(s); setParty(p); renderMenu(); const b = document.querySelector('#m-grid [data-page="' + s + '"]'); if (b) b.focus(); return; }
+    if (pg) { const s = +pg.dataset.page; closeMenu(true); openScreen('dex'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
+    if (t) tile(t.dataset.tile);
+  }
   function openMenu() {
     lastOpener = document.activeElement; menuOpen = true; renderMenu(); cloudStatus();
     try { const fr = PXW.frames().down[0], g = $('m-ava').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 10); g.drawImage(fr, 0, 0, 16, 10, 0, 0, 16, 10); } catch (e) {}
@@ -110,15 +92,9 @@ const APP = (() => {
     }));
   }
   function tile(id) {
-    if (id === 'map') { openMap(); return; }
     if (id === 'backup') { openBackup(); return; }
-    if (id === 'journal') { closeMenu(); journal(); return; }
     if (id === 'dev') { closeMenu(true); openDev(); return; }
-    if (id === 'bag' || id === 'party') { openPanel(id); return; }
-    closeMenu(true);
-    if (id === 'dex') openScreen('dex');
-    else if (id === 'species') { openScreen('dex'); game.setState({ dexView: 'species' }); }
-    else { openScreen('badges'); scrollToHeading({ settings: 'Settings', seals: 'The four fires' }[id] || 'The four fires'); }
+    closeMenu(true); openScreen('badges'); scrollToHeading('Settings');   // settings share the page with the four fires
   }
   function plank(name) {
     $('loc-name').textContent = name;
@@ -129,6 +105,8 @@ const APP = (() => {
   function timeOfDay(d) { if (typeof window.__tod === 'string') return window.__tod; /* test hook */ const h = (d || new Date()).getHours(); return h >= 21 || h < 5 ? 'night' : (h < 7 ? 'dawn' : (h >= 18 ? 'dusk' : 'day')); }
   // ---------- weather ----------
   const reduceMQ = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  // a kept critter's memory (UI rework phase 7): where, at what hour, in what weather and on which day it was kept. Optional save fields on the caught entry; older critters have none and show no line
+  function keptMemo() { try { const id = WORLD.map.id, w = weatherAt(id), d = new Date(); return Object.assign({ at: id, on: timeOfDay(), d: d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') }, w && w !== 'clear' ? { w: w } : {}); } catch (e) { return {}; } }
   function weatherAt(id) { // kind for a map, or null indoors / when the setting is off; window.__weather is a test override
     if (game && game.state.settings && game.state.settings.weather === false) return null;
     if (!WEATHER.region(id)) return null;
@@ -434,7 +412,8 @@ const APP = (() => {
     if (game.state.intro || game.state.caught.length) return;
     await Promise.race([CLOUD.ready, new Promise((r) => setTimeout(r, 12000))]);
     if (game.state.intro || game.state.caught.length) return;
-    showTitle(() => showDialog('Professor Fern', SAY.fern, null, openStarter));
+    openStarter();   // the three are already by the door when the light is touched
+    showTitle(() => showDialog('Professor Fern', SAY.fern, null));
   }
   // the title screen (Meaning: the introduction to everything: one lit window in the dark, kept before you did anything; the game begins when you touch that light)
   function showTitle(then) {
@@ -444,20 +423,22 @@ const APP = (() => {
     btn.onclick = () => { btn.onclick = null; game.sfx('light'); $('title').classList.add('out'); WORLD.setPaused(false); WORLD.go('town');   // the same crossing as a zone change, under the fading title
       setTimeout(() => { $('title').hidden = true; $('title').classList.remove('out'); then(); }, window.__noTransition ? 0 : 650); };
   }
+  // the starter (UI rework phase 7): Fern sets three critters by Home's door; you walk up to one, and it follows. No choice screen: a partner is met, not picked from a list
+  const STARTER_AT = [[7.0, 9.9], [8.0, 10.9], [9.0, 9.9]], starterImgs = {};
   function openStarter() {
-    const seeds = game.starters();
-    $('st-list').innerHTML = seeds.map((s) => {
-      const k = game.make(s, 1);
-      return '<div class="scard"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="120" height="105"><b>' + esc(k.name) + '</b><button class="bk-btn gold" data-start="' + s + '">Choose ' + esc(k.name) + '</button></div>';   // name and picture only: a partner is not a purchase
-    }).join('');
-    $('starter').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
-    const f = $('st-list').querySelector('button'); if (f) f.focus();
+    const T = WORLD.MAPS.town; T.objects = (T.objects || []).filter((o) => o.kind !== 'starter');
+    game.starters().forEach((s, i) => T.objects.push({ id: 'starter-' + i, kind: 'starter', seed: s, x: STARTER_AT[i][0], y: STARTER_AT[i][1], reach: 0.9, label: 'Go to ' + game.make(s, 1).name }));
+  }
+  function starterImg(s) { if (!starterImgs[s]) { const im = new Image(); im.src = PIX.sprite(game.make(s, 1), 'icon'); starterImgs[s] = im; } return starterImgs[s]; }
+  function starterUse(o) {
+    const k = game.make(o.seed, 1);
+    showDialog(k.name, [k.name + ' looks up at you.'], [{ label: 'Walk with ' + k.name, fn: () => endDialog(() => chooseStarter(o.seed)) }, { label: 'Not yet', fn: () => endDialog() }]);
   }
   function chooseStarter(s) {
     const k = game.make(s, 1);
-    game.update({ caught: [{ seed: s, stage: 1 }], party: [s], fighter: s, intro: true, seen: [k.speciesNo] }, [{ t: 'keep' }, { t: 'species' }]);
+    game.update({ caught: [Object.assign({ seed: s, stage: 1 }, keptMemo())], party: [s], fighter: s, intro: true, seen: [k.speciesNo] }, [{ t: 'keep' }, { t: 'species' }]);
     game.sfx('claim');
-    $('starter').hidden = true;
+    $('starter').hidden = true; { const T = WORLD.MAPS.town; T.objects = (T.objects || []).filter((o) => o.kind !== 'starter'); }
     fernHome();
     showDialog('Professor Fern', SAY.fernGo, null);
   }
@@ -868,7 +849,7 @@ const APP = (() => {
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
     return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
   }
-  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -880,6 +861,7 @@ const APP = (() => {
     if (advOf().open.arch) { const f = advOf().flags; lines.push('The Sealed Arch: ' + (f.rubble ? 'the way north is clear.' : 'rubble blocks the way north.') + (((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 ? ' You have beaten the Keeper.' : '') + (advOf().flags.secret ? ' The ninth seat has answered.' : '')); }
     if (advOf().open.forge) { const f = advOf().flags; lines.push('The Forge Below: ' + (f.forgeLit ? 'the great furnace is lit.' : 'the north gate is shut.')); } else if ((game.state.visited || []).indexOf('descent') !== -1) lines.push('The Cinder Descent leads down to a buried forge.');
     if (advOf().open.lamp) lines.push('The Lamp Tower: ' + (advOf().flags.lampLit ? 'the great lamp is lit.' : 'dark chambers, a lamp on a stand in each.')); else if ((game.state.visited || []).indexOf('ascent') !== -1) lines.push('The Cold Ascent climbs north from Frosthold.');
+    { const n = sealCount(); lines.push(n === 0 ? 'No fire kept yet. Four wait.' : n + ' of the four fires kept.'); }   // the fires page left the menu (phase 7): the journal on the table carries the count
     showDialog('Journal', lines);
   }
   function archUse() {
@@ -929,7 +911,7 @@ const APP = (() => {
     seed = seed || SECRET_SEED; const S = SECRETS[seed];
     if (!S || game.state.caught.some((e) => e.seed === seed)) return;
     advSave((a) => { a.flags[S.flag] = true; });
-    game.update({ caught: game.state.caught.concat([{ seed: seed, stage: 3, lv: S.lv }]) });
+    game.update({ caught: game.state.caught.concat([Object.assign({ seed: seed, stage: 3, lv: S.lv }, keptMemo())]) });
     if (quiet) return;
     toast(S.name + ' joined you!');
     game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]);
@@ -1090,6 +1072,10 @@ const APP = (() => {
   function giftUse() { if (!giftReady()) return; game.update({ essence: (game.state.essence || 0) + MOM_GIFT }); advSave((a) => { a.flags.giftDay = today(); }); game.sfx('claim'); }
   function objectUse(o) {
     if (o.kind === 'momgift') { giftUse(); return; }
+    if (o.kind === 'starter') { starterUse(o); return; }
+    if (o.kind === 'homemap') { game.sfx('tap'); openMap(); return; }   // the house is the menu (phase 7): the map on the wall, the journal on the table, the Lab basket holds who walks with you
+    if (o.kind === 'journal') { game.sfx('tap'); journal(); return; }
+    if (o.kind === 'critterbasket') { game.sfx('tap'); openPanel('party'); return; }
     if (o.kind === 'cavemouth') { forgeDoorUse(); return; }
     if (o.kind === 'core') { coreUse(o); return; }
     if (o.kind === 'socket') { socketUse(o); return; }
@@ -1365,6 +1351,7 @@ const APP = (() => {
     const TS = WORLD.TS; if (!n) return null;
     if (n.kind === 'object') return { x: (n.obj.x + 0.5) * TS, y: n.obj.y * TS };
     if (n.kind === 'sign') return { x: (n.sign.x + 0.5) * TS, y: n.sign.y * TS };
+    if (n.kind === 'post') return { x: n.x * TS, y: (n.y - 0.4) * TS };
     if (n.kind === 'place' && n.place.door) return { x: (n.place.door[0] + 0.9) * TS, y: n.place.door[1] * TS };
     if (n.kind === 'water') return { x: (n.x + 0.5) * TS, y: n.y * TS };
     return null;
@@ -1385,6 +1372,7 @@ const APP = (() => {
       toast(n.sign.text);   // the sign names the place; a shut gate is seen, not read (gates by fires)
       return;
     }
+    if (n.kind === 'post') { game.sfx('tap'); openMap(); return; }   // the map opens from a signpost or the wall at home, nowhere else (UI rework phase 7)
     if (n.kind === 'water') { fish(n); return; }
     if (n.kind === 'object') { objectUse(n.obj); return; }
     if (n.kind === 'npc') { talk(n.npc); return; }
@@ -1411,7 +1399,7 @@ const APP = (() => {
     if (typeof ACT !== 'undefined' && ACT.dueling && ACT.dueling()) return;   // a duel owns the button (duelAct)
     if (!n) { b.disabled = true; $('act-label').textContent = 'Walk up to a place'; return; }
     b.disabled = false;
-    $('act-label').textContent = n.kind === 'object' ? (n.obj.label || stayLabel(n.obj) || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', trough: 'Look', woodpile: 'Take a log', momgift: 'Take it', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read the board', tower: 'Go in', desk: 'Check your records', dexpc: 'Open the Dex', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Go in', house: 'Go inside', shop: 'Browse' })[n.place.open];
+    $('act-label').textContent = n.kind === 'object' ? (n.obj.label || stayLabel(n.obj) || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', trough: 'Look', woodpile: 'Take a log', momgift: 'Take it', critterbasket: 'Look in the basket', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'post' ? 'Look at the map' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read the board', tower: 'Go in', book: 'Read Fern\u2019s book', dexpc: 'Read Fern\u2019s book', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Go in', house: 'Go inside', shop: 'Browse' })[n.place.open];
   }
   // the floating joystick (UI rework phase 4): it appears where the left thumb lands on the left half of the screen and fades on release; nothing is drawn at rest
   function stick() {
@@ -1445,10 +1433,26 @@ const APP = (() => {
   }
   let aggroT = 0, folCache = null, fishing = null;
   // ---------- fishing: water critters bite (70% Tide, else the area's own types); uses a sighting like grass ----------
+  // no Bag page (UI rework phase 7): the lure and the charm are offered where you cast, a held Roll Ticket where the day's light runs out
+  let castOffer = '';
+  function ticketCan() { const st = game.state, today = new Date().toDateString(), t = st.tickets && st.tickets.day === today ? st.tickets : { count: 0 }; return !game.props.testMode && bagOf().ticket > 0 && t.count < 3 && game.energy().used > 0; }
+  function offerTicket(then) {
+    if (dlg || !ticketCan()) return false;
+    const n = bagOf().ticket;
+    showDialog('The day\u2019s light', ['The day\u2019s light is spent. You have ' + (n === 1 ? 'a Roll Ticket' : n + ' Roll Tickets') + '.'], [{ label: 'Use a ticket', fn: () => { endDialog(); useItem('ticket'); if (then) then(); } }, { label: 'Not today', fn: () => endDialog() }]);
+    return true;
+  }
   function fish(w) {
     if (fishing || open || dlg || menuOpen || mapOpen || panel) return;
     if (!game.state.caught.length) { toast('You need a critter first.'); return; }
-    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { toast('The day\u2019s light is spent.'); return; }
+    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { if (!offerTicket(() => fish(w))) toast('The day\u2019s light is spent.'); return; }
+    const bag = bagOf(), st = game.state, opts = [], key = (bag.lure || 0) + ':' + (bag.charm || 0);
+    if (bag.lure > 0 && !(st.lure > 0)) opts.push({ label: 'Tie on a Tide Lure', fn: () => { endDialog(); useItem('lure'); cast(w); } });
+    if (bag.charm > 0 && !(st.charm > 0)) opts.push({ label: 'Use a Rare Charm', fn: () => { endDialog(); useItem('charm'); cast(w); } });
+    if (opts.length && castOffer !== key) { opts.push({ label: 'Just cast', fn: () => { castOffer = key; endDialog(); cast(w); } }); showDialog('Your line', ['Something on the line first?'], opts); return; }   // asked again only when what you carry changes
+    cast(w);
+  }
+  function cast(w) {
     const M = WORLD.map; WORLD.setPaused(true); WORLD.setFish({ x: w.x, y: w.y, bite: false }); game.sfx('tap'); toast('You cast your line...');
     const wait = 900 + Math.random() * 1500;
     fishing = setTimeout(() => {
@@ -1528,6 +1532,7 @@ const APP = (() => {
         onKill: (foe, mine) => game.actKill(foe, mine),
         worthy: (k) => game.actWorthy(k), pouchAdd: (sd) => game.actPouchAdd(sd),
         keep: (k, woke) => { const r = game.actKeep(k, woke); if (r.ok) say('Kept: ' + k.name + '.'); return r; },   // UI rework phase 3: no card; the critter walks with you, then home (ACT keptWalker). Screen readers hear the name.
+        spent: () => offerTicket(),   // a held Roll Ticket is offered when a keep is refused for the light (no Bag page)
         still: () => stillMotion(),   // calm setting or the system's reduce motion: a kept critter shows its name only
         homeward: () => {   // where a kept critter walks off to: the exit on the road to Sproutvale, or the Lab's door in Sproutvale
           const M = WORLD.map, TS = WORLD.TS; if (!M) return null;
@@ -1621,6 +1626,7 @@ const APP = (() => {
       onInteract: interact, onNear: setNear, onEncounter: encounter, npcs: npcList(),
       tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : timeOfDay(),
       lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
+      noPosts: (id) => !MAP_LAYOUT[id] || !!MAP_LAYOUT[id][3],   // signposts stand on the map's open places only (not in secret places)
       objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
       exitLocked: (e) => !game.props.noGates && ROUTE_GATES[e.to] !== undefined && WORLD.map.id.indexOf('route-') !== 0 ? !game.gateOpen(e.to) : WORLD.map.id === 'town' && e.to !== 'town' && !game.props.noGates && (e.to === 'peak' ? ((game.state.npc && game.state.npc.seals) || []).length < 4 : !game.gateOpen(e.to)),   // gates by fires (seal counts), with the old level rule kept for older saves
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
@@ -1709,14 +1715,14 @@ const APP = (() => {
     $('m-close').addEventListener('click', () => closeMenu());
     $('dev-close').addEventListener('click', closeDev); $('dev-body').addEventListener('click', (e) => { const t = e.target.closest('[data-dev]'); if (t) devAction(t.dataset.dev); });
     $('m-sound').addEventListener('click', () => { const s = Object.assign({}, game.state.settings); s.sound = !s.sound; game.update({ settings: s }); if (s.sound) game.sfx('tap'); renderMenu(); });
-    $('m-grid').addEventListener('click', (e) => { const g = e.target.closest('[data-group]'); if (g) { toggleMenuGroup(g.dataset.group); return; } const t = e.target.closest('[data-tile]'); if (t) tile(t.dataset.tile); });
+    $('m-grid').addEventListener('click', pocketClick);
     $('menu').addEventListener('click', (e) => { if (e.target.id === 'menu') closeMenu(); });
     let pid = null; try { pid = localStorage.getItem('critter-roll:id'); if (!pid) { pid = String(100000000 + Math.floor(Math.random() * 899999999)); localStorage.setItem('critter-roll:id', pid); } } catch (e) { pid = '000000000'; }
     $('m-id').textContent = 'ID ' + pid;
     let devTaps = 0, devTimer = null;
     $('m-id').addEventListener('click', () => {
       devTaps += 1; clearTimeout(devTimer); devTimer = setTimeout(() => { devTaps = 0; }, 1500);
-      if (devTaps >= 5 && !game.state.dev) { devTaps = 0; game.update({ dev: true }); renderMenu(); toast('Developer tools unlocked: open Menu, Game, Dev tools. Test mode is also in Settings.'); }
+      if (devTaps >= 5 && !game.state.dev) { devTaps = 0; game.update({ dev: true }); renderMenu(); toast('Developer tools unlocked. Open them from the portrait.'); }
     });
     $('st-list').addEventListener('click', (e) => { const b = e.target.closest('[data-start]'); if (b) chooseStarter(+b.dataset.start); });
 
@@ -1734,6 +1740,6 @@ const APP = (() => {
     intro();
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, memo: keptMemo, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);

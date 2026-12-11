@@ -55,7 +55,7 @@ with sync_playwright() as p:
   e1=pg.evaluate("APP.game.state.essence"); print('again:', furnace()[:50], '| unchanged:', pg.evaluate("APP.game.state.essence")==e1)
   print('chest2:', (lambda: (walk(adj='chest2'), act())[1])())
   # 6) journal, music, reload
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200); print('journal:', [l[:70] for l in pg.evaluate("APP.dialog.lines") if 'Forge Below' in l]); finish()
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200); print('journal:', [l[:70] for l in pg.evaluate("APP.dialog.lines") if 'Forge Below' in l]); finish()
   enter(); pg.wait_for_timeout(900); print('music in the forge:', pg.evaluate("MUSIC.state.want"), '| own track:', pg.evaluate("MUSIC.tracks.indexOf('dg-forge')!==-1"))
   pg.reload(); pg.wait_for_timeout(1300); pg.evaluate("WORLD.enter('dg-forge')"); pg.wait_for_timeout(400)
   print('after reload: gate', gate(), '| cores hidden:', pg.evaluate("WORLD.objects.filter(x=>x.kind==='core').every(x=>x.hidden)"), '| sockets lit:', pg.evaluate("JSON.stringify(APP.game.state.adv.flags)"))

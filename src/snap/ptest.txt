@@ -9,6 +9,6 @@ wren win (settle): | essence + 20 | xp + 10 | seals [] | sealed flag: None
 same day: The forest needs rest. Visit me again tomorrow.
 rematch (settle): essence + 20 | seals [] | no second seal flag: True
 title shown: True | seals 4/4: True
-menu seals tile: Fires 4/4 kept
+journal fires line: 4 of the four fires kept.
 after reload seals: 4 | cleared: ['ivy', 'wren']
 errors: none

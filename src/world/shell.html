@@ -257,6 +257,17 @@ button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices butt
 .mhi{border-radius:0;background:var(--ink);color:var(--paper);border:0}
 .tile{border-radius:0;background:var(--sheet);border:2px solid var(--rule);box-shadow:none;color:var(--ink)}
 .tile .ti{border-radius:0;background:var(--ink)}.tile .tl{font-family:var(--px);font-weight:700;font-size:15px}.tile .ts{color:var(--ink2)}
+/* the pocket (phase 7): the three walkers on a paper card, then save and settings */
+.pocket{background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3);padding:8px 10px;display:flex;flex-direction:column;gap:6px;color:var(--ink)}
+.pocket .ph{margin:0;font-family:var(--px);font-weight:700;font-size:15px}
+.pocket .pe{margin:0;font-size:14px}
+.walker{display:flex;align-items:center;gap:8px;border-top:2px solid var(--rule);padding-top:6px}
+.walker img{image-rendering:pixelated;flex:none}
+.walker .wn{flex:1;display:flex;flex-direction:column;min-width:0}.walker .wn b{font-family:var(--px);font-weight:700;font-size:15px;overflow-wrap:anywhere}.walker .wn span{font-size:13px;color:var(--ink2)}
+.walker .pbtn{min-height:44px;min-width:44px;padding:0 8px;cursor:pointer}
+.bk-id{margin:0 0 6px}.bk-idb{font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;padding:6px 0;min-height:32px;cursor:default}
+.prow3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.prow3 .tile{min-height:72px}
 .rail{border-radius:0;background:var(--paper);border:3px solid var(--ink)}
 .rail button{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink)}
 .dvs{color:var(--wood)}.dvb{border-radius:0}
@@ -433,6 +444,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
   <div id="bk" role="dialog" aria-modal="true" aria-labelledby="bk-title" hidden>
     <div class="wm-panel">
       <div class="wm-head"><h2 id="bk-title">Your save</h2><button id="bk-close" aria-label="Close backup"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+      <p class="bk-id"><button id="m-id" type="button" class="bk-idb"></button></p>
       <div class="sync"><span class="sync-dot" aria-hidden="true"></span><span id="bk-sync" role="status" aria-live="polite"></span><button id="bk-sync-now" class="pbtn" hidden>Sync now</button></div>
       <div id="acct" class="acct" hidden>
         <form id="acct-out" autocomplete="on" novalidate>
@@ -486,7 +498,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
       <div class="mpanel">
         <div class="prof">
           <span class="ava" aria-hidden="true"><canvas id="m-ava" width="16" height="10"></canvas></span>
-          <span class="pn"><b id="m-title">Rookie</b><span id="m-light" class="mlight"></span><span id="m-id"></span><span id="m-sync" class="msync"></span></span>
+          <span class="pn"><b id="m-title">Rookie</b><span id="m-light" class="mlight"></span><span id="m-sync" class="msync"></span></span>
           <span class="lvr" aria-label="Trainer level"><span class="lvn" id="m-lv">1</span><span class="lvb"><i id="m-xp"></i></span></span>
         </div>
         <div class="mgrid" id="m-grid"></div>

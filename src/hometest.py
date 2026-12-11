@@ -15,7 +15,7 @@ errs=[]
 with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1100)
-  for pid,dev,tab in [('home','desk','badges'),('lab','dexpc','dex')]:
+  for pid,dev,tab in [('home','book','dex'),('lab','dexpc','dex')]:
     d=pg.evaluate(f"WORLD.MAPS.town.places.find(p=>p.id==='{pid}').door")
     pg.evaluate(f"WORLD.enter('town'); WORLD.setPos({d[0]+0.9}*WORLD.TS, {d[1]+1.4}*WORLD.TS); WORLD.step(1/60)"); pg.wait_for_timeout(40)
     lab=pg.inner_text('#act-label'); pg.click('#act'); pg.wait_for_timeout(60); inside=pg.evaluate("WORLD.map.id")
@@ -29,6 +29,13 @@ with sync_playwright() as p:
     for _ in range(25): pg.evaluate("WORLD.input.jy=1; WORLD.step(1/30)")
     pg.evaluate("WORLD.input.jy=0"); back=pg.evaluate("[WORLD.map.id, Math.floor(WORLD.pos().x/WORLD.TS), Math.floor(WORLD.pos().y/WORLD.TS)]")
     print(f"{pid}: door '{lab}' -> {inside} | resident ok {npcok} | device reachable {devok} '{dlab}' opens {opened} | exit -> {back} (door {d})")
+  # the house is the menu (UI rework phase 7): the map on Home's wall opens the map, the journal on the table opens the clues, the Lab basket opens who walks with you
+  def use(mid, oid):
+    o=pg.evaluate(f"(()=>{{WORLD.enter('{mid}'); const o=WORLD.map.objects.find(q=>q.id==='{oid}'); WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.4)*WORLD.TS); WORLD.step(1/60); return [o.x,o.y]}})()"); pg.wait_for_timeout(60)
+    lab=pg.inner_text('#act-label'); pg.click('#act'); pg.wait_for_timeout(250); return lab
+  lab=use('in-home','wallmap'); print('home map:', lab, '| opens the map:', pg.evaluate("!document.getElementById('wmap').hidden")); pg.evaluate("APP.closeMap()"); pg.wait_for_timeout(100)
+  lab=use('in-home','journal'); print('journal:', lab, '| opens the journal:', pg.evaluate("APP.dialog&&APP.dialog.name"), '| ends on the fires:', pg.evaluate("APP.dialog&&APP.dialog.lines.slice(-1)[0]")); pg.evaluate("for(let i=0;i<30&&APP.dialog;i++)APP.advance()"); pg.wait_for_timeout(100)
+  lab=use('in-lab','basket'); print('basket:', lab, '| opens who walks with you:', pg.evaluate("!document.getElementById('party').hidden")); pg.evaluate("APP.closePanel()"); pg.wait_for_timeout(100)
   d=pg.evaluate("""()=>{const ids=['in-home','in-lab']; const o=document.createElement('canvas'); o.width=(12+14)*32+8; o.height=10*32; const g=o.getContext('2d'); g.imageSmoothingEnabled=false; let x=0;
     ids.forEach((id)=>{const c=PXW.terrain(WORLD.MAPS[id],id); g.drawImage(c,0,0,c.width,c.height,x,0,c.width*2,c.height*2); x+=c.width*2+8;}); return o.toDataURL();}""")
   open('/tmp/homelab.png','wb').write(base64.b64decode(d.split(',')[1]))

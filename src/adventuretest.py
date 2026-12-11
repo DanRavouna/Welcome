@@ -32,9 +32,7 @@ with sync_playwright() as p:
     pg.click('#act'); pg.wait_for_timeout(200); finish()
     print(f'  {nid} points ({"talking gives no clue" if "will remember" not in talk else "TALK GAVE A CLUE"}); looking at {oid}: "{(seen or "")[:50]}" | clues now {pg.evaluate("APP.game.state.adv.clues.length")} (looking twice counts once)')
   # Journal
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200)
-  print('journal tile sub:', pg.evaluate("(document.querySelector('[data-tile=journal] .ts')||{}).textContent"))
-  pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200)
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200)   # the journal lies on Home's table (UI rework phase 7)
   print('journal lines:', pg.evaluate("APP.dialog.lines.length"), '|', pg.evaluate("APP.dialog.lines[0]")); finish()
   # the arch opens with all four and leads into the hall
   pg.evaluate("WORLD.enter('route-mf')"); pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='arch');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.6)*WORLD.TS)})()")
@@ -112,7 +110,7 @@ with sync_playwright() as p:
   print('secret critter obtained:', pg.evaluate("APP.game.state.caught.some(e=>e.seed===SECRET_SEED)"))
   # chest 2 and Journal
   print('chest2:', use('chest2'), '| bag charm:', pg.evaluate("APP.game.state.bag.charm"))
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200)
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200)
   print('journal dungeon line:', [l for l in pg.evaluate("APP.dialog.lines") if l.startswith('The Sealed Arch')]); finish()
   pg.evaluate("WORLD.enter('route-mf')")
   # save + reload keeps everything; an old save without adv loads with defaults

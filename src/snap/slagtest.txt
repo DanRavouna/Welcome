@@ -4,7 +4,7 @@ first light: dialogue 2 lines | lit: True | essence + 0 | Slagback: True
 ok   review copy: the furnace itself pays no essence (only the titles it earns) | [0, 0]
 ok   review copy: no "essence" toast and no mythic jingle at the first light | ['The furnace door is shut. The Forgemaster is watching it.', [None, 'forge']]
 ok   review copy: Slagback joins without opening the Dex
-detail: ['#051 Slagback · St.3 · Lv 16', 'Slagback', 'Ability · Slow Burn: Each of its hits has a 25% chance to burn the target for 3 turns.']
+detail: ['Slagback']
 release blocked: True
 lit and owned: The furnace roars quietly.
 lit earlier, no Slagback: dialogue 2 | now: True

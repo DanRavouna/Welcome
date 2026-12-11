@@ -18,15 +18,27 @@ with sync_playwright() as p:
     if not pg.evaluate("!!APP.dialog"): break
     fern.append(pg.evaluate("APP.dialog.lines[APP.dialog.i]")); pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
   pg.wait_for_timeout(300)
-  if REV: cards=pg.inner_text('#starter')
-  pg.click('.scard button'); pg.wait_for_timeout(300)
+  # the starter (UI rework phase 7): Fern has set three critters by Home's door; no choice screen. Walk up to one, say yes, it follows.
+  st=pg.evaluate("(()=>{const P=WORLD.pos();return {p:[P.x/32,P.y/32],s:WORLD.map.objects.filter(o=>o.kind==='starter').map(o=>[o.x+0.5,o.y+0.5,o.seed]),screen:!document.getElementById('starter').hidden}})()")
+  cards=pg.evaluate("WORLD.map.objects.filter(o=>o.kind==='starter').map(o=>o.label).join(' | ')")
+  check('three critters wait by Home\'s door, no choice screen', len(st['s'])==3 and not st['screen'] and all(abs(x-st['p'][0])<=2.5 and abs(y-st['p'][1])<=2.5 for x,y,_ in st['s']), st)
+  mid=st['s'][0]   # the first of the three, as the old card test chose (the bot's later fight in the patch was tuned with it)
+  pg.evaluate(f"WORLD.setPos({mid[0]}*WORLD.TS,{mid[1]+0.5}*WORLD.TS); WORLD.step(1/60)"); pg.wait_for_timeout(250)
+  check('walking up to one names it on the button', pg.inner_text('#act-label').startswith('Go to '), pg.inner_text('#act-label'))
+  pg.click('#act'); pg.wait_for_timeout(900); pg.evaluate("APP.dialog&&APP.dialog.shown<APP.dialog.lines[0].length&&APP.advance()"); pg.wait_for_timeout(200)
+  ch=pg.evaluate("[...document.querySelectorAll('#dlg-choices button')].map(b=>b.textContent)")
+  check('it asks before it follows (yes, or not yet)', len(ch)==2 and ch[0].startswith('Walk with') and ch[1]=='Not yet', ch)
+  pg.evaluate("document.querySelector('#dlg-choices button').click()"); pg.wait_for_timeout(300)
+  check('the one you walked to is your partner, and the other two go', pg.evaluate("APP.game.state.caught.map(c=>c.seed)")==[mid[2]] and pg.evaluate("WORLD.map.objects.filter(o=>o.kind==='starter').length")==0, pg.evaluate("APP.game.state.caught"))
+  check('the partner remembers where it was kept', pg.evaluate("APP.game.state.caught[0].at")=='town', pg.evaluate("APP.game.state.caught[0]"))
+  pg.evaluate(f"WORLD.setPos({st['p'][0]}*WORLD.TS,{st['p'][1]}*WORLD.TS)")   # back to the door for the checks below
   for _ in range(6):
     if not pg.evaluate("!!APP.dialog"): break
     fern.append(pg.evaluate("APP.dialog.lines[APP.dialog.i]")); pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
   if REV:
     check('review copy: Fern says her two lines (the lamp on the west gate, then go on)', [l for i,l in enumerate(fern) if i==0 or l!=fern[i-1]]==['Someone has the lamp on the west gate lit already. They do, most mornings.','Go on, then.'], fern)   # (a line read twice while it types is one line)
     check('review copy: during her lines Fern stands by Home\'s door, within 5 tiles of you (on screen)', fpos['f'] and abs(fpos['f'][0]+0.5-fpos['p'][0])<=5 and abs(fpos['f'][1]+0.5-fpos['p'][1])<=5, fpos)
-    check('review copy: the starter cards name no Power (name and picture only)', 'Power' not in cards and 'HP' not in cards, cards[:200])
+    check('review copy: the starters name no Power (name and picture only)', 'Power' not in cards and 'HP' not in cards, cards[:200])
     pg.wait_for_timeout(600)
     check('review copy: after her lines Fern goes back to the Lab (37, 11)', pg.evaluate(FERN)['f']==[37,11], pg.evaluate(FERN))
     check('review copy: no #tip in the page', pg.evaluate("!document.getElementById('tip')"))
@@ -132,10 +144,14 @@ with sync_playwright() as p:
   ok=goto((1,16)) and cross(-1,0,'moss'); lap['Moss Forest']=round(time.time()-T,1)
   check('the bot walks from the keep to the west gate and into Moss Forest', ok, lap)
   z=pg.evaluate("WORLD.map.rare"); ok2=ok and goto((z['x']+1,z['y']+1))
-  t=time.time()
+  t=time.time(); detour=t
   while ok2 and time.time()-t<60 and not pg.evaluate("ACT.stirSpent()"):   # under a full parallel run the fight for the patch can take most of a minute   # the rare one comes only when it is quiet: the bot holds its ground in the patch and strikes only what comes within reach (real attack)
     f=foe()
     if f and f['d']<1.3: pg.evaluate("ACT.attack()")
+    elif f and f['d']<4 and time.time()-detour>6:   # a wild one that chases but is stuck behind a tree never leaves, and the patch stays loud: go and strike it, as a player would, then come back (a known pathing gap, see the handoff watch items)
+      pg.evaluate(f"(()=>{{const p=WORLD.pos();const m=ACT.foes().map(m=>[m,Math.hypot(m.x-p.x,m.y-p.y)]).sort((a,b)=>a[1]-b[1])[0][0];const dx=m.x-p.x,dy=m.y-p.y,l=Math.hypot(dx,dy)||1;WORLD.input.jx=dx/l;WORLD.input.jy=dy/l}})()"); pg.wait_for_timeout(500); pg.evaluate("WORLD.input.jx=0;WORLD.input.jy=0;ACT.attack()"); pg.wait_for_timeout(300)
+      for _ in range(4): pg.evaluate("ACT.attack()"); pg.wait_for_timeout(350)
+      goto((z['x']+1,z['y']+1), 20); detour=time.time()
     pg.wait_for_timeout(200)
   lap['the sparkling patch stirs and the rare one wakes']=round(time.time()-T,1)
   check('standing in the sparkling patch, something comes out of it', ok2 and pg.evaluate("ACT.stirSpent()"), lap)

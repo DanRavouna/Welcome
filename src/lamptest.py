@@ -96,7 +96,7 @@ with sync_playwright() as p:
   lit=beam_lum(); pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{lampLit:false})})})"); unlit=beam_lum()
   print('brightness above the beacon lantern: lit', lit, 'vs unlit', unlit, '| brighter when lit:', lit>unlit)
   pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{lampLit:true})})})")
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200); print('journal:', [l[:60] for l in pg.evaluate("APP.dialog.lines") if 'Lamp Tower' in l]); finish()
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200); print('journal:', [l[:60] for l in pg.evaluate("APP.dialog.lines") if 'Lamp Tower' in l]); finish()
   pg.evaluate("WORLD.enter('dg-lamp')"); pg.wait_for_timeout(900); print('music in the tower:', pg.evaluate("MUSIC.state.want"), '| own track:', pg.evaluate("MUSIC.tracks.indexOf('dg-lamp')!==-1"))
   # 6) saving: levers and the lit lamp survive a reload; gates are applied when the map is entered
   pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{'lv:L1':true})})})")

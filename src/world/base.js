@@ -834,8 +834,7 @@ class Component extends Base {
       .concat([chip('★ Shiny only', dexShiny, () => this.setState({ dexShiny: !dexShiny }))]);
     const dexCount = 'Showing ' + caughtShown.length + ' of ' + caught.length;
 
-    const rel = { Common: 1, Uncommon: 1, Rare: 2, Mythic: 4 };
-    const releaseGain = detail ? rel[c.rarity] * entry.stage : 0;
+    const releaseGain = detail ? 2 : 0;   // letting go pays 2 essence, silently (UI rework phase 7: the second tap stays, the number goes)
     const evolveCost = detail ? (entry.stage === 1 ? 15 : 60) : 0;
     const canEvolve = detail && entry.stage < 3 && st.essence >= evolveCost;
 
@@ -1021,7 +1020,7 @@ class Component extends Base {
       showTestTools: tab === 'badges' && testMode,
       seedInput: st.seedInput,
       loadError: st.loadError,
-      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go' + (releaseGain ? ' (+' + releaseGain + ')' : '')),
+      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go'),
       releaseBg: st.armed ? 'rgba(150,40,30,0.85)' : 'rgba(14,26,56,0.78)',
       cannotEvolve: !canEvolve,
       evolveLabel: detail && entry.stage === 3 ? 'Fully evolved' : 'Evolve (−' + evolveCost + ')',
@@ -1074,7 +1073,7 @@ class Component extends Base {
         const seen = (st.seen || []).slice();
         const events = [{ t: 'keep' }];
         if (seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-        this.update({ caught: [{ seed: shownSeed, stage: 1 }].concat(st.caught), seen: seen, returned: (st.returned || []).filter((x) => x !== shownSeed) }, events);   // a critter met again on its shore or on a line leaves the returned pool when kept
+        this.update({ caught: [Object.assign({ seed: shownSeed, stage: 1 }, typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, returned: (st.returned || []).filter((x) => x !== shownSeed) }, events);   // a critter met again on its shore or on a line leaves the returned pool when kept
         this.sfx('tap');
       },
       release: () => {

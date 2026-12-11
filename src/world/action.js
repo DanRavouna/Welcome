@@ -254,7 +254,7 @@ const ACT = (() => {
         if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
         // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
         m.refusedAt = performance.now();
-        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
+        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
       }
       if (m.readyT >= READY_S) { m.ph = 'fade'; m.fadeT = 0; }
     }

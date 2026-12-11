@@ -1,15 +1,13 @@
 ok a new game opens on the title: one light to touch
 ok touching the light crosses into the game like a zone change
+ok three critters wait by Home's door, no choice screen | {'p': [#...], 's': [[#...], [#...], [#...]], 'screen': False}
+ok walking up to one names it on the button | Go to Mornub
+ok it asks before it follows (yes, or not yet) | ['Walk with Mornub', 'Not yet']
+ok the one you walked to is your partner, and the other two go | [{'seed': #, 'stage': #, 'at': 'town', 'on': 'day', 'd': '<date>'}]
+ok the partner remembers where it was kept | {'seed': #, 'stage': #, 'at': 'town', 'on': 'day', 'd': '<date>'}
 ok review copy: Fern says her two lines (the lamp on the west gate, then go on) | ['Someone has the lamp on the west gate lit already. They do, most mornings.', 'Someone has the lamp on the west gate lit already. They do, most mornings.', 'Go on, then.']
 ok review copy: during her lines Fern stands by Home's door, within # tiles of you (on screen) | {'f': [#...], 'p': [#...]}
-ok review copy: the starter cards name no Power (name and picture only) | Choose your partner
-There is no wrong choice. You will find many more.
-Mornub
-Choose Mornub
-Nibbris
-Choose Nibbris
-Elmtuft
-Choose Elmtuft
+ok review copy: the starters name no Power (name and picture only) | Go to Mornub | Go to Nibbris | Go to Elmtuft
 ok review copy: after her lines Fern goes back to the Lab (#, #) | {'f': [#...], 'p': [#...]}
 ok review copy: no #tip in the page
 ok you start at the door of Home | [[#...], [#...]]

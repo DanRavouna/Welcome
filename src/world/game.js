@@ -1,3 +1,19 @@
+// the type verbs in one plain line each, as the critter's page shows them (UI rework phase 7; what each verb does is action.js)
+const PAGE_VERB = {
+  Frost: 'Stand still: ice forms around you and widens. Your first step breaks it.', Ember: 'Hold to feed the flame, let go to burn what is ahead.',
+  Tide: 'A wave goes out and drags what it touches back to you, soaked.', Moss: 'Roots hold the nearest critter where it stands, and feed you while you stay beside it.',
+  Volt: 'A line of light across three tiles, through whatever stands there.', Dusk: 'Fade from sight. The first blow out of the dark lands hard.',
+  Stone: 'A wall of stone where you face, that takes the blows meant for you.', Bloom: 'Petals open around you. You and yours heal while you stand in them.'
+};
+// the memory line: where and when a critter was kept; none for critters kept before the memory existed
+function keptLine(e) {
+  if (!e || !e.at) return '';
+  const M = typeof WORLD !== 'undefined' && WORLD.MAPS && WORLD.MAPS[e.at], where = M ? M.name : '';
+  const hour = { dawn: 'at dawn', day: 'in the daytime', dusk: 'at dusk', night: 'at night' }[e.on] || '';
+  const sky = { sun: 'in the sun', rain: 'in the rain', storm: 'in a storm', snow: 'in the snow', fog: 'in the fog', ash: 'under falling ash' }[e.w] || '';
+  if (!where) return '';
+  return 'Kept in ' + where + (hour || sky ? ', ' + [hour, sky].filter(Boolean).join(' ') : '') + '.';
+}
 class Game extends Component {
   make(seed, stage, lv) {
     const k = super.make(seed, stage);
@@ -273,7 +289,7 @@ class Game extends Component {
     if (e2.left < c.cost) return { ok: false, why: 'rolls', cost: c.cost, left: e2.left };
     const no = this.make(k.seed, 1).speciesNo, seen = (st.seen || []).slice(), events = [{ t: 'keep' }];
     if (no <= 48 && seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-    this.update({ caught: [{ seed: k.seed, stage: 1 }].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
+    this.update({ caught: [Object.assign({ seed: k.seed, stage: 1 }, typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
     this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1 };
   }
   // action mode: a defeated wild critter pays the lead critter XP (it can level up) and, for the first ACT_ESS_CAP kills each day, essence like a won wild battle
@@ -375,6 +391,19 @@ class Game extends Component {
       const lv = own ? (own.lv || 1) : 1, xp = own ? (own.xp || 0) : 0;
       v.c.lvLine = lv >= MAX_LV ? 'Level ' + lv + ' (max)' : 'Level ' + lv + ' · ' + xp + '/' + lvNeed(lv) + ' XP to level ' + (lv + 1);
       v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100);
+      v.c.subLine = '#' + v.c.no + ' ' + v.c.speciesName + ' \u00b7 St.' + v.c.stage + ' \u00b7 Lv ' + v.c.lv;
+      v.c.sizeLine = 'Seed ' + v.c.seedLabel + ' \u00b7 ' + v.c.height + ' \u00b7 ' + v.c.weight;
+      v.c.movesHead = 'Moves \u00b7 strong vs ' + v.c.strongVs; v.c.showAbility = true;
+      // a kept critter's page in the book (UI rework phase 7): one name (the species small under it), the four moves as the wheel names them, type verb first, no turn-based numbers, and where and when it was kept
+      if (own && this.state.tab === 'dex' && !enc) {
+        const T = v.c.element.name, PAGE = (typeof PAGE_VERB !== 'undefined' && PAGE_VERB[T]) || '';
+        v.c.subLine = v.c.speciesName !== v.c.name ? v.c.speciesName : '';
+        v.c.sizeLine = v.c.height + ' \u00b7 ' + v.c.weight + (this.state.dev ? ' \u00b7 Seed ' + v.c.seedLabel : '');
+        v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
+        v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'Tap to brace for a moment, or hold to stand your ground.' }];
+        v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
+        v.c.flavor = keptLine(own);
+      }
     }
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';
     if (v.showRoll && v.c && !v.kept && !this.state.previewSeed) {

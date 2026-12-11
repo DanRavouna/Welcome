@@ -33,6 +33,9 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - The HUD and controls: only what the moment needs is drawn (the action button when something is near, the joystick where your thumb lands, the bench as marks); you are the portrait, not a menu button.
   - The lantern in your hand: the day's light is something you carry, not a number you watch; each keep spends a little of its flame.
   - Slips and object lines: the world speaks where things are; the screen only holds what has no place.
+  - The house is the menu: what you keep lives at home (Fern's book on the shelf, the map on the wall, the journal on the table, who sleeps in the Lab basket); away from home you carry only who walks with you. The map opens only where a map would be: the wall at home and the signposts on the road.
+  - The critter's page and the starter at the door: a partner is met, not picked from a list (Fern sets three by Home's door and you walk up to one); its page remembers where and when you kept it, and shows what it does as you play it, not as numbers.
+  - No Bag page: a thing you carry is offered where it is used (the lure and the charm at the cast, a ticket where the light runs out).
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")
@@ -240,6 +243,7 @@ Order follows the gates (zones at trainer level 1/3/6/9, climbs at 11/13, the Wa
   - Not done: a bot that moves, so control has a value in the sim; until then the leaders' and the Watch's numbers stand on the mash bot.
 
 ## Watch items
+- Dec 2026 (UI rework phase 7): a wild critter that chases you can stick behind a tree 2 to 3 tiles away and never give up, which keeps a sparkling patch from going quiet (the patch needs no wild one within 4 tiles). Seen in `openingtest` on the phase 6 build too (2 of 4 runs), so it is older than the rework; the test's bot now goes and strikes a stuck chaser, as a player would. The game's chase pathing is not changed yet.
 - Dec 2026: the Arena ladder (`state.arena`) is now saved (it was never written, so a reload reset the climb; old saves load with step 0), and each chamber lamp in the Lamp Tower keeps its own stay clock (a shared clock could stall a lamp drawn after another unkept one; never seen on the shipped map, fixed as found in the review copy). `roundtriptest` pins the ladder on both builds. towertest, twisttest and itemtest print the real week's Watch rule and the day's city quest, so their snapshots drift with the calendar (same on the build before this fix).
 - Old cached copies of the page on another device would drop the `tower` save key (and any newer field) if THEY write; this build no longer does that to others (see Save compatibility).
 - Not yet verified on a real phone: touch feel, sound, vibration, Pixelify Sans font, real cloud sync.

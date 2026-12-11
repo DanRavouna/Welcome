@@ -12,7 +12,7 @@ with sync_playwright() as p:
     REV=pg.evaluate("APP.build")=='review'   # the review copy no longer sells the Roll Ticket (11's item 7: a day holds what it holds); held tickets still work
     pg.evaluate("APP.game.update({caught:[{seed:12,stage:1},{seed:30,stage:2},{seed:45,stage:1},{seed:77,stage:1}], essence:40})")
     # party overlay
-    pg.click('#b-menu'); pg.click('[data-tile="party"]'); pg.wait_for_timeout(200)
+    pg.evaluate("APP.openPanel('party')"); pg.wait_for_timeout(200)   # the Lab basket opens it (UI rework phase 7)
     for s in [30,12,45,77]:
         btn=pg.locator(f'[data-toggle="{s}"]')
         if btn.is_enabled(): btn.click(); pg.wait_for_timeout(50)
@@ -36,7 +36,7 @@ with sync_playwright() as p:
     # (the turn-based battle screen with its switch and bag buttons is gone, Nov 2026: the party fights live on the map; acttest and acttest5 cover it)
     print('battle screen gone:', pg.evaluate("typeof APP.game.renderVals().fight")=='undefined')
     # bag: charm + ticket
-    pg.click('#b-menu'); pg.click('[data-tile="bag"]'); pg.wait_for_timeout(150)
+    pg.evaluate("APP.openPanel('bag')"); pg.wait_for_timeout(150)   # no Bag page in play any more (phase 7); the panel and useItem stay as the hooks
     pg.click('[data-use="charm"]'); pg.wait_for_timeout(80); print('charm active:', pg.evaluate("APP.game.state.charm"), '|', pg.inner_text('#bg-note'))
     pg.click('[data-use="ticket"]'); pg.wait_for_timeout(80); print('ticket in test mode ->', pg.evaluate("WORLD.lastSay()"))
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false}), day:new Date().toDateString(), used:20})")
