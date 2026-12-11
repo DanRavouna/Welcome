@@ -798,7 +798,7 @@ const WORLD = (() => {
     const id = 'in-' + p.id; MAPS[id] = buildInterior(id, p, cid, i, CITY_ROOMS[p.id] || {}); p.enter = id;
     MAPS[cid].arriveFrom = Object.assign({}, MAPS[cid].arriveFrom, { [id]: [p.door[0] + 0.9, p.door[1] + 1.5] });
   }));
-  // Sproutvale: your home (trainer records desk) and the Lab (Dex terminal); Fern stays outside for the intro
+  // Sproutvale: your home (Fern's book on the shelf, the map, the journal) and the Lab (the Dex terminal reads the same book); Fern stays outside for the intro
   // Home (Meaning: where you are kept): the lamp in the window that Mom did not light, a picture of two people one much smaller, your coat on its peg, still fitting. The Lab (being studied, and believed in): Fern's pages about a trainer with your name, a basket where small things slept and will again.
   [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], s: [[8, 2], [9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
       places: [{ id: 'book', name: 'Fern\u2019s book', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],   // the house is the menu (UI rework phase 7): the shelf holds Fern's book of the kept, the map hangs on the wall, the journal lies on the table

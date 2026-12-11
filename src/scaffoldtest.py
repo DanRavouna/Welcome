@@ -13,7 +13,7 @@ with sync_playwright() as p:
     for _ in range(8):
       if not pg.evaluate("!!APP.dialog"): break
       out.append(pg.evaluate("(()=>{const d=APP.dialog;return d?d.name+' / '+d.lines.join(' / '):''})()")[:160])   # the dialog's own lines, not the typewriter text mid-animation; pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
-    pg.evaluate("while(APP.dialog)APP.advance()")
+    pg.evaluate("for(let i=0;i<60&&APP.dialog;i++){APP.advance(); const c=document.getElementById('dlg-choices'), x=[...c.querySelectorAll('button')].find(q=>q.textContent==='Nothing today'); if(x&&!c.hidden) x.click();}")   # a keeper's talk waits on its shelf until "Nothing today" (UI rework phase 8)
     return out
   for who in ['pip','mira','mom','remy','fern']:
     for sc in range(5): print(who,'seals',sc,':',lines(who,sc))

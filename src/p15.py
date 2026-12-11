@@ -23,7 +23,10 @@ with sync_playwright() as p:
     pg.click('#party-close')
     # shop via Mira
     pg.evaluate("APP.talk(WORLD.npcs.find(n=>n.id==='mira'))"); pg.wait_for_timeout(100); pg.evaluate("APP.advance(); APP.advance()"); pg.wait_for_timeout(200)
-    print('shop open after Mira:', not pg.evaluate("document.getElementById('shop').hidden"), '|', pg.inner_text('#sh-ess'))
+    print('Mira offers her shelf as choices:', pg.evaluate("[...document.querySelectorAll('#dlg-choices button')].map(b=>b.textContent.split(' ')[0])"))   # the shop is a conversation (UI rework phase 8; shoptest covers it)
+    pg.click("#dlg-choices button:has-text('Nothing today')"); pg.wait_for_timeout(150)
+    pg.evaluate("APP.openPanel('shop')"); pg.wait_for_timeout(150)   # the panel stays as the hook the checks below use
+    print('shop panel:', not pg.evaluate("document.getElementById('shop').hidden"), '|', pg.inner_text('#sh-ess'))
     if REV:
         check('review copy: the shop sells no Roll Ticket', pg.locator('[data-buy="ticket"]').count()==0, pg.locator('[data-buy]').evaluate_all("els=>els.map(e=>e.dataset.buy)"))
         check('UI rework: the shop sells no Rare Charm', pg.locator('[data-buy="charm"]').count()==0)

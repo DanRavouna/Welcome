@@ -375,7 +375,7 @@ const APP = (() => {
     mira: [[2, ['Take what you need.']], [4, ['Nothing left on the shelf. There is some at your house.']]],
     fern: [[1, ['You know where to look.']], [3, ['I have been writing about you. Only a little.', 'There is not much left that I can tell you.']]],
     remy: [[1, ['The terminal is where it always was.']], [3, ['Fern is outside less these days.', 'She says she has run out of things to tell the trainers who come through.']]],
-    mom: [[2, ['You are home. Good.', 'I stopped tidying the desk. You know where things are.']], [3, ['You did not ask what is for dinner.', 'The lamp in the window is on. I did not light it.']], [4, ['You do not have to tell me where you are going.', 'The door stays open. It always did.']]]
+    mom: [[2, ['You are home. Good.', 'I stopped dusting the shelf. You know where things are.']], [3, ['You did not ask what is for dinner.', 'The lamp in the window is on. I did not light it.']], [4, ['You do not have to tell me where you are going.', 'The door stays open. It always did.']]]
   };
   // the keepers rest once you have carried the light yourself (Meaning: they held it for you until you could). Lines only; [condition, lines].
   const LETGO = {
@@ -406,7 +406,7 @@ const APP = (() => {
     const st = game.state;
     if (!st.intro) return;
     const ac = CLOUD.account;
-    if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (Menu, then Save) so your progress is saved online and follows you to other devices.');
+    if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (touch your portrait, then Save) so your progress is saved online and follows you to other devices.');
   }
   async function intro() {
     if (game.state.intro || game.state.caught.length) return;
@@ -519,6 +519,16 @@ const APP = (() => {
   function buy(id) {
     const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket' || id === 'charm') return; const price = priceOf(id); if (ess < price) return;
     const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap'); renderShop();
+  }
+  // the shop as a conversation (UI rework phase 8): the keeper speaks; each thing on the shelf is a choice that stays after you take it, until "Nothing today". Essence and what you carry show on the counter.
+  // From two fires the keeper gives instead of selling (priceOf); from four the keeper only talks (the shelf at home holds what you need)
+  function shopTalk(n, again) {
+    if (sealCount() >= 4) { showDialog(n.name, n.lines); return; }
+    const bag = bagOf(), ess = game.state.essence || 0, local = CITY_ITEM[WORLD.map && WORLD.map.id];
+    const ids = Object.keys(ITEMS).filter((id) => id !== 'ticket' && id !== 'charm' && (!ITEMS[id].city || id === local));
+    const choices = ids.map((id) => { const it = ITEMS[id], price = priceOf(id); return { label: (price ? it.name + ' \u00b7 ' + price + ' \u25c6' : 'Take a ' + it.name) + (bag[id] ? ' (have ' + bag[id] + ')' : ''), off: price > ess, fn: () => { if (priceOf(id) > (game.state.essence || 0)) return; buy(id); shopTalk(n, priceOf(id) ? 'Here.' : 'Take it.'); } }; });
+    choices.push({ label: 'Nothing today', fn: () => endDialog() });
+    showDialog(n.name, again ? [again] : n.lines, choices); dlg.note = ess + ' \u25c6 essence';
   }
   // Home's shelf (item 14): from four seals Mira's stall is bare and the shelf at home holds three Potions each morning (set on the day's first load, never taken away)
   function shelfTick() {
@@ -744,7 +754,7 @@ const APP = (() => {
       'cb-b': ['Old Tam', ['Nets tear. I mend them. They tear again.', 'Same knot ten thousand times. The sea has never once noticed.']],
       'cb-c': ['Pearl\u2019s Mum', ['Pearl is out on the shore again.', 'Every shell on that shelf came back from somewhere. The gap is for the next one.']]
     };
-    out['in-home'] = [{ id: 'mom', name: 'Mom', x: 6, y: 4, dir: 'down', kind: 'talk', pal: { h: '#8A5A34', y: '#D8574A', Y: '#A8382E' }, lines: ['Welcome home, sweetie! Did you eat?', 'Your trainer records are on the desk. I keep them tidy for you.'] }];
+    out['in-home'] = [{ id: 'mom', name: 'Mom', x: 6, y: 4, dir: 'down', kind: 'talk', pal: { h: '#8A5A34', y: '#D8574A', Y: '#A8382E' }, lines: ['Welcome home, sweetie! Did you eat?', 'Fern\u2019s book is on the shelf. I dust it for you.'] }];
     out['in-lab'] = [{ id: 'remy', name: 'Lab Aide Remy', x: 3, y: 5, dir: 'down', kind: 'talk', pal: { h: '#3A2A1A', y: '#E8EEF8', Y: '#9AA3B5' }, lines: ['Professor Fern is usually just outside, greeting new trainers.', 'The terminal keeps every name. It has never lost one.'] }];
     const RPAL = [{ h: '#8A5A34', y: '#C0503A', Y: '#8A3A28' }, { h: '#E8E8F0', y: '#4A6A9A', Y: '#2E4A66' }, { h: '#3A2A1A', y: '#4FB06D', Y: '#2E6A2C' }, { h: '#C0392B', y: '#E0A0B8', Y: '#C07898' }];
     Object.keys(RES).forEach((pid, i) => { out['in-' + pid] = [Object.assign({ id: 'res-' + pid, name: RES[pid][0], x: 7, y: 3, dir: 'down', kind: 'talk', pal: RPAL[i % RPAL.length], lines: RES[pid][1] }, pid === 'house-moss' ? { x: 4, y: 5, late: true } : {})]; });   // Wil is home only from dusk (the note on the door): `late` is read by the 500 ms rules
@@ -781,8 +791,8 @@ const APP = (() => {
     clearInterval(dlg.timer); const text = dlg.lines[dlg.i]; dlg.shown = text.length; $('dlg-text').textContent = text;
     const last = dlg.i === dlg.lines.length - 1;
     if (last && dlg.choices) {
-      $('dlg-choices').innerHTML = dlg.choices.map((c, i) => '<button data-c="' + i + '">' + c.label + '</button>').join('');
-      $('dlg-choices').hidden = false; const first = $('dlg-choices').querySelector('button'); if (first) first.focus();
+      $('dlg-choices').innerHTML = (dlg.note ? '<span class="dnote">' + esc(dlg.note) + '</span>' : '') + dlg.choices.map((c, i) => '<button data-c="' + i + '"' + (c.off ? ' disabled' : '') + '>' + c.label + '</button>').join('');   // a note on the counter (the shop's essence); a choice you cannot afford is shown, not offered
+      $('dlg-choices').hidden = false; const first = $('dlg-choices').querySelector('button:not([disabled])'); if (first) first.focus();
     } else $('dlg-more').hidden = false;
   }
   function advance() {
@@ -1097,7 +1107,7 @@ const APP = (() => {
     if (o.kind === 'seat') { const got = game.state.caught.some((e) => e.seed === SECRET_SEED) || advOf().flags.secret; toast(got ? 'The seat is warm.' : o.text); return; }   // the act is sitting (seatState); the crown stays where it is
     toast(o.text || 'Nothing happens.');
   }
-  // ---------- developer tools (unlocked by tapping the ID in the menu 5 times; options are browser-only, never saved or synced) ----------
+  // ---------- developer tools (unlocked by tapping the ID on the save page 5 times; options are browser-only, never saved or synced) ----------
   const DEV_STORE = 'critter-roll:dev';
   try { Object.assign(DEV, JSON.parse(localStorage.getItem(DEV_STORE) || '{}')); } catch (e) {}
   function devSave() { try { localStorage.setItem(DEV_STORE, JSON.stringify(DEV)); } catch (e) {} }
@@ -1118,7 +1128,7 @@ const APP = (() => {
       '<div class="dvs">Adventure</div><div class="dvg">' + b('clues', 'All clues') + b('arch', 'Open the arch') + b('rite', 'Clear the rubble') + b('keeper', 'Beat the Keeper' + (cl.indexOf('keeper') !== -1 ? ' (done)' : '')) + b('veil', 'Get Veilcrown') +
       b('lampdoor', 'Open the beacon door') + b('gates', 'Keep the three tower lamps') + b('maren', 'Beat the Warden' + (cl.indexOf('maren') !== -1 ? ' (done)' : '')) + b('lit', 'Light the great lamp') + b('wick', 'Get Wickling') + b('forgedoor', 'Open the forge door') + b('cores', 'Wake both forge sockets') + b('hale', 'Beat the Forgemaster' + (cl.indexOf('hale') !== -1 ? ' (done)' : '')) + b('forgelit', 'Light the great furnace') + b('slag', 'Get Slagback') + b('resetadv', 'Reset the adventure') + '</div>' +
       '<p class="dvn">Adventure state: ' + a.clues.length + '/4 clues, arch ' + (a.open.arch ? 'open' : 'sealed') + ', rubble ' + (a.flags.rubble ? 'cleared' : 'in place') + ', beacon door ' + (a.open.lamp ? 'open' : 'shut') + ', lamp ' + (a.flags.lampLit ? 'lit' : 'dark') + ', forge ' + (a.flags.forgeLit ? 'lit' : 'cold') + '. After a reset, reload the page so cleared rubble comes back.</p>' +
-      '<div class="dvs">Developer mode</div><div class="dvg">' + b('devoff', 'Hide developer tools') + '</div><p class="dvn">Tap the ID in the menu 5 times to bring them back.</p>';
+      '<div class="dvs">Developer mode</div><div class="dvg">' + b('devoff', 'Hide developer tools') + '</div><p class="dvn">Tap the ID on the save page 5 times to bring them back.</p>';
   }
   function devAction(act) {
     const [k, arg] = act.split(':'), st = game.state;
@@ -1143,7 +1153,7 @@ const APP = (() => {
     else if (k === 'forgelit') devAdv((x) => { x.flags.forgeLit = true; });
     else if (k === 'slag') grantSecret(SECRET3_SEED, true);
     else if (k === 'resetadv') { const npc = Object.assign({ done: [], beaten: {}, cleared: [], seals: [] }, st.npc); npc.cleared = npc.cleared.filter((i) => ['keeper', 'maren', 'hale'].indexOf(i) === -1); game.update({ adv: { clues: [], open: {}, flags: {} }, npc: npc, caught: st.caught.filter((e) => !SECRETS[e.seed]) }); applyLamp(); applyForge(); toast('Adventure reset. Reload the page to restore the cleared rubble.'); }
-    else if (k === 'devoff') { game.update({ dev: false }); closeDev(); toast('Developer tools hidden. Tap the ID in the menu 5 times to bring them back.'); return; }
+    else if (k === 'devoff') { game.update({ dev: false }); closeDev(); toast('Developer tools hidden. Tap the ID on the save page 5 times to bring them back.'); return; }
     renderDev();
   }
   // weather / time-of-day remark for ordinary townsfolk (flavor.js); indoors the person hears the weather of the town outside
@@ -1171,7 +1181,7 @@ const APP = (() => {
       if (clue) { showDialog(n.name, lines.concat(clue.lines)); return; }   // the four people only point at what is in front of them; looking at it is what teaches you
       showDialog(n.name, lines); return;
     }
-    if (n.kind === 'shop') { if (n.id === 'mira' && sealCount() >= 4) { showDialog(n.name, n.lines); return; } showDialog(n.name, n.lines, null, () => openPanel('shop')); return; } // shops stay quick: no weather remark; at four seals Mira's stall is bare (the shelf at home is kept)
+    if (n.kind === 'shop') { shopTalk(n); return; } // shops stay quick: no weather remark; at four seals Mira's stall is bare (the shelf at home is kept)
     if (n.kind === 'request') {
       if (n.id === 'fern' && done.indexOf(n.id) !== -1) { const ml = fernMilestones(); if (ml) { showDialog(n.name, ml); return; } }
       if (done.indexOf(n.id) !== -1) { showDialog(n.name, n.after); return; }
@@ -1731,7 +1741,7 @@ const APP = (() => {
       if (e.key === 'Escape') { if (panel) closePanel(); else if (!$('bk').hidden) closeBackup(); else if (mapOpen) closeMap(); else if (menuOpen) closeMenu(); else if (open) close(); }
     });
     $('dlg-box').addEventListener('click', advance);
-    $('dlg-choices').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b && dlg && dlg.choices) dlg.choices[+b.dataset.c].fn(); });
+    $('dlg-choices').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b && !b.disabled && dlg && dlg.choices) dlg.choices[+b.dataset.c].fn(); });
     stick();
     let lastSaved = '';
     setInterval(() => { if (window.__saveFrozen) return; const p = WORLD.pos(); const s = JSON.stringify({ x: Math.round(p.x), y: Math.round(p.y), map: WORLD.map.id }); if (s !== lastSaved) { lastSaved = s; try { localStorage.setItem('critter-roll:world', s); } catch (e) {} } }, 1000);
@@ -1740,6 +1750,6 @@ const APP = (() => {
     intro();
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, memo: keptMemo, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);

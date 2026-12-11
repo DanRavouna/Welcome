@@ -41,7 +41,7 @@ A separate project in this repository: an Android home screen whose 3D page is a
 - Engine and studio tests (`engtest`, `studiotest`, `pixeltest`, `soundtest`, `eventtest`, all in `@smoke` and `@ui`, unhooked) serve the repo over a local http server and drive bots and editors through `ENGINE` and `STUDIO`; `shelfcloudtest.py` hits the live project with throwaway accounts (run by hand, like `supatest.py`). The studio's sign-in is replaced in tests by `window.__studioTest`, which only unlocks local drafts.
 - `src/world/` holds the source pieces (`shell.html`, `screen.html`, `runtime.js`, `pixel.js`, `pxworld.js`, `landmarks.js` (reusable props), `adventure.js` (clues, dungeon layouts, object art), `world.js`, `weather.js`, `ambient.js` (scenery critters), `vfx.js` (attack visual effects), `action.js` (action mode), `cloud.js`, `music.js`, `flavor.js` (townsfolk remarks), then `base.js` (Base + Component), `data.js` (constants), `game.js` (Game class) and `app.js` (APP: HUD, menus, screens)). `logic.js`, `critter.html`, `helmet.html`, `build.py` and `reassemble.py` are older leftovers that the current build does not use.
 - `src/*.py` and `src/*.js` are the tests and balance sims from the handoff.
-- Developer tools: tap the ID in the menu 5 times, then Menu > Game > Dev tools (teleport, ignore level requirements, adventure shortcuts). See the handoff.
+- Developer tools: touch the portrait, open Save, tap the ID 5 times; Dev tools then sit in the pocket (teleport, ignore level requirements, adventure shortcuts). See the handoff.
 - Run tests by group (`@smoke` is the quick set for after every change): `bash src/run-tests.sh @world` (also `@battle`, `@saves`, `@ui`); no argument runs EVERYTHING ONCE (about 78 tests, about 4.5 minutes on 4 cores with 6 side by side; `JOBS=3` is the quiet setting when you want to tell a flaky test from a real failure, `SERIAL=" name.py "` runs a test alone first). Do NOT also run the groups afterwards: they are already included (that mistake made a full run take 23 minutes).
 
 ## Build
@@ -69,5 +69,5 @@ bash src/run-tests.sh wplay.py   # one test
 
 ## Saves on the published site
 - On GitHub Pages `cloud.js` runs in Supabase mode: signed out = local save only (status `signin`); signed in = same sync logic as the claude.ai version (local-first, debounced push, lease, conflict dialog). On claude.ai it still uses the Claude account and the sign-in form is hidden.
-- Sign in / create account / forgot password / sign out live in Menu → Save. Signing out first makes sure the progress is online, then clears this device's save (the account keeps it).
-- Saves from the claude.ai artifact live on a different site and do not carry over by themselves. Move them with Menu → Save (copy the code there, restore it here).
+- Sign in / create account / forgot password / sign out live in the pocket (touch the portrait) → Save. Signing out first makes sure the progress is online, then clears this device's save (the account keeps it).
+- Saves from the claude.ai artifact live on a different site and do not carry over by themselves. Move them with the pocket's Save page (copy the code there, restore it here).

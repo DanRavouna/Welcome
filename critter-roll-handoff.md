@@ -36,6 +36,7 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - The house is the menu: what you keep lives at home (Fern's book on the shelf, the map on the wall, the journal on the table, who sleeps in the Lab basket); away from home you carry only who walks with you. The map opens only where a map would be: the wall at home and the signposts on the road.
   - The critter's page and the starter at the door: a partner is met, not picked from a list (Fern sets three by Home's door and you walk up to one); its page remembers where and when you kept it, and shows what it does as you play it, not as numbers.
   - No Bag page: a thing you carry is offered where it is used (the lure and the charm at the cast, a ticket where the light runs out).
+  - The shop as a conversation: a keeper is a person who knows you, not a price list; from two fires they give what you need, from four they only talk, because you no longer need it (the shelf at home holds it).
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")
@@ -265,7 +266,7 @@ Order follows the gates (zones at trainer level 1/3/6/9, climbs at 11/13, the Wa
 
 ## GitHub Pages + online saves (done, Nov 2026)
 - Repo `DanRavouna/Welcome`; GitHub Pages serves the shelf (root `index.html`) at https://danravouna.github.io/Welcome/ and the built game at https://danravouna.github.io/Welcome/games/critter-roll/ (`games/critter-roll/index.html`, with `vendor/` beside it; local saves and the Supabase redirect allowlist `.../critter-roll/**` are unaffected by the move). Source lives in `src/` (this archive's contents); `python3 src/build2.py` writes `index.html`. Standing rules in `CLAUDE.md`.
-- Online saves via Supabase (project `xuawpknnmozcfzgnflel`): email + password accounts, Menu → Save (the old Backup tile, renamed). `cloud.js` keeps the claude.ai path unchanged and adds a Supabase path behind the same `ref` interface (`get` / `set` / `acquire`), so all the sync/conflict logic is shared. Schema in `supabase/001_saves.sql`.
+- Online saves via Supabase (project `xuawpknnmozcfzgnflel`): email + password accounts, the pocket's Save (touch the portrait; the old Backup tile, renamed). `cloud.js` keeps the claude.ai path unchanged and adds a Supabase path behind the same `ref` interface (`get` / `set` / `acquire`), so all the sync/conflict logic is shared. Schema in `supabase/001_saves.sql`.
 - Bug fixed in the shared sync logic (affected claude.ai too): after a device downloaded the account save, its meta lost the save hash, so the reload's identical re-save looked like local progress and the next change elsewhere raised a false conflict. `adopt()` now keeps the hash.
 - One-time hint `online` for signed-out players with 3+ critters.
 - Test: `supatest.py` (real project; see `CLAUDE.md`). Note: its seed uses a localStorage marker; a sessionStorage-based seed re-seeded mid-test under file:// and looked like data loss.

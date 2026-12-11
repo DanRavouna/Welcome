@@ -1,0 +1,17 @@
+ok every shop has a keeper with their own name | [['town', 'mira', 'Mira'], ['arena', 'pell', 'Pell'], ['mossbrook', 'juniper', 'Herbalist Juniper'], ['frosthold', 'tove', 'Quartermaster Tove'], ['cinderport', 'bea', 'Bellows Bea'], ['coralbay', 'marina', 'Marina']]
+ok the keeper speaks first, under their own name | Mira
+ok the shelf is choices with prices, then Nothing today | [['Potion · # ◆', False], ['Super Potion · # ◆', False], ['Nothing today', False]]
+ok essence shows on the counter | # ◆ essence
+ok what you cannot afford is shown, not offered | [['Potion · # ◆', False], ['Super Potion · # ◆', False], ['Nothing today', False]]
+ok a purchase is paid and carried | [#...]
+ok the choices stay after a purchase, with what you carry | [['Potion · # ◆ (have #)', False], ['Super Potion · # ◆', True], ['Nothing today', False]]
+ok the counter shows the new essence | # ◆ essence
+ok Super Potion is now out of reach | [['Potion · # ◆ (have #)', False], ['Super Potion · # ◆', True], ['Nothing today', False]]
+ok Nothing today ends the talk
+city keeper Herbalist Juniper offers ['Potion · # ◆ (have #)', 'Super Potion · # ◆', 'Mossleaf Remedy · # ◆', 'Nothing today']
+ok a city keeper offers more than the two potions | [['Potion · # ◆ (have #)', False], ['Super Potion · # ◆', True], ['Mossleaf Remedy · # ◆', False], ['Nothing today', False]]
+ok from two fires the keeper gives (Take, no price) | [['Take a Potion (have #)', False], ['Take a Super Potion', False], ['Nothing today', False]]
+ok taking costs nothing | [#...]
+ok from four fires the keeper only talks | [['Nothing left on the shelf. There is some at your house.'], False]
+ok the choices fit the screen
+ok no page errors | []
