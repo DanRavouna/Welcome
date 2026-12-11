@@ -1,5 +1,6 @@
 # Accessibility: big text and high contrast settings, no overflow at phone widths, axe checks.
 from playwright.sync_api import sync_playwright
+from chk import check, done
 errs=[]
 AXE=open('/tmp/node_modules/axe-core/axe.min.js').read()
 SCREENS=[('menu','APP.openMenu()','menu'),('dex','APP.closeMenu&&APP.closeMenu(true);APP.open("dex")','screen'),('roll','APP.open("roll")','screen'),('map','APP.openMap()','wmap'),('shop','APP.close();APP.openPanel("shop")','shop'),('save','APP.closePanel&&APP.closePanel();APP.openBackup()','bk')]
@@ -9,7 +10,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1100)
   pg.evaluate("APP.game.update({caught:[{seed:2,stage:2,lv:9},{seed:7,stage:1,lv:3},{seed:12,stage:1,lv:5}],party:[2,7],fighter:2,intro:true,essence:20}); document.getElementById('tip')&&(document.getElementById('tip').hidden=true)")
-  print('defaults off:', pg.evaluate("[APP.game.state.settings.bigtext, APP.game.state.settings.contrast]"), '| classes:', pg.evaluate("document.documentElement.className"))
+  print('defaults off:', pg.evaluate("[APP.game.state.settings.bigtext, APP.game.state.settings.contrast]"), '| classes:', pg.evaluate("document.documentElement.className.replace(/\\bnight\\b/,'').trim()"))
   print('settings rows present:', pg.evaluate("(()=>{APP.open('dex');const t=1;return 0})()") or True)
   def setset(**kw):
     pg.evaluate("(kw)=>APP.game.update({settings:Object.assign({},APP.game.state.settings,kw)})", kw); pg.wait_for_timeout(600)
@@ -38,7 +39,9 @@ with sync_playwright() as p:
     for nm,js,cid in SCREENS:
       reset(pg); pg.evaluate(js); pg.wait_for_timeout(300); res[nm]=pg.evaluate(AX)
     print('high contrast' if hc else 'normal      ', '(violations, could-not-judge) per screen:', res)
+    check(('high contrast' if hc else 'normal')+': no colour-contrast violation on any screen (the kept page, UI rework)', all(v[0]==0 for v in res.values()), res)   # the night class (paper dimmed) is not printed: it follows the real clock
     if hc: pg.evaluate("APP.close();APP.open('dex')"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/a11y-hc-dex.png')
   setset(contrast=True, bigtext=True); reset(pg); pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(300); pg.screenshot(path='/tmp/a11y-both-menu.png')
-  setset(contrast=False, bigtext=False); print('turning off clears classes:', repr(pg.evaluate("document.documentElement.className")))
+  setset(contrast=False, bigtext=False); print('turning off clears classes:', repr(pg.evaluate("document.documentElement.className.replace(/\\bnight\\b/,'').trim()")))
   print('errors:', errs or 'none'); b.close()
+done()

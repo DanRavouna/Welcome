@@ -208,12 +208,99 @@ html.hc [style*="rgba(14,26,56,0.78)"],html.hc [style*="rgba(14,20,80,0.4)"]{bac
 html.hc [style*="rgba(255,255,255,0.62)"],html.hc [style*="rgba(255,255,255,0.7)"],html.hc [style*="rgba(255,255,255,0.72)"]{background:#FFFFFF!important}
 html.hc #wmap,html.hc #bk,html.hc #dev,html.hc .ovl,html.hc #menu{background:#050B1C!important;backdrop-filter:none!important}
 html.hc .wm-panel,html.hc .tile,html.hc .loc{background:#FFFFFF!important;backdrop-filter:none!important}
-html.hc .prof{background:#12204A!important;backdrop-filter:none!important}
-html.hc .mgroup{background:#08122A!important}html.hc .mht span{color:#FFFFFF!important}
+html.hc .prof{background:#FFFFFF!important;backdrop-filter:none!important}
+html.hc .mgroup{background:#FFFFFF!important}html.hc .mht span{color:#1A1A1A!important}
 html.hc button,html.hc .chip{outline-color:#FFFFFF}
 html.hc :focus-visible{outline:3px solid #FFD86B!important;outline-offset:2px}
+/* ---- The kept page (UI rework phase 2, Dec 2026; docs/ui-review/07-build-plan.md) ----
+   Meaning: what you keep is written down by hand, on paper or wood, like a record someone keeps for you.
+   Ink on paper or wood, square corners, hard shadows, no glass or blur; pixel type for labels (13px or more), the rounded type for sentences;
+   gold only for kept light (never for buttons); the paper dims at night. Placeholder shapes: Dan replaces frames, marks and the portrait with his art. */
+:root{--paper:#F2E7CD;--paper2:#E5D4AE;--sheet:#FBF5E4;--rule:#CDB88E;--ink:#2B1E12;--ink2:#5A4430;--wood:#8A5A34;--wood-lt:#C8955A;--onwood:#FFF4DC;--focus:#1F5FBF;--kept:#FFD27A;--px:'Pixelify Sans','Trebuchet MS',monospace}
+html.night{--paper:#DCCFB2;--paper2:#CDBD9A;--sheet:#E8DFC8;--rule:#B3A07A}
+button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices button:focus-visible,#wm-canvas:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.title-btn:focus-visible{outline-color:#FFE08A}
+/* overlays: flat dim, no blur */
+#menu,#wmap,#bk,#dev,.ovl:not(#title){background:rgba(24,14,6,.58);backdrop-filter:none}
+/* paper panels */
+.wm-panel{background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:0 5px 0 rgba(0,0,0,.35);color:var(--ink)}
+.wm-head h2{font-family:var(--px);font-weight:700;font-size:21px;color:var(--ink)}
+.wm-head button{border-radius:0;background:var(--ink);color:var(--paper);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.wm-tod,.bk-p,.wmi-text{color:var(--ink2)}
+.wm-canvas,#wm-canvas{border-radius:0;border:3px solid var(--ink)}
+.wm-info{border-radius:0;background:var(--sheet);border:2px solid var(--ink)}
+.bk-l{font-family:var(--px);font-weight:700;color:var(--ink)}
+.bk-btn{border-radius:0;background:var(--ink);color:var(--paper);font-family:var(--px);font-weight:700;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.bk-btn.gold{background:var(--wood);color:var(--onwood)}
+.bk-btn.danger{border-radius:0}
+.bk-file{border-radius:0!important;background:var(--sheet)!important;color:var(--ink)!important;border:2px solid var(--ink)!important}
+#bk textarea,#bk input[type=email],#bk input[type=password]{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink)}
+.acct{border-bottom:2px dashed var(--rule)}.acct-link{color:var(--ink)}.acct-small{color:var(--ink2)}
+.sync{border-radius:0;background:var(--paper2);color:var(--ink)}
+.prow{border-radius:0;background:var(--sheet);border:2px solid var(--rule)}
+.prow.inp{border-color:var(--wood);background:#F6E6C2}
+.prow img{border-radius:0;background:#E9DDBF}
+.pn2 b{font-family:var(--px);font-weight:700;font-size:15px;color:var(--ink)}.pn2 span{color:var(--ink2)}
+.lead{border-radius:0;background:var(--wood);color:var(--onwood)}
+.pbtn{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink);font-family:var(--px);font-weight:700;font-size:14px}
+.pbtn.on{background:var(--ink);color:var(--paper)}
+.pmuted{color:var(--ink2)}
+.scard{border-radius:0;background:var(--sheet);border:2px solid var(--rule)}.scard img{border-radius:0}.scard b{font-family:var(--px);font-weight:700;color:var(--ink)}.scard span{color:var(--ink2)}
+/* the menu: a paper card */
+.prof{border-radius:0;background:var(--paper);border:3px solid var(--ink);backdrop-filter:none;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.pn b{font-family:var(--px);font-weight:700}.pn span,.msync{color:var(--ink2)!important}
+.ava{border-radius:0;background:var(--paper2);border:2px solid var(--ink)}
+.lvn{border-radius:0;background:var(--ink);border:2px solid var(--paper);color:var(--paper);font-family:var(--px)}
+.lvb{border-radius:0;background:var(--paper2)}.lvb i{background:var(--wood)}
+.mgroup{border-radius:0;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.mhead{color:var(--ink)}.mht b{font-family:var(--px);font-weight:700;font-size:16px}.mht span{color:var(--ink2)}
+.mhi{border-radius:0;background:var(--ink);color:var(--paper);border:0}
+.tile{border-radius:0;background:var(--sheet);border:2px solid var(--rule);box-shadow:none;color:var(--ink)}
+.tile .ti{border-radius:0;background:var(--ink)}.tile .tl{font-family:var(--px);font-weight:700;font-size:15px}.tile .ts{color:var(--ink2)}
+.rail{border-radius:0;background:var(--paper);border:3px solid var(--ink)}
+.rail button{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink)}
+.dvs{color:var(--wood)}.dvb{border-radius:0}
+/* the dialog box: ink on paper, the name on a wooden tab (no gold) */
+#dlg-box{background:var(--sheet);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--rule),0 6px 0 rgba(0,0,0,.25);color:var(--ink)}
+.dname{background:var(--wood);color:var(--onwood);border-color:var(--sheet);box-shadow:0 0 0 3px var(--ink)}
+#dlg-choices button{background:var(--sheet);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--rule);color:var(--ink)}
+/* HUD: paper labels, round thumb controls kept where the thumb learned them */
+#toast{border-radius:0;background:var(--paper);border:3px solid var(--ink);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.chip{border-radius:0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.mbtn{border-radius:0;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+#act .ring{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#act[disabled] .ring{background:rgba(43,30,18,.45);color:var(--paper);border-color:rgba(242,231,205,.7);box-shadow:none}
+#atk .ring{border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#act-label,#atk-label{border-radius:0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font-family:var(--px);font-weight:700;font-size:13px}
+#stick{background:rgba(43,30,18,.28);border:2px solid rgba(242,231,205,.75)}
+#knob{background:var(--paper);border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#wheel .slot{background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-family:var(--px);font-weight:700;font-size:13px}
+#wheel .slot small{color:var(--ink2);font-size:13px}
+#wheel .slot.on{background:var(--ink);color:var(--paper);border-color:var(--paper)}#wheel .slot.on small{color:var(--paper)}#wheel .slot.cur{border-color:var(--wood)}
+#duel{border-radius:0;background:var(--paper);color:var(--ink);border:3px solid var(--ink)}
+#duel span{color:var(--ink2)}#duel b{font-family:var(--px);font-weight:700}
+#duel button{border-radius:0;background:var(--ink);color:var(--paper);font-family:var(--px);font-size:13px}
+#duel .dawn{border-radius:0;background:rgba(43,30,18,.2)}
+#pouch{border-color:var(--wood)}
+.wm-info .you{color:#6B4A0C}
+/* the paper pages (#screen; replaced by Fern's book in phase 7): its inline glass becomes paper */
+#screen>div{background:rgba(24,14,6,.45)!important}
+#screen [style*="linear-gradient(160deg, #F4F8FF"]{background:var(--paper2)!important}
+#screen [style*="border-radius"]:not(img):not(canvas){border-radius:0!important}
+#screen [style*="backdrop-filter"]{backdrop-filter:none!important}
+#screen [style*="rgba(255,255,255,0.72)"],#screen [style*="rgba(255,255,255,0.62)"],#screen [style*="rgba(255,255,255,0.7)"],#screen [style*="rgba(255,255,255,0.8)"],#screen [style*="rgba(244,248,255,0.9)"],#screen [style*="rgba(226,236,252,0.92)"]{background:var(--paper)!important;border-color:var(--ink)!important}
+#screen [style*="box-shadow"]{box-shadow:0 3px 0 rgba(0,0,0,.25)!important}
+#screen [style*="color: #1E2A4A"]{color:var(--ink)!important}
+#screen [style*="color: #3A4868"]{color:var(--ink2)!important}
+#screen [style*="background: #1E2A4A"]{background:var(--ink)!important}
+#screen [style*="linear-gradient(90deg, #4B4FE0"]{background:var(--wood)!important}
+#screen h1,#screen h2,#screen nav span,#screen button{font-family:var(--px)!important}
+/* Larger text and High contrast now reach the HUD too (they stopped at the overlays) */
+html.bigtext .top,html.bigtext #act-label,html.bigtext #atk-label,html.bigtext #toast,html.bigtext #duel{zoom:1.2}
+html.hc{--paper:#FFFFFF;--paper2:#FFFFFF;--sheet:#FFFFFF;--rule:#000000;--ink:#000000;--ink2:#1A1A1A}
+html.hc #act[disabled] .ring{background:#000000;color:#FFFFFF;border-color:#FFFFFF}
 #screen[hidden],#atk[hidden],#wheel[hidden],#pouch[hidden],#duel[hidden],#toast[hidden],#hud[hidden],.dot[hidden]{display:none}
-button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offset:2px}
+button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -240,6 +327,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
     <button id="pouch" hidden aria-label="Open the catch pouch"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l-1.5 3h-5zM9.5 7C6 9 4.5 12 4.5 15.5 4.5 19 7.5 20.5 12 20.5s7.5-1.5 7.5-5C19.5 12 18 9 14.5 7"></path><circle cx="12" cy="14.5" r="2"></circle></svg><b>0</b></button>
     <div id="duel" hidden></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
+    <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
   </div>
   </section>
   <div id="title" role="dialog" aria-modal="true" aria-label="Critter Roll" hidden class="ovl title-ovl">

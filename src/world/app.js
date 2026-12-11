@@ -7,6 +7,7 @@ const APP = (() => {
     if (!game || !game.state) return;
     const st = game.state, lv = game.levelInfo(st.xp || 0), en = game.energy();
     lastLevel = lv.level;   // (gates open by fires kept, not by level: nothing is announced here)
+    { const t = timeOfDay(); document.documentElement.classList.toggle('night', t === 'night' || t === 'dusk'); }   // the kept page: the paper dims at night
     $('c-rolls').textContent = (game.props.testMode ? 'Test' : String(en.left));   // the day's lamp: the flame and what is left, no '/20'
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
@@ -1306,13 +1307,6 @@ const APP = (() => {
     game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'pouch', pouchCard: true });
     return true;
   }
-  // keep by staying: the critter was kept beside you; the same card opens, already kept (nothing to decide)
-  function showKeptCard(seed) {
-    if (open || dlg || menuOpen || mapOpen || panel) return;
-    lastOpener = document.activeElement; game.update({ seed: seed, previewSeed: null, reveal: (game.state.reveal || 0) + 1 });
-    game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'kept', pouchCard: false });
-    open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderScreen();
-  }
   function openPouch() {
     if (open || dlg || menuOpen || mapOpen || panel) return;
     lastOpener = document.activeElement; if (!showPouchCard()) return;
@@ -1363,6 +1357,7 @@ const APP = (() => {
     open = false; $('screen').hidden = true; $('hud').hidden = false; WORLD.setPaused(false);
     if (lastOpener && lastOpener.focus) lastOpener.focus();
   }
+  function say(text) { const el = $('sr-live'); if (!el) return; el.textContent = ''; setTimeout(() => { el.textContent = text; }, 30); }   // words for screen readers only (the world shows the rest)
   function toast(text) {
     const t = $('toast'); t.textContent = text; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800);
@@ -1505,7 +1500,14 @@ const APP = (() => {
         duelDone: (tr, npc, won, lines) => duelDone(tr, npc, won, lines),
         onKill: (foe, mine) => game.actKill(foe, mine),
         worthy: (k) => game.actWorthy(k), pouchAdd: (sd) => game.actPouchAdd(sd),
-        keep: (k, woke) => { const r = game.actKeep(k, woke); if (r.ok) showKeptCard(k.seed); return r; },   // keep by staying: the same card afterwards
+        keep: (k, woke) => { const r = game.actKeep(k, woke); if (r.ok) say('Kept: ' + k.name + '.'); return r; },   // UI rework phase 3: no card; the critter walks with you, then home (ACT keptWalker). Screen readers hear the name.
+        still: () => stillMotion(),   // calm setting or the system's reduce motion: a kept critter shows its name only
+        homeward: () => {   // where a kept critter walks off to: the exit on the road to Sproutvale, or the Lab's door in Sproutvale
+          const M = WORLD.map, TS = WORLD.TS; if (!M) return null;
+          if (M.id === 'town') { const L = M.places.find((p) => p.id === 'lab'); return L ? { x: (L.door[0] + 0.9) * TS, y: (L.door[1] + 0.8) * TS } : null; }
+          const hop = WORLD.nextHop(M.id, 'town'), ex = M.exits.find((e) => e.to === hop) || M.exits[0]; if (!ex) return null; const mid = (ex.a + ex.b + 1) / 2 * TS;
+          return ex.edge === 'n' ? { x: mid, y: -TS } : ex.edge === 's' ? { x: mid, y: (M.H + 1) * TS } : ex.edge === 'w' ? { x: -TS, y: mid } : { x: (M.W + 1) * TS, y: mid };
+        },
         see: (map, no) => { const key = new Date().toDateString() + '|' + map + '|' + no; if (no !== null) { if (seenToday[key]) return; seenToday[key] = true; } game.questTick('see', map); },   // a city favour: the first sighting of a species per map per day, and every kill
         bag: () => bagOf(), useBag: (id) => { const b = bagOf(); if (!(b[id] > 0)) return false; b[id] -= 1; game.update({ bag: b }); return true; },
         sfx: (k, a) => game.sfx(k, a),

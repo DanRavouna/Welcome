@@ -57,7 +57,9 @@ class Component extends Base {
       pouch: Array.isArray(d.pouch) ? d.pouch.filter((n) => Number.isInteger(n)).slice(0, 8) : [],
       act: { day: d.act && typeof d.act.day === 'string' ? d.act.day : '', n: d.act ? Math.max(0, d.act.n | 0) : 0, tx: d.act ? Math.max(0, d.act.tx | 0) : 0 },
       arena: d.arena && typeof d.arena === 'object' ? { step: Math.max(0, Math.min(5, d.arena.step | 0)), day: typeof d.arena.day === 'string' ? d.arena.day : '' } : { step: 0, day: '' },   // the Arena ladder (was never written: a reload lost the climb); default step 0
-      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],   // critters you let go: met again on their own shore (item 15); default empty
+      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],
+      unseen: Array.isArray(d.unseen) ? d.unseen.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: kept critters whose page has not been looked at yet ("new" mark); default empty
+      ring: Array.isArray(d.ring) ? d.ring.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: first-ever species kept, ringed in their type colour until looked at; default empty   // critters you let go: met again on their own shore (item 15); default empty
       lvGates: d.lvGates === true || (d.lvGates === undefined && Array.isArray(d.caught) && d.caught.length > 0),   // a save older than the gates-by-fires build keeps the trainer-level gates as an alternative
       tower: (() => {
         const t = d.tower && typeof d.tower === 'object' ? d.tower : {};
@@ -94,7 +96,7 @@ class Component extends Base {
     try {
       // keep fields this build does not know (written by a newer build or another device): merge them under our own fields instead of dropping them
       let keep = {}; try { const old = JSON.parse(window.localStorage.getItem('critter-roll:v2') || '{}'); if (old && typeof old === 'object') keep = old; } catch (e2) {}
-      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena })));
+      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena, unseen: s.unseen, ring: s.ring })));
     } catch (e) {}
   }
 
@@ -807,10 +809,12 @@ class Component extends Base {
 
     const caught = st.caught.map((e) => {
       const k = this.make(e.seed, e.stage);
-      k.open = () => this.setState({ selected: e.seed, armed: false, reveal: 0 });
+      const uns = st.unseen || [], rng = st.ring || [];
+      k.isNew = uns.indexOf(e.seed) !== -1; k.ringed = rng.indexOf(e.seed) !== -1;   // UI rework phase 3: its page waits with a "new" mark; a first-ever species is ringed in its type colour until looked at
+      k.open = () => { this.setState({ selected: e.seed, armed: false, reveal: 0 }); if (k.isNew || k.ringed) this.update({ unseen: uns.filter((x) => x !== e.seed), ring: rng.filter((x) => x !== e.seed) }); };
       k.isMythic = k.rarity === 'Mythic';
-      k.medalRing = k.isMythic ? '#F5C542' : '#1E2A4A';
-      k.medalGlow = k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none';
+      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#F5C542' : '#1E2A4A');
+      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : (k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none');
       k.medalScale = e.stage === 1 ? 0.44 : 0.38; // evolved forms are wider (wings), so the round card shows them a little smaller
       return k;
     });

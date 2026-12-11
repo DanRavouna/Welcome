@@ -25,6 +25,11 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - The Sealed Arch / Lamp Tower / Forge Below: the seat, the light, the fire.
   - Vigil Peak and the Long Watch: the long watch, where the floors are nights kept, not rivals beaten (built: names, keeper lines, a lobby room; every floor is a night, the visitors have plain names, the weekly rules are weathers of the nights).
   - Emphasis question settled by Dan (see theme): independence, you no longer need it kept for you.
+- **The UI rework (Dec 2026, branch `ui-rework`, plan `docs/ui-review/07-build-plan.md`; one sentence per piece, added as each is built):**
+  - Mom's table: you are looked after without being asked, until you no longer need it (a gift each morning until the fourth fire).
+  - Fern's milestones and the board: what you used to be paid by a counter, people give you in person.
+  - The kept page: what you have kept is written in ink on paper, not lit on glass; gold is only for kept light.
+  - The keep walks with you: a kept critter is not a card you dismiss; it comes along a little, then goes home ahead of you.
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")

@@ -90,6 +90,15 @@ with sync_playwright() as p:
     pg.evaluate("APP.open('badges')"); pg.wait_for_timeout(300)
     s = pg.evaluate("document.getElementById('screen').innerText")
     check('the records page keeps the fires and settings, without quests, titles or badges', 'The four fires' in s and 'Settings' in s and not any(w in s for w in ['Daily quests', 'Titles', 'battle wins', 'Trainer']), s.replace(chr(10),' ')[:200])
+    # Phase 2: the kept page (ink on paper, square corners, no glass, gold only for kept light)
+    pg.evaluate("APP.close()")
+    st = pg.evaluate("""(()=>{const cs=(sel,p)=>{const e=document.querySelector(sel); return e?getComputedStyle(e)[p]:null};
+      APP.openPanel('shop'); const r={panel:cs('#shop .wm-panel','borderRadius'), btn:cs('.pbtn','borderRadius'), blur:cs('#shop','backdropFilter')}; APP.closePanel();
+      r.act=cs('#act .ring','backgroundColor'); r.dname=cs('.dname','color'); r.font=cs('.pn2 b','fontFamily')||''; return r})()""")
+    check('panels and buttons have square corners', st['panel'] == '0px' and st['btn'] == '0px', st)
+    check('no glass blur behind the panels', st['blur'] in ('none', None), st['blur'])
+    check('the action button is paper, not gold', st['act'] not in ('rgb(255, 201, 77)', 'rgb(255, 216, 107)'), st['act'])
+    check("the dialog's name tab is not gold", st['dname'] != 'rgb(255, 216, 107)', st['dname'])
     check('no page errors', not errs, errs[:3])
     b.close()
 done()

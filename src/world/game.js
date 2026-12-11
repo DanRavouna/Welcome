@@ -273,7 +273,7 @@ class Game extends Component {
     if (e2.left < c.cost) return { ok: false, why: 'rolls', cost: c.cost, left: e2.left };
     const no = this.make(k.seed, 1).speciesNo, seen = (st.seen || []).slice(), events = [{ t: 'keep' }];
     if (no <= 48 && seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-    this.update({ caught: [{ seed: k.seed, stage: 1 }].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
+    this.update({ caught: [{ seed: k.seed, stage: 1 }].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
     this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1 };
   }
   // action mode: a defeated wild critter pays the lead critter XP (it can level up) and, for the first ACT_ESS_CAP kills each day, essence like a won wild battle

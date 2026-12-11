@@ -244,6 +244,9 @@
                       <img src="{{k.sprite}}" alt="{{k.alt}}" width="240" height="210" style="display: block; width: 240px; height: 210px; image-rendering: pixelated">
                     </div>
                   </div>
+                  <sc-if value="{{k.isNew}}" hint-placeholder-val="{{ false }}">
+                    <span style="position: absolute; left: -4px; top: -6px; padding: 1px 6px; background: #8A5A34; color: #FFF4DC; font-family: 'Pixelify Sans', monospace; font-size: 13px; font-weight: 700">new</span>
+                  </sc-if>
                   <sc-if value="{{k.isMythic}}" hint-placeholder-val="{{ false }}">
                     <div aria-hidden="true" style="position: absolute; left: 47px; top: -7px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; background: #FFD86B; box-shadow: 0 0 8px #FFD86B"></div>
                   </sc-if>

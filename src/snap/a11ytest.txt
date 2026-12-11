@@ -5,7 +5,9 @@ width 360: overflow normal=ok | larger text=ok
 width 390: overflow normal=ok | larger text=ok
 width 430: overflow normal=ok | larger text=ok
 Dex title size normal vs larger: 20px / zoom 1 | 20px / zoom 1.25
-normal       (violations, could-not-judge) per screen: {'menu': [0, 30], 'dex': [0, 25], 'roll': [0, 30], 'map': [0, 3], 'shop': [0, 3], 'save': [0, 10]}
-high contrast (violations, could-not-judge) per screen: {'menu': [0, 1], 'dex': [0, 18], 'roll': [0, 2], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 2]}
+normal       (violations, could-not-judge) per screen: {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 27], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 0]}
+ok   normal: no colour-contrast violation on any screen (the kept page, UI rework) | {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 27], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 0]}
+high contrast (violations, could-not-judge) per screen: {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 0]}
+ok   high contrast: no colour-contrast violation on any screen (the kept page, UI rework) | {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 0]}
 turning off clears classes: ''
 errors: none

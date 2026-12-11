@@ -208,12 +208,99 @@ html.hc [style*="rgba(14,26,56,0.78)"],html.hc [style*="rgba(14,20,80,0.4)"]{bac
 html.hc [style*="rgba(255,255,255,0.62)"],html.hc [style*="rgba(255,255,255,0.7)"],html.hc [style*="rgba(255,255,255,0.72)"]{background:#FFFFFF!important}
 html.hc #wmap,html.hc #bk,html.hc #dev,html.hc .ovl,html.hc #menu{background:#050B1C!important;backdrop-filter:none!important}
 html.hc .wm-panel,html.hc .tile,html.hc .loc{background:#FFFFFF!important;backdrop-filter:none!important}
-html.hc .prof{background:#12204A!important;backdrop-filter:none!important}
-html.hc .mgroup{background:#08122A!important}html.hc .mht span{color:#FFFFFF!important}
+html.hc .prof{background:#FFFFFF!important;backdrop-filter:none!important}
+html.hc .mgroup{background:#FFFFFF!important}html.hc .mht span{color:#1A1A1A!important}
 html.hc button,html.hc .chip{outline-color:#FFFFFF}
 html.hc :focus-visible{outline:3px solid #FFD86B!important;outline-offset:2px}
+/* ---- The kept page (UI rework phase 2, Dec 2026; docs/ui-review/07-build-plan.md) ----
+   Meaning: what you keep is written down by hand, on paper or wood, like a record someone keeps for you.
+   Ink on paper or wood, square corners, hard shadows, no glass or blur; pixel type for labels (13px or more), the rounded type for sentences;
+   gold only for kept light (never for buttons); the paper dims at night. Placeholder shapes: Dan replaces frames, marks and the portrait with his art. */
+:root{--paper:#F2E7CD;--paper2:#E5D4AE;--sheet:#FBF5E4;--rule:#CDB88E;--ink:#2B1E12;--ink2:#5A4430;--wood:#8A5A34;--wood-lt:#C8955A;--onwood:#FFF4DC;--focus:#1F5FBF;--kept:#FFD27A;--px:'Pixelify Sans','Trebuchet MS',monospace}
+html.night{--paper:#DCCFB2;--paper2:#CDBD9A;--sheet:#E8DFC8;--rule:#B3A07A}
+button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices button:focus-visible,#wm-canvas:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.title-btn:focus-visible{outline-color:#FFE08A}
+/* overlays: flat dim, no blur */
+#menu,#wmap,#bk,#dev,.ovl:not(#title){background:rgba(24,14,6,.58);backdrop-filter:none}
+/* paper panels */
+.wm-panel{background:var(--paper);border:3px solid var(--ink);border-radius:0;box-shadow:0 5px 0 rgba(0,0,0,.35);color:var(--ink)}
+.wm-head h2{font-family:var(--px);font-weight:700;font-size:21px;color:var(--ink)}
+.wm-head button{border-radius:0;background:var(--ink);color:var(--paper);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.wm-tod,.bk-p,.wmi-text{color:var(--ink2)}
+.wm-canvas,#wm-canvas{border-radius:0;border:3px solid var(--ink)}
+.wm-info{border-radius:0;background:var(--sheet);border:2px solid var(--ink)}
+.bk-l{font-family:var(--px);font-weight:700;color:var(--ink)}
+.bk-btn{border-radius:0;background:var(--ink);color:var(--paper);font-family:var(--px);font-weight:700;font-size:16px;box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.bk-btn.gold{background:var(--wood);color:var(--onwood)}
+.bk-btn.danger{border-radius:0}
+.bk-file{border-radius:0!important;background:var(--sheet)!important;color:var(--ink)!important;border:2px solid var(--ink)!important}
+#bk textarea,#bk input[type=email],#bk input[type=password]{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink)}
+.acct{border-bottom:2px dashed var(--rule)}.acct-link{color:var(--ink)}.acct-small{color:var(--ink2)}
+.sync{border-radius:0;background:var(--paper2);color:var(--ink)}
+.prow{border-radius:0;background:var(--sheet);border:2px solid var(--rule)}
+.prow.inp{border-color:var(--wood);background:#F6E6C2}
+.prow img{border-radius:0;background:#E9DDBF}
+.pn2 b{font-family:var(--px);font-weight:700;font-size:15px;color:var(--ink)}.pn2 span{color:var(--ink2)}
+.lead{border-radius:0;background:var(--wood);color:var(--onwood)}
+.pbtn{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink);font-family:var(--px);font-weight:700;font-size:14px}
+.pbtn.on{background:var(--ink);color:var(--paper)}
+.pmuted{color:var(--ink2)}
+.scard{border-radius:0;background:var(--sheet);border:2px solid var(--rule)}.scard img{border-radius:0}.scard b{font-family:var(--px);font-weight:700;color:var(--ink)}.scard span{color:var(--ink2)}
+/* the menu: a paper card */
+.prof{border-radius:0;background:var(--paper);border:3px solid var(--ink);backdrop-filter:none;color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+.pn b{font-family:var(--px);font-weight:700}.pn span,.msync{color:var(--ink2)!important}
+.ava{border-radius:0;background:var(--paper2);border:2px solid var(--ink)}
+.lvn{border-radius:0;background:var(--ink);border:2px solid var(--paper);color:var(--paper);font-family:var(--px)}
+.lvb{border-radius:0;background:var(--paper2)}.lvb i{background:var(--wood)}
+.mgroup{border-radius:0;background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.mhead{color:var(--ink)}.mht b{font-family:var(--px);font-weight:700;font-size:16px}.mht span{color:var(--ink2)}
+.mhi{border-radius:0;background:var(--ink);color:var(--paper);border:0}
+.tile{border-radius:0;background:var(--sheet);border:2px solid var(--rule);box-shadow:none;color:var(--ink)}
+.tile .ti{border-radius:0;background:var(--ink)}.tile .tl{font-family:var(--px);font-weight:700;font-size:15px}.tile .ts{color:var(--ink2)}
+.rail{border-radius:0;background:var(--paper);border:3px solid var(--ink)}
+.rail button{border-radius:0;border:2px solid var(--ink);background:var(--sheet);color:var(--ink)}
+.dvs{color:var(--wood)}.dvb{border-radius:0}
+/* the dialog box: ink on paper, the name on a wooden tab (no gold) */
+#dlg-box{background:var(--sheet);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--rule),0 6px 0 rgba(0,0,0,.25);color:var(--ink)}
+.dname{background:var(--wood);color:var(--onwood);border-color:var(--sheet);box-shadow:0 0 0 3px var(--ink)}
+#dlg-choices button{background:var(--sheet);border:4px solid var(--ink);box-shadow:inset 0 0 0 3px var(--rule);color:var(--ink)}
+/* HUD: paper labels, round thumb controls kept where the thumb learned them */
+#toast{border-radius:0;background:var(--paper);border:3px solid var(--ink);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+.chip{border-radius:0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+.mbtn{border-radius:0;border:3px solid var(--ink);background:var(--paper);color:var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3)}
+#act .ring{background:var(--paper);color:var(--ink);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#act[disabled] .ring{background:rgba(43,30,18,.45);color:var(--paper);border-color:rgba(242,231,205,.7);box-shadow:none}
+#atk .ring{border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.35)}
+#act-label,#atk-label{border-radius:0;background:var(--paper);color:var(--ink);border:2px solid var(--ink);font-family:var(--px);font-weight:700;font-size:13px}
+#stick{background:rgba(43,30,18,.28);border:2px solid rgba(242,231,205,.75)}
+#knob{background:var(--paper);border:2px solid var(--ink);box-shadow:0 3px 0 rgba(0,0,0,.3)}
+#wheel .slot{background:var(--paper);color:var(--ink);border:3px solid var(--ink);font-family:var(--px);font-weight:700;font-size:13px}
+#wheel .slot small{color:var(--ink2);font-size:13px}
+#wheel .slot.on{background:var(--ink);color:var(--paper);border-color:var(--paper)}#wheel .slot.on small{color:var(--paper)}#wheel .slot.cur{border-color:var(--wood)}
+#duel{border-radius:0;background:var(--paper);color:var(--ink);border:3px solid var(--ink)}
+#duel span{color:var(--ink2)}#duel b{font-family:var(--px);font-weight:700}
+#duel button{border-radius:0;background:var(--ink);color:var(--paper);font-family:var(--px);font-size:13px}
+#duel .dawn{border-radius:0;background:rgba(43,30,18,.2)}
+#pouch{border-color:var(--wood)}
+.wm-info .you{color:#6B4A0C}
+/* the paper pages (#screen; replaced by Fern's book in phase 7): its inline glass becomes paper */
+#screen>div{background:rgba(24,14,6,.45)!important}
+#screen [style*="linear-gradient(160deg, #F4F8FF"]{background:var(--paper2)!important}
+#screen [style*="border-radius"]:not(img):not(canvas){border-radius:0!important}
+#screen [style*="backdrop-filter"]{backdrop-filter:none!important}
+#screen [style*="rgba(255,255,255,0.72)"],#screen [style*="rgba(255,255,255,0.62)"],#screen [style*="rgba(255,255,255,0.7)"],#screen [style*="rgba(255,255,255,0.8)"],#screen [style*="rgba(244,248,255,0.9)"],#screen [style*="rgba(226,236,252,0.92)"]{background:var(--paper)!important;border-color:var(--ink)!important}
+#screen [style*="box-shadow"]{box-shadow:0 3px 0 rgba(0,0,0,.25)!important}
+#screen [style*="color: #1E2A4A"]{color:var(--ink)!important}
+#screen [style*="color: #3A4868"]{color:var(--ink2)!important}
+#screen [style*="background: #1E2A4A"]{background:var(--ink)!important}
+#screen [style*="linear-gradient(90deg, #4B4FE0"]{background:var(--wood)!important}
+#screen h1,#screen h2,#screen nav span,#screen button{font-family:var(--px)!important}
+/* Larger text and High contrast now reach the HUD too (they stopped at the overlays) */
+html.bigtext .top,html.bigtext #act-label,html.bigtext #atk-label,html.bigtext #toast,html.bigtext #duel{zoom:1.2}
+html.hc{--paper:#FFFFFF;--paper2:#FFFFFF;--sheet:#FFFFFF;--rule:#000000;--ink:#000000;--ink2:#1A1A1A}
+html.hc #act[disabled] .ring{background:#000000;color:#FFFFFF;border-color:#FFFFFF}
 #screen[hidden],#atk[hidden],#wheel[hidden],#pouch[hidden],#duel[hidden],#toast[hidden],#hud[hidden],.dot[hidden]{display:none}
-button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offset:2px}
+button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -240,6 +327,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
     <button id="pouch" hidden aria-label="Open the catch pouch"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l-1.5 3h-5zM9.5 7C6 9 4.5 12 4.5 15.5 4.5 19 7.5 20.5 12 20.5s7.5-1.5 7.5-5C19.5 12 18 9 14.5 7"></path><circle cx="12" cy="14.5" r="2"></circle></svg><b>0</b></button>
     <div id="duel" hidden></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
+    <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
   </div>
   </section>
   <div id="title" role="dialog" aria-modal="true" aria-label="Critter Roll" hidden class="ovl title-ovl">
@@ -627,6 +715,9 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
                       <img src="{{k.sprite}}" alt="{{k.alt}}" width="240" height="210" style="display: block; width: 240px; height: 210px; image-rendering: pixelated">
                     </div>
                   </div>
+                  <sc-if value="{{k.isNew}}" hint-placeholder-val="{{ false }}">
+                    <span style="position: absolute; left: -4px; top: -6px; padding: 1px 6px; background: #8A5A34; color: #FFF4DC; font-family: 'Pixelify Sans', monospace; font-size: 13px; font-weight: 700">new</span>
+                  </sc-if>
                   <sc-if value="{{k.isMythic}}" hint-placeholder-val="{{ false }}">
                     <div aria-hidden="true" style="position: absolute; left: 47px; top: -7px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; background: #FFD86B; box-shadow: 0 0 8px #FFD86B"></div>
                   </sc-if>
@@ -3879,7 +3970,7 @@ const ACT = (() => {
   const dir8 = (vx, vy) => ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'][((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) % 8) + 8) % 8];
   const D7 = Math.SQRT1_2, DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], upright: [D7, -D7], upleft: [-D7, -D7], downright: [D7, D7], downleft: [-D7, D7] };
   const CD = [0.45, 1.1, 1.4, 3.0];            // seconds: quick slash, heavy slash, guard, special
-  let GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
+  let KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
   const st = { sel: 0, cd: 0, cdTot: 1, vcd: 0, vcdTot: 1, atk: null, down: 0, calm: 0, guard: 0, quiet: 0, swapIn: null, veil: 0, stanceOn: false, stance: 0 };
   // the verbs have their own cooldown (st.vcd): playing the metaphor never takes the quick slash away (st.cd is set only by the slashes and the guard)
   const vset = (s) => { st.vcd = st.vcdTot = s; };
@@ -4122,7 +4213,7 @@ const ACT = (() => {
       m.readyT += dt;
       if (dist < PICK_R * e.TS && performance.now() - (m.refusedAt || 0) > 2000) {
         const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
-        if (r && r.ok) { E.splice(E.indexOf(m), 1); VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 12, 12, 0, 0, 0.9); num(m.x, m.y - 26, '+ ' + m.k.name, '#FFE9A0'); return; }   // the keep sound is played by game.actKeep
+        if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
         // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
         m.refusedAt = performance.now();
         if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
@@ -4132,6 +4223,36 @@ const ACT = (() => {
     if (m.ph === 'fade') { m.fadeT += dt; if (m.fadeT >= FADE_S) E.splice(E.indexOf(m), 1); }   // not picked: back into the grass
   }
   // help that works, then leaves (item 14): in a duel a Potion (Super first) is used for you under 30% HP, a Remedy when burn / sap / weak sits on you; a number, no toast, no button
+  // The keep comes with you, and goes home (UI rework phase 3, Dan Dec 2026). Meaning: a kept critter is not a card you dismiss; it comes along a little, then goes home ahead of you.
+  // The ready light takes the critter's shape where it fell (KW_FORM_S), its name rises in its type colour (KW_NAME_S), it trots to your side and walks with you
+  // about KW_WITH_S, then walks off toward home (H.homeward: the exit on the road to Sproutvale) and fades. The world never pauses and nothing is tapped. Reduce motion: the name only.
+  const KW_FORM_S = 0.4, KW_NAME_S = 1.5, KW_WITH_S = 3, KW_LEAVE_S = 2.4, KW_SPD = 96;
+  function keptWalker(m, e) {
+    const calm = !!(H.still && H.still());
+    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? 'name' : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm });
+  }
+  function stepKept(e, dt) {
+    if (!KW.length) return;
+    const o = heroPos(), TS = e.TS;
+    KW.forEach((w) => {
+      w.t += dt;
+      if (w.ph === 'name') { if (w.t >= KW_NAME_S) w.gone = true; return; }
+      if (w.ph === 'form') { if (w.t >= KW_FORM_S) w.ph = 'with'; return; }
+      let tx, ty, spd = KW_SPD;
+      if (w.ph === 'with') {   // a step behind and beside the one you walk with
+        const f = DIRS[e.FOL.dir] || DIRS.down; tx = o.x - f[0] * TS * 0.9 + (-f[1]) * TS * 0.8 * w.side; ty = o.y - f[1] * TS * 0.9 + f[0] * TS * 0.8 * w.side;
+        w.withT += dt; if (w.withT >= KW_WITH_S) { w.ph = 'leave'; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * TS; return; }   // it turns for home on the next frame
+      } else { tx = w.hx; ty = w.hy; spd = KW_SPD * 0.8; w.leaveT += dt; if (w.leaveT >= KW_LEAVE_S) w.gone = true; }
+      const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+      if (d > 3) { const s = Math.min(d, spd * dt); w.x += dx / d * s; w.y += dy / d * s; w.fdir = dir8(dx, dy); w.moving = true; } else { w.moving = false; if (w.ph === 'with') w.fdir = e.FOL.dir || w.fdir; else w.gone = true; }   // leaving: at the exit it has gone through (a tile past the edge, out of sight)
+    });
+    KW = KW.filter((w) => !w.gone);
+  }
+  function drawKeptName(c, w, x, y) {
+    const k = Math.min(1, w.t / KW_NAME_S); if (k >= 1) return;
+    const a = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1, yy = y - 46 - 14 * k;
+    c.save(); c.globalAlpha = Math.max(0, a); c.font = '700 15px "Pixelify Sans", monospace'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#2B1E12'; c.strokeText(w.k.name, x, yy); c.fillStyle = w.k.element.color; c.fillText(w.k.name, x, yy); c.restore();
+  }
   function lookAfter(o) {
     if (!H.bag || !H.useBag) return; const b = H.bag() || {}; let healed = 0;
     if (hero.hp < hero.max * 0.3) { if (b.super > 0 && H.useBag('super')) healed = hero.max - hero.hp; else if (b.potion > 0 && H.useBag('potion')) healed = Math.round(hero.max * 0.4); }
@@ -4253,7 +4374,8 @@ const ACT = (() => {
     mkHero(); if (!hero) return; armed = true;
     if (!wildOk(e) && !duel) { VFX.clear(); if (E.length) { E = []; FX = []; PR = []; OFF = []; } mapId = ''; if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }   // a quiet place (city, cave): nothing roams here
     on = true; const dt = e.dt, g = H.game();
-    if (mapId !== e.M.id) reset(e);
+    if (mapId !== e.M.id) { reset(e); KW = []; }
+    stepKept(e, dt);
     if (VFX.freeze(dt)) return;   // hit-stop: a blow freezes the fight for a few frames
     VFX.step(dt); GH.forEach((q) => { q.t += dt; }); GH = GH.filter((q) => q.t < 0.2);
     st.cd = Math.max(0, st.cd - dt); st.vcd = Math.max(0, st.vcd - dt); st.calm = Math.max(0, st.calm - dt); st.quiet += dt;
@@ -4331,6 +4453,20 @@ const ACT = (() => {
       if (m.tele > 0) { c.fillStyle = '#D8574A'; c.fillRect(x - 2, y - 52, 4, 9); c.fillRect(x - 2, y - 41, 4, 3); }
       VFX.status(c, x + 16, y - 44, m.s, e.t);
     } }));
+    KW.forEach((w) => out.push({ y: w.y, fn: (c) => {
+      const x = e.snap(w.x - e.cx), y = e.snap(w.y - e.cy); if (x < -60 || x > e.vw + 60 || y < -80 || y > e.vh + 60) return;
+      if (w.ph !== 'name') {
+        const fim = H.img(w.k, w.fdir || 'down'), im = fim && fim.complete && fim.naturalWidth ? fim : null;
+        const form = Math.min(1, w.t / KW_FORM_S), fade = w.ph === 'leave' ? Math.max(0, 1 - Math.max(0, w.leaveT - (KW_LEAVE_S - 1.2)) / 1.2) : 1;
+        const bob = w.moving ? Math.round(Math.abs(Math.sin(w.t * 12)) * -2) : 0;
+        if (im) { const W = 30, Hh = Math.round(30 * im.height / Math.max(1, im.width)), s = 0.55 + 0.45 * form; c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = fade;
+          c.fillStyle = 'rgba(10,30,10,0.28)'; c.fillRect(x - 8, y - 2, 16, 3);
+          c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s + bob), Math.round(W * s), Math.round(Hh * s));
+          if (form < 1) { c.globalAlpha = fade * (1 - form); c.globalCompositeOperation = 'lighter'; c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s), Math.round(W * s), Math.round(Hh * s)); c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s), Math.round(W * s), Math.round(Hh * s)); }   // still light as it takes shape
+          c.restore(); }
+      }
+      drawKeptName(c, w, x, y);
+    } }));
     return out;
   }
   function drawStir(e) {
@@ -4399,6 +4535,7 @@ const ACT = (() => {
   }
   return {
     bind, step, items, drawFx, active, attack, swapTo, startDuel, giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
     keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
     duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
@@ -4949,7 +5086,9 @@ class Component extends Base {
       pouch: Array.isArray(d.pouch) ? d.pouch.filter((n) => Number.isInteger(n)).slice(0, 8) : [],
       act: { day: d.act && typeof d.act.day === 'string' ? d.act.day : '', n: d.act ? Math.max(0, d.act.n | 0) : 0, tx: d.act ? Math.max(0, d.act.tx | 0) : 0 },
       arena: d.arena && typeof d.arena === 'object' ? { step: Math.max(0, Math.min(5, d.arena.step | 0)), day: typeof d.arena.day === 'string' ? d.arena.day : '' } : { step: 0, day: '' },   // the Arena ladder (was never written: a reload lost the climb); default step 0
-      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],   // critters you let go: met again on their own shore (item 15); default empty
+      returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],
+      unseen: Array.isArray(d.unseen) ? d.unseen.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: kept critters whose page has not been looked at yet ("new" mark); default empty
+      ring: Array.isArray(d.ring) ? d.ring.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: first-ever species kept, ringed in their type colour until looked at; default empty   // critters you let go: met again on their own shore (item 15); default empty
       lvGates: d.lvGates === true || (d.lvGates === undefined && Array.isArray(d.caught) && d.caught.length > 0),   // a save older than the gates-by-fires build keeps the trainer-level gates as an alternative
       tower: (() => {
         const t = d.tower && typeof d.tower === 'object' ? d.tower : {};
@@ -4986,7 +5125,7 @@ class Component extends Base {
     try {
       // keep fields this build does not know (written by a newer build or another device): merge them under our own fields instead of dropping them
       let keep = {}; try { const old = JSON.parse(window.localStorage.getItem('critter-roll:v2') || '{}'); if (old && typeof old === 'object') keep = old; } catch (e2) {}
-      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena })));
+      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena, unseen: s.unseen, ring: s.ring })));
     } catch (e) {}
   }
 
@@ -5699,10 +5838,12 @@ class Component extends Base {
 
     const caught = st.caught.map((e) => {
       const k = this.make(e.seed, e.stage);
-      k.open = () => this.setState({ selected: e.seed, armed: false, reveal: 0 });
+      const uns = st.unseen || [], rng = st.ring || [];
+      k.isNew = uns.indexOf(e.seed) !== -1; k.ringed = rng.indexOf(e.seed) !== -1;   // UI rework phase 3: its page waits with a "new" mark; a first-ever species is ringed in its type colour until looked at
+      k.open = () => { this.setState({ selected: e.seed, armed: false, reveal: 0 }); if (k.isNew || k.ringed) this.update({ unseen: uns.filter((x) => x !== e.seed), ring: rng.filter((x) => x !== e.seed) }); };
       k.isMythic = k.rarity === 'Mythic';
-      k.medalRing = k.isMythic ? '#F5C542' : '#1E2A4A';
-      k.medalGlow = k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none';
+      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#F5C542' : '#1E2A4A');
+      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : (k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none');
       k.medalScale = e.stage === 1 ? 0.44 : 0.38; // evolved forms are wider (wings), so the round card shows them a little smaller
       return k;
     });
@@ -6443,7 +6584,7 @@ class Game extends Component {
     if (e2.left < c.cost) return { ok: false, why: 'rolls', cost: c.cost, left: e2.left };
     const no = this.make(k.seed, 1).speciesNo, seen = (st.seen || []).slice(), events = [{ t: 'keep' }];
     if (no <= 48 && seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-    this.update({ caught: [{ seed: k.seed, stage: 1 }].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
+    this.update({ caught: [{ seed: k.seed, stage: 1 }].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
     this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1 };
   }
   // action mode: a defeated wild critter pays the lead critter XP (it can level up) and, for the first ACT_ESS_CAP kills each day, essence like a won wild battle
@@ -6619,6 +6760,7 @@ const APP = (() => {
     if (!game || !game.state) return;
     const st = game.state, lv = game.levelInfo(st.xp || 0), en = game.energy();
     lastLevel = lv.level;   // (gates open by fires kept, not by level: nothing is announced here)
+    { const t = timeOfDay(); document.documentElement.classList.toggle('night', t === 'night' || t === 'dusk'); }   // the kept page: the paper dims at night
     $('c-rolls').textContent = (game.props.testMode ? 'Test' : String(en.left));   // the day's lamp: the flame and what is left, no '/20'
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
@@ -7918,13 +8060,6 @@ const APP = (() => {
     game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'pouch', pouchCard: true });
     return true;
   }
-  // keep by staying: the critter was kept beside you; the same card opens, already kept (nothing to decide)
-  function showKeptCard(seed) {
-    if (open || dlg || menuOpen || mapOpen || panel) return;
-    lastOpener = document.activeElement; game.update({ seed: seed, previewSeed: null, reveal: (game.state.reveal || 0) + 1 });
-    game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'kept', pouchCard: false });
-    open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderScreen();
-  }
   function openPouch() {
     if (open || dlg || menuOpen || mapOpen || panel) return;
     lastOpener = document.activeElement; if (!showPouchCard()) return;
@@ -7975,6 +8110,7 @@ const APP = (() => {
     open = false; $('screen').hidden = true; $('hud').hidden = false; WORLD.setPaused(false);
     if (lastOpener && lastOpener.focus) lastOpener.focus();
   }
+  function say(text) { const el = $('sr-live'); if (!el) return; el.textContent = ''; setTimeout(() => { el.textContent = text; }, 30); }   // words for screen readers only (the world shows the rest)
   function toast(text) {
     const t = $('toast'); t.textContent = text; t.hidden = false;
     clearTimeout(toastTimer); toastTimer = setTimeout(() => { t.hidden = true; }, 3800);
@@ -8117,7 +8253,14 @@ const APP = (() => {
         duelDone: (tr, npc, won, lines) => duelDone(tr, npc, won, lines),
         onKill: (foe, mine) => game.actKill(foe, mine),
         worthy: (k) => game.actWorthy(k), pouchAdd: (sd) => game.actPouchAdd(sd),
-        keep: (k, woke) => { const r = game.actKeep(k, woke); if (r.ok) showKeptCard(k.seed); return r; },   // keep by staying: the same card afterwards
+        keep: (k, woke) => { const r = game.actKeep(k, woke); if (r.ok) say('Kept: ' + k.name + '.'); return r; },   // UI rework phase 3: no card; the critter walks with you, then home (ACT keptWalker). Screen readers hear the name.
+        still: () => stillMotion(),   // calm setting or the system's reduce motion: a kept critter shows its name only
+        homeward: () => {   // where a kept critter walks off to: the exit on the road to Sproutvale, or the Lab's door in Sproutvale
+          const M = WORLD.map, TS = WORLD.TS; if (!M) return null;
+          if (M.id === 'town') { const L = M.places.find((p) => p.id === 'lab'); return L ? { x: (L.door[0] + 0.9) * TS, y: (L.door[1] + 0.8) * TS } : null; }
+          const hop = WORLD.nextHop(M.id, 'town'), ex = M.exits.find((e) => e.to === hop) || M.exits[0]; if (!ex) return null; const mid = (ex.a + ex.b + 1) / 2 * TS;
+          return ex.edge === 'n' ? { x: mid, y: -TS } : ex.edge === 's' ? { x: mid, y: (M.H + 1) * TS } : ex.edge === 'w' ? { x: -TS, y: mid } : { x: (M.W + 1) * TS, y: mid };
+        },
         see: (map, no) => { const key = new Date().toDateString() + '|' + map + '|' + no; if (no !== null) { if (seenToday[key]) return; seenToday[key] = true; } game.questTick('see', map); },   // a city favour: the first sighting of a species per map per day, and every kill
         bag: () => bagOf(), useBag: (id) => { const b = bagOf(); if (!(b[id] > 0)) return false; b[id] -= 1; game.update({ bag: b }); return true; },
         sfx: (k, a) => game.sfx(k, a),

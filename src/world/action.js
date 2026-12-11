@@ -7,7 +7,7 @@ const ACT = (() => {
   const dir8 = (vx, vy) => ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'][((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) % 8) + 8) % 8];
   const D7 = Math.SQRT1_2, DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], upright: [D7, -D7], upleft: [-D7, -D7], downright: [D7, D7], downleft: [-D7, D7] };
   const CD = [0.45, 1.1, 1.4, 3.0];            // seconds: quick slash, heavy slash, guard, special
-  let GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
+  let KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
   const st = { sel: 0, cd: 0, cdTot: 1, vcd: 0, vcdTot: 1, atk: null, down: 0, calm: 0, guard: 0, quiet: 0, swapIn: null, veil: 0, stanceOn: false, stance: 0 };
   // the verbs have their own cooldown (st.vcd): playing the metaphor never takes the quick slash away (st.cd is set only by the slashes and the guard)
   const vset = (s) => { st.vcd = st.vcdTot = s; };
@@ -250,7 +250,7 @@ const ACT = (() => {
       m.readyT += dt;
       if (dist < PICK_R * e.TS && performance.now() - (m.refusedAt || 0) > 2000) {
         const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
-        if (r && r.ok) { E.splice(E.indexOf(m), 1); VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 12, 12, 0, 0, 0.9); num(m.x, m.y - 26, '+ ' + m.k.name, '#FFE9A0'); return; }   // the keep sound is played by game.actKeep
+        if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
         // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
         m.refusedAt = performance.now();
         if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
@@ -260,6 +260,36 @@ const ACT = (() => {
     if (m.ph === 'fade') { m.fadeT += dt; if (m.fadeT >= FADE_S) E.splice(E.indexOf(m), 1); }   // not picked: back into the grass
   }
   // help that works, then leaves (item 14): in a duel a Potion (Super first) is used for you under 30% HP, a Remedy when burn / sap / weak sits on you; a number, no toast, no button
+  // The keep comes with you, and goes home (UI rework phase 3, Dan Dec 2026). Meaning: a kept critter is not a card you dismiss; it comes along a little, then goes home ahead of you.
+  // The ready light takes the critter's shape where it fell (KW_FORM_S), its name rises in its type colour (KW_NAME_S), it trots to your side and walks with you
+  // about KW_WITH_S, then walks off toward home (H.homeward: the exit on the road to Sproutvale) and fades. The world never pauses and nothing is tapped. Reduce motion: the name only.
+  const KW_FORM_S = 0.4, KW_NAME_S = 1.5, KW_WITH_S = 3, KW_LEAVE_S = 2.4, KW_SPD = 96;
+  function keptWalker(m, e) {
+    const calm = !!(H.still && H.still());
+    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? 'name' : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm });
+  }
+  function stepKept(e, dt) {
+    if (!KW.length) return;
+    const o = heroPos(), TS = e.TS;
+    KW.forEach((w) => {
+      w.t += dt;
+      if (w.ph === 'name') { if (w.t >= KW_NAME_S) w.gone = true; return; }
+      if (w.ph === 'form') { if (w.t >= KW_FORM_S) w.ph = 'with'; return; }
+      let tx, ty, spd = KW_SPD;
+      if (w.ph === 'with') {   // a step behind and beside the one you walk with
+        const f = DIRS[e.FOL.dir] || DIRS.down; tx = o.x - f[0] * TS * 0.9 + (-f[1]) * TS * 0.8 * w.side; ty = o.y - f[1] * TS * 0.9 + f[0] * TS * 0.8 * w.side;
+        w.withT += dt; if (w.withT >= KW_WITH_S) { w.ph = 'leave'; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * TS; return; }   // it turns for home on the next frame
+      } else { tx = w.hx; ty = w.hy; spd = KW_SPD * 0.8; w.leaveT += dt; if (w.leaveT >= KW_LEAVE_S) w.gone = true; }
+      const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+      if (d > 3) { const s = Math.min(d, spd * dt); w.x += dx / d * s; w.y += dy / d * s; w.fdir = dir8(dx, dy); w.moving = true; } else { w.moving = false; if (w.ph === 'with') w.fdir = e.FOL.dir || w.fdir; else w.gone = true; }   // leaving: at the exit it has gone through (a tile past the edge, out of sight)
+    });
+    KW = KW.filter((w) => !w.gone);
+  }
+  function drawKeptName(c, w, x, y) {
+    const k = Math.min(1, w.t / KW_NAME_S); if (k >= 1) return;
+    const a = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1, yy = y - 46 - 14 * k;
+    c.save(); c.globalAlpha = Math.max(0, a); c.font = '700 15px "Pixelify Sans", monospace'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#2B1E12'; c.strokeText(w.k.name, x, yy); c.fillStyle = w.k.element.color; c.fillText(w.k.name, x, yy); c.restore();
+  }
   function lookAfter(o) {
     if (!H.bag || !H.useBag) return; const b = H.bag() || {}; let healed = 0;
     if (hero.hp < hero.max * 0.3) { if (b.super > 0 && H.useBag('super')) healed = hero.max - hero.hp; else if (b.potion > 0 && H.useBag('potion')) healed = Math.round(hero.max * 0.4); }
@@ -381,7 +411,8 @@ const ACT = (() => {
     mkHero(); if (!hero) return; armed = true;
     if (!wildOk(e) && !duel) { VFX.clear(); if (E.length) { E = []; FX = []; PR = []; OFF = []; } mapId = ''; if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }   // a quiet place (city, cave): nothing roams here
     on = true; const dt = e.dt, g = H.game();
-    if (mapId !== e.M.id) reset(e);
+    if (mapId !== e.M.id) { reset(e); KW = []; }
+    stepKept(e, dt);
     if (VFX.freeze(dt)) return;   // hit-stop: a blow freezes the fight for a few frames
     VFX.step(dt); GH.forEach((q) => { q.t += dt; }); GH = GH.filter((q) => q.t < 0.2);
     st.cd = Math.max(0, st.cd - dt); st.vcd = Math.max(0, st.vcd - dt); st.calm = Math.max(0, st.calm - dt); st.quiet += dt;
@@ -459,6 +490,20 @@ const ACT = (() => {
       if (m.tele > 0) { c.fillStyle = '#D8574A'; c.fillRect(x - 2, y - 52, 4, 9); c.fillRect(x - 2, y - 41, 4, 3); }
       VFX.status(c, x + 16, y - 44, m.s, e.t);
     } }));
+    KW.forEach((w) => out.push({ y: w.y, fn: (c) => {
+      const x = e.snap(w.x - e.cx), y = e.snap(w.y - e.cy); if (x < -60 || x > e.vw + 60 || y < -80 || y > e.vh + 60) return;
+      if (w.ph !== 'name') {
+        const fim = H.img(w.k, w.fdir || 'down'), im = fim && fim.complete && fim.naturalWidth ? fim : null;
+        const form = Math.min(1, w.t / KW_FORM_S), fade = w.ph === 'leave' ? Math.max(0, 1 - Math.max(0, w.leaveT - (KW_LEAVE_S - 1.2)) / 1.2) : 1;
+        const bob = w.moving ? Math.round(Math.abs(Math.sin(w.t * 12)) * -2) : 0;
+        if (im) { const W = 30, Hh = Math.round(30 * im.height / Math.max(1, im.width)), s = 0.55 + 0.45 * form; c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = fade;
+          c.fillStyle = 'rgba(10,30,10,0.28)'; c.fillRect(x - 8, y - 2, 16, 3);
+          c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s + bob), Math.round(W * s), Math.round(Hh * s));
+          if (form < 1) { c.globalAlpha = fade * (1 - form); c.globalCompositeOperation = 'lighter'; c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s), Math.round(W * s), Math.round(Hh * s)); c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s), Math.round(W * s), Math.round(Hh * s)); }   // still light as it takes shape
+          c.restore(); }
+      }
+      drawKeptName(c, w, x, y);
+    } }));
     return out;
   }
   function drawStir(e) {
@@ -527,6 +572,7 @@ const ACT = (() => {
   }
   return {
     bind, step, items, drawFx, active, attack, swapTo, startDuel, giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
     keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
     duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
