@@ -1,6 +1,6 @@
 ok duel multipliers (tuned with duelsim.py) | [#...]
 ok per-boss duel corrections | {'maren': {'hp': #}, 'keeper': {'hp': #}, 'coral': {'hp': #}}
-ok action rewards: half a KO of XP, # essence a day | [#...]
+ok action rewards: half a KO of XP, # essence a day (UI rework, #-income) | [#...]
 ok review copy: town gates by seals (Moss #, the north gate to Frost #, Ember #, Tide #) | {'moss': #, 'frost': #, 'ember': #, 'tide': #}
 ok review copy: routes by seals (the Pass #, Ashwood #, the coast and the causeway #, Ascent #, Descent #) | {'route-mf': #, 'route-mf-gate': #, 'route-mf-fork': #, 'route-cm': #, 'route-cm-edge': #, 'route-cm-crossing': #, 'route-fc': #, 'route-fc-shelf': #, 'route-fc-landing': #, 'route-cc': #, 'route-cc-pier': #, 'route-cc-steam': #, 'ascent': #, 'descent': #}
 ok review copy: the old level gates are kept unchanged for older saves | {'GATES_LV': {'moss': #, 'frost': #, 'ember': #, 'tide': #}, 'ROUTE_GATES_LV': {'route-mf': #, 'route-mf-gate': #, 'route-mf-fork': #, 'route-cm': #, 'route-cm-edge': #, 'route-cm-crossing': #, 'route-fc': #, 'route-fc-shelf': #, 'route-fc-landing': #, 'route-cc': #, 'route-cc-pier': #, 'route-cc-steam': #, 'ascent': #, 'descent': #}}
@@ -12,7 +12,7 @@ ok review copy: the leaders' levels: Wren #, Glacia #, Blaze #, Coral # (simmed,
 ok review copy: keep prices Common #, Uncommon #, Rare #, Mythic # | {'Common': #, 'Uncommon': #, 'Rare': #, 'Mythic': #}
 ok review copy: STILL_S # and BURN_S # | {'still': #, 'burn': #}
 ok the Long Watch: # floors, # climbs a day, #% heal | {'floors': #, 'runsPerDay': #, 'heal': #}
-ok shiny odds # in #, city quest reward #
+ok shiny odds # in #, city favour reward # (UI rework, #-income)
 ok wren hands over a fire: "Four in bloom." | Four in bloom. I did not see you hurry.
 ok glacia hands over a fire: "The pool is still." | The pool is still. It will stay that way now.
 ok blaze hands over a fire: "All three at once." | All three at once. The woodpile is lower than it was.

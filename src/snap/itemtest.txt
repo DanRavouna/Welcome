@@ -1,11 +1,11 @@
-town shop: ['Potion', 'Super Potion', 'Rare Charm']
-mossbrook shop: ['Potion', 'Super Potion', 'Rare Charm', 'Mossleaf Remedy']
-frosthold shop: ['Potion', 'Super Potion', 'Rare Charm', 'Frost Ward']
-cinderport shop: ['Potion', 'Super Potion', 'Rare Charm', 'Whetstone']
-coralbay shop: ['Potion', 'Super Potion', 'Rare Charm', 'Tide Lure']
+town shop: ['Potion', 'Super Potion']
+mossbrook shop: ['Potion', 'Super Potion', 'Mossleaf Remedy']
+frosthold shop: ['Potion', 'Super Potion', 'Frost Ward']
+cinderport shop: ['Potion', 'Super Potion', 'Whetstone']
+coralbay shop: ['Potion', 'Super Potion', 'Tide Lure']
 lure set: #
 encounter happened: True | lured species unkept: True | lure left: #
 coralbay before any keep: # (raw load of # critters must not count)
-cinderport keep quest progress: {"city":"cinderport","q":<quest>,"n":#,"done":true,"claimed":false,"day":"<date>"}
-coralbay quest: {"city":"coralbay","q":<quest>,"n":#,"done":false,"claimed":false,"day":"<date>"}
+cinderport keep quest progress: {"city":"cinderport","q":<quest>,"n":<n>,"done":<b>,"claimed":false,"day":"<date>"}
+coralbay quest: {"city":"coralbay","q":<quest>,"n":<n>,"done":<b>,"claimed":false,"day":"<date>"}
 errors: none

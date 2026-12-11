@@ -229,7 +229,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
         <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><rect x="7" y="18" width="10" height="4" rx="1" fill="#C9D6F2"/><rect x="10.5" y="14" width="3" height="4" fill="#C9D6F2"/><rect id="c-oil" x="8" y="2" width="8" height="12" rx="3" fill="#FFD27A"/></svg><span id="c-rolls"></span></span>
         <span class="chip"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#C9A8FF" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 9-8 9-8-9z"></path></svg><span id="c-ess"></span></span>
         <span class="chip" id="c-lv"></span>
-          <button class="mbtn" id="b-menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"></path></svg>Menu<span class="dot" id="b-menu-dot" hidden></span></button>
+          <button class="mbtn" id="b-menu" aria-label="Open menu"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z"></path></svg>Menu</button>
       </div>
     </div>
     </div>
@@ -375,7 +375,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
       </div>
       <div class="rail">
         <button id="m-close" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
-        <button id="m-help" aria-label="How to play"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 9a3 3 0 1 1 4 2.8c-.6.3-1 .9-1 1.6V15M12 19h.01"></path></svg></button>
         <button id="m-sound" aria-label="Sound effects" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"></path><path id="m-sound-off" d="M3 3l18 18" display="none"></path></svg></button>
       </div>
     </div>
@@ -643,42 +642,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
 
 
       <sc-if value="{{showBadges}}" hint-placeholder-val="{{ false }}">
-        <div style="border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: linear-gradient(90deg, #4B4FE0 0%, #3C8DF2 100%); box-shadow: 0 6px 16px rgba(40,70,180,0.3)">
-          <h2 style="margin: 0; font-size: 20px; font-weight: 900; color: #FFFFFF; white-space: nowrap">Trainer</h2>
-          <div style="display: flex; gap: 6px">
-            <span style="padding: 3px 10px; border-radius: 999px; background: rgba(14,20,80,0.4); font-size: 13px; font-weight: 900; color: #FFFFFF; white-space: nowrap">Lv {{trainerLevel}}</span>
-            <span style="padding: 3px 10px; border-radius: 999px; background: rgba(14,20,80,0.4); font-size: 13px; font-weight: 900; color: #FFFFFF; white-space: nowrap">{{badgeCount}}/9 badges</span>
-          </div>
-        </div>
-
-        <div style="border-radius: 20px; padding: 14px; display: flex; align-items: center; gap: 14px; background: rgba(255,255,255,0.72); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 6px 16px rgba(40,70,140,0.16)">
-          <div style="flex-shrink: 0; width: 64px; height: 64px; box-sizing: border-box; border-radius: 50%; display: flex; flex-direction: column; align-items: center; justify-content: center; border: 3px solid #F5C542; box-shadow: 0 0 12px rgba(245,197,66,0.7); background: radial-gradient(circle at 40% 30%, #3A4A78 0%, #1E2A4A 70%)">
-            <span style="font-size: 10px; font-weight: 900; color: #C9D6F2; line-height: 1">LV</span>
-            <span style="font-size: 24px; font-weight: 900; color: #FFFFFF; line-height: 1">{{trainerLevel}}</span>
-          </div>
-          <div style="flex: 1; display: flex; flex-direction: column; gap: 6px; min-width: 0">
-            <span style="font-size: 17px; font-weight: 900; color: #1E2A4A">{{titleName}} · Lv {{trainerLevel}}</span>
-            <div style="height: 12px; border-radius: 999px; background: #C9D6EE; overflow: hidden">
-              <div style="height: 100%; width: {{xpPct}}%; border-radius: 999px; background: linear-gradient(90deg, #6BCB3A, #A7F04A)"></div>
-            </div>
-            <span style="font-size: 12px; font-weight: 800; color: #3A4868">{{xpText}} to level {{nextLevel}} · +2 essence per level</span>
-          </div>
-        </div>
-
-        <div style="border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.62); border: 1.5px solid rgba(255,255,255,0.95)">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px">
-            <span style="font-size: 17px; font-weight: 900; color: #1E2A4A">Titles</span>
-            <span style="font-size: 12px; font-weight: 800; color: #3A4868">{{titleCount}}/8 earned</span>
-          </div>
-          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-            <sc-for list="{{titleList}}" as="tt" hint-placeholder-count="8">
-              <button onClick="{{tt.pick}}" aria-pressed="{{tt.pressed}}" disabled="{{tt.disabled}}" style="display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-height: 58px; padding: 8px 10px; border: 0; border-radius: 14px; text-align: left; font-family: inherit; cursor: pointer; background: {{tt.bg}}; color: {{tt.fg}}">
-                <span style="font-size: 13px; font-weight: 900; line-height: 1.15">{{tt.name}}</span>
-                <span style="font-size: 11px; font-weight: 700; line-height: 1.2">{{tt.sub}}</span>
-              </button>
-            </sc-for>
-          </div>
-        </div>
 
         <div style="border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.62); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 4px 12px rgba(40,70,140,0.12)">
           <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px">
@@ -703,78 +666,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
           </div>
         </div>
 
-        <div style="border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.62); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 4px 12px rgba(40,70,140,0.12)">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px">
-            <span style="font-size: 17px; font-weight: 900; color: #1E2A4A; white-space: nowrap">Daily quests</span>
-            <span style="font-size: 12px; font-weight: 800; color: #3A4868">{{questsDone}}/3 done · new at midnight</span>
-          </div>
-          <sc-for list="{{quests}}" as="q" hint-placeholder-count="3">
-            <div style="display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 16px; background: rgba(255,255,255,0.8)">
-              <div style="flex-shrink: 0; width: 42px; height: 42px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 2.5px solid {{q.ring}}; background: radial-gradient(circle at 40% 30%, #3A4A78 0%, #1E2A4A 70%)">
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{q.icon}}"></path></svg>
-              </div>
-              <div style="flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px">
-                <span style="font-size: 14px; font-weight: 900; line-height: 1.2; color: #1E2A4A">{{q.text}}</span>
-                <div style="display: flex; align-items: center; gap: 6px">
-                  <div style="flex: 1; height: 8px; border-radius: 999px; background: #C9D6EE; overflow: hidden">
-                    <div style="height: 100%; width: {{q.pct}}%; border-radius: 999px; background: #5BBF3A"></div>
-                  </div>
-                  <span style="font-size: 12px; font-weight: 900; color: #1E2A4A; font-variant-numeric: tabular-nums">{{q.progressText}}</span>
-                </div>
-                <span style="font-size: 12px; font-weight: 800; color: #3A4868">{{q.reward}}</span>
-              </div>
-              <sc-if value="{{q.canClaim}}" hint-placeholder-val="{{ false }}">
-                <button onClick="{{q.claim}}" style="flex-shrink: 0; height: 44px; padding: 0 16px; border: 1.5px solid #FFFFFF; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 900; cursor: pointer; color: #2A1B00; background: {{primaryBg}}; box-shadow: 0 4px 12px rgba(245,185,58,0.45)">Claim</button>
-              </sc-if>
-              <sc-if value="{{q.claimed}}" hint-placeholder-val="{{ false }}">
-                <span style="flex-shrink: 0; font-size: 13px; font-weight: 900; color: #2E7D32">Claimed</span>
-              </sc-if>
-            </div>
-          </sc-for>
-        </div>
-
-        <div style="padding: 2px 4px 0; display: flex; justify-content: space-between; align-items: baseline">
-          <span style="font-size: 17px; font-weight: 900; color: #1E2A4A">Badges</span>
-          <span style="font-size: 12px; font-weight: 800; color: #3A4868">{{wins}} battle wins</span>
-        </div>
-        <div aria-live="polite" style="border-radius: 20px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: #1E2A4A; border: 1.5px solid rgba(255,255,255,0.6); box-shadow: 0 10px 26px rgba(20,30,70,0.35)">
-          <div style="display: flex; align-items: center; gap: 12px">
-            <div style="flex-shrink: 0; width: 52px; height: 52px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid {{bd.ring}}; background: radial-gradient(circle at 40% 30%, #3A4A78 0%, #141C36 75%)">
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{bd.icon}}"></path></svg>
-            </div>
-            <div style="display: flex; flex-direction: column; gap: 4px; min-width: 0">
-              <span style="font-size: 19px; font-weight: 900; color: #FFFFFF">{{bd.name}}</span>
-              <span style="align-self: flex-start; padding: 2px 10px; border-radius: 999px; background: #3C6FE0; font-size: 12px; font-weight: 900; color: #FFFFFF">{{bd.row}} badge</span>
-            </div>
-          </div>
-          <p style="margin: 0; font-size: 15px; font-weight: 700; line-height: 1.4; color: #E6ECF7">{{bd.desc}}</p>
-          <div style="display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 12px; border-radius: 12px; background: {{bd.barBg}}">
-            <span style="font-size: 14px; font-weight: 900; color: {{bd.barFg}}">{{bd.status}}</span>
-            <span style="font-size: 15px; font-weight: 900; color: {{bd.barFg}}; font-variant-numeric: tabular-nums">{{bd.progress}}</span>
-          </div>
-        </div>
-
-        <sc-for list="{{badgeRows}}" as="row" hint-placeholder-count="4">
-          <div style="display: flex; align-items: center; gap: 10px; padding: 12px 10px; border-radius: 18px; background: rgba(255,255,255,0.62); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 4px 12px rgba(40,70,140,0.12)">
-            <div style="flex-shrink: 0; width: 54px; display: flex; flex-direction: column; align-items: center; gap: 4px">
-              <div style="width: 44px; height: 50px; display: flex; align-items: center; justify-content: center; clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%); background: linear-gradient(160deg, #6E9BFF 0%, #2B49C8 70%); font-size: 15px; font-weight: 900; color: #FFFFFF">{{row.tier}}</div>
-              <span style="font-size: 11px; font-weight: 900; color: #3A4868">{{row.name}}</span>
-            </div>
-            <div style="flex: 1; display: flex; flex-wrap: wrap; gap: 6px 4px">
-              <sc-for list="{{row.items}}" as="b" hint-placeholder-count="2">
-                <button onClick="{{b.select}}" aria-pressed="{{b.pressed}}" aria-label="{{b.aria}}" style="width: 80px; padding: 2px 0 0; display: flex; flex-direction: column; align-items: center; gap: 4px; border: 0; background: transparent; font-family: inherit; cursor: pointer">
-                  <div style="position: relative; width: 66px; height: 72px">
-                    <div style="position: absolute; left: 0; top: 0; width: 66px; height: 66px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: radial-gradient(circle at 40% 30%, #3A4A78 0%, #1E2A4A 70%); border: 3px solid {{b.ring}}; box-shadow: {{b.glow}}; opacity: {{b.opacity}}">
-                      <svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{b.icon}}"></path></svg>
-                    </div>
-                    <span style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 1px 9px; border-radius: 999px; background: #1E2A4A; border: 1.5px solid #FFFFFF; font-size: 12px; font-weight: 900; color: #FFFFFF; white-space: nowrap; font-variant-numeric: tabular-nums">{{b.progress}}</span>
-                  </div>
-                  <span style="font-size: 12px; font-weight: 900; line-height: 1.15; text-align: center; color: #1E2A4A; text-decoration: {{b.underline}}">{{b.name}}</span>
-                </button>
-              </sc-for>
-            </div>
-          </div>
-        </sc-for>
 
       </sc-if>
 
@@ -804,7 +695,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid #FFD86B;outline-offs
             <button onClick="{{addEssence}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">+10 essence</button>
             <button onClick="{{resetRolls}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">Reset rolls</button>
           </div>
-          <button onClick="{{newQuests}}" style="height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">New quests</button>
         </div>
       </sc-if>
     </main>
@@ -1561,6 +1451,8 @@ const ADV = (() => {
       R(g, x, y + 12, 32, 6, OL); for (let i = 0; i < 4; i++) { R(g, x + i * 8 + 1, y + 13, 6, 4, i % 2 ? '#8E98AD' : '#6A7488'); R(g, x + i * 8 + 3, y + 14, 2, 2, OL); } R(g, x + 6, y + 18, 3, 3, 'rgba(120,170,220,0.5)');
     },
     // an armchair with a worn cushion
+    // Mom's table (UI rework): a cloth bundle, knotted, left on the table each morning until the fourth fire; nothing drawn once taken
+    momgift(g, x, y, st) { if (!st || !st.full) return; R(g, x + 9, y + 18, 16, 3, 'rgba(0,0,0,0.22)'); R(g, x + 9, y + 9, 16, 10, OL); R(g, x + 10, y + 10, 14, 8, '#D8574A'); R(g, x + 10, y + 10, 14, 2, '#E8806E'); R(g, x + 15, y + 6, 4, 5, OL); R(g, x + 16, y + 7, 2, 3, '#A8382E'); R(g, x + 12, y + 14, 2, 2, '#F4D9C0'); R(g, x + 20, y + 13, 2, 2, '#F4D9C0'); },
     armchair(g, x, y) {
       R(g, x + 3, y + 27, 26, 3, 'rgba(0,0,0,0.22)'); R(g, x + 4, y + 6, 24, 22, OL); R(g, x + 5, y + 7, 22, 20, '#8E5BC8'); R(g, x + 5, y + 7, 22, 2, '#A97AE0'); R(g, x + 5, y + 16, 4, 11, '#7A4AB0'); R(g, x + 23, y + 16, 4, 11, '#7A4AB0');
       R(g, x + 9, y + 17, 14, 8, '#B08AE0'); R(g, x + 12, y + 19, 8, 4, '#9A74CC');   // the cushion, worn in the middle
@@ -2515,7 +2407,7 @@ const WORLD = (() => {
     const places = [
       { id: 'home', name: 'Your home', x: 5, y: 4, w: 7, h: 5, roof: '#D8574A', door: [8, 8], open: 'badges' },
       { id: 'lab', name: 'Critter Lab', x: 31, y: 4, w: 8, h: 6, roof: '#3C6FE0', door: [34, 9], open: 'dex' },
-      { id: 'board', name: 'Quest board', x: 19, y: 12, w: 4, h: 1, kind: 'board', door: [20, 12], open: 'badges' },
+      { id: 'board', name: 'Quest board', x: 19, y: 12, w: 4, h: 1, kind: 'board', door: [20, 12], open: 'notes' },
       // Meaning (Sproutvale: where you are kept): Pip's house keeps what a child brings home; Mira's keeps the shelf full for whoever comes.
       { id: 'house-pip', name: "Pip's House", x: 11, y: 22, w: 5, h: 4, kind: 'house', door: [13, 25], open: 'house', roof: '#4FB06D', wall: '#F4EAD6' },
       { id: 'house-mira', name: "Mira's House", x: 27, y: 22, w: 5, h: 4, kind: 'house', door: [29, 25], open: 'house', roof: '#D9A03A', wall: '#F4EAD6' }
@@ -3013,7 +2905,7 @@ const WORLD = (() => {
         objects: [{ id: 'hp-door', kind: 'doorframe', x: 9, y: 6, text: 'A door with nothing behind it. It does not open.' }] },
       { id: 'route-mf-fork', base: 'route-mf', name: 'Frost Fork', seed: 5504, types: ['Frost', 'Moss'], hub: [17, 13], grass: 5, doors: [{ edge: 'w', a: 13 }, { edge: 'n', a: 24 }, { edge: 'e', a: 13 }] },
       { id: 'route-mf-cliff', base: 'route-mf', name: 'Hermit\u2019s Cliff', seed: 5505, types: ['Frost', 'Dusk'], hub: [20, 14], grass: 3, doors: [{ edge: 'e', a: 20 }], nooks: [{ x: 8, y: 13, r: 3 }, { x: 10, y: 22, r: 2 }], rare: 0,
-        objects: [{ id: 'hp-chest2', kind: 'chest', x: 8, y: 16, reward: { charm: 1, essence: 8 }, text: 'A small chest under the overhang.' }, { id: 'hp-cups', kind: 'cups', x: 6, y: 12, text: 'Two cups.' }, { id: 'hp-postlamp', kind: 'postlamp', always: true, x: 28, y: 17, text: 'A lantern on a post.' }] }
+        objects: [{ id: 'hp-chest2', kind: 'chest', x: 8, y: 16, reward: { potion: 2, essence: 8 }, text: 'A small chest under the overhang.' }, { id: 'hp-cups', kind: 'cups', x: 6, y: 12, text: 'Two cups.' }, { id: 'hp-postlamp', kind: 'postlamp', always: true, x: 28, y: 17, text: 'A lantern on a post.' }] }
     ],
     links: [['mossbrook', 'n', 32, 'route-mf-gate', 's', 16, [32.9, 1.4]], ['route-mf-gate', 'n', 16, 'route-mf', 's', 17], ['route-mf-gate', 'e', 12, 'route-mf-hollow', 'w', 12], ['route-mf-hollow', 'n', 14, 'route-mf-lookout', 's', 8],
       ['route-mf-lookout', 's', 24, 'route-mf-fork', 'n', 24], ['route-mf', 'e', 13, 'route-mf-fork', 'w', 13], ['route-mf', 'w', 20, 'route-mf-cliff', 'e', 20], ['route-mf-fork', 'e', 13, 'frosthold', 'w', 13, null, [1.4, 14.2]]],
@@ -3057,7 +2949,7 @@ const WORLD = (() => {
         objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. Someone has oiled the hinges.' }] },
       { id: 'route-cc-steam', base: 'route-cc', name: 'Steamvent Flats', seed: 8803, types: ['Ember', 'Tide'], hub: [17, 13], grass: 4, doors: [{ edge: 'e', a: 13 }, { edge: 'n', a: 20 }, { edge: 'w', a: 13 }] },
       { id: 'route-cc-drowned', base: 'route-cc', name: 'Drowned Orchard', seed: 8804, types: ['Tide', 'Dusk'], hub: [17, 11], grass: 2, doors: [{ edge: 'n', a: 17 }], nooks: [{ x: 9, y: 17, r: 3 }, { x: 25, y: 20, r: 2 }], rare: 0,
-        objects: [{ id: 'cc-glow', kind: 'tidelight', gate: 'night', x: 9, y: 17, text: 'The water is lit from below.' }, { id: 'cc-chest2', kind: 'chest', x: 25, y: 21, reward: { charm: 1, essence: 7 }, text: 'A chest, wet inside and out.' }] }
+        objects: [{ id: 'cc-glow', kind: 'tidelight', gate: 'night', x: 9, y: 17, text: 'The water is lit from below.' }, { id: 'cc-chest2', kind: 'chest', x: 25, y: 21, reward: { lure: 1, essence: 7 }, text: 'A chest, wet inside and out.' }] }
     ],
     links: [['coralbay', 's', 28, 'route-cc-pier', 'n', 16, [28.9, 26.6]], ['route-cc-pier', 's', 16, 'route-cc', 'n', 17], ['route-cc-pier', 'e', 12, 'route-cc-shoals', 'w', 12], ['route-cc-shoals', 's', 20, 'route-cc-steam', 'n', 20],
       ['route-cc', 'w', 13, 'route-cc-steam', 'e', 13], ['route-cc', 's', 17, 'route-cc-drowned', 'n', 17], ['route-cc-steam', 'w', 13, 'cinderport', 'e', 13, null, [34.6, 14.2]]],
@@ -3262,7 +3154,7 @@ const WORLD = (() => {
   // Home (Meaning: where you are kept): the lamp in the window that Mom did not light, a picture of two people one much smaller, your coat on its peg, still fitting. The Lab (being studied, and believed in): Fern's pages about a trainer with your name, a basket where small things slept and will again.
   [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], m: [[8, 2]], s: [[9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
       places: [{ id: 'desk', name: 'Trainer records', x: 8, y: 2, w: 1, h: 1, kind: 'device', door: [8, 2], open: 'badges' }],
-      objects: [{ id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }] }],
+      objects: [{ id: 'gift', kind: 'momgift', x: 4, y: 5, reach: 1.4 }, { id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }] }],
    ['lab', { W: 14, H: 10, style: 'lab', layout: { s: [[1, 2], [2, 2], [3, 2], [4, 2]], m: [[8, 2], [9, 2], [10, 2], [11, 2]], t: [[5, 6], [6, 6], [7, 6]], p: [[1, 8], [12, 8]], h: [[12, 5]], r: [4, 4, 9, 7] },
       places: [{ id: 'dexpc', name: 'Dex terminal', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],
       objects: [{ id: 'notes', kind: 'notes', x: 6, y: 2, text: 'Pages in Fern\u2019s hand, pinned in order. The newest ones are about a trainer with your name.' }, { id: 'basket', kind: 'critterbasket', x: 10, y: 8, text: 'A basket with a folded blanket. Something small slept here, and will again.' }] }]].forEach(([pid, opt], i) => {
@@ -5597,7 +5489,7 @@ class Component extends Base {
   }
 
   applyEvents(s, events) {
-    const XP = { keep: 3, species: 25, evolve: 40, win: 10, loss: 3, leader: 100, quest: 30 };
+    const XP = { keep: 3, species: 25, evolve: 40, win: 10, loss: 3, leader: 100, quest: 40 };
     let xp = s.xp || 0;
     const q = this.questsFor(s), defs = this.questDefs();
     events.forEach((ev) => {
@@ -5941,7 +5833,7 @@ class Component extends Base {
       bg: dexView === d[0] ? '#1E2A4A' : 'transparent', fg: dexView === d[0] ? '#FFFFFF' : '#1E2A4A',
       go: () => this.setState({ dexView: d[0] })
     }));
-    const tabDefs = [['roll', 'Roll'], ['dex', 'Dex (' + st.caught.length + ')'], ['badges', 'Trainer']];
+    const tabDefs = [['roll', 'Roll'], ['dex', 'Dex (' + st.caught.length + ')'], ['badges', 'Records']];
     const tabs = tabDefs.map((t) => ({
       label: t[1],
       pressed: tab === t[0] ? 'true' : 'false',
@@ -6039,7 +5931,7 @@ class Component extends Base {
       dexToggle: dexToggle,
       showDexToggle: tab === 'dex' && !detail,
       showSpecies: tab === 'dex' && !detail && dexView === 'species', speciesChips: speciesChips, showBonus: bonusList.length > 0, bonusList: bonusList, bonusCount: bonusDefs.filter(([sd]) => bonusFound(sd)).length + '/' + bonusDefs.length, dexNoMissing: dexMissing && speciesRows.length === 0,
-      showLevelUp: !!st.levelUp,
+      showLevelUp: false,   // UI rework: no level banner
       levelUpText: st.levelUp ? 'Trainer level ' + st.levelUp + '! +2 essence' : '',
       badgeCount: badges.filter((x) => x.earned).length,
       toRoll: () => this.setState({ tab: 'roll', selected: null, armed: false }),
@@ -6210,7 +6102,7 @@ const CITY_QUESTS = {
   cinderport: { giver: 'ruby', list: [{ k: 'see', map: 'route-cm', n: 5, txt: 'spot 5 wild critters on Ashwood Trail' }, { k: 'keep', types: ['Ember', 'Volt'], n: 1, txt: 'keep an Ember or Volt critter' }, { k: 'beat', id: 'elm', n: 1, txt: 'beat Woodcutter Elm on Ashwood Trail' }] },
   coralbay: { giver: 'pearl', list: [{ k: 'see', map: 'route-cc', n: 5, txt: 'spot 5 wild critters on Reef Causeway' }, { k: 'keep', types: ['Tide', 'Dusk'], n: 1, txt: 'keep a Tide or Dusk critter' }, { k: 'beat', id: 'mako', n: 1, txt: 'beat Diver Mako on Reef Causeway' }] }
 };
-const CQ_REWARD = 4;
+const CQ_REWARD = 6;   // UI rework (06-income): the favours carry the daily essence the removed daily quests paid
 const ROUTE_GATES = { 'route-mf': 1, 'route-mf-gate': 1, 'route-mf-fork': 1, 'route-cm': 2, 'route-cm-edge': 2, 'route-cm-crossing': 2, 'route-fc': 3, 'route-fc-shelf': 3, 'route-fc-landing': 3, 'route-cc': 3, 'route-cc-pier': 3, 'route-cc-steam': 3, ascent: 4, descent: 3 };
 const LEADERS = [
   { id: 'wren', zone: 'moss', name: 'Elder Wren', color: '#4FB06D' },
@@ -6223,7 +6115,7 @@ const SHINY_ODDS = 200;
 const ITEM_FX = { herb: { heal: 0.4 }, ward: { hits: 5, mult: 0.35 }, whet: { mult: 1.7 } };
 const BAG0 = { potion: 0, super: 0, charm: 0, ticket: 0, herb: 0, ward: 0, whet: 0, lure: 0 };
 const CITY_ITEM = { mossbrook: 'herb', frosthold: 'ward', cinderport: 'whet', coralbay: 'lure' };
-// titles stay earned once met; species milestones also pay essence (sized by milesim.py)
+// titles are no longer shown or earned (UI rework, Dec 2026); the list stays for old saves and for Fern, who pays the four species milestones in person and writes their id into `titles` (already paid)
 const TITLES = [
   { id: 'explorer', name: 'Explorer', desc: 'Discover 12 species', essence: 10, goal: 12, of: (s) => (s.seen || []).length },
   { id: 'collector', name: 'Collector', desc: 'Discover 24 species', essence: 15, goal: 24, of: (s) => (s.seen || []).length },
@@ -6235,8 +6127,8 @@ const TITLES = [
   { id: 'climber', name: 'Ten Nights', desc: 'Keep ten nights of the Long Watch', essence: 0, goal: 10, of: (s) => (s.tower && s.tower.best) || 0 },
   { id: 'summit', name: 'Watchkeeper', desc: 'Keep all 20 nights of the Long Watch', essence: 0, goal: 20, of: (s) => (s.tower && s.tower.best) || 0 },
   { id: 'lamp', name: 'Lamplighter', desc: 'The lamp was lit', essence: 0, goal: 1, hidden: true, of: (s) => { const f = (s.adv && s.adv.flags) || {}; return f.lampLit && f.litOn !== new Date().toDateString() ? 1 : 0; } },   // hidden until earned; earned the morning after (litOn); nothing is paid for it (essence 0: package M owns the numbers)
-  { id: 'forge', name: 'Forge Keeper', desc: 'Relight the buried forge', essence: 20, goal: 1, of: (s) => (s.adv && s.adv.flags && s.adv.flags.forgeLit ? 1 : 0) },
-  { id: 'secret', name: 'The Ninth Seat', desc: 'Uncover a secret', essence: 20, goal: 1, of: (s) => ((s.caught || []).some((e) => e.seed === SECRET_SEED) ? 1 : 0) },
+  { id: 'forge', name: 'Forge Keeper', desc: 'Relight the buried forge', essence: 0, goal: 1, of: (s) => (s.adv && s.adv.flags && s.adv.flags.forgeLit ? 1 : 0) },
+  { id: 'secret', name: 'The Ninth Seat', desc: 'Uncover a secret', essence: 0, goal: 1, of: (s) => ((s.caught || []).some((e) => e.seed === SECRET_SEED) ? 1 : 0) },
   { id: 'shiny', name: 'Three Sparks', desc: 'Keep 3 shiny critters', essence: 0, goal: 3, of: (s) => (s.shinies || []).length }
 ];
 const TOWER = { floors: 20, runsPerDay: 2, heal: 0.3 };
@@ -6257,7 +6149,7 @@ const lvNeed = (lv) => 20 + 10 * (lv - 1);
 
 
 // action mode rewards: XP per kill is half of a battle KO (the old formula 8 + 2 x level + 5 x stage), scaled by how the foe's level compares with yours; essence for the first kills each day only
-const ACT_XP = 0.5, ACT_ESS_CAP = 15, ACT_TXP_CAP = 15;   // ACT_TXP_CAP: once the day's rolls are spent, the first 15 kills of the day pay 1 trainer XP each (the second half of a session still moves something)
+const ACT_XP = 0.5, ACT_ESS_CAP = 18, ACT_TXP_CAP = 15;   // ACT_TXP_CAP: once the day's rolls are spent, the first 15 kills of the day pay 1 trainer XP each (the second half of a session still moves something)
 
 // action-mode duels: multipliers on the trainer's critters (HP, damage, and how often they attack: <1 = more often). Tuned with duelsim.py against the turn-based win rates.
 const DUEL_HP = 2.65, DUEL_DMG = 1.48, DUEL_PACE = 0.73;
@@ -6324,21 +6216,14 @@ class Game extends Component {
     keys.forEach((k) => { const r = st.days[k], e = r.end || {}, ev = r.ev || {}; lines.push([k, r.min, '+' + r.earn + '/-' + r.spend, e.rolls, e.sight, (ev.keep || 0) + '/' + (ev.species || 0), (ev.win || 0) + '/' + (ev.loss || 0), ev.evolve || 0, r.tower.runs + '/' + r.tower.best, e.lv, e.species, e.party].join(' | ')); });
     return lines.join('\n') + '\n\nRAW ' + JSON.stringify(st.days);
   }
-  titleGains(patch) {
+  titleGains(patch) {   // UI rework (Dec 2026): titles are not earned any more; Fern pays the four species milestones in person (fernMilestones in app.js). Old saves keep their `titles`. The shiny list is still kept here.
     if (!patch) return [];
     const s = Object.assign({}, this.state || {}, patch);
-    if (!Array.isArray(s.caught) || s.seen === undefined) return [];
+    if (!Array.isArray(s.caught)) return [];
     const sh = (s.shinies || []).slice();
     s.caught.forEach((e) => { if (this.isShiny(e.seed) && sh.indexOf(e.seed) === -1) sh.push(e.seed); });
-    if (sh.length !== (s.shinies || []).length) { patch.shinies = sh; s.shinies = sh; }
-    // species count as the base update will compute it, so milestones fire on the same keep
-    const seen = (s.seen || []).slice(); s.caught.forEach((e) => { const no = this.make(e.seed, 1).speciesNo; if (no <= 48 && seen.indexOf(no) === -1) seen.push(no); }); s.seen = seen;   // the bonus species (#49) never counts toward the 48
-    const have = s.titles || [], got = TITLES.filter((t) => have.indexOf(t.id) === -1 && t.of(s) >= t.goal);
-    if (!got.length) return [];
-    patch.titles = have.concat(got.map((t) => t.id));
-    const bonus = got.reduce((a, t) => a + t.essence, 0);
-    if (bonus) patch.essence = (patch.essence !== undefined ? patch.essence : (s.essence || 0)) + bonus;
-    return got;
+    if (sh.length !== (s.shinies || []).length) patch.shinies = sh;
+    return [];
   }
   titleName(s) { s = s || this.state; const t = TITLES.find((x) => x.id === s.title && (s.titles || []).indexOf(x.id) !== -1); return t ? t.name : 'Rookie'; }
   isShiny(seed) { return !!this.shinyHash(seed); }
@@ -6516,7 +6401,7 @@ class Game extends Component {
     const gained = this.titleGains(patch);
     this.recordStats(patch, events);
     super.update(patch, events);
-    if (gained.length && typeof APP !== 'undefined' && APP.toast) setTimeout(() => { APP.toast('New title' + (gained.length > 1 ? 's' : '') + ': ' + gained.map((t) => t.name + (t.essence ? ' (+' + t.essence + ' essence)' : '')).join(', ') + '. Wear ' + (gained.length > 1 ? 'one' : 'it') + ' from your Trainer card.'); this.sfx('level'); }, 700); if (typeof CLOUD !== 'undefined') CLOUD.changed();
+    if (typeof CLOUD !== 'undefined') CLOUD.changed();
     if (shinyReveal) { const calm = this.state.settings && this.state.settings.calm; setTimeout(() => { this.sfx('mythic'); this.buzz([30, 40, 30, 40, 30, 40, 160]); }, calm ? 50 : 900); }
   }
   starters() {
@@ -6650,7 +6535,7 @@ class Game extends Component {
   renderVals() {
     const v = super.renderVals();
     const enc = this.state.encounter;
-    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Trainer' }[this.state.tab] || '');
+    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Records' }[this.state.tab] || '');
     v.closeScreen = () => APP.close();
     v.backLabel = WORLD.map ? WORLD.map.name : 'Sproutvale';
     v.showRollTools = v.showRoll && !enc;
@@ -6739,8 +6624,6 @@ const APP = (() => {
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
     $('c-lv').textContent = 'Lv ' + lv.level;
-    const ready = (game.questsFor(st).items || []).filter((q) => !q.claimed && q.progress >= game.questDefs()[q.key].target).length;
-    $('b-menu-dot').hidden = ready === 0;
     checkHints();
     if (open) renderScreen();
   }
@@ -6779,9 +6662,6 @@ const APP = (() => {
   let menuOpen = false;
   function menuTiles() {
     const st = game.state, v = game.renderVals(), lv = game.levelInfo(st.xp || 0);
-    const qs = game.questsFor(st), defs = game.questDefs();
-    const ready = qs.items.filter((q) => !q.claimed && q.progress >= defs[q.key].target).length;
-    const done = qs.items.filter((q) => q.progress >= defs[q.key].target).length;
     const I = {
       dex: 'M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', species: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14zM21 21l-5-5',
       trainer: 'M12 3l2.6 5.4 5.9.8-4.3 4.1 1 5.9L12 16.4 6.8 19.2l1-5.9-4.3-4.1 5.9-.8z', quests: 'M5 21V4M5 4h11l-2 4 2 4H5',
@@ -6791,11 +6671,8 @@ const APP = (() => {
     return [
       { id: 'dex', label: 'Dex', sub: st.caught.length + ' critters kept', icon: I.dex, wide: true },
       { id: 'species', label: 'Species', sub: (st.seen || []).length + '/48', icon: I.species },
-      { id: 'trainer', label: 'Trainer', sub: 'Level ' + lv.level, icon: I.trainer },
-      { id: 'quests', label: 'Quests', sub: done + '/3 today', icon: I.quests, badge: ready ? ready + ' ready' : '' },
       ...(st.dev ? [{ id: 'dev', label: 'Dev tools', sub: 'Skip gates, teleport', icon: 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16' }] : []),
       { id: 'journal', label: 'Journal', sub: advOf().clues.length + '/' + ADV.CLUES.length + ' clues', icon: 'M6 3h10a2 2 0 0 1 2 2v16H8a2 2 0 0 1-2-2zM6 19a2 2 0 0 1 2-2h10M10 8h5M10 12h5' },
-      { id: 'badges', label: 'Badges', sub: v.badgeCount + '/9', icon: I.badges },
       { id: 'settings', label: 'Settings', sub: 'Sound, motion', icon: I.settings },
       { id: 'map', label: 'Map', sub: 'Travel anywhere open', icon: 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14' },
       { id: 'backup', label: 'Save', sub: 'Online, backup', icon: 'M12 3v12M7 10l5 5 5-5M5 21h14' },
@@ -6806,11 +6683,11 @@ const APP = (() => {
   }
   function renderMenu() {
     const st = game.state, lv = game.levelInfo(st.xp || 0);
-    $('m-title').textContent = game.titleName(); $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';
+    $('m-title').textContent = 'Level';   // titles are gone (UI rework) $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';
     $('m-sound').setAttribute('aria-pressed', st.settings && st.settings.sound ? 'true' : 'false');
     $('m-sound-off').setAttribute('display', st.settings && st.settings.sound ? 'none' : 'inline');
     const tiles = menuTiles(), byId = {}; tiles.forEach((t) => { byId[t.id] = t; });
-    const GROUPS = [['critters', 'My critters', ['dex', 'species', 'party', 'bag'], 'M12 3l3 6 6 1-4.5 4.5 1 6.5L12 17l-5.5 3 1-6.5L3 10l6-1z'], ['journey', 'Journey', ['map', 'quests', 'journal', 'trainer', 'badges', 'seals'], 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14'], ['game', 'Game', ['settings', 'backup', 'dev'], 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z']];
+    const GROUPS = [['critters', 'My critters', ['dex', 'species', 'party', 'bag'], 'M12 3l3 6 6 1-4.5 4.5 1 6.5L12 17l-5.5 3 1-6.5L3 10l6-1z'], ['journey', 'Journey', ['map', 'journal', 'seals'], 'M9 4L3 6v14l6-2 6 2 6-2V4l-6 2zM9 4v14M15 6v14'], ['game', 'Game', ['settings', 'backup', 'dev'], 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z']];
     const open = menuGroupsOpen();
     const tileHtml = (t) => '<button class="tile' + (t.wide ? ' wide' : '') + (t.locked ? ' locked' : '') + '" data-tile="' + t.id + '"' + (t.locked ? ' aria-disabled="true"' : '') + '>' +
       '<span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + t.icon + '"></path></svg></span>' +
@@ -6851,7 +6728,7 @@ const APP = (() => {
     closeMenu(true);
     if (id === 'dex') openScreen('dex');
     else if (id === 'species') { openScreen('dex'); game.setState({ dexView: 'species' }); }
-    else { openScreen('badges'); scrollToHeading({ quests: 'Daily quests', badges: 'Badges', settings: 'Settings', seals: 'The four fires' }[id] || 'Trainer'); }
+    else { openScreen('badges'); scrollToHeading({ settings: 'Settings', seals: 'The four fires' }[id] || 'The four fires'); }
   }
   function plank(name) {
     $('loc-name').textContent = name;
@@ -7201,12 +7078,12 @@ const APP = (() => {
   const ITEMS = {
     potion: { name: 'Potion', price: 3, desc: 'Heals 40% HP in battle.' },
     super: { name: 'Super Potion', price: 7, desc: 'Fully heals in battle.' },
-    charm: { name: 'Rare Charm', price: 10, desc: 'Your next 3 wild encounters get sparkling-grass odds.' },
+    charm: { name: 'Rare Charm', price: 10, desc: 'Your next three catches from the water get sparkling-grass odds.' },   // no longer sold (06-income): held charms still work on the fishing line
     ticket: { name: 'Roll Ticket', price: 5, desc: 'Gives back 1 roll today. Up to 3 per day.' },
     herb: { name: 'Mossleaf Remedy', price: 4, desc: 'Heals 40% HP and cures burn, weaken, daze and drain. Sold in Mossbrook.', city: 'mossbrook' },
     ward: { name: 'Frost Ward', price: 5, desc: 'Your critter takes 65% less damage from the next 5 hits. Sold in Frosthold.', city: 'frosthold' },
     whet: { name: 'Whetstone', price: 5, desc: 'Your critter deals 70% more damage for the rest of the battle. Sold in Cinderport.', city: 'cinderport' },
-    lure: { name: 'Tide Lure', price: 12, desc: 'Your next wild critter is a species you have not kept yet, if this area has one. Sold in Coralbay.', city: 'coralbay' }
+    lure: { name: 'Tide Lure', price: 12, desc: 'Your next catch from the water is a species you have not kept, if the water has one. Sold in Coralbay.', city: 'coralbay' }
   };
   const esc = (t) => String(t).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const bagOf = () => Object.assign({}, BAG0, game.state.bag);
@@ -7232,7 +7109,7 @@ const APP = (() => {
   function setParty(p) { game.update({ party: p, fighter: p[0] !== undefined ? p[0] : game.state.fighter }); renderParty(); }
   function renderBag() {
     const bag = bagOf(), st = game.state;
-    $('bg-note').textContent = (st.charm > 0 ? 'Rare Charm active: ' + st.charm + ' encounter' + (st.charm > 1 ? 's' : '') + ' left. ' : '') + (st.lure > 0 ? 'Tide Lure is set for your next wild critter.' : '');
+    $('bg-note').textContent = (st.charm > 0 ? 'Rare Charm set for your next ' + st.charm + ' cast' + (st.charm > 1 ? 's' : '') + '. ' : '') + (st.lure > 0 ? 'Tide Lure set for your next cast.' : '');
     $('bg-list').innerHTML = Object.keys(ITEMS).map((id) => {
       const it = ITEMS[id], n = bag[id];
       if (ITEMS[id].city && !n) return '';
@@ -7244,8 +7121,8 @@ const APP = (() => {
   function useItem(id) {
     const bag = bagOf(), st = game.state, today = new Date().toDateString();
     if (!(bag[id] > 0)) return;
-    if (id === 'lure') { if (st.lure > 0) { toast('A Tide Lure is already set.'); return; } bag.lure -= 1; game.update({ bag: bag, lure: 1 }); game.sfx('claim'); toast('Tide Lure set. Your next wild critter will be a species you have not kept, if this area has one.'); renderBag(); return; }
-    if (id === 'charm') { bag.charm -= 1; game.update({ bag: bag, charm: (st.charm || 0) + 3 }); game.sfx('claim'); toast('Rare Charm active for your next 3 wild encounters.'); }
+    if (id === 'lure') { if (st.lure > 0) { toast('A Tide Lure is already set.'); return; } bag.lure -= 1; game.update({ bag: bag, lure: 1 }); game.sfx('claim'); toast('Tide Lure set for your next cast.'); renderBag(); return; }
+    if (id === 'charm') { bag.charm -= 1; game.update({ bag: bag, charm: (st.charm || 0) + 3 }); game.sfx('claim'); toast('Rare Charm set for your next three casts.'); }
     if (id === 'ticket') {
       const t = st.tickets && st.tickets.day === today ? st.tickets : { day: today, count: 0 };
       const en = game.energy();
@@ -7263,14 +7140,14 @@ const APP = (() => {
     const bag = bagOf(), ess = game.state.essence || 0;
     $('sh-ess').textContent = ess + ' essence';
     const here = WORLD.map && WORLD.map.id, local = CITY_ITEM[here];
-    $('sh-list').innerHTML = Object.keys(ITEMS).filter((id) => id !== 'ticket' && (!ITEMS[id].city || id === local)).map((id) => {
+    $('sh-list').innerHTML = Object.keys(ITEMS).filter((id) => id !== 'ticket' && id !== 'charm' && (!ITEMS[id].city || id === local)).map((id) => {
       const it = ITEMS[id], price = priceOf(id), can = ess >= price;
       return '<div class="prow"><span class="pn2"><b>' + it.name + '</b><span>' + it.desc + ' You have ' + bag[id] + '.</span></span>' +
         '<button class="pbtn' + (can ? ' on' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + ' aria-label="' + (price ? 'Buy ' + it.name + ' for ' + price + ' essence' : 'Take a ' + it.name) + '">' + (price ? price + ' ◆' : 'Take') + '</button></div>';
     }).join('');
   }
   function buy(id) {
-    const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket') return; const price = priceOf(id); if (ess < price) return;
+    const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket' || id === 'charm') return; const price = priceOf(id); if (ess < price) return;
     const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap'); renderShop();
   }
   // Home's shelf (item 14): from four seals Mira's stall is bare and the shelf at home holds three Potions each morning (set on the day's first load, never taken away)
@@ -7296,7 +7173,7 @@ const APP = (() => {
       { id: 'pip', name: 'Pip', x: 25, y: 14, kind: 'talk', pal: { h: '#8A5A34', y: '#7CD957', Y: '#4FA83A' },
         lines: ['The patch past the gate sparkles in the morning. I have never caught it starting.', 'Rowan has stood in the same spot since breakfast.'] },
       { id: 'mira', name: 'Mira', x: 6, y: 15, kind: 'shop', pal: { h: '#C0392B', y: '#F59ACB', Y: '#D86BA6' },
-        lines: ['Potions and charms. Take what you need.'] },
+        lines: ['Potions. Take what you need.'] },
       { lv: 1, id: 'rowan', name: 'Rowan', x: 13, y: 20, dir: 'up', kind: 'trainer', trainer: true, pal: { cap: true, c: '#3C6FE0', y: '#3C6FE0', Y: '#28509E' },
         types: ['Moss', 'Ember'], size: 2, stage: 1,
         intro: ['Hey, you look new around here!', 'Let me see what your critters can do.'], winLine: 'Wow, you are good!', beatenLines: ['That was a great battle. Come back tomorrow for a rematch!'] }
@@ -7602,7 +7479,7 @@ const APP = (() => {
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
     return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
   }
-  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -7625,7 +7502,7 @@ const APP = (() => {
   function chestUse(o) {
     const key = 'chest:' + o.id; if (advOf().flags[key]) { toast('The chest is empty.'); return; }
     const r = o.reward || {}, bag = Object.assign({}, game.state.bag), parts = [];
-    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Roll Ticket' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
+    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Roll Ticket', lure: 'Tide Lure' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
     advSave((a) => { a.flags[key] = true; }); game.update({ bag: bag, essence: (game.state.essence || 0) + (r.essence | 0) }); game.sfx('claim');
     toast('You open the chest: ' + parts.join(' and ') + '!');
   }
@@ -7818,7 +7695,12 @@ const APP = (() => {
       setTimeout(() => grantSecret(SECRET3_SEED, true), 1800);   // Slagback stays, unannounced
     });
   }
+  // Mom's table (UI rework, Dan Dec 2026): each morning until the fourth fire something waits on Home's table, unasked: 6 essence. From the fourth fire the table is simply empty.
+  const MOM_GIFT = 6;
+  const giftReady = () => !!game && sealCount() < 4 && advOf().flags.giftDay !== today();
+  function giftUse() { if (!giftReady()) return; game.update({ essence: (game.state.essence || 0) + MOM_GIFT }); advSave((a) => { a.flags.giftDay = today(); }); game.sfx('claim'); }
   function objectUse(o) {
+    if (o.kind === 'momgift') { giftUse(); return; }
     if (o.kind === 'cavemouth') { forgeDoorUse(); return; }
     if (o.kind === 'core') { coreUse(o); return; }
     if (o.kind === 'socket') { socketUse(o); return; }
@@ -7907,7 +7789,7 @@ const APP = (() => {
       const Q = game.cityQuest(qcity);
       if (Q.claimed) { showDialog(n.name, n.lines.concat([SAY.cityAgain])); return; }
       if (Q.done) { game.claimCityQuest(qcity); game.sfx('claim'); showDialog(n.name, SAY.cityDone); return; }   // the essence and the experience are paid; the counters move (02-F18, 04-W13)
-      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.']); return;   // the progress is on the Quests card, not in her mouth
+      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.'].concat(Q.n > 0 ? [Q.n + ' of ' + Q.q.n + ' so far.'] : [])); return;   // the Quests card is gone (UI rework): the giver says how far along it is
     }
     if (n.kind === 'talk') {
       const fl = n.id === 'pip' ? null : flavorLine(n), lines = fl ? [fl].concat(n.lines) : n.lines, clue = ADV.CLUES.find((c) => c.npc === n.id && advOf().clues.indexOf(c.id) === -1);   // once you have looked, they stop pointing
@@ -7916,6 +7798,7 @@ const APP = (() => {
     }
     if (n.kind === 'shop') { if (n.id === 'mira' && sealCount() >= 4) { showDialog(n.name, n.lines); return; } showDialog(n.name, n.lines, null, () => openPanel('shop')); return; } // shops stay quick: no weather remark; at four seals Mira's stall is bare (the shelf at home is kept)
     if (n.kind === 'request') {
+      if (n.id === 'fern' && done.indexOf(n.id) !== -1) { const ml = fernMilestones(); if (ml) { showDialog(n.name, ml); return; } }
       if (done.indexOf(n.id) !== -1) { showDialog(n.name, n.after); return; }
       if (NEEDS[n.need](g)) {
         const npc = Object.assign({ done: [], beaten: {} }, g.state.npc); npc.done = done.concat([n.id]);
@@ -7927,6 +7810,21 @@ const APP = (() => {
     if (n.kind === 'trainer' && n.ladder && !game.ladderReady(n)) { if (game.ladderStep() + 1 < n.ladder) showDialog(n.name, n.notYet); n.declined = true; return; }   // the Arena ladder: in order, one a day. The day's rival sits by the fire and says nothing: that is the answer
     if (n.kind === 'trainer') challenge(n);
     if (n.kind === 'leader') challenge(n);   // the trial was the door; the duel is for XP
+  }
+  // Fern pays the four species milestones in person (06-income; replaces the titles): she writes the milestone's old title id into `titles`, so a save that was already paid by the title is never paid twice. Her line names the page, never the reward.
+  const PAGE_WORDS = { 12: 'twelve', 24: 'twenty-four', 36: 'thirty-six' };
+  // the board by Home: the day's favours, one note per city you have reached (the Quests page is gone)
+  function boardUse() {
+    const seen = game.state.visited || [], notes = Object.keys(CITY_QUESTS).filter((c) => seen.indexOf(c) !== -1).map((c) => { const Q = game.cityQuest(c), who = (WORLD.allNpcs()[c] || []).find((x) => x.id === CITY_QUESTS[c].giver); return (who ? who.name : c) + ', ' + mapName(c) + ': ' + Q.q.txt + (Q.claimed ? '. (Done.)' : Q.done ? '. (Ready.)' : Q.n ? '. (' + Q.n + ' of ' + Q.q.n + '.)' : '.'); });
+    showDialog('The board', notes.length ? notes : ['Old notes, pinned over older ones. Nothing for today yet.']);
+  }
+  function fernMilestones() {
+    const st = game.state, have = st.titles || [], n = (st.seen || []).length;
+    const due = TITLES.filter((t) => t.goal && ['explorer', 'collector', 'naturalist', 'master'].indexOf(t.id) !== -1 && have.indexOf(t.id) === -1 && n >= t.goal);
+    if (!due.length) return null;
+    const top = due[due.length - 1].goal;
+    game.update({ titles: have.concat(due.map((t) => t.id)), essence: (st.essence || 0) + due.reduce((a, t) => a + t.essence, 0) }); game.sfx('claim');
+    return [top >= 48 ? 'Every name is on the page now.' : 'The page has ' + PAGE_WORDS[top] + ' on it now.'];
   }
   function challenge(n) {
     const g = game;
@@ -8095,6 +7993,7 @@ const APP = (() => {
     if (n.place.open === 'tower' && n.place.enter && !watchOpen()) { toast('The door is shut. Light shows under it.'); return; }   // the Watch's door: four seals, or a watch already stood
     if (n.place.enter && n.place.open !== 'house' && WORLD.MAPS[n.place.enter]) { game.sfx('tap'); WORLD.go(n.place.enter); return; }
     if (n.place.open === 'tower') { towerLobby(); return; }
+    if (n.place.open === 'notes') { boardUse(); return; }
     if (n.place.open === 'gym') { const L = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.id === n.place.leader); if (L) talk(L); return; }
     if (n.place.open === 'house') { if (n.place.enter && WORLD.MAPS[n.place.enter]) { game.sfx('tap'); WORLD.go(n.place.enter); } else toast(n.place.text || 'Nobody seems to be home.'); return; }
     if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else openPanel('shop'); return; }
@@ -8113,7 +8012,7 @@ const APP = (() => {
     const b = $('act');
     if (!n) { b.disabled = true; $('act-label').textContent = 'Walk up to a place'; return; }
     b.disabled = false;
-    $('act-label').textContent = n.kind === 'object' ? (n.obj.label || stayLabel(n.obj) || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', trough: 'Look', woodpile: 'Take a log', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read quests', tower: 'Go in', desk: 'Check your records', dexpc: 'Open the Dex', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Go in', house: 'Go inside', shop: 'Browse' })[n.place.open];
+    $('act-label').textContent = n.kind === 'object' ? (n.obj.label || stayLabel(n.obj) || { chest: 'Open the chest', plaque: advOf().open.arch ? 'Enter the arch' : 'Examine the arch', trough: 'Look', woodpile: 'Take a log', momgift: 'Take it', gbrazier: 'Feed the fire', callamp: 'Touch the lamp', core: 'Take the core', socket: 'Use the socket', furnace: 'Touch the furnace' }[n.obj.kind] || 'Examine') : n.kind === 'water' ? 'Fish' : n.kind === 'npc' ? (n.npc.trainer ? 'Talk to ' + n.npc.name : 'Talk to ' + n.npc.name) : n.kind === 'sign' ? 'Read sign' : ({ home: 'Enter home', lab: 'Enter lab', arena: 'Enter the arena', board: 'Read the board', tower: 'Go in', desk: 'Check your records', dexpc: 'Open the Dex', bell: 'Ring the bell', stair: 'Climb the stair' })[n.place.id] || ({ gym: 'Go in', house: 'Go inside', shop: 'Browse' })[n.place.open];
   }
   function stick() {
     const zone = $('stick'), knob = $('knob'); let id = null, ox = 0, oy = 0;
@@ -8370,7 +8269,6 @@ const APP = (() => {
     });
     $('m-close').addEventListener('click', () => closeMenu());
     $('dev-close').addEventListener('click', closeDev); $('dev-body').addEventListener('click', (e) => { const t = e.target.closest('[data-dev]'); if (t) devAction(t.dataset.dev); });
-    $('m-help').addEventListener('click', () => { closeMenu(); toast('Walk with the joystick. Tall grass hides wild critters, sparkling grass hides rarer ones. The Arena is for battles.'); });
     $('m-sound').addEventListener('click', () => { const s = Object.assign({}, game.state.settings); s.sound = !s.sound; game.update({ settings: s }); if (s.sound) game.sfx('tap'); renderMenu(); });
     $('m-grid').addEventListener('click', (e) => { const g = e.target.closest('[data-group]'); if (g) { toggleMenuGroup(g.dataset.group); return; } const t = e.target.closest('[data-tile]'); if (t) tile(t.dataset.tile); });
     $('menu').addEventListener('click', (e) => { if (e.target.id === 'menu') closeMenu(); });

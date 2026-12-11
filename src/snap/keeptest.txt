@@ -1,4 +1,4 @@
-ok Home holds the two chairs (one has always been yours) | ['windowlamp', 'twochairs', 'photo', 'cloakpeg']
+ok Home holds the two chairs (one has always been yours) | ['momgift', 'windowlamp', 'twochairs', 'photo', 'cloakpeg']
 ok before the beacon the window lamp is only something to look at | A lamp on the windowsill, facing the road.
 ok review copy: four seals, no lamp: the window is dark by day and by night (the night of darkness) | [[False, #], [False, #]]
 ok review copy: and the gate lamp on the west gate is out | #

@@ -597,7 +597,7 @@ class Component extends Base {
   }
 
   applyEvents(s, events) {
-    const XP = { keep: 3, species: 25, evolve: 40, win: 10, loss: 3, leader: 100, quest: 30 };
+    const XP = { keep: 3, species: 25, evolve: 40, win: 10, loss: 3, leader: 100, quest: 40 };
     let xp = s.xp || 0;
     const q = this.questsFor(s), defs = this.questDefs();
     events.forEach((ev) => {
@@ -941,7 +941,7 @@ class Component extends Base {
       bg: dexView === d[0] ? '#1E2A4A' : 'transparent', fg: dexView === d[0] ? '#FFFFFF' : '#1E2A4A',
       go: () => this.setState({ dexView: d[0] })
     }));
-    const tabDefs = [['roll', 'Roll'], ['dex', 'Dex (' + st.caught.length + ')'], ['badges', 'Trainer']];
+    const tabDefs = [['roll', 'Roll'], ['dex', 'Dex (' + st.caught.length + ')'], ['badges', 'Records']];
     const tabs = tabDefs.map((t) => ({
       label: t[1],
       pressed: tab === t[0] ? 'true' : 'false',
@@ -1039,7 +1039,7 @@ class Component extends Base {
       dexToggle: dexToggle,
       showDexToggle: tab === 'dex' && !detail,
       showSpecies: tab === 'dex' && !detail && dexView === 'species', speciesChips: speciesChips, showBonus: bonusList.length > 0, bonusList: bonusList, bonusCount: bonusDefs.filter(([sd]) => bonusFound(sd)).length + '/' + bonusDefs.length, dexNoMissing: dexMissing && speciesRows.length === 0,
-      showLevelUp: !!st.levelUp,
+      showLevelUp: false,   // UI rework: no level banner
       levelUpText: st.levelUp ? 'Trainer level ' + st.levelUp + '! +2 essence' : '',
       badgeCount: badges.filter((x) => x.earned).length,
       toRoll: () => this.setState({ tab: 'roll', selected: null, armed: false }),

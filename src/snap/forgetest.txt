@@ -19,7 +19,7 @@ dross {'at': [#...], 'dir': 'right', 'sees': True, 'size': #, 'stage': #, 'lv': 
 ingot {'at': [#...], 'dir': 'left', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': False, 'bonus': #}
 hale {'at': [#...], 'dir': 'down', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': True, 'bonus': #}
 furnace before the Forgemaster falls: The furnace door is shut. The Forgemaster is watching it.
-first light: dialogue # lines | lit: True | essence + # | title: True
+first light: dialogue # lines | lit: True | essence + # | title: False
 Slagback handed over: True
 again: The furnace roars quietly. | unchanged: True
 chest#: You open the chest: # Rare Charm and # essence!

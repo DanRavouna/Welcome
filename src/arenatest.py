@@ -36,7 +36,7 @@ with sync_playwright() as p:
     check('Bastian the same day: one a day (review copy: he sits by the fire and says nothing; no fight)', not pg.evaluate("!!APP.dialog") and not pg.evaluate("ACT.dueling()") and pg.evaluate("(()=>{const n=WORLD.allNpcs().arena.find(x=>x.id==='bastian');return [n.x,n.y]})()")==[9,13], [pg.evaluate("APP.dialog && APP.dialog.lines"), pg.evaluate("(()=>{const n=WORLD.allNpcs().arena.find(x=>x.id==='bastian');return [n.x,n.y]})()")])
   else:
     check('Bastian the same day: one a day', pg.evaluate("APP.dialog && APP.dialog.lines.join(' ')")=='One a day. Come back with the sun.', pg.evaluate("APP.dialog && APP.dialog.lines")); pg.evaluate("APP.advance(); APP.advance()")
-  check('the Challenger title is earned on the first step', 'challenger' in pg.evaluate("APP.game.state.titles||[]"))
+  check('no title is earned on the first step (UI rework: titles are gone)', 'challenger' not in pg.evaluate("APP.game.state.titles||[]"))
   # a new day: Bastian is ready, Juno can be fought again (a rematch, like any trainer)
   pg.evaluate("APP.game.update({arena:Object.assign({},APP.game.state.arena,{day:'yesterday'})})")
   check('next day: Bastian ready, Juno ready for a rematch, Sable still waits', dict(ready())=={'juno':True,'bastian':True,'sable':False,'halvard':False,'ash':False}, ready())
@@ -48,7 +48,7 @@ with sync_playwright() as p:
   check('beating Ash: step 5 and Kindlemane joins (a secret, level 16, one form)', r[0]==5 and pg.evaluate("APP.game.state.caught.some(e=>e.seed===SECRET4_SEED && e.stage===3 && e.lv===16)") and pg.evaluate("APP.game.state.caught.length")==before+1, [r, pg.evaluate("APP.game.state.caught.map(e=>e.seed)")])
   k=pg.evaluate("(()=>{const k=APP.game.make(SECRET4_SEED,3,16); return [k.name,k.element.name,k.rarity,k.ability.name,k.speciesNo];})()")
   check('Kindlemane: Ember, Mythic, Standfast, no. 52', k==['Kindlemane','Ember','Mythic','Standfast',52], k)
-  check('Ring Champion earned', 'ringchamp' in pg.evaluate("APP.game.state.titles||[]"))
+  check('no Ring Champion title either (UI rework)', 'ringchamp' not in pg.evaluate("APP.game.state.titles||[]"))
   check('Kindlemane is listed with the secrets in the Dex once the ladder is climbed', pg.evaluate("APP.game.renderVals().bonusList.some(x=>x.name==='Kindlemane')"))
   pg.evaluate("WORLD.enter('town'); WORLD.enter('arena')"); pg.wait_for_timeout(800); r=rivals()   # the NPC pass runs every 500 ms
   check('after the climb every rival sits by a tent (placed again on entering the Arena)', all(x[2]<10 for x in r), r)

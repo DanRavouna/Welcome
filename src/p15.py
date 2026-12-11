@@ -26,11 +26,12 @@ with sync_playwright() as p:
     print('shop open after Mira:', not pg.evaluate("document.getElementById('shop').hidden"), '|', pg.inner_text('#sh-ess'))
     if REV:
         check('review copy: the shop sells no Roll Ticket', pg.locator('[data-buy="ticket"]').count()==0, pg.locator('[data-buy]').evaluate_all("els=>els.map(e=>e.dataset.buy)"))
-        for it in ['potion','potion','super','charm']: pg.click(f'[data-buy="{it}"]'); pg.wait_for_timeout(40)
-        pg.evaluate("APP.game.update({bag:Object.assign({},APP.game.state.bag,{ticket:(APP.game.state.bag.ticket|0)+1})})")   # a ticket held from before still works
+        check('UI rework: the shop sells no Rare Charm', pg.locator('[data-buy="charm"]').count()==0)
+        for it in ['potion','potion','super']: pg.click(f'[data-buy="{it}"]'); pg.wait_for_timeout(40)
+        pg.evaluate("APP.game.update({bag:Object.assign({},APP.game.state.bag,{ticket:(APP.game.state.bag.ticket|0)+1,charm:(APP.game.state.bag.charm|0)+1})})")   # a ticket and a charm held from before still work
     else:
         for it in ['potion','potion','super','charm','ticket']: pg.click(f'[data-buy="{it}"]'); pg.wait_for_timeout(40)
-    print('bag:', pg.evaluate("APP.game.state.bag"), '| essence left:', pg.evaluate("APP.game.state.essence"), '| charm button disabled (not enough):', pg.locator('[data-buy="charm"]').is_disabled())
+    print('bag:', pg.evaluate("APP.game.state.bag"), '| essence left:', pg.evaluate("APP.game.state.essence"), '| charm sold:', pg.locator('[data-buy="charm"]').count()>0)
     pg.screenshot(path='/tmp/s_shop.png'); pg.click('#shop-close')
     # (the turn-based battle screen with its switch and bag buttons is gone, Nov 2026: the party fights live on the map; acttest and acttest5 cover it)
     print('battle screen gone:', pg.evaluate("typeof APP.game.renderVals().fight")=='undefined')

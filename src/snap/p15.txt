@@ -2,10 +2,11 @@ party after adding #: [#...] | count text: #/# in party | #th disabled: True
 after make-lead #: [#...] fighter #
 remove+re-add #: [#...]
 shop open after Mira: True | # essence
-ok review copy: the shop sells no Roll Ticket | ['potion', 'super', 'charm']
-bag: {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #} | essence left: # | charm button disabled (not enough): False
+ok review copy: the shop sells no Roll Ticket | ['potion', 'super']
+ok UI rework: the shop sells no Rare Charm
+bag: {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #} | essence left: # | charm sold: False
 battle screen gone: True
-charm active: # | Rare Charm active: # encounters left.
+charm active: # | Rare Charm set for your next # casts.
 ticket in test mode -> Test mode already gives unlimited rolls. Keep the ticket for later.
 ticket real mode: used # -> # | tickets {'day': '<date>', 'count': #}
 charm on # encounters (rare odds?): [True, True, True, False] | charm left: #

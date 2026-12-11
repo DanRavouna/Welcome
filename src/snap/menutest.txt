@@ -1,8 +1,8 @@
 fresh state headers: ['critters:true', 'journey:false', 'game:false'] | visible tiles: ['dex', 'species', 'party', 'bag']
-after opening Journey: ['critters:true', 'journey:true', 'game:false'] | visible: ['dex', 'species', 'party', 'bag', 'map', 'quests', 'journal', 'trainer', 'badges', 'seals'] | focus kept on header: journey
+after opening Journey: ['critters:true', 'journey:true', 'game:false'] | visible: ['dex', 'species', 'party', 'bag', 'map', 'journal', 'seals'] | focus kept on header: journey
 after reopen: ['critters:true', 'journey:true', 'game:false']
 collapsed Journey hides its tiles: True | badge on header: none
-collapsed Journey badge when a quest is ready: 1 ready
+collapsed Journey badge when a quest is ready: none
 Game group visible tiles: ['settings', 'backup']
 Save panel opened from menu: True
 keyboard Enter toggles: ['critters:true', 'journey:false', 'game:false']

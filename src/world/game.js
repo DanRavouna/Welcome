@@ -46,21 +46,14 @@ class Game extends Component {
     keys.forEach((k) => { const r = st.days[k], e = r.end || {}, ev = r.ev || {}; lines.push([k, r.min, '+' + r.earn + '/-' + r.spend, e.rolls, e.sight, (ev.keep || 0) + '/' + (ev.species || 0), (ev.win || 0) + '/' + (ev.loss || 0), ev.evolve || 0, r.tower.runs + '/' + r.tower.best, e.lv, e.species, e.party].join(' | ')); });
     return lines.join('\n') + '\n\nRAW ' + JSON.stringify(st.days);
   }
-  titleGains(patch) {
+  titleGains(patch) {   // UI rework (Dec 2026): titles are not earned any more; Fern pays the four species milestones in person (fernMilestones in app.js). Old saves keep their `titles`. The shiny list is still kept here.
     if (!patch) return [];
     const s = Object.assign({}, this.state || {}, patch);
-    if (!Array.isArray(s.caught) || s.seen === undefined) return [];
+    if (!Array.isArray(s.caught)) return [];
     const sh = (s.shinies || []).slice();
     s.caught.forEach((e) => { if (this.isShiny(e.seed) && sh.indexOf(e.seed) === -1) sh.push(e.seed); });
-    if (sh.length !== (s.shinies || []).length) { patch.shinies = sh; s.shinies = sh; }
-    // species count as the base update will compute it, so milestones fire on the same keep
-    const seen = (s.seen || []).slice(); s.caught.forEach((e) => { const no = this.make(e.seed, 1).speciesNo; if (no <= 48 && seen.indexOf(no) === -1) seen.push(no); }); s.seen = seen;   // the bonus species (#49) never counts toward the 48
-    const have = s.titles || [], got = TITLES.filter((t) => have.indexOf(t.id) === -1 && t.of(s) >= t.goal);
-    if (!got.length) return [];
-    patch.titles = have.concat(got.map((t) => t.id));
-    const bonus = got.reduce((a, t) => a + t.essence, 0);
-    if (bonus) patch.essence = (patch.essence !== undefined ? patch.essence : (s.essence || 0)) + bonus;
-    return got;
+    if (sh.length !== (s.shinies || []).length) patch.shinies = sh;
+    return [];
   }
   titleName(s) { s = s || this.state; const t = TITLES.find((x) => x.id === s.title && (s.titles || []).indexOf(x.id) !== -1); return t ? t.name : 'Rookie'; }
   isShiny(seed) { return !!this.shinyHash(seed); }
@@ -238,7 +231,7 @@ class Game extends Component {
     const gained = this.titleGains(patch);
     this.recordStats(patch, events);
     super.update(patch, events);
-    if (gained.length && typeof APP !== 'undefined' && APP.toast) setTimeout(() => { APP.toast('New title' + (gained.length > 1 ? 's' : '') + ': ' + gained.map((t) => t.name + (t.essence ? ' (+' + t.essence + ' essence)' : '')).join(', ') + '. Wear ' + (gained.length > 1 ? 'one' : 'it') + ' from your Trainer card.'); this.sfx('level'); }, 700); if (typeof CLOUD !== 'undefined') CLOUD.changed();
+    if (typeof CLOUD !== 'undefined') CLOUD.changed();
     if (shinyReveal) { const calm = this.state.settings && this.state.settings.calm; setTimeout(() => { this.sfx('mythic'); this.buzz([30, 40, 30, 40, 30, 40, 160]); }, calm ? 50 : 900); }
   }
   starters() {
@@ -372,7 +365,7 @@ class Game extends Component {
   renderVals() {
     const v = super.renderVals();
     const enc = this.state.encounter;
-    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Trainer' }[this.state.tab] || '');
+    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Records' }[this.state.tab] || '');
     v.closeScreen = () => APP.close();
     v.backLabel = WORLD.map ? WORLD.map.name : 'Sproutvale';
     v.showRollTools = v.showRoll && !enc;

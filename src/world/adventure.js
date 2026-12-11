@@ -357,6 +357,8 @@ const ADV = (() => {
       R(g, x, y + 12, 32, 6, OL); for (let i = 0; i < 4; i++) { R(g, x + i * 8 + 1, y + 13, 6, 4, i % 2 ? '#8E98AD' : '#6A7488'); R(g, x + i * 8 + 3, y + 14, 2, 2, OL); } R(g, x + 6, y + 18, 3, 3, 'rgba(120,170,220,0.5)');
     },
     // an armchair with a worn cushion
+    // Mom's table (UI rework): a cloth bundle, knotted, left on the table each morning until the fourth fire; nothing drawn once taken
+    momgift(g, x, y, st) { if (!st || !st.full) return; R(g, x + 9, y + 18, 16, 3, 'rgba(0,0,0,0.22)'); R(g, x + 9, y + 9, 16, 10, OL); R(g, x + 10, y + 10, 14, 8, '#D8574A'); R(g, x + 10, y + 10, 14, 2, '#E8806E'); R(g, x + 15, y + 6, 4, 5, OL); R(g, x + 16, y + 7, 2, 3, '#A8382E'); R(g, x + 12, y + 14, 2, 2, '#F4D9C0'); R(g, x + 20, y + 13, 2, 2, '#F4D9C0'); },
     armchair(g, x, y) {
       R(g, x + 3, y + 27, 26, 3, 'rgba(0,0,0,0.22)'); R(g, x + 4, y + 6, 24, 22, OL); R(g, x + 5, y + 7, 22, 20, '#8E5BC8'); R(g, x + 5, y + 7, 22, 2, '#A97AE0'); R(g, x + 5, y + 16, 4, 11, '#7A4AB0'); R(g, x + 23, y + 16, 4, 11, '#7A4AB0');
       R(g, x + 9, y + 17, 14, 8, '#B08AE0'); R(g, x + 12, y + 19, 8, 4, '#9A74CC');   // the cushion, worn in the middle
