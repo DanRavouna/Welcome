@@ -4,7 +4,7 @@ from chk import check, done
 import json
 errs=[]
 FIX={'caught':[{'seed':2,'stage':3,'lv':12},{'seed':9,'stage':1}],'essence':77,'wins':5,'used':3,'earned':['first'],'seed':4242,'xp':1234,
-  'quests':{'day':'Mon Jan 01 2029','list':[]},'sight':{'day':'Mon Jan 01 2029','n':7},'intro':True,'hints':['party','shop'],'party':[2,9],'bag':{'potion':2,'super':1,'charm':0,'ticket':3,'herb':1,'ward':1,'whet':2,'lure':0},
+  'quests':{'day':'Mon Jan 01 2029','list':[]},'sight':{'day':'Mon Jan 01 2029','n':7},'intro':True,'hints':['party','shop','basket'],'party':[2,9],'bag':{'potion':2,'super':1,'charm':0,'ticket':3,'herb':1,'ward':1,'whet':2,'lure':0},
   'lure':1,'cq':{'p':'abc','n':1},'charm':2,'tickets':{'day':'x','count':2},'npc':{'done':['rowan'],'beaten':{'ivy':'d'},'cleared':['rowan'],'seals':['wren']},
   'stats':{'v':1,'days':{'Mon Jan 01 2029':{'min':3}}},'visited':['town','moss'],'adv':{'clues':['ruin'],'open':{'arch':True},'flags':{'rubble':True}},
   'titles':['champion'],'title':'champion','shinies':[7,9],'pouch':[11,12],'act':{'day':'Mon Jan 01 2029','n':2},'tower':{'best':6,'day':'x','runs':1,'clears':0,'run':{'floor':3,'party':[2,9],'hp':{'2':40,'9':12}}},

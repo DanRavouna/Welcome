@@ -7,7 +7,7 @@ with sync_playwright() as p:
   pg.add_init_script("window.__noFollower = true")   # test hook: no follower, so no action mode (these suites test the older flows)
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1200)
   REV=pg.evaluate("APP.build")=='review'   # the review copy: the Forge ends quietly (11's item 24): no essence, no toast, no jingle, Slagback joins unannounced
-  pg.evaluate("APP.game.update({caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,essence:10,xp:99999,settings:Object.assign({},APP.game.state.settings,{follow:false,weather:false,ambient:false})})")
+  pg.evaluate("APP.game.update({caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,hints:['basket'],essence:10,xp:99999,settings:Object.assign({},APP.game.state.settings,{follow:false,weather:false,ambient:false})})")
   def finish():
     for _ in range(60):
       if not pg.evaluate("!!APP.dialog"): break

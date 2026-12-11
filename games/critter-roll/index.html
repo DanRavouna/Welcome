@@ -7285,7 +7285,7 @@ const APP = (() => {
   const darkLines = (n) => (n.id === 'mom' && keptDark() && !advOf().flags.momDark ? ['I did not light it tonight.'] : null);
   const scaffoldLines = (n) => { const rows = SCAFFOLD[n.id]; if (!rows) return null; const c = sealCount(); let out = null; rows.forEach((r) => { if (c >= r[0]) out = r[1]; }); return out; };
   function hint(id, text) {
-    if (sealCount() >= 1 && id !== 'online') return;   // with a seal in hand the tips go quiet
+    if (sealCount() >= 1 && id !== 'online' && id !== 'basket') return;   // with a seal in hand the tips go quiet (the basket is new to older saves too)
     const hs = game.state.hints || [];
     if (hs.indexOf(id) !== -1 || hintQueue.some((q) => q.id === id)) return;
     game.update({ hints: hs.concat([id]) });
@@ -7300,6 +7300,7 @@ const APP = (() => {
     const st = game.state;
     if (!st.intro) return;
     const ac = CLOUD.account;
+    if (st.caught.length >= 2) hint('basket', 'Fern: “It’ll sleep in the basket at the Lab.”');   // once: where a kept critter sleeps, and so where you choose who walks with you
     if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (touch your portrait, then Save) so your progress is saved online and follows you to other devices.');
   }
   async function intro() {

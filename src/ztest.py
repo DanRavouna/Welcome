@@ -6,7 +6,7 @@ with sync_playwright() as p:
     b=p.chromium.launch(); ctx=b.new_context(viewport={'width':390,'height':844}, device_scale_factor=2, has_touch=True)
     pg=ctx.new_page(); pg.on('pageerror', lambda e: errors.append(str(e))); pg.on('console', lambda m: errors.append(m.text) if m.type=='error' and 'ERR_NAME' not in m.text else None)
     pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1200)
-    pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online']})")   # no one-time tip may queue onto a toast this test reads
+    pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket']})")   # no one-time tip may queue onto a toast this test reads
     # 1. reachability on every map
     r=pg.evaluate("""() => { const out={}; for (const id of Object.keys(WORLD.MAPS)) { const M=WORLD.MAPS[id]; const S=new Set(['T','X','~','F','G','O','R']);
       const solid=(x,y)=>x<0||y<0||x>=M.W||y>=M.H||S.has(M.grid[y][x]);
@@ -55,7 +55,7 @@ with sync_playwright() as p:
       return {zoneTypeShare:(inT/N).toFixed(2), rarePlusNormal:(rare/N).toFixed(3), rarePlusSparkle:(rareZ/N).toFixed(3), mythicSparkle:(myth/N).toFixed(3)}; }""")
     print('distribution:', d)
     # 5. out of rolls
-    o=pg.evaluate("""async () => { const g=APP.game; g.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online'], settings:Object.assign({},g.state.settings,{test:false}), day:new Date().toDateString(), used:20});   // no one-time tip may land on the toast read below
+    o=pg.evaluate("""async () => { const g=APP.game; g.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'], settings:Object.assign({},g.state.settings,{test:false}), day:new Date().toDateString(), used:20});   // no one-time tip may land on the toast read below
       APP.encounter({types:['Frost'], rare:false, zone:'Frost Peaks'}); await new Promise(r=>setTimeout(r,400));
       const r={screenOpen:!document.getElementById('screen').hidden, toast:WORLD.lastSay()};
       g.update({settings:Object.assign({},g.state.settings,{test:true}), used:0}); return r; }""")

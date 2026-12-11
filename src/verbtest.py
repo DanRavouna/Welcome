@@ -9,7 +9,7 @@ with sync_playwright() as p:
   pg.evaluate("(()=>{const o=WORLD.setPaused; WORLD.setPaused=(v)=>{ if(v) window.__pauseStack=new Error().stack.split('\\n').slice(1,4).join(' | '); return o(v); }})()")
   seeds=pg.evaluate("(()=>{const g=APP.game,o={};for(let s=1;s<400000&&!(o.Frost&&o.Ember&&o.Tide&&o.Moss&&o.Volt&&o.Dusk&&o.Stone&&o.Bloom);s+=13){const k=g.make(s,3);if(!o[k.element.name]&&k.rarity!=='Mythic')o[k.element.name]=s;}return o})()")
   def lead(seed):
-    pg.evaluate("(s)=>{APP.game.update({caught:[{seed:s,stage:3,lv:20}],party:[s],fighter:s,intro:true,hints:['party','shop','evolve','weather','zone','grass','keep','battle','online']}); WORLD.enter('moss'); WORLD.setPaused(false)}", seed); pg.wait_for_timeout(500)
+    pg.evaluate("(s)=>{APP.game.update({caught:[{seed:s,stage:3,lv:20}],party:[s],fighter:s,intro:true,hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket']}); WORLD.enter('moss'); WORLD.setPaused(false)}", seed); pg.wait_for_timeout(500)
     for _ in range(8):
       if not pg.evaluate("!!APP.dialog"): break
       pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
