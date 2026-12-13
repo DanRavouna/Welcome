@@ -92,6 +92,8 @@ body{font-family:'Nunito','Trebuchet MS',system-ui,sans-serif;-webkit-tap-highli
 #act[disabled] .ring{background:rgba(14,26,56,.55);color:#C9D6F2;box-shadow:none;border-color:rgba(255,255,255,.6)}
 #atk{position:absolute;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;font:inherit;cursor:pointer;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #atk .ring{position:relative;overflow:hidden;width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 60%),#FF7A5A;display:flex;align-items:center;justify-content:center;color:#3A0E00;box-shadow:0 6px 18px rgba(255,100,60,.5)}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 var(--pc,#fff)}40%{box-shadow:0 0 0 10px var(--pc,#fff)}100%{box-shadow:0 0 0 0 transparent}}
+#atk .ring.pulse{animation:vpulse 1.5s ease-out 1}
 #atk .ring::after{content:'';position:absolute;inset:0;background:rgba(14,26,56,.62);clip-path:inset(calc((1 - var(--cd,0))*100%) 0 0 0);pointer-events:none}
 #atk-label{padding:2px 9px;border-radius:999px;background:var(--glass);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #duel{position:absolute;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--glass);border:2px solid #FF8A7A;color:#fff;z-index:5;white-space:nowrap}
@@ -1871,7 +1873,9 @@ const PXW = (() => {
   PAL['gym-coral'] = Object.assign({}, PAL['dg-arch'], { g: '#2A3A4A', gd: '#34465A', gt: '#1E2C3A', cw: '#1A2432', cwl: '#34485E', cwd: '#0C121A' });
   PAL['dg-forge'] = { g: '#4A3A38', gd: '#5A4A46', gt: '#3A2A28', p: '#8A6A5A', ps: '#7A5A4A', pe: '#5A3A2A', w: '#FF6A2B', wl: '#FFC24D', we: '#B83A10', t: '#6A4A38', tb: '#3A2A20', th: '#8A6A50', tree: 'dead', ol: '#1A0E0A', fl: ['#FF8A3D'], cw: '#2A1A1A', cwl: '#6A4A3A', cwd: '#120808' };
   PAL['route-mf'] = Object.assign({}, PAL.peak, { g: '#97B07E', gd: '#ABC492' });
-  PAL.peak = Object.assign({}, PAL.peak, { g: '#E8F0F8', gd: '#FFFFFF', gt: '#B9CCE0', w: '#7FB8E0', wl: '#D8EEFF', we: '#4A88B8', t: '#9CC9D9', tb: '#5E97AE', th: '#C8E8F2', fl: ['#FFFFFF'] });   // Vigil Peak: the still cold above the tree line (review 05-F14), the lilac path kept PAL['route-fc'] = Object.assign({}, PAL.frost, { w: '#3C95DC', wl: '#A8D8FF', we: '#2A6FB0' }); PAL['route-cc'] = Object.assign({}, PAL.tide, { p: '#B08858', ps: '#9A7448', tree: 'palm' });
+  PAL.peak = Object.assign({}, PAL.peak, { g: '#E8F0F8', gd: '#FFFFFF', gt: '#B9CCE0', w: '#7FB8E0', wl: '#D8EEFF', we: '#4A88B8', t: '#9CC9D9', tb: '#5E97AE', th: '#C8E8F2', fl: ['#FFFFFF'] });   // Vigil Peak: the still cold above the tree line (review 05-F14), the lilac path kept
+  PAL['route-fc'] = Object.assign({}, PAL.frost, { w: '#3C95DC', wl: '#A8D8FF', we: '#2A6FB0' });   // Glacier Coast: the cold road (full review 07, item 10: these two sat inside the comment above and drew as lawns)
+  PAL['route-cc'] = Object.assign({}, PAL.tide, { p: '#B08858', ps: '#9A7448', tree: 'palm' });
   PAL['route-cm'] = { g: '#8C9A5E', gd: '#A0AE70', gt: '#6E7A44', p: '#A08A6A', ps: '#8E7858', pe: '#6A5A40', w: '#4F9AD0', wl: '#9CD0F2', we: '#2F70A0', t: '#7E8A3A', tb: '#5E6A22', th: '#A0AE70', tree: 'dead', ol: '#2E2A1A', fl: ['#FF8A3D', '#FFD86B'] };
   function stamp(g, x0, y0, rows, colors) {
     for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) { const ch = rows[y][x]; const col = colors[ch]; if (col) { g.fillStyle = col; g.fillRect(x0 + x, y0 + y, 1, 1); } }
@@ -4217,7 +4221,7 @@ const ACT = (() => {
   function chargeCancel() { if (verb && (verb.kind === 'ember' || verb.kind === 'heavy')) verb = null; if (st.stanceOn) { st.stanceOn = false; hero.guard = false; st.guard = 0; } }
   function chargeEnd() {
     if (st.stanceOn) { st.stanceOn = false; if (st.stance < 0.25) { st.guard = 1.3; st.cd = st.cdTot = CD[2]; } else { hero.guard = false; st.guard = 0; st.cd = st.cdTot = 0.4; } st.stance = 0; return true; }   // let go: a quick tap leaves the short guard up, a held stance drops
-    if (!verb || (verb.kind !== 'ember' && verb.kind !== 'heavy')) return false; const kind = verb.kind, ch = Math.max(0, Math.min(1, (verb.t - 0.12) / (kind === 'heavy' ? 0.8 : 1.2))); verb = null;   // the heavy gathers in 0.8 s, the flame in 1.2
+    if (!verb || (verb.kind !== 'ember' && verb.kind !== 'heavy')) return false; const kind = verb.kind, ch = Math.max(0, Math.min(1, (verb.t - 0.12) / (kind === 'heavy' ? 0.8 : 1.2))); verb = null; if (kind === 'ember') st.sel = 0;   // the heavy gathers in 0.8 s, the flame in 1.2; the flame let go returns the button to the quick slash
     if (kind === 'ember') { fireCone(ch); return true; }
     swing(1, 0.6 + 1.4 * ch); return true;   // the heavy: 0.6x when tapped, 2x when fed 1.3 s, and it never misses
   }
@@ -4290,7 +4294,9 @@ const ACT = (() => {
     return best;
   }
   // tap: use the chosen move. Returns false when it is not ready.
-  function attack() {
+  // full review 07, item 5 (Dan: go with the directors): after the type's verb fires, the button goes back to the quick slash (the smart2 bot's play)
+  function attack() { const was = st.sel, r = attack0(); if (r && was === 3 && verbOf() !== 'ember') st.sel = 0; return r; }
+  function attack0() {
     if (!on || !lastEnv || !hero || hero.hp <= 0 || st.down > 0 || st.swapIn || st.atk) return false;
     const mi = st.sel, mv = hero.k.kit[mi], e = lastEnv; if (!mv) return false;
     if (mi === 3 && verbOf()) { if (st.vcd > 0 || verb) return false; }   // the verb waits only for its own cooldown, and for its own last act to end
@@ -4525,8 +4531,9 @@ const ACT = (() => {
   function startDuel(o) {
     if (!armed || !hero || duel || !lastEnv) return false;
     const e = lastEnv; duel = { tr: o.tr, npc: o.npc || null, queue: o.tr.team.slice(), idx: 0, down: 0, part: {}, koXp: {}, next: 0.9, party: o.party || null, surge: o.surge || null, lastFoe: null,
-      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : null };   // a night of the Watch is kept by lasting it: at dawn the visitors go
+      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : (o.tr.watch ? { len: window.__nightS || 30, t: 0 } : null) };   // the keeper's watch (Orlen, Hale): about 30 s, from full HP; still standing at dawn, they step aside   // a night of the Watch is kept by lasting it: at dawn the visitors go
     mapId = e.M.id; E = []; PR = []; OFF = []; FX = []; st.calm = 0; st.swapIn = null;
+    if (o.tr.watch) Object.keys(team).forEach((sd) => { const c = team[sd]; if (c && c.side) c.side.hp = c.side.max; });   // the keeper's watch starts at full HP
     if (o.tr.tower && H.sfx) H.sfx('knock');   // the visitor comes in with a knock, before the night's track
     if (H.bag) { const b = H.bag() || {}; if (b.ward > 0 && H.useBag && H.useBag('ward')) { hero.ward = ITEM_FX.ward.hits; num(heroPos().x, heroPos().y - 34, 'Warded', '#DCEFF8'); } if (b.whet > 0 && H.useBag && H.useBag('whet')) { hero.boost = ITEM_FX.whet.mult; num(heroPos().x, heroPos().y - 48, 'Sharpened', '#FFD86B'); } }   // a Frost Ward or a Whetstone in the bag is used for you at the start (no button)
     if (o.party) {
@@ -4718,7 +4725,8 @@ const ACT = (() => {
     nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
     kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
     keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
-    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, watch: !!duel.tr.watch, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    fighting: () => !!duel || E.some((m) => m.mode === 'chase'), verbReady: () => !!(on && hero && verbOf() && st.vcd <= 0 && hero.hp > 0),
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
     cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, get down() { return st.down > 0; },
     get enemies() { return E; }, moves: () => (hero ? hero.k.kit.map((m, i) => ({ name: m.name, kind: m.kind, sub: m.sub, i: i })) : []),
@@ -7669,7 +7677,7 @@ const APP = (() => {
     out['dg-forge'] = [
       rt('dross', 'Smith Dross', fsp.guard1[0], fsp.guard1[1], 'right', ['Stone', 'Ember'], 5, 3, 16, 0.5, ['The west hall belongs to the forge, and so does the core on that pedestal.', 'Win it from me, if you can.'], 'The core is yours. The forge chose you before I did.', { h: '#3A2A1A', y: '#8A8498', Y: '#5A566A' }),
       rt('ingot', 'Smith Ingot', fsp.guard2[0], fsp.guard2[1], 'left', ['Ember', 'Volt'], 5, 3, 16, 0.5, ['East hall. One core, one smith, one battle.', 'The hammer is warmed up!'], 'A fine strike. The core is yours.', { h: '#C0392B', y: '#F5C518', Y: '#C99A00' }),
-      Object.assign(rt('hale', 'Forgemaster Hale', fsp.hale[0], fsp.hale[1], 'down', ['Ember', 'Stone'], 5, 3, 18, 0.6, ['Two cores. I heard them go in.', 'My master left the hammer where it is. I never moved it.'], 'Both sockets are warm. I had not noticed.', { h: '#E8E8F0', y: '#FF8A3D', Y: '#C0503A' }), { boss: true, bonus: 10, afterLines: ['The hammer is where it was.'] })
+      Object.assign(rt('hale', 'Forgemaster Hale', fsp.hale[0], fsp.hale[1], 'down', ['Ember', 'Stone'], 5, 3, 18, 0.6, ['Two cores. I heard them go in.', 'My master left the hammer where it is. I never moved it.'], 'Both sockets are warm. I had not noticed.', { h: '#E8E8F0', y: '#FF8A3D', Y: '#C0503A' }), { boss: true, bonus: 10, watch: true, afterLines: ['The hammer is where it was.'] })
     ];
     // the Lamp Tower's guards and the Warden (boss)
     const lsp = M['dg-lamp'].spots;
@@ -7701,7 +7709,7 @@ const APP = (() => {
     out['dg-arch'] = [
       rt('pell', 'Delver Rook', dsp.guard1[0], dsp.guard1[1], 'down', ['Dusk', 'Moss'], 4, 2, 14, 0.5, ['The moss glows brighter where someone has walked. It is very bright tonight.', 'The seat is kept. So are its rules.'], 'You are stronger than you look. Go on.', { h: '#3A2A1A', y: '#6A6A86', Y: '#3E3E58' }),
       rt('ione', 'Delver Ione', dsp.guard2[0], dsp.guard2[1], 'down', ['Stone', 'Frost'], 4, 2, 14, 0.5, ['The lamp hall is mine. The Keeper is beyond me.', 'Show me you can hold your own first.'], 'Hm. Fair enough. The Keeper is waiting.', { h: '#BDBDBD', y: '#5E97AE', Y: '#3E6E8E' }),
-      Object.assign(rt('keeper', 'Keeper Orlen', dsp.keeper[0], dsp.keeper[1], 'down', ['Dusk', 'Stone'], 5, 3, 17, 0.6, ['You found your way in. Few remember the rhyme.', 'Eight seats are warm. One is not.'], 'The fire has not moved. Everything else has.', { h: '#E8E8F0', y: '#33226E', Y: '#1E1448' }), { boss: true, bonus: 10, afterLines: ['I am still here. So is the seat.'] })
+      Object.assign(rt('keeper', 'Keeper Orlen', dsp.keeper[0], dsp.keeper[1], 'down', ['Dusk', 'Stone'], 5, 3, 17, 0.6, ['You found your way in. Few remember the rhyme.', 'Eight seats are warm. One is not.'], 'The fire has not moved. Everything else has.', { h: '#E8E8F0', y: '#33226E', Y: '#1E1448' }), { boss: true, bonus: 10, watch: true, afterLines: ['I am still here. So is the seat.'] })
     ];
     // residents of the house interiors
     const RES = {
@@ -8259,7 +8267,7 @@ const APP = (() => {
     const cleared = (game.state.npc && game.state.npc.cleared) || [];
     // trainers: full reward on the first win, half on daily rematches (keeps daily essence close to the pre-city economy)
     const reward = n.leader ? (cleared.indexOf(n.id) === -1 ? n.firstReward : n.reward) : (cleared.indexOf(n.id) === -1 ? n.reward + (n.bonus || 0) : Math.ceil(n.reward / 2));
-    const tr = { id: n.id, name: n.name, team: team, stage: n.stage, lv: n.lv || 1, reward: reward, winLine: n.winLine, leader: !!n.leader, boss: !!n.boss, ladder: n.ladder || 0 };
+    const tr = { id: n.id, name: n.name, team: team, stage: n.stage, lv: n.lv || 1, reward: reward, winLine: n.winLine, leader: !!n.leader, boss: !!n.boss, ladder: n.ladder || 0, watch: !!n.watch };   // the keeper's watch (full review 07, item 4): Orlen and Hale are kept by lasting until dawn
     if (!ACT.canDuel()) { resumeWorld(); toast('Your lead critter is not ready to fight here.'); return; }
     // the ladder's day is stamped on a WON step in settleBattle, so a lost ladder fight can be tried again today
     if (ACT.startDuel({ tr: tr, npc: n })) { n.declined = true; resumeWorld(); return; }   // every fight is a duel on the map (the dialog that led here left the world paused)
@@ -8536,7 +8544,7 @@ const APP = (() => {
       let leadCache = { key: '', k: null }; const foePool = {}, benchCache = {}, imgs = {}, atk = $('atk'), wheel = $('wheel'), ring = atk.querySelector('.ring'), seenToday = {};
       const ZONE_OF = { Frost: 'frost', Stone: 'frost', Ember: 'ember', Volt: 'ember', Moss: 'moss', Bloom: 'moss', Tide: 'tide', Dusk: 'tide' };
       const returnedHere = () => { const M = WORLD.map; if (!M) return []; const zone = M.base || M.id, own = new Set(game.state.caught.map((c) => c.seed)); return (game.state.returned || []).filter((sd) => !own.has(sd) && ZONE_OF[game.make(sd, 1).element.name] === zone); };
-      let holdT = null, wheelOn = false, hover = -1, slots = [];
+      let holdT = null, wheelOn = false, hover = -1, slots = []; const verbPulsed = {};
       ACT.bind({
         game: () => game, toast: toast, calm: () => !!(game && game.state.settings && game.state.settings.calm),
         enabled: () => !!game,
@@ -8590,7 +8598,7 @@ const APP = (() => {
       function openWheel() {
         const mv = ACT.moves(); if (!mv.length) return; wheelOn = true; hover = -1; const c = ctr(), lead = ACT.hero && ACT.hero.k;
         const at = (deg, R, i) => ({ x: c.x + Math.cos(deg * Math.PI / 180) * R, y: c.y + Math.sin(deg * Math.PI / 180) * R, i: i });
-        slots = mv.map((m, i) => at(180 + i * 32, 124, i));
+        slots = mv.map((m, i) => at(180 + (mv.length - 1 - i) * 32, 124, i));   // the verb on the slot nearest the thumb's rest (left of the button), quick on the far one (full review 07, item 5)
         const verbName = lead ? ACT.verbName(lead.element.name) : '';
         wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '" style="left:' + slots[i].x.toFixed(0) + 'px;top:' + slots[i].y.toFixed(0) + 'px">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
         wheel.hidden = false; if (game.buzz) game.buzz([12]);
@@ -8628,7 +8636,7 @@ const APP = (() => {
           dbSig = sig; db.hidden = !di;
           if (di) {
             const marks = '<span class="marks" role="img" aria-label="' + (di.total - di.defeated) + ' of ' + di.total + ' left">' + (di.marks || []).map((c, i) => '<i class="' + (i < di.defeated ? 'down' : '') + '" style="background:' + c + '"></i>').join('') + '</span>';
-            const sky = di.tower && di.dawn !== null ? '<span class="dawn" role="img" aria-label="until morning"><i style="width:' + Math.round((1 - di.dawn) * 100) + '%"></i></span>' : '';
+            const sky = (di.tower || di.watch) && di.dawn !== null ? '<span class="dawn" role="img" aria-label="until morning"><i style="width:' + Math.round((1 - di.dawn) * 100) + '%"></i></span>' : '';
             db.innerHTML = '<b>' + esc(di.tower ? 'Night ' + di.floor : di.name) + '</b>' + (sky || marks) + '<button aria-label="Leave the duel">Leave</button>';
           }
         }
@@ -8641,6 +8649,8 @@ const APP = (() => {
       setInterval(() => {
         const show = ACT.ready() && !WORLD.paused && !open; if (atk.hidden === show) atk.hidden = !show; if (!show) { if (wheelOn) closeWheel(false); return; }
         atk.style.setProperty('--cd', ACT.cdFrac().toFixed(2));
+        // the first time in a fight that the lead's verb is ready, the ring pulses once in the type's colour (once per critter; a hint, no words)
+        { const hk = ACT.hero && ACT.hero.k; if (hk && ACT.fighting() && ACT.verbReady() && !verbPulsed[hk.seed]) { verbPulsed[hk.seed] = 1; ring.style.setProperty('--pc', hk.element.color); ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); setTimeout(() => ring.classList.remove('pulse'), 1600); } }
         const mv = ACT.moves()[ACT.sel], lk = ACT.hero && ACT.hero.k, l = $('atk-label'), nm = !mv ? '' : ACT.sel < 3 ? ['Quick', 'Heavy', 'Guard'][ACT.sel] : (lk && ACT.verbName(lk.element.name)) || mv.name; if (mv && l.textContent !== nm) l.textContent = nm;
       }, 80);
     }

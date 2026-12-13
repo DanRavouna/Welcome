@@ -23,7 +23,9 @@ const PXW = (() => {
   PAL['gym-coral'] = Object.assign({}, PAL['dg-arch'], { g: '#2A3A4A', gd: '#34465A', gt: '#1E2C3A', cw: '#1A2432', cwl: '#34485E', cwd: '#0C121A' });
   PAL['dg-forge'] = { g: '#4A3A38', gd: '#5A4A46', gt: '#3A2A28', p: '#8A6A5A', ps: '#7A5A4A', pe: '#5A3A2A', w: '#FF6A2B', wl: '#FFC24D', we: '#B83A10', t: '#6A4A38', tb: '#3A2A20', th: '#8A6A50', tree: 'dead', ol: '#1A0E0A', fl: ['#FF8A3D'], cw: '#2A1A1A', cwl: '#6A4A3A', cwd: '#120808' };
   PAL['route-mf'] = Object.assign({}, PAL.peak, { g: '#97B07E', gd: '#ABC492' });
-  PAL.peak = Object.assign({}, PAL.peak, { g: '#E8F0F8', gd: '#FFFFFF', gt: '#B9CCE0', w: '#7FB8E0', wl: '#D8EEFF', we: '#4A88B8', t: '#9CC9D9', tb: '#5E97AE', th: '#C8E8F2', fl: ['#FFFFFF'] });   // Vigil Peak: the still cold above the tree line (review 05-F14), the lilac path kept PAL['route-fc'] = Object.assign({}, PAL.frost, { w: '#3C95DC', wl: '#A8D8FF', we: '#2A6FB0' }); PAL['route-cc'] = Object.assign({}, PAL.tide, { p: '#B08858', ps: '#9A7448', tree: 'palm' });
+  PAL.peak = Object.assign({}, PAL.peak, { g: '#E8F0F8', gd: '#FFFFFF', gt: '#B9CCE0', w: '#7FB8E0', wl: '#D8EEFF', we: '#4A88B8', t: '#9CC9D9', tb: '#5E97AE', th: '#C8E8F2', fl: ['#FFFFFF'] });   // Vigil Peak: the still cold above the tree line (review 05-F14), the lilac path kept
+  PAL['route-fc'] = Object.assign({}, PAL.frost, { w: '#3C95DC', wl: '#A8D8FF', we: '#2A6FB0' });   // Glacier Coast: the cold road (full review 07, item 10: these two sat inside the comment above and drew as lawns)
+  PAL['route-cc'] = Object.assign({}, PAL.tide, { p: '#B08858', ps: '#9A7448', tree: 'palm' });
   PAL['route-cm'] = { g: '#8C9A5E', gd: '#A0AE70', gt: '#6E7A44', p: '#A08A6A', ps: '#8E7858', pe: '#6A5A40', w: '#4F9AD0', wl: '#9CD0F2', we: '#2F70A0', t: '#7E8A3A', tb: '#5E6A22', th: '#A0AE70', tree: 'dead', ol: '#2E2A1A', fl: ['#FF8A3D', '#FFD86B'] };
   function stamp(g, x0, y0, rows, colors) {
     for (let y = 0; y < rows.length; y++) for (let x = 0; x < rows[y].length; x++) { const ch = rows[y][x]; const col = colors[ch]; if (col) { g.fillStyle = col; g.fillRect(x0 + x, y0 + y, 1, 1); } }

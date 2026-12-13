@@ -77,7 +77,7 @@ const ACT = (() => {
   function chargeCancel() { if (verb && (verb.kind === 'ember' || verb.kind === 'heavy')) verb = null; if (st.stanceOn) { st.stanceOn = false; hero.guard = false; st.guard = 0; } }
   function chargeEnd() {
     if (st.stanceOn) { st.stanceOn = false; if (st.stance < 0.25) { st.guard = 1.3; st.cd = st.cdTot = CD[2]; } else { hero.guard = false; st.guard = 0; st.cd = st.cdTot = 0.4; } st.stance = 0; return true; }   // let go: a quick tap leaves the short guard up, a held stance drops
-    if (!verb || (verb.kind !== 'ember' && verb.kind !== 'heavy')) return false; const kind = verb.kind, ch = Math.max(0, Math.min(1, (verb.t - 0.12) / (kind === 'heavy' ? 0.8 : 1.2))); verb = null;   // the heavy gathers in 0.8 s, the flame in 1.2
+    if (!verb || (verb.kind !== 'ember' && verb.kind !== 'heavy')) return false; const kind = verb.kind, ch = Math.max(0, Math.min(1, (verb.t - 0.12) / (kind === 'heavy' ? 0.8 : 1.2))); verb = null; if (kind === 'ember') st.sel = 0;   // the heavy gathers in 0.8 s, the flame in 1.2; the flame let go returns the button to the quick slash
     if (kind === 'ember') { fireCone(ch); return true; }
     swing(1, 0.6 + 1.4 * ch); return true;   // the heavy: 0.6x when tapped, 2x when fed 1.3 s, and it never misses
   }
@@ -150,7 +150,9 @@ const ACT = (() => {
     return best;
   }
   // tap: use the chosen move. Returns false when it is not ready.
-  function attack() {
+  // full review 07, item 5 (Dan: go with the directors): after the type's verb fires, the button goes back to the quick slash (the smart2 bot's play)
+  function attack() { const was = st.sel, r = attack0(); if (r && was === 3 && verbOf() !== 'ember') st.sel = 0; return r; }
+  function attack0() {
     if (!on || !lastEnv || !hero || hero.hp <= 0 || st.down > 0 || st.swapIn || st.atk) return false;
     const mi = st.sel, mv = hero.k.kit[mi], e = lastEnv; if (!mv) return false;
     if (mi === 3 && verbOf()) { if (st.vcd > 0 || verb) return false; }   // the verb waits only for its own cooldown, and for its own last act to end
@@ -385,8 +387,9 @@ const ACT = (() => {
   function startDuel(o) {
     if (!armed || !hero || duel || !lastEnv) return false;
     const e = lastEnv; duel = { tr: o.tr, npc: o.npc || null, queue: o.tr.team.slice(), idx: 0, down: 0, part: {}, koXp: {}, next: 0.9, party: o.party || null, surge: o.surge || null, lastFoe: null,
-      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : null };   // a night of the Watch is kept by lasting it: at dawn the visitors go
+      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : (o.tr.watch ? { len: window.__nightS || 30, t: 0 } : null) };   // the keeper's watch (Orlen, Hale): about 30 s, from full HP; still standing at dawn, they step aside   // a night of the Watch is kept by lasting it: at dawn the visitors go
     mapId = e.M.id; E = []; PR = []; OFF = []; FX = []; st.calm = 0; st.swapIn = null;
+    if (o.tr.watch) Object.keys(team).forEach((sd) => { const c = team[sd]; if (c && c.side) c.side.hp = c.side.max; });   // the keeper's watch starts at full HP
     if (o.tr.tower && H.sfx) H.sfx('knock');   // the visitor comes in with a knock, before the night's track
     if (H.bag) { const b = H.bag() || {}; if (b.ward > 0 && H.useBag && H.useBag('ward')) { hero.ward = ITEM_FX.ward.hits; num(heroPos().x, heroPos().y - 34, 'Warded', '#DCEFF8'); } if (b.whet > 0 && H.useBag && H.useBag('whet')) { hero.boost = ITEM_FX.whet.mult; num(heroPos().x, heroPos().y - 48, 'Sharpened', '#FFD86B'); } }   // a Frost Ward or a Whetstone in the bag is used for you at the start (no button)
     if (o.party) {
@@ -578,7 +581,8 @@ const ACT = (() => {
     nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
     kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
     keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
-    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, watch: !!duel.tr.watch, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    fighting: () => !!duel || E.some((m) => m.mode === 'chase'), verbReady: () => !!(on && hero && verbOf() && st.vcd <= 0 && hero.hp > 0),
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
     cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, get down() { return st.down > 0; },
     get enemies() { return E; }, moves: () => (hero ? hero.k.kit.map((m, i) => ({ name: m.name, kind: m.kind, sub: m.sub, i: i })) : []),

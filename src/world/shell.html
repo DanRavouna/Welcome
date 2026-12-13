@@ -92,6 +92,8 @@ body{font-family:'Nunito','Trebuchet MS',system-ui,sans-serif;-webkit-tap-highli
 #act[disabled] .ring{background:rgba(14,26,56,.55);color:#C9D6F2;box-shadow:none;border-color:rgba(255,255,255,.6)}
 #atk{position:absolute;right:calc(22px + env(safe-area-inset-right,0px));bottom:calc(150px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;align-items:center;gap:4px;border:0;background:none;font:inherit;cursor:pointer;padding:0;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
 #atk .ring{position:relative;overflow:hidden;width:72px;height:72px;border-radius:50%;border:3px solid #fff;background:linear-gradient(180deg,rgba(255,255,255,.5) 0%,rgba(255,255,255,0) 60%),#FF7A5A;display:flex;align-items:center;justify-content:center;color:#3A0E00;box-shadow:0 6px 18px rgba(255,100,60,.5)}
+@keyframes vpulse{0%{box-shadow:0 0 0 0 var(--pc,#fff)}40%{box-shadow:0 0 0 10px var(--pc,#fff)}100%{box-shadow:0 0 0 0 transparent}}
+#atk .ring.pulse{animation:vpulse 1.5s ease-out 1}
 #atk .ring::after{content:'';position:absolute;inset:0;background:rgba(14,26,56,.62);clip-path:inset(calc((1 - var(--cd,0))*100%) 0 0 0);pointer-events:none}
 #atk-label{padding:2px 9px;border-radius:999px;background:var(--glass);color:#fff;font-size:11px;font-weight:800;white-space:nowrap;max-width:110px;overflow:hidden;text-overflow:ellipsis}
 #duel{position:absolute;left:50%;transform:translateX(-50%);top:calc(112px + env(safe-area-inset-top,0px));display:flex;align-items:center;gap:10px;padding:6px 8px 6px 14px;border-radius:999px;background:var(--glass);border:2px solid #FF8A7A;color:#fff;z-index:5;white-space:nowrap}

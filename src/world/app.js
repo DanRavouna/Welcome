@@ -707,7 +707,7 @@ const APP = (() => {
     out['dg-forge'] = [
       rt('dross', 'Smith Dross', fsp.guard1[0], fsp.guard1[1], 'right', ['Stone', 'Ember'], 5, 3, 16, 0.5, ['The west hall belongs to the forge, and so does the core on that pedestal.', 'Win it from me, if you can.'], 'The core is yours. The forge chose you before I did.', { h: '#3A2A1A', y: '#8A8498', Y: '#5A566A' }),
       rt('ingot', 'Smith Ingot', fsp.guard2[0], fsp.guard2[1], 'left', ['Ember', 'Volt'], 5, 3, 16, 0.5, ['East hall. One core, one smith, one battle.', 'The hammer is warmed up!'], 'A fine strike. The core is yours.', { h: '#C0392B', y: '#F5C518', Y: '#C99A00' }),
-      Object.assign(rt('hale', 'Forgemaster Hale', fsp.hale[0], fsp.hale[1], 'down', ['Ember', 'Stone'], 5, 3, 18, 0.6, ['Two cores. I heard them go in.', 'My master left the hammer where it is. I never moved it.'], 'Both sockets are warm. I had not noticed.', { h: '#E8E8F0', y: '#FF8A3D', Y: '#C0503A' }), { boss: true, bonus: 10, afterLines: ['The hammer is where it was.'] })
+      Object.assign(rt('hale', 'Forgemaster Hale', fsp.hale[0], fsp.hale[1], 'down', ['Ember', 'Stone'], 5, 3, 18, 0.6, ['Two cores. I heard them go in.', 'My master left the hammer where it is. I never moved it.'], 'Both sockets are warm. I had not noticed.', { h: '#E8E8F0', y: '#FF8A3D', Y: '#C0503A' }), { boss: true, bonus: 10, watch: true, afterLines: ['The hammer is where it was.'] })
     ];
     // the Lamp Tower's guards and the Warden (boss)
     const lsp = M['dg-lamp'].spots;
@@ -739,7 +739,7 @@ const APP = (() => {
     out['dg-arch'] = [
       rt('pell', 'Delver Rook', dsp.guard1[0], dsp.guard1[1], 'down', ['Dusk', 'Moss'], 4, 2, 14, 0.5, ['The moss glows brighter where someone has walked. It is very bright tonight.', 'The seat is kept. So are its rules.'], 'You are stronger than you look. Go on.', { h: '#3A2A1A', y: '#6A6A86', Y: '#3E3E58' }),
       rt('ione', 'Delver Ione', dsp.guard2[0], dsp.guard2[1], 'down', ['Stone', 'Frost'], 4, 2, 14, 0.5, ['The lamp hall is mine. The Keeper is beyond me.', 'Show me you can hold your own first.'], 'Hm. Fair enough. The Keeper is waiting.', { h: '#BDBDBD', y: '#5E97AE', Y: '#3E6E8E' }),
-      Object.assign(rt('keeper', 'Keeper Orlen', dsp.keeper[0], dsp.keeper[1], 'down', ['Dusk', 'Stone'], 5, 3, 17, 0.6, ['You found your way in. Few remember the rhyme.', 'Eight seats are warm. One is not.'], 'The fire has not moved. Everything else has.', { h: '#E8E8F0', y: '#33226E', Y: '#1E1448' }), { boss: true, bonus: 10, afterLines: ['I am still here. So is the seat.'] })
+      Object.assign(rt('keeper', 'Keeper Orlen', dsp.keeper[0], dsp.keeper[1], 'down', ['Dusk', 'Stone'], 5, 3, 17, 0.6, ['You found your way in. Few remember the rhyme.', 'Eight seats are warm. One is not.'], 'The fire has not moved. Everything else has.', { h: '#E8E8F0', y: '#33226E', Y: '#1E1448' }), { boss: true, bonus: 10, watch: true, afterLines: ['I am still here. So is the seat.'] })
     ];
     // residents of the house interiors
     const RES = {
@@ -1297,7 +1297,7 @@ const APP = (() => {
     const cleared = (game.state.npc && game.state.npc.cleared) || [];
     // trainers: full reward on the first win, half on daily rematches (keeps daily essence close to the pre-city economy)
     const reward = n.leader ? (cleared.indexOf(n.id) === -1 ? n.firstReward : n.reward) : (cleared.indexOf(n.id) === -1 ? n.reward + (n.bonus || 0) : Math.ceil(n.reward / 2));
-    const tr = { id: n.id, name: n.name, team: team, stage: n.stage, lv: n.lv || 1, reward: reward, winLine: n.winLine, leader: !!n.leader, boss: !!n.boss, ladder: n.ladder || 0 };
+    const tr = { id: n.id, name: n.name, team: team, stage: n.stage, lv: n.lv || 1, reward: reward, winLine: n.winLine, leader: !!n.leader, boss: !!n.boss, ladder: n.ladder || 0, watch: !!n.watch };   // the keeper's watch (full review 07, item 4): Orlen and Hale are kept by lasting until dawn
     if (!ACT.canDuel()) { resumeWorld(); toast('Your lead critter is not ready to fight here.'); return; }
     // the ladder's day is stamped on a WON step in settleBattle, so a lost ladder fight can be tried again today
     if (ACT.startDuel({ tr: tr, npc: n })) { n.declined = true; resumeWorld(); return; }   // every fight is a duel on the map (the dialog that led here left the world paused)
@@ -1574,7 +1574,7 @@ const APP = (() => {
       let leadCache = { key: '', k: null }; const foePool = {}, benchCache = {}, imgs = {}, atk = $('atk'), wheel = $('wheel'), ring = atk.querySelector('.ring'), seenToday = {};
       const ZONE_OF = { Frost: 'frost', Stone: 'frost', Ember: 'ember', Volt: 'ember', Moss: 'moss', Bloom: 'moss', Tide: 'tide', Dusk: 'tide' };
       const returnedHere = () => { const M = WORLD.map; if (!M) return []; const zone = M.base || M.id, own = new Set(game.state.caught.map((c) => c.seed)); return (game.state.returned || []).filter((sd) => !own.has(sd) && ZONE_OF[game.make(sd, 1).element.name] === zone); };
-      let holdT = null, wheelOn = false, hover = -1, slots = [];
+      let holdT = null, wheelOn = false, hover = -1, slots = []; const verbPulsed = {};
       ACT.bind({
         game: () => game, toast: toast, calm: () => !!(game && game.state.settings && game.state.settings.calm),
         enabled: () => !!game,
@@ -1628,7 +1628,7 @@ const APP = (() => {
       function openWheel() {
         const mv = ACT.moves(); if (!mv.length) return; wheelOn = true; hover = -1; const c = ctr(), lead = ACT.hero && ACT.hero.k;
         const at = (deg, R, i) => ({ x: c.x + Math.cos(deg * Math.PI / 180) * R, y: c.y + Math.sin(deg * Math.PI / 180) * R, i: i });
-        slots = mv.map((m, i) => at(180 + i * 32, 124, i));
+        slots = mv.map((m, i) => at(180 + (mv.length - 1 - i) * 32, 124, i));   // the verb on the slot nearest the thumb's rest (left of the button), quick on the far one (full review 07, item 5)
         const verbName = lead ? ACT.verbName(lead.element.name) : '';
         wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '" style="left:' + slots[i].x.toFixed(0) + 'px;top:' + slots[i].y.toFixed(0) + 'px">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
         wheel.hidden = false; if (game.buzz) game.buzz([12]);
@@ -1666,7 +1666,7 @@ const APP = (() => {
           dbSig = sig; db.hidden = !di;
           if (di) {
             const marks = '<span class="marks" role="img" aria-label="' + (di.total - di.defeated) + ' of ' + di.total + ' left">' + (di.marks || []).map((c, i) => '<i class="' + (i < di.defeated ? 'down' : '') + '" style="background:' + c + '"></i>').join('') + '</span>';
-            const sky = di.tower && di.dawn !== null ? '<span class="dawn" role="img" aria-label="until morning"><i style="width:' + Math.round((1 - di.dawn) * 100) + '%"></i></span>' : '';
+            const sky = (di.tower || di.watch) && di.dawn !== null ? '<span class="dawn" role="img" aria-label="until morning"><i style="width:' + Math.round((1 - di.dawn) * 100) + '%"></i></span>' : '';
             db.innerHTML = '<b>' + esc(di.tower ? 'Night ' + di.floor : di.name) + '</b>' + (sky || marks) + '<button aria-label="Leave the duel">Leave</button>';
           }
         }
@@ -1679,6 +1679,8 @@ const APP = (() => {
       setInterval(() => {
         const show = ACT.ready() && !WORLD.paused && !open; if (atk.hidden === show) atk.hidden = !show; if (!show) { if (wheelOn) closeWheel(false); return; }
         atk.style.setProperty('--cd', ACT.cdFrac().toFixed(2));
+        // the first time in a fight that the lead's verb is ready, the ring pulses once in the type's colour (once per critter; a hint, no words)
+        { const hk = ACT.hero && ACT.hero.k; if (hk && ACT.fighting() && ACT.verbReady() && !verbPulsed[hk.seed]) { verbPulsed[hk.seed] = 1; ring.style.setProperty('--pc', hk.element.color); ring.classList.remove('pulse'); void ring.offsetWidth; ring.classList.add('pulse'); setTimeout(() => ring.classList.remove('pulse'), 1600); } }
         const mv = ACT.moves()[ACT.sel], lk = ACT.hero && ACT.hero.k, l = $('atk-label'), nm = !mv ? '' : ACT.sel < 3 ? ['Quick', 'Heavy', 'Guard'][ACT.sel] : (lk && ACT.verbName(lk.element.name)) || mv.name; if (mv && l.textContent !== nm) l.textContent = nm;
       }, 80);
     }

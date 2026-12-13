@@ -42,6 +42,8 @@ with sync_playwright() as p:
   check('a tap is a puff: it starts and ends a charge of 0', pg.evaluate("ACT.chargeable() && ACT.chargeStart() && ACT.verb().kind==='ember'") and pg.evaluate("ACT.chargeEnd()") , None)
   pg.wait_for_timeout(200); hp1=[f['hp'] for f in placed()]; puff=hp0[0]-hp1[0]
   pg.evaluate("ACT.enemies.forEach(m=>{m.cd=99})"); pg.wait_for_timeout(2600)   # cooldown
+  check('after the puff the button is back on the quick slash (full review 07, item 5)', pg.evaluate("ACT.sel")==0, pg.evaluate("ACT.sel"))
+  pg.evaluate("ACT.setSel(3)")
   check('the flame is fed while the button is held (charge rises over real time)', pg.evaluate("ACT.chargeStart()") and pg.evaluate("""()=>new Promise(res=>{const a=[];const t0=performance.now();const tick=()=>{a.push(ACT.verb()?ACT.verb().charge:null);if(performance.now()-t0<1300)setTimeout(tick,120);else res(a.every((x,i)=>x!==null&&(i===0||x>=a[i-1]))&&a[a.length-1]>=0.9)};tick()})"""))
   foes=[f['hp'] for f in placed()]; pg.evaluate("ACT.chargeEnd()"); pg.wait_for_timeout(200); hp2=[[f['hp'],f['burn']] for f in placed()]
   fed=foes[0]-hp2[0][0]
