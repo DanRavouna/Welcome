@@ -126,20 +126,23 @@ const ACT = (() => {
   }
   function dummy() { return { k: hero.k, hp: 9999, max: 9999, burn: 0, weak: 0, daze: 0, sap: 0, fort: 0, guard: false, uses: 9, abUsed: false }; }
   function tileFree(e, x, y) { if (wallAt(x, y)) return false; return !e.solidAt(Math.floor((x - 7) / e.TS), Math.floor(y / e.TS)) && !e.solidAt(Math.floor((x + 7) / e.TS), Math.floor(y / e.TS)) && !e.solidAt(Math.floor(x / e.TS), Math.floor((y - 5) / e.TS)); }
-  function spawnOne(e, far, elem, rare, at) {
+  const regionOf = (M) => M.base || M.id;
+  // full review 07, item 1: restless by exception (the night's Dusk visitors; a share by the region's temperament, drawn only from kinds you already keep; never one you let go)
+  function restlessRoll(e, k) { if (H.night && H.night() && k.element.name === 'Dusk') return true; if (H.wasReturned && H.wasReturned(k)) return false; if (!(H.keptKind && H.keptKind(k))) return false; return rand() < (TEMPER[regionOf(e.M)] || 0); }
+  function spawnOne(e, far, elem, rare, at, door) {
     const cells = [], M = e.M, px = e.P.x / e.TS, py = e.P.y / e.TS;
     if (at) cells.push(at); else for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { const t = M.grid[y][x]; if ((t === 'W' || t === 'Z') && Math.hypot(x - px, y - py) >= far) cells.push([x, y]); }
     if (!cells.length) return false;
-    const c = cells[Math.floor(rand() * cells.length)], isRare = rare !== undefined ? rare : M.grid[c[1]][c[0]] === 'Z', k = H.foe(elem ? [elem] : (M.types || []), lead(), isRare);
+    const c = cells[Math.floor(rand() * cells.length)], isRare = rare !== undefined ? rare : M.grid[c[1]][c[0]] === 'Z', k = H.foe(elem ? [elem] : (M.types || []), lead(), isRare, regionOf(M), door);
     if (!k) return false;
     const s = H.game().newBattle(lead(), k, 0).s[1]; s.label = 'Wild ' + k.name;
-    E.push({ k: k, s: s, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: rand() * 2, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 1 + rand(), tick: 1, img: H.img(k) });
+    E.push({ k: k, s: s, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: rand() * 2, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 1 + rand(), tick: 1, img: H.img(k), shy: !restlessRoll(e, k), door: !!door });
     if (H.see) H.see(M.id, k.speciesNo);   // a sighting: the first of a species on this map today counts for a city favour
     return true;
   }
   let stir = 0, stirSpent = false, stirTick = 0;   // rare grass: stand in a sparkling patch and something stirs; it comes out once per visit
   function reset(e) { if (duel) abortDuel('You left the duel.'); VFX.clear(); GH = []; E = []; FX = []; PR = []; OFF = []; mapId = e.M.id; spawnT = 3; stir = 0; stirSpent = false; st.atk = null; st.cd = 0; st.vcd = 0; verb = null; st.veil = 0; walls = []; if (wildOk(e)) for (let i = 0; i < 4; i++) spawnOne(e, 7);
-    if (wildOk(e) && e.M.id === 'town' && (H.game().state.caught.length <= 1 || (H.doorCritter && H.doorCritter()))) spawnOne(e, 0, null, false, [6, 10]); }   // a new game, or a day you lit the window: one wild critter waits in the grass by your door (Meaning: the first thing kept is at home; what comes to the one who keeps)
+    if (wildOk(e) && e.M.id === 'town' && (H.game().state.caught.length <= 1 || (H.doorCritter && H.doorCritter()))) spawnOne(e, 0, null, false, [6, 10], H.game().state.caught.length <= 1); }   // a new game, or a day you lit the window: one wild critter waits in the grass by your door (Meaning: the first thing kept is at home; what comes to the one who keeps)
   const wildOk = (e) => e.M.rate > 0 && !e.M.cave && !e.M.interior;
   const num = (x, y, text, col) => FX.push({ k: 'num', x: x, y: y, text: text, col: col, t: 0 });
   function heroPos() { const f = lastEnv.FOL; return { x: f.x + (f.ox || 0), y: f.y + (f.oy || 0) }; }
@@ -197,16 +200,17 @@ const ACT = (() => {
       if (a.kind === 'status') { const key = { burn: 'burn', weaken: 'weak', daze: 'daze', sap: 'sap' }[mv.effect]; if (key) { m.s[key] = mv.effect === 'daze' ? 2 : 3; if (key === 'daze') m.open = OPEN_S; } else if (mv.effect === 'heal') { hero.hp = Math.min(hero.max, hero.hp + Math.round(hero.max * 0.28)); } else if (mv.effect === 'fortify') hero.fort = 4; }
       const dmg = before - m.s.hp; num(m.x, m.y - 26, String(dmg), dmg >= 40 ? '#FFD86B' : '#FFFFFF'); if (H.sfx && dmg > 0) H.sfx('hit');
       if (dmg > 0) { const big = heavy || mult > 1; VFX.impact(EL, HEX, m.x, m.y - 14, big); VFX.burst(EL, HEX, m.x, m.y - 14, big ? 14 : 8, a.dir[0], a.dir[1], big ? 1.3 : 1); VFX.shake(a.dir[0], a.dir[1], heavy ? 7 : (mult > 1 ? 5 : 3)); VFX.hitStop(heavy ? 0.09 : 0.05); if (mult > 1) num(m.x, m.y - 42, 'Strong!', '#FFD86B'); else if (mult < 1) num(m.x, m.y - 42, 'Weak', '#9FB0D0'); }
-      m.flash = 0.16; m.mode = 'chase'; m.t = 0; const d = Math.hypot(m.x - o.x, m.y - o.y) || 1, kb = (heavy ? 1.3 : 0.7) * e.TS * ((BEH[m.k.element.name] || BDEF).kb || 1); m.kx = (m.x - o.x) / d * kb * 6; m.ky = (m.y - o.y) / d * kb * 6;
+      m.flash = 0.16; m.mode = 'chase'; m.t = 0; m.shy = false; m.bestD = 1e9; m.progT = 0;   // struck first, it fights const d = Math.hypot(m.x - o.x, m.y - o.y) || 1, kb = (heavy ? 1.3 : 0.7) * e.TS * ((BEH[m.k.element.name] || BDEF).kb || 1); m.kx = (m.x - o.x) / d * kb * 6; m.ky = (m.y - o.y) / d * kb * 6;
       if (m.s.hp <= 0) kill(m, e);
     });
   }
   function kill(m, e) {
     const stays = !m.duel && (!!m.forceKeep || !!(H.worthy && H.worthy(m.k)));   // a wild critter you do not keep yet sits down instead of bursting
+    if (stays && m.settled && H.sfx) H.sfx('stir', 659);   // it came to you: no blow, it settles into light
     if (!stays) VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 14, true);   /* a critter that turns to light has no hit effect: its own white burst is the impact */ if (!stays) VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 14, 16, 0, 0, 1.2);
     if (!stays) { E.splice(E.indexOf(m), 1); for (let i = 0; i < 8; i++) FX.push({ k: 'puff', x: m.x, y: m.y - 10, vx: (rand() - 0.5) * 80, vy: -20 - rand() * 50, t: 0, col: m.k.element.color }); }
     if (m.duel) {   // a trainer's critter: its XP is paid when the duel ends, there is nothing to keep
-      duel.down += 1; duel.koXp[hero.k.seed] = (duel.koXp[hero.k.seed] || 0) + 8 + 2 * (m.k.lv || 1) + 5 * (m.k.stage || 1);
+      duel.down += 1; duel.koXp[hero.k.seed] = (duel.koXp[hero.k.seed] || 0) + 8 + 2 * (duel.tr.xpLv || m.k.lv || 1) + 5 * (m.k.stage || 1);   /* full review 07, item 3: a retuned duel pays at its old level */
       if (duel.down >= duel.queue.length) endDuel(true); else duel.next = 1.3;
       return;
     }
@@ -253,7 +257,7 @@ const ACT = (() => {
       m.readyT += dt;
       if (dist < PICK_R * e.TS && performance.now() - (m.refusedAt || 0) > 2000) {
         const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
-        if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
+        if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e, r.joined); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
         // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
         m.refusedAt = performance.now();
         if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
@@ -267,10 +271,12 @@ const ACT = (() => {
   // The ready light takes the critter's shape where it fell (KW_FORM_S), its name rises in its type colour (KW_NAME_S), it trots to your side and walks with you
   // about KW_WITH_S, then walks off toward home (H.homeward: the exit on the road to Sproutvale) and fades. The world never pauses and nothing is tapped. Reduce motion: the name only.
   const KW_FORM_S = 0.4, KW_NAME_S = 1.5, KW_WITH_S = 3, KW_LEAVE_S = 2.4, KW_SPD = 96;
-  function keptWalker(m, e) {
+  function keptWalker(m, e, joined) {
     const calm = !!(H.still && H.still());
-    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? 'name' : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm });
+    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? 'name' : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm, joined: !!joined });
   }
+  // "Go home" from the pocket (full review 07, item 2): the critter walks off the map toward Sproutvale, as a kept critter does
+  function sendHome(k) { const e = lastEnv; if (!e || !k || !e.FOL) return false; const o = heroPos(); KW.push({ k: k, x: o.x + 18, y: o.y + 4, t: KW_FORM_S, ph: 'with', withT: KW_WITH_S, leaveT: 0, fdir: 'down', side: 1, calm: false }); return true; }
   function stepKept(e, dt) {
     if (!KW.length) return;
     const o = heroPos(), TS = e.TS;
@@ -281,7 +287,8 @@ const ACT = (() => {
       let tx, ty, spd = KW_SPD;
       if (w.ph === 'with') {   // a step behind and beside the one you walk with
         const f = DIRS[e.FOL.dir] || DIRS.down; tx = o.x - f[0] * TS * 0.9 + (-f[1]) * TS * 0.8 * w.side; ty = o.y - f[1] * TS * 0.9 + f[0] * TS * 0.8 * w.side;
-        w.withT += dt; if (w.withT >= KW_WITH_S) { w.ph = 'leave'; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * TS; return; }   // it turns for home on the next frame
+        w.withT += dt; if (w.withT >= KW_WITH_S && w.joined) { w.gone = true; return; }   // it walks with you now (one of your walkers): it joins them
+        if (w.withT >= KW_WITH_S) { w.ph = 'leave'; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * TS; return; }   // it turns for home on the next frame
       } else { tx = w.hx; ty = w.hy; spd = KW_SPD * 0.8; w.leaveT += dt; if (w.leaveT >= KW_LEAVE_S) w.gone = true; }
       const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
       if (d > 3) { const s = Math.min(d, spd * dt); w.x += dx / d * s; w.y += dy / d * s; w.fdir = dir8(dx, dy); w.moving = true; } else { w.moving = false; if (w.ph === 'with') w.fdir = e.FOL.dir || w.fdir; else w.gone = true; }   // leaving: at the exit it has gone through (a tile past the edge, out of sight)
@@ -378,7 +385,7 @@ const ACT = (() => {
     const s = g.newBattle(lead(), k, 0).s[1]; s.label = d.tr.name + "'s " + k.name; d.lastFoe = s; s.max = Math.round(s.max * duelK().hp); s.hp = s.max;
     const p = e.P, n = d.npc, ex = d.tr.tower && e.M.exits && e.M.exits[0], door = ex && (ex.edge === 's' || ex.edge === 'n') ? { x: ((ex.a + ex.b) / 2 + 0.5) * e.TS, y: (ex.edge === 's' ? e.M.H - 1.6 : 1.6) * e.TS } : null;   // a visitor comes in at the door
     const bx = door ? door.x : (n ? (n.x + 0.5) * e.TS : p.x), by = door ? door.y : (n ? (n.y + 0.9) * e.TS : p.y), a0 = Math.atan2(p.y - by, p.x - bx); let best = null;
-    for (const r of [2.2, 1.6, 3, 1]) for (let i = 0; i < 8 && !best; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = bx + Math.cos(a) * r * e.TS, y = by + Math.sin(a) * r * e.TS; if (tileFree(e, x, y)) best = { x: x, y: y }; }
+    for (const r of (d.tr.leader ? [3, 2.2, 1.6, 1] : [2.2, 1.6, 3, 1])) for (let i = 0;   /* a keeper's critters come out 3 tiles in front of her (full review 07, item 6) */ i < 8 && !best; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = bx + Math.cos(a) * r * e.TS, y = by + Math.sin(a) * r * e.TS; if (tileFree(e, x, y)) best = { x: x, y: y }; }
     if (!best) best = { x: bx, y: by };
     E.push({ k: k, s: s, x: best.x, y: best.y, hx: best.x, hy: best.y, mode: 'chase', t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 1.2, tick: 1, img: H.img(k), duel: true });
     num(best.x, best.y - 36, d.tr.name + ' sent out ' + k.name + '!', '#FFFFFF'); if (H.sfx) { if (!d.tr.tower) H.sfx('claim'); else if (d.idx > 1) H.sfx('knock'); }   // the Watch: a knock at the door, not a trainer's call
@@ -387,7 +394,7 @@ const ACT = (() => {
   function startDuel(o) {
     if (!armed || !hero || duel || !lastEnv) return false;
     const e = lastEnv; duel = { tr: o.tr, npc: o.npc || null, queue: o.tr.team.slice(), idx: 0, down: 0, part: {}, koXp: {}, next: 0.9, party: o.party || null, surge: o.surge || null, lastFoe: null,
-      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : (o.tr.watch ? { len: window.__nightS || 30, t: 0 } : null) };   // the keeper's watch (Orlen, Hale): about 30 s, from full HP; still standing at dawn, they step aside   // a night of the Watch is kept by lasting it: at dawn the visitors go
+      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : (o.tr.watch ? { len: window.__nightS || o.tr.watchS || 30, t: 0 } : null) };   // the keeper's watch (Orlen, Hale): about 30 s, from full HP; still standing at dawn, they step aside   // a night of the Watch is kept by lasting it: at dawn the visitors go
     mapId = e.M.id; E = []; PR = []; OFF = []; FX = []; st.calm = 0; st.swapIn = null;
     if (o.tr.watch) Object.keys(team).forEach((sd) => { const c = team[sd]; if (c && c.side) c.side.hp = c.side.max; });   // the keeper's watch starts at full HP
     if (o.tr.tower && H.sfx) H.sfx('knock');   // the visitor comes in with a knock, before the night's track
@@ -408,13 +415,31 @@ const ACT = (() => {
     if (d.tr.tower && hero) H.game().actTowerHold([hero].concat(benchSides()));
     if (why && H.toast) H.toast(why + (d.tr.tower ? ' Your HP is kept; the night starts over.' : ' No reward.'));
   }
+  // ---- shy critters (full review 07, item 1; Meaning: the rare thing comes to the one who stays) ----
+  let stillT = 0;
+  function clearLine(e, a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / 8); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; if (e.solidAt(Math.floor(x / e.TS), Math.floor(y / e.TS))) return false; } return true; }
+  // returns true when it handled this frame. Stand still within SHY_R tiles and it comes to you (no blow); walk near it and it drifts away, slower than you walk.
+  function shyStep(m, e, dt, near, o, p) {
+    const TS = e.TS, still = stillT >= SHY_STILL_S && st.calm <= 0 && st.down <= 0 && !duel, dO = Math.hypot(o.x - m.x, o.y - m.y), dP = Math.hypot(p.x - m.x, p.y - m.y), tg = dO <= dP ? o : p, d = Math.min(dO, dP) || 1, ux = (tg.x - m.x) / d, uy = (tg.y - m.y) / d;
+    if (still && near < SHY_R * TS) { m.come = true; if (d > 0.85 * TS) { walk(m, e, ux * SHY_COME * TS, uy * SHY_COME * TS, dt); m.dx = ux; m.dy = uy; } else settle(m, e); return true; }
+    m.come = false;
+    if (stillT < SHY_STILL_S && near < 3 * TS) { walk(m, e, -ux * SHY_DRIFT * TS, -uy * SHY_DRIFT * TS, dt); m.dx = -ux; m.dy = -uy; return true; }
+    return false;   // too far to notice you: it wanders as before
+  }
+  // it reached you: if the day's light can pay for it and it is not kept yet, it settles into the gather (paid like a knock-out); otherwise it visits (half XP) and goes back into the grass
+  function settle(m, e) {
+    m.come = false; const worthy = !!(H.worthy && H.worthy(m.k)), pay = !H.canPay || H.canPay(m.k);
+    if (worthy && pay) { m.forceKeep = true; m.settled = true; kill(m, e); return; }
+    if (H.onKill && hero) H.onKill(m.k, hero.k, true);
+    m.mode = 'leave'; m.leaveT = 2.4; m.shy = false;
+  }
   function step(e) {
     on = false; lastEnv = e;
     armed = false;
     if (!enabled() || !e.fol || (e.M.interior && !e.M.duelHall)) { /* the Watch's lobby is the one room a duel runs in */ VFX.clear(); if (duel) abortDuel(''); if (E.length) { E = []; FX = []; PR = []; OFF = []; mapId = ''; VFX.clear(); } if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }
     mkHero(); if (!hero) return; armed = true;
     if (!wildOk(e) && !duel) { VFX.clear(); if (E.length) { E = []; FX = []; PR = []; OFF = []; } mapId = ''; if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }   // a quiet place (city, cave): nothing roams here
-    on = true; const dt = e.dt, g = H.game();
+    on = true; const dt = e.dt, g = H.game(); stillT = (typeof WORLD !== 'undefined' && WORLD.moving && WORLD.moving()) ? 0 : stillT + dt;
     if (mapId !== e.M.id) { reset(e); KW = []; }
     stepKept(e, dt);
     if (VFX.freeze(dt)) return;   // hit-stop: a blow freezes the fight for a few frames
@@ -447,14 +472,18 @@ const ACT = (() => {
       if (m.mode === 'down') { stepDown(m, e, dt); return; }   // sitting where it fell: kept if you stay, gone if you do not
       if (m.mode === 'leave') { m.leaveT -= dt; const o = heroPos(), d = Math.hypot(m.x - o.x, m.y - o.y) || 1; m.dx = (m.x - o.x) / d; m.dy = (m.y - o.y) / d; walk(m, e, m.dx * 46, m.dy * 46, dt); if (m.leaveT <= 0) { E.splice(E.indexOf(m), 1); for (let i = 0; i < 5; i++) FX.push({ k: 'puff', x: m.x, y: m.y - 10, vx: (rand() - 0.5) * 50, vy: -10 - rand() * 30, t: 0, col: m.k.element.color }); } return; }   // it got up and wandered off
       if (m.frozen > 0) { m.frozen -= dt; return; }   // held in the ice: no step, no attack
-      if (m.calmT > 0) { m.calmT -= dt; m.mode = 'idle'; return; }   // in the petals: it has forgotten the fight for a moment
+      if (m.calmT > 0) { m.calmT -= dt; m.mode = 'idle'; if (m.homing) { const hd = Math.hypot(m.hx - m.x, m.hy - m.y); if (hd > 6) walk(m, e, (m.hx - m.x) / hd * 40, (m.hy - m.y) / hd * 40, dt); else m.homing = false; } return; }   // in the petals: it has forgotten the fight for a moment
       if (m.pull > 0) m.pull -= dt;
       if (m.rooted > 0) { m.rooted -= dt; const o0 = heroPos(); if (hero.hp > 0 && hero.hp < hero.max && Math.hypot(m.x - o0.x, m.y - o0.y) < 1.6 * e.TS) { m.feed = (m.feed || 0) + dt; if (m.feed >= 0.5) { m.feed = 0; const h = Math.max(1, Math.round(hero.max * 0.02)); hero.hp = Math.min(hero.max, hero.hp + h); num(o0.x, o0.y - 34, '+' + h, '#A7F04A'); } } }   // the roots feed you back while you stay beside what they hold
       if (Math.abs(m.kx) + Math.abs(m.ky) > 1) { walk(m, e, m.kx, m.ky, dt); m.kx *= 0.82; m.ky *= 0.82; } else { m.kx = 0; m.ky = 0; }
       m.tick -= dt; if (m.tick <= 0) { m.tick = 1; if (m.s.burn || m.s.sap || m.s.weak || m.s.daze) { const b = { s: [m.s, dummy()], log: [], round: 1, over: false }, h = m.s.hp; g.endRound(b); if (m.s.hp < h) num(m.x, m.y - 26, String(h - m.s.hp), '#FF9A5A'); if (m.s.hp <= 0) { kill(m, e); return; } } }
       const dp = Math.hypot(p.x - m.x, p.y - m.y), dh = Math.hypot(hp0.x - m.x, hp0.y - m.y), near = Math.min(dp, dh);
-      if (m.mode === 'idle') { if ((near < 5 * e.TS || m.duel) && st.calm <= 0 && st.down <= 0) { m.mode = 'chase'; m.t = 0; m.s.__alert = 0.5; } else { if (m.t > 1.5) { m.t = 0; const r = rand(); m.dx = r < 0.4 ? 0 : (rand() - 0.5) * 2; m.dy = r < 0.4 ? 0 : (rand() - 0.5) * 2; } if (Math.hypot(m.x - m.hx, m.y - m.hy) > 4 * e.TS) { m.dx = Math.sign(m.hx - m.x); m.dy = Math.sign(m.hy - m.y); } walk(m, e, m.dx * 26, m.dy * 26, dt); } }
-      else { if ((!m.duel && near > 9 * e.TS) || st.calm > 0 || st.down > 0) { m.mode = 'idle'; m.tele = 0; m.dash = 0; return; } think(m, e, dt, p, hp0, dp, dh); }
+      if (m.mode === 'idle' && m.shy && !m.duel) { if (shyStep(m, e, dt, near, hp0, p)) return; }
+      else if (m.mode === 'idle') { if ((near < 5 * e.TS || m.duel) && st.calm <= 0 && st.down <= 0) { m.mode = 'chase'; m.t = 0; m.s.__alert = 0.5; m.bestD = near; m.progT = 0; } else { if (m.t > 1.5) { m.t = 0; const r = rand(); m.dx = r < 0.4 ? 0 : (rand() - 0.5) * 2; m.dy = r < 0.4 ? 0 : (rand() - 0.5) * 2; } if (Math.hypot(m.x - m.hx, m.y - m.hy) > 4 * e.TS) { m.dx = Math.sign(m.hx - m.x); m.dy = Math.sign(m.hy - m.y); } walk(m, e, m.dx * 26, m.dy * 26, dt); } }
+      else { if ((!m.duel && near > 9 * e.TS) || st.calm > 0 || st.down > 0) { m.mode = 'idle'; m.tele = 0; m.dash = 0; return; }
+        // full review 07, item 15: a chaser that has not closed in for 2 s (a tree between you) gives up and walks home, calm for 6 s
+        if (!m.duel) { const B0 = BEH[m.k.element.name] || BDEF; if (near < (m.bestD || 1e9) - 0.3 * e.TS || m.tele > 0 || m.dash > 0 || near < 3 * e.TS || B0.keep || B0.still || B0.leash) { m.bestD = Math.min(m.bestD || 1e9, near); m.progT = 0; } else { m.progT = (m.progT || 0) + dt; if (m.progT >= 2) { m.mode = 'idle'; m.calmT = 6; m.homing = true; m.tele = 0; m.dash = 0; m.progT = 0; m.bestD = 1e9; return; } } }
+        think(m, e, dt, p, hp0, dp, dh); }
     });
     if (hero.__hurt) hero.__hurt = Math.max(0, hero.__hurt - dt);
     { const hp2 = heroPos(); OFF.slice().forEach((o) => { o.t += dt;
@@ -468,10 +497,10 @@ const ACT = (() => {
       if (q.t > 2.4 || !tileFree(e, q.x, q.y + 12)) { const w = wallAt(q.x, q.y + 12); if (w) { w.hp -= 1; VFX.impact('Stone', '#A8A29E', q.x, q.y, false); } PR.splice(PR.indexOf(q), 1); return; }   // a wall takes the shot
       if (Math.min(Math.hypot(hp1.x - q.x, hp1.y - 12 - q.y), Math.hypot(e.P.x - q.x, e.P.y - 12 - q.y)) < 0.6 * e.TS && hero.hp > 0 && st.down <= 0) { PR.splice(PR.indexOf(q), 1); if (q.m && q.m.s.hp > 0) hurtHero(q.m, q.mul); } });
     // rare grass (Meaning: the rare thing comes to the one who stays): while your critter stands in sparkling grass and no wild critter is near, the patch stirs for about 2.2 s, then a rare one comes out of it; once per visit
-    if (!duel && wildOk(e) && !stirSpent) { const o = heroPos(), inZ = (q) => { const x = Math.floor(q.x / e.TS), y = Math.floor(q.y / e.TS), rr = e.M.rare; return (e.M.grid[y] && e.M.grid[y][x] === 'Z') || !!(rr && x >= rr.x && x < rr.x + rr.w && y >= rr.y && y < rr.y + rr.h); }, hz = inZ(o), pz = inZ(e.P), src = hz ? o : e.P, tx = Math.floor(src.x / e.TS), ty = Math.floor(src.y / e.TS), onZ = hz || pz, near = live().some((m) => Math.hypot(m.x - src.x, m.y - src.y) < 4 * e.TS);   // you or your critter in the patch
+    if (!duel && wildOk(e) && !stirSpent) { const o = heroPos(), inZ = (q) => { const x = Math.floor(q.x / e.TS), y = Math.floor(q.y / e.TS), rr = e.M.rare; return (e.M.grid[y] && e.M.grid[y][x] === 'Z') || !!(rr && x >= rr.x && x < rr.x + rr.w && y >= rr.y && y < rr.y + rr.h); }, hz = inZ(o), pz = inZ(e.P), src = hz ? o : e.P, tx = Math.floor(src.x / e.TS), ty = Math.floor(src.y / e.TS), onZ = hz || pz, near = live().some((m) => !m.shy && Math.hypot(m.x - src.x, m.y - src.y) < 4 * e.TS && clearLine(e, m, src));   // a shy one does not stop the stir, nor one with no straight line to you (full review 07, item 15)   // you or your critter in the patch
       if (onZ && !near) { stir = Math.min(1, stir + dt / 2.2); stirTick += dt; if (stirTick >= 0.45 && stir < 1) { stirTick = 0; if (H.sfx) H.sfx('stir', 523 * (1 + 0.5 * stir)); } if (stir >= 1) { stirTick = 0; stir = 0; stirSpent = true; const cells = []; for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++) if (e.M.grid[y] && e.M.grid[y][x] === 'Z' && (x !== tx || y !== ty)) cells.push([x, y]);
-          const c = cells.length ? cells[Math.floor(rand() * cells.length)] : [tx, ty], k = H.foe(e.M.types || [], lead(), true);
-          if (k) { const sd = H.game().newBattle(lead(), k, 0).s[1]; sd.label = 'Wild ' + k.name; E.push({ k: k, s: sd, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0.6, tele: 0, cd: 1.5, tick: 1, img: H.img ? H.img(k) : null, id: Date.now() % 100000, rare: true, woke: true }); FX.push({ k: 'wake', x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.5) * e.TS, t: 0 }); if (H.sfx) H.sfx('rare'); } } }
+          const c = cells.length ? cells[Math.floor(rand() * cells.length)] : [tx, ty], k = H.foe(e.M.types || [], lead(), true, regionOf(e.M));
+          if (k) { const sd = H.game().newBattle(lead(), k, 0).s[1]; sd.label = 'Wild ' + k.name; E.push({ k: k, s: sd, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0.6, tele: 0, cd: 1.5, tick: 1, img: H.img ? H.img(k) : null, id: Date.now() % 100000, rare: true, woke: true, shy: true }); FX.push({ k: 'wake', x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.5) * e.TS, t: 0 }); if (H.sfx) H.sfx('rare'); } } }
       else stir = Math.max(0, stir - dt * 1.5); }
     // respawns
     spawnT -= dt; if (spawnT <= 0) { spawnT = 6; if (!duel && live().length < 4 && wildOk(e)) spawnOne(e, 8); }
@@ -542,7 +571,7 @@ const ACT = (() => {
     drawVerb(e);
     // your critter: health bar and guard bubble
     const o = heroPos(), x = e.snap(o.x - e.cx), y = e.snap(o.y - e.cy);
-    c.fillStyle = '#1E2A4A'; c.fillRect(x - 15, y - 44, 30, 6); c.fillStyle = st.down > 0 ? '#9FB0D0' : (hero.hp / hero.max > 0.5 ? '#A7F04A' : (hero.hp / hero.max > 0.25 ? '#FFD86B' : '#FF6B6B')); c.fillRect(x - 14, y - 43, Math.max(0, Math.round(28 * hero.hp / hero.max)), 4);
+    if (!duel) { c.fillStyle = '#1E2A4A'; c.fillRect(x - 15, y - 44, 30, 6); c.fillStyle = st.down > 0 ? '#9FB0D0' : (hero.hp / hero.max > 0.5 ? '#A7F04A' : (hero.hp / hero.max > 0.25 ? '#FFD86B' : '#FF6B6B')); c.fillRect(x - 14, y - 43, Math.max(0, Math.round(28 * hero.hp / hero.max)), 4); }   // in a duel your lead's bar sits in the duel box instead (full review 07, item 6)
     if (e.fol && e.fol.img && e.fol.img.complete && GH.length) { const hh = Math.round(30 * e.fol.img.height / Math.max(1, e.fol.img.width)); GH.forEach((q) => { c.globalAlpha = 0.4 * (1 - q.t / 0.2); c.drawImage(e.fol.img, e.snap(q.x - e.cx - 15), e.snap(q.y - e.cy - hh), 30, hh); }); c.globalAlpha = 1; }
     if (duel) { const bs = benchSides(); if (bs.length) { const w = bs.length * 8 + 3, sx = x - Math.round(w / 2); c.fillStyle = '#2B1E12'; c.fillRect(sx, y - 39, w, 10); c.fillStyle = '#F2E7CD'; c.fillRect(sx + 1, y - 38, w - 2, 8); bs.forEach((b, i) => { const mx = sx + 2 + i * 8; if (b.hp > 0) { c.fillStyle = b.k.element.color; c.fillRect(mx, y - 37, 6, 6); } else { c.fillStyle = '#2B1E12'; c.fillRect(mx, y - 37, 6, 6); c.fillStyle = '#F2E7CD'; c.fillRect(mx + 1, y - 36, 4, 4); } }); } }   // the bench as marks under the lead's bar (UI rework phase 4): a type colour each, grey when it cannot fight
     if (hero.guard) VFX.shield(c, x, y, e.t, hero.k.element.color);
@@ -576,12 +605,12 @@ const ACT = (() => {
     });
   }
   return {
-    bind, step, items, drawFx, active, attack, swapTo, startDuel, giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    bind, step, items, drawFx, active, attack, swapTo, startDuel, simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
     verbName: (type) => VERB_NAME[type] || '', verbNames: () => Object.assign({}, VERB_NAME),
     nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
-    kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
+    sendHome, kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
     keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
-    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, watch: !!duel.tr.watch, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, watch: !!duel.tr.watch, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) if (spawnOne(lastEnv, 7, elem, rare)) E[E.length - 1].shy = !!window.__shy; } /* placed by a test: restless (they fight, as before) unless the test asks for shy ones */, spawnNatural: () => !!lastEnv && spawnOne(lastEnv, 0), shyInfo: () => ({ stillT: stillT, calm: st.calm, down: st.down, moving: typeof WORLD !== 'undefined' && WORLD.moving() }), orbs: () => OFF, get shots() { return PR; }, BEH,
     fighting: () => !!duel || E.some((m) => m.mode === 'chase'), verbReady: () => !!(on && hero && verbOf() && st.vcd <= 0 && hero.hp > 0),
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
     cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, get down() { return st.down > 0; },

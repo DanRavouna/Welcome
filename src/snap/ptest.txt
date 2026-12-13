@@ -4,7 +4,7 @@ level-up toast:  | level 3
 north at Lv3 -> town
 south (Ember) at Lv3 -> town
 tide sign: sign | East: Tide Shore, then Coralbay.
-wren before Ivy: I am Wren. This is my garden. / The beds take their time.
+wren before Ivy: I am Wren. This is my garden. / The beds take their time. / My critters get restless while they wait. Spar with them?
 wren win (settle): | essence + 20 | xp + 10 | seals [] | sealed flag: None
 same day: The forest needs rest. Visit me again tomorrow.
 rematch (settle): essence + 20 | seals [] | no second seal flag: True

@@ -1060,7 +1060,7 @@ const WORLD = (() => {
           n.declined = true; // one sighting per visit: resets when you re-enter the map
           n.alert = 0.8; paused = true; input.jx = 0; input.jy = 0; if (opts.onAlert) opts.onAlert(n);
           setTimeout(() => { n.alert = 0; if (opts.onSpotted) opts.onSpotted(n); }, 750);
-        }
+        } else if (opts.canGlance && Math.hypot(P.x / TS - (n.x + 0.5), P.y / TS - (n.y + 0.9)) < 3 && opts.canGlance(n)) facePlayer(n);   // full review 07, item 8: a trainer at work glances up as you pass; no "!", no music, you choose when to talk
       } else if (!n.leader) { n.turnT -= dt; if (n.turnT <= 0) { n.turnT = 2.5 + Math.random() * 4; n.dir = ['down', 'left', 'right', 'down'][Math.floor(Math.random() * 4)]; } }
     });
     const n = nearest(); const nk = n ? (n.place ? n.place.id : (n.obj ? 'obj' + n.obj.id : n.npc ? 'npc' + n.npc.id : (n.sign ? 'sign' + n.sign.x + ',' + n.sign.y : n.kind + n.x + ',' + n.y))) : null;

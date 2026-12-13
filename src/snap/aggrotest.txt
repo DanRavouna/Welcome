@@ -1,9 +1,11 @@
-1st sighting -> dialog: Rowan
-after leaving the battle, spotted again? False
-re-entered map -> spotted again (expected): True
+walking into sight -> dialog (only the Arena ladder stops you): False
+talking -> dialog: Rowan
+after leaving the battle, stopped again? False
+re-entered map -> stopped again? False
+the Arena's day rival spots you: True
 won (settle): True
 beaten trainer spots you after re-entry? False
 next day, spots you? False
 talk: Oh, it is you again! You beat me fair and square last time. / I have been training since. Up for a rematch?
-choices: ['Rematch!', 'Not now']
+choices: ['Yes', 'Not now']
 errors: none

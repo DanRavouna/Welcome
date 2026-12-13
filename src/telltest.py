@@ -68,6 +68,10 @@ with sync_playwright() as p:
     tips=[(m,i,l[:90]) for m,i,l in r if TIP.search(l)]
     check('nobody recites a sign (types that live here, what links what, where the gym is)', not tells, tells[:6])
     check('nobody hands out tips', not tips, tips[:6])
+    # full review 07, item 6: a keeper offers practice in her own voice; she never says battle, team or challenge
+    kl=pg.evaluate("""()=>{const out=[];const all=WORLD.allNpcs();for(const m in all)all[m].forEach(n=>{if(!n.leader&&!n.watch)return;['lines','intro','beatenLines','afterLines','notYet'].forEach(k=>(n[k]||[]).forEach(l=>out.push(n.id+': '+l)));['winLine','sealLine'].forEach(k=>{if(n[k])out.push(n.id+': '+n[k])});});return out}""")
+    bad=[l[:90] for l in kl if re.search(r'\b(battles?|teams?|challenges?)\b', l, re.I)]
+    check('no keeper says battle, team or challenge', bool(kl) and not bad, bad[:6])
     check('no page errors', not errs, errs); b.close()
   else:
     # every field a person or a thing says: [map, id, field, line]
@@ -101,6 +105,9 @@ with sync_playwright() as p:
     check('nothing says the meaning out loud', not thesis, len(thesis))
     check('signs name places, not types, gyms, levels or counts', not signs, len(signs))
     check('no leader or keeper asks for the next act', not orders, len(orders))
+    kw=[say(*x) for x in w if x[1] in LEADKEEP and re.search(r'\b(battles?|teams?|challenges?)\b', x[3], re.I)]   # full review 07, item 6
+    for l in kw: print('  keeperwords | '+l)
+    check('no keeper says battle, team or challenge', not kw, len(kw))
     check('none of the retired words is left anywhere in the build', not retired, len(retired))
     check('no prose string has unbalanced parentheses', not parens, len(parens))
     check('no trainer line is said by more than four people', not shared, len(shared))

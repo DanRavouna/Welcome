@@ -1,3 +1,4 @@
+import re
 # UI rework phase 4 (docs/ui-review/07-build-plan.md): the HUD and the controls.
 # The place sign top left; the portrait top right with the level chip under it; essence off the HUD. The action button only when something is near;
 # the floating joystick appears where the left thumb lands and fades on release (logged over real time); the wheel shows marks for quick, heavy and guard
@@ -71,10 +72,11 @@ with sync_playwright() as p:
     pg.evaluate("WORLD.enter('town'); WORLD.setPaused(false)"); pg.wait_for_timeout(900); finish(); pg.evaluate("WORLD.setPaused(false)")
     pg.evaluate("(()=>{const n=Object.values(WORLD.allNpcs()).flat().find(x=>x.id==='rowan');n.declined=false;WORLD.setPos((n.x+0.5)*32,(n.y-3+0.9)*32)})()")
     pg.wait_for_timeout(2500)
+    pg.evaluate("APP.dialog || APP.talk(Object.values(WORLD.allNpcs()).flat().find(x=>x.id==='rowan'))"); pg.wait_for_timeout(100)   # full review 07, item 8: you walk up and talk; only the Arena spots you
     for _ in range(12):
-        if pg.locator('#dlg button', has_text='Battle!').count(): break
+        if pg.locator('#dlg button', has_text=re.compile('^(Spar|Yes)$')).count(): break
         pg.evaluate("APP.advance()"); pg.wait_for_timeout(300)
-    pg.locator('#dlg button', has_text='Battle!').click(timeout=3000); pg.wait_for_timeout(1500)
+    pg.locator('#dlg button', has_text=re.compile('^(Spar|Yes)$')).click(timeout=3000); pg.wait_for_timeout(1500)
     d = pg.evaluate("(()=>{const di=ACT.duelInfo(); const el=document.getElementById('duel'); return {on:ACT.dueling(), total:di&&di.total, marks:el.querySelectorAll('.marks i').length, btn:(el.querySelector('button')||{}).textContent, txt:el.textContent, act:document.getElementById('act-label').textContent, actShown:document.getElementById('act').getBoundingClientRect().width>0, lead:ACT.hero.k.seed}})()")
     ck('a duel starts', d['on'], d)
     ck("the rival's critters are marks in the slip, one each", d['total'] and d['marks'] == d['total'], d)

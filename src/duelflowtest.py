@@ -1,3 +1,4 @@
+import re
 # The real way into a duel: a trainer spots you, the dialog asks, you accept. The world must be playable afterwards (it once stayed paused with the HUD hidden).
 from playwright.sync_api import sync_playwright
 errs=[]
@@ -14,11 +15,12 @@ with sync_playwright() as p:
     pg.evaluate("WORLD.setPaused(false)")
     pg.evaluate("(()=>{const n=Object.values(WORLD.allNpcs()).flat().find(x=>x.id==='rowan');n.declined=false;WORLD.setPos((n.x+0.5)*32,(n.y-3+0.9)*32)})()")
     pg.wait_for_timeout(2500)
+    pg.evaluate("APP.dialog || APP.talk(Object.values(WORLD.allNpcs()).flat().find(x=>x.id==='rowan'))"); pg.wait_for_timeout(100)   # full review 07, item 8: you walk up and talk; only the Arena spots you
     spotted=pg.evaluate("!!APP.dialog")
     for _ in range(12):
-      if pg.locator('#dlg button', has_text='Battle!').count(): break
+      if pg.locator('#dlg button', has_text=re.compile('^(Spar|Yes)$')).count(): break
       pg.evaluate("APP.advance()"); pg.wait_for_timeout(300)
-    pg.locator('#dlg button', has_text='Battle!').click(timeout=3000); pg.wait_for_timeout(1800)
+    pg.locator('#dlg button', has_text=re.compile('^(Spar|Yes)$')).click(timeout=3000); pg.wait_for_timeout(1800)
     st=pg.evaluate("({paused:WORLD.paused, hud:!document.getElementById('hud').hidden, duel:ACT.dueling(), screen:!document.getElementById('screen').hidden, foes:ACT.enemies.length, banner:!document.getElementById('duel').hidden, atk:!document.getElementById('atk').hidden})")
     p0=pg.evaluate("JSON.stringify(WORLD.pos())"); pg.evaluate("(a)=>{WORLD.input.jx=a[0];WORLD.input.jy=a[1]}",[0,1]); pg.wait_for_timeout(500); pg.evaluate("WORLD.input.jx=0;WORLD.input.jy=0"); moved=p0!=pg.evaluate("JSON.stringify(WORLD.pos())")
     print('critter-lead' if lead else 'classic', '| spotted:', spotted, '| after accepting:', st, '| can move:', moved)

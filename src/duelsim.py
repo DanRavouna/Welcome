@@ -20,7 +20,7 @@ JS = """(cfg) => { const g = APP.game, rand = Math.random; const power = (k) => 
   const G = Object.create(g); G.actDuelEnd = () => []; G.actTowerHold = () => {};
   for (const id of cfg.ids) {
     let tr; if (id.indexOf('floor:') === 0) { const f = g.towerFloor(+id.slice(6)); g._teams = {}; tr = { id: f.id, name: f.name, team: g.teamFor(f).slice(), stage: f.stage, lv: f.lv, reward: 0, tower: true, floor: f.floor, boss: !!f.warden }; }
-    else { const n = all.find(x => x.id === id); g._teams = {}; const ov = cfg.lv[id] || cfg.lv['*']; const nn = Object.assign({}, n, cfg.team || {}); tr = { id: n.id, name: n.name, team: g.teamFor(nn).slice(), stage: nn.stage, lv: ov || n.lv || 1, reward: 0, leader: !!n.leader, boss: !!n.boss }; }
+    else { const n = all.find(x => x.id === id && (x.trainer || x.leader || x.team)) || all.find(x => x.id === id);   /* two people share some ids (Pell the shop and Delver Rook, Odo and Lampkeeper Una): take the one who duels */ g._teams = {}; const ov = cfg.lv[id] || cfg.lv['*']; const nn = Object.assign({}, n, cfg.team || {}); tr = { id: n.id, name: n.name, team: g.teamFor(nn).slice(), stage: nn.stage, lv: ov || n.lv || 1, reward: 0, leader: !!n.leader, boss: !!n.boss, watch: !!n.watch, watchS: n.watchS || 0 }; }   // full review 07, item 4: Orlen and Hale are watches (won at dawn)
     out[id] = {};
     for (const policy of cfg.bots) { let wins = 0, tsum = 0, hpLeft = 0;
       for (let t = 0; t < cfg.n; t++) {
@@ -28,7 +28,7 @@ JS = """(cfg) => { const g = APP.game, rand = Math.random; const power = (k) => 
         ACT.bind({ game: () => G, enabled: () => true, lead: () => cur, bench: () => party.filter(k => k !== cur), kOf: (sd) => party.find(k => k.seed === sd), setLead: (sd) => { cur = party.find(k => k.seed === sd) || cur; }, img: () => ({ complete: false }), foe: () => null, duelDone: (tr2, npc, won) => { res = !!won; } });
         const crit = { x: 400, y: 400, ox: 0, oy: 0, dir: 'right' }, human = { x: 370, y: 400, dir: 'right' }, M = { id: 'sim' + t, interior: false, cave: false, rate: 0, W: 60, H: 60, grid: [], types: [] };
         const env = { M: M, TS: 32, P: human, FOL: crit, lead: true, fol: true, dt: 0.05, solidAt: () => false };
-        ACT.step(env); if (!ACT.startDuel({ tr: tr })) { res = false; }
+        if (ACT.simReset) ACT.simReset(); ACT.step(env); if (!ACT.startDuel({ tr: tr })) { res = false; }
         let time = 0, lastSel = -1; const sim = { hold: 0 };
         while (res === null && time < 200) {
           time += 0.05; const foe = ACT.enemies.find(m => m.duel), h = ACT.hero;
@@ -100,6 +100,7 @@ def _member(m):
 PARTY = [_member(m) for m in os.environ.get('PARTY', '').split(',') if m] or None
 with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(); pg.goto(HTML); pg.wait_for_timeout(1200)
+    if os.environ.get('NIGHT'): pg.evaluate('window.__nightS = %s' % float(os.environ['NIGHT']))   # env NIGHT=45 tries another length of night for the Watch and the keeper's watch (sim only)
     dd = os.environ.get('DUEL')
     if dd: hp, dm, pc = [float(x) for x in dd.split(',')]; pg.evaluate('window.__duel = {hp: %s, dmg: %s, pace: %s}' % (hp, dm, pc))
     r = pg.evaluate(JS, {'hst': hst, 'hlv': hlv, 'n': N, 'ids': ids, 'lv': LVS, 'bots': BOTS, 'party': PARTY, 'wheel': float(os.environ.get('WHEEL', '0.6')), 'team': TEAM})

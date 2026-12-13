@@ -1,3 +1,4 @@
+import re
 # Progression: level gates on zones, level-up, leader and seal flow, the Fire-keeper banner, reload.
 from playwright.sync_api import sync_playwright
 errors=[]
@@ -40,7 +41,7 @@ with sync_playwright() as p:
           const reward=n.leader?(seals.indexOf(n.id)===-1?n.firstReward:n.reward):(cleared.indexOf(n.id)===-1?n.reward+(n.bonus||0):Math.ceil(n.reward/2));
           const me=g.state.caught[0]; const nb=g.newBattle(g.make(me.seed,me.stage,me.lv||1), g.make(team[0],n.stage,n.lv||1), 0); if(won) nb.s[1].hp=0; else nb.s[0].hp=0;
           return g.actDuelEnd({id:n.id,name:n.name,team:team,stage:n.stage,lv:n.lv||1,reward:reward,winLine:n.winLine,leader:!!n.leader,boss:!!n.boss}, won, {lead:nb.s[0],foe:nb.s[1],bench:[],part:{[me.seed]:true},koXp:{}});}""", [nid, won])
-    pg.wait_for_timeout(100); pg.locator('#dlg-choices button', has_text='Battle!').click(); pg.wait_for_timeout(250)
+    pg.wait_for_timeout(100); pg.locator('#dlg-choices button', has_text=re.compile('^(Spar|Yes)$')).click(); pg.wait_for_timeout(250)
     x0=pg.evaluate("APP.game.state.xp"); e0=pg.evaluate("APP.game.state.essence")
     lines=settle('wren')
     print('wren win (settle):', '| essence +', pg.evaluate("APP.game.state.essence")-e0, '| xp +', pg.evaluate("APP.game.state.xp")-x0, '| seals', pg.evaluate("APP.game.state.npc.seals"), '| sealed flag:', pg.evaluate("APP.game.state.justSealed"))

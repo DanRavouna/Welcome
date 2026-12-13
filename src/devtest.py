@@ -32,9 +32,10 @@ with sync_playwright() as p:
   print('override is browser-only (not in the save):', pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('critter-roll:v2'))).indexOf('levels')===-1"), '| stored:', pg.evaluate("localStorage.getItem('critter-roll:dev')"))
   # 2) no trainer challenges
   def alerted():
-    pg.evaluate("WORLD.enter('route-mf'); WORLD.npcs.forEach(n=>{n.declined=false;n.alert=0}); const n=WORLD.npcs.find(x=>x.id==='kai'); WORLD.setPaused(false); WORLD.setPos((n.x+0.5)*WORLD.TS,(n.y-2+0.5)*WORLD.TS)")
+    # only the Arena ladder spots you (full review 07, item 8): the day's rival, walked into from the front
+    pg.evaluate("WORLD.enter('arena'); WORLD.npcs.forEach(n=>{n.declined=false;n.alert=0}); const n=WORLD.npcs.find(x=>x.ladder&&APP.game.ladderReady(x)); window.__rv=n.id; const d={up:[0,-2],down:[0,2],left:[-2,0],right:[2,0]}[n.dir]; WORLD.setPaused(false); WORLD.setPos((n.x+d[0]+0.5)*WORLD.TS,(n.y+d[1]+0.5)*WORLD.TS)")
     for _ in range(6): pg.evaluate("WORLD.step(1/30)")
-    r=pg.evaluate("WORLD.npcs.find(x=>x.id==='kai').declined"); pg.evaluate("APP.dialog&&APP.advance&&0"); return r
+    r=pg.evaluate("WORLD.npcs.find(x=>x.id===window.__rv).declined"); pg.evaluate("APP.dialog&&APP.advance&&0"); return r
   print('trainer sees you, challenges ON:', alerted()); pg.wait_for_timeout(1500)
   # decline the challenge so the test can go on
   for _ in range(40):

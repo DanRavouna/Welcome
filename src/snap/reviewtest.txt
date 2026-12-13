@@ -1,0 +1,19 @@
+ok the Glacier Coast and the Reef Causeway wear their own colours, and so do their sub-routes (frost ground, palms) | ['##C#DC', 'palm', '#E#EEF#', '#E#EEF#', 'palm']
+ok a spawned wild critter can be shy (it does not chase)
+ok standing still, it comes to you (closer after # s than at the start) | [[#, #, 'idle', ''], [#, #, 'down', 'gather']]
+ok it reaches you and settles into the gather with no blow (in about # to # s) | [[#, #, 'down', 'gather']]
+ok it never chased you (no fight on the way) | ['down', 'idle']
+ok standing by it, it is kept when the light has gathered | {'lv': #, 'stage': #, 'party': [#...]}
+ok item #: it is kept at the level it came at, at stage # | {'lv': #, 'stage': #, 'party': [#...]}
+ok item #: with fewer than three walking, it walks with you | {'lv': #, 'stage': #, 'party': [#...]}
+ok walking at a shy one, it drifts away and stays shy (it does not chase) | [#, 'idle', True, #]
+ok a shy one you strike first becomes restless and fights | [False, 'chase']
+ok no kept kinds: every wild critter is shy, even in Ember (the first meeting with a kind is a stay) | [#...]
+ok every kind kept: about half of Ember is restless (temperament #: # to # of # shy) | [#...]
+ok wild levels sit inside the region band (Ember # to #, the lead is #) | [#...]
+ok a chaser stuck behind trees gives up after about # s (# to # s) and walks home calm | [[#, 'idle', True, True]]
+ok Orlen and Hale are watches (kept by lasting until dawn) | {'hale': True, 'keeper': True}
+ok the wheel puts the verb nearest the thumb resting below the button, quick farthest | [['quick', #, #], ['heavy', #, #], ['guard', #, #], ['verb', #, #]]
+ok the pocket offers "Go home" for a walker when two or more walk
+ok "Go home": it leaves the walkers, is still kept, and walks off toward Sproutvale | {'party': [#...], 'walk': [#...], 'kept': True}
+ok no page errors | []

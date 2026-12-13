@@ -9,7 +9,7 @@ LOG="${LOG_DIR:-/tmp/cr-test-logs}"; mkdir -p "$LOG"
 # Tests that are also in the full run (historical name: the seed hook is chosen in run_one, not here)
 HOOKED="hudcheck wplay p14 p15 p18r ctest ntest ptest ztest jitter perf peaktest citytest towertest shinytest titletest musictest statstest questtest itemtest hometest interiors aggrotest twisttest fishtest guidetest cities"
 # Groups: bash src/run-tests.sh @world  (several allowed; no argument = everything). The broad old groups: @world @battle @saves @ui
-GROUP_world="gatetest forgetest slagtest wildtest maptest jittertest scaffoldtest letgotest lanternroadtest signaturetest zonespottest citiesclimbtest windtest gymtest gymtest2 housetest hallstest drifttest raregrasstest telltest archtest balancetest winddrifttest windrhythmtest acttest acttest2 acttest3 acttest4 keptwalktest acttest5 leadtest duelflowtest descenttest walktest wicktest devtest lamptest ascenttest secrettest adventuretest transitiontest flavortest ambienttest landmarkstest wplay ztest jitter perf peaktest citytest cities interiors hometest guidetest fishtest weathertest"
+GROUP_world="reviewtest gatetest forgetest slagtest wildtest maptest jittertest scaffoldtest letgotest lanternroadtest signaturetest zonespottest citiesclimbtest windtest gymtest gymtest2 housetest hallstest drifttest raregrasstest telltest archtest balancetest winddrifttest windrhythmtest acttest acttest2 acttest3 acttest4 keptwalktest acttest5 leadtest duelflowtest descenttest walktest wicktest devtest lamptest ascenttest secrettest adventuretest transitiontest flavortest ambienttest landmarkstest wplay ztest jitter perf peaktest citytest cities interiors hometest guidetest fishtest weathertest"
 GROUP_battle="arenatest abilitytest verbtest nighttest ntest ptest aggrotest towertest twisttest itemtest shinytest"
 GROUP_saves="reworktest resettest compattest roundtriptest keeptest menutest dextest p14 p15 p18r ctest statstest titletest questtest p17"
 # @smoke: the quick broad set (about 60 s side by side) to run after EVERY change; the whole suite (no argument) once, right before pushing or merging to main
@@ -20,10 +20,10 @@ GROUP_gates="gatetest balancetest p14 ptest wildtest ascenttest descenttest peak
 GROUP_places="citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest"
 GROUP_draw="archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest"
 GROUP_weather="windtest windrhythmtest winddrifttest drifttest weathertest ambienttest flavortest lanternroadtest signaturetest p14"
-GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest controlstest balancetest"
+GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest reviewtest controlstest balancetest"
 GROUP_trainers="ntest aggrotest ptest arenatest towertest twisttest nighttest abilitytest acttest5 duelflowtest balancetest hallstest questtest devtest"
-GROUP_critters="evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest"
-GROUP_keeping="p18r ztest wplay acttest4 keptwalktest lanterntest shinytest reworktest titletest questtest itemtest shoptest raregrasstest acttest2 statstest balancetest"
+GROUP_critters="evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest reviewtest"
+GROUP_keeping="p18r ztest wplay acttest4 keptwalktest reviewtest lanterntest shinytest reworktest titletest questtest itemtest shoptest raregrasstest acttest2 statstest balancetest"
 GROUP_savegame="compattest roundtriptest resettest ctest p14 p15 p17 statstest titletest reworktest gatetest keeptest"
 GROUP_music="musictest cities interiors peaktest forgetest lamptest keeptest ascenttest descenttest"
 GROUP_adventure="adventuretest forgetest lamptest walktest secrettest wicktest slagtest keeptest letgotest scaffoldtest citiesclimbtest"

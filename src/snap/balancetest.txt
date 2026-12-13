@@ -8,7 +8,7 @@ ok review copy: a new save at level # with no seal is not let through by its lev
 ok review copy: a save with lvGates keeps the level rule (level #: the Pass and Frost, not Ember) | {'newLv#': False, 'oldLv#': [True, True, False], 'oneSealLv#': [True, False], 'three': [False, True], 'walked': True}
 ok review copy: one seal at level # opens the Highland Pass (Frost Peaks is walked to), the town's north gate stays shut | {'newLv#': False, 'oldLv#': [True, True, False], 'oneSealLv#': [True, False], 'three': [False, True], 'walked': True}
 ok review copy: three seals open the Descent, not the Ascent; a save that walked the Ascent keeps it | {'newLv#': False, 'oldLv#': [True, True, False], 'oneSealLv#': [True, False], 'three': [False, True], 'walked': True}
-ok review copy: the leaders' levels: Wren #, Glacia #, Blaze #, Coral # (simmed, docs/review/#-balance.md) | {'wren': #, 'glacia': #, 'blaze': #, 'coral': #}
+ok the keepers' levels after the full-review retune: Wren #, Glacia # (stage #), Blaze # (stage #), Coral # (duelsim per fire band, docs/handoff-archive.md) | {'wren': #, 'glacia': #, 'blaze': #, 'coral': #}
 ok review copy: keep prices Common #, Uncommon #, Rare #, Mythic # | {'Common': #, 'Uncommon': #, 'Rare': #, 'Mythic': #}
 ok review copy: STILL_S # and BURN_S # | {'still': #, 'burn': #}
 ok the Long Watch: # floors, # climbs a day, #% heal | {'floors': #, 'runsPerDay': #, 'heal': #}

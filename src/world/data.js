@@ -151,6 +151,12 @@ const lvNeed = (lv) => 20 + 10 * (lv - 1);
 
 
 // action mode rewards: XP per kill is half of a battle KO (the old formula 8 + 2 x level + 5 x stage), scaled by how the foe's level compares with yours; essence for the first kills each day only
+// Full review 07, item 1 (Meaning: the rare thing comes to the one who stays; most of what you keep came to you). Each region's temperament: the share of wild critters that
+// are restless (they charge, as all of them did before). Only kinds you already keep can be restless, so the first meeting with any kind is a stay. Starting values from the review.
+const TEMPER = { town: 0, moss: 0, 'route-mf': 0.1, frost: 0.2, tide: 0.3, 'route-fc': 0.3, 'route-cc': 0.3, ascent: 0.3, descent: 0.3, peak: 0.3, ember: 0.5, 'route-cm': 0.5 };
+// Full review 07, items 1-2 (gameplay C3): each region's level band for wild critters [floor, ceiling, stage]; the rolled level is clamp(lead +-1, floor, ceiling)
+const WILD_LV = { town: [1, 6, 1], moss: [1, 6, 1], 'route-mf': [4, 10, 2], frost: [4, 10, 2], ember: [6, 12, 2], 'route-cm': [6, 12, 2], tide: [9, 15, 2], 'route-fc': [9, 15, 2], 'route-cc': [9, 15, 2], ascent: [14, 20, 3], descent: [14, 20, 3], peak: [14, 20, 3] };
+const SHY_STILL_S = 0.6, SHY_R = 4, SHY_COME = 1.0, SHY_DRIFT = 1.3;   // still for 0.6 s within 4 tiles and a shy critter comes, 1 tile a second; walking near it, it drifts away at 1.3 (you walk 4.2)
 const ACT_XP = 0.5, ACT_ESS_CAP = 18, ACT_TXP_CAP = 15;   // ACT_TXP_CAP: once the day's rolls are spent, the first 15 kills of the day pay 1 trainer XP each (the second half of a session still moves something)
 
 // action-mode duels: multipliers on the trainer's critters (HP, damage, and how often they attack: <1 = more often). Tuned with duelsim.py against the turn-based win rates.

@@ -289,21 +289,23 @@ class Game extends Component {
     if (e2.left < c.cost) return { ok: false, why: 'rolls', cost: c.cost, left: e2.left };
     const no = this.make(k.seed, 1).speciesNo, seen = (st.seen || []).slice(), events = [{ t: 'keep' }];
     if (no <= 48 && seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-    this.update({ caught: [Object.assign({ seed: k.seed, stage: 1 }, typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
-    this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1 };
+    const party0 = this.partySeeds(), joins = party0.length < 3;   // full review 07, item 2: it walks with you while fewer than three walk
+    this.update({ party: joins ? party0.concat([k.seed]) : (st.party || []), caught: [Object.assign({ seed: k.seed, stage: 1, lv: Math.max(1, Math.min(MAX_LV, k.lv || 1)), xp: 0 },   // full review 07, item 2: what you keep is what came to you, at the level it came at
+       typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
+    this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1, joined: joins };
   }
   // action mode: a defeated wild critter pays the lead critter XP (it can level up) and, for the first ACT_ESS_CAP kills each day, essence like a won wild battle
-  actKill(foeK, leadK) {
+  actKill(foeK, leadK, visit) {   // visit: a shy critter that came to you after the day's light was spent (half XP, no essence, not counted)
     const st = this.state, today = new Date().toDateString(), a = st.act && st.act.day === today ? st.act : { day: today, n: 0, tx: 0 };
     const caught = st.caught.map((e) => Object.assign({}, e)), e = caught.find((x) => x.seed === leadK.seed);
     const tx = a.tx | 0, txp = this.energy().left <= 0 && tx < ACT_TXP_CAP ? 1 : 0;   // the day's lamp spent: the first ACT_TXP_CAP kills still move the trainer, by one
     const ratio = Math.max(0.5, Math.min(1.5, (foeK.lv || 1) / Math.max(1, leadK.lv || 1)));
-    const xpGain = Math.max(1, Math.round((8 + 2 * (foeK.lv || 1) + 5 * (foeK.stage || 1)) * ACT_XP * ratio));
+    const xpGain = Math.max(1, Math.round((8 + 2 * (foeK.lv || 1) + 5 * (foeK.stage || 1)) * ACT_XP * ratio * (visit ? 0.5 : 1)));
     let lv0 = 0, lv1 = 0;
     if (e) { lv0 = lv1 = e.lv || 1; let xp = (e.xp || 0) + xpGain; while (lv1 < MAX_LV && xp >= lvNeed(lv1)) { xp -= lvNeed(lv1); lv1 += 1; } if (lv1 >= MAX_LV) xp = 0; e.lv = lv1; e.xp = xp; }
     let ess = 0;
-    if (a.n < ACT_ESS_CAP) { ess = 1 + (foeK.rarity === 'Rare' ? 1 : 0) + (foeK.rarity === 'Mythic' ? 2 : 0) + (this.beats()[leadK.element.name].indexOf(foeK.element.name) !== -1 ? 1 : 0); }
-    const patch = { caught: caught, essence: st.essence + ess, act: { day: today, n: a.n + 1, tx: tx + txp } }; if (txp) patch.xp = (st.xp || 0) + txp;
+    if (!visit && a.n < ACT_ESS_CAP) { ess = 1 + (foeK.rarity === 'Rare' ? 1 : 0) + (foeK.rarity === 'Mythic' ? 2 : 0) + (this.beats()[leadK.element.name].indexOf(foeK.element.name) !== -1 ? 1 : 0); }
+    const patch = { caught: caught, essence: st.essence + ess, act: { day: today, n: a.n + (visit ? 0 : 1), tx: tx + txp } }; if (txp) patch.xp = (st.xp || 0) + txp;
     this.update(patch);
     if (lv1 > lv0) setTimeout(() => this.sfx('level'), 150);
     return { xp: xpGain, ess: ess, txp: txp, lv: lv1 > lv0 ? lv1 : 0, capped: a.n + 1 >= ACT_ESS_CAP };

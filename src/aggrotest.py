@@ -15,12 +15,22 @@ with sync_playwright() as p:
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1100)
   pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{follow:false})})")   # these suites test the turn-based battle screen, which is what the game uses when Critter follows you is off
   pg.evaluate("APP.game.update({caught:[{seed:5000,stage:3,lv:20}], party:[5000], fighter:5000, npc:{done:['fern'],beaten:{},cleared:[],seals:[]}}); WORLD.enter('town')")
-  stand(pg); print('1st sighting -> dialog:', pg.evaluate("!!APP.dialog && APP.dialog.name"))
-  adv(pg); pg.click("#dlg-choices button:has-text('Battle!')"); pg.wait_for_timeout(200)
+  # full review 07, item 8: trainers stand at their work and never stop you; you choose when to talk. Only the Arena's day rival spots you.
+  stand(pg); print('walking into sight -> dialog (only the Arena ladder stops you):', pg.evaluate("!!APP.dialog"))
+  pg.evaluate("APP.talk(WORLD.allNpcs().town.find(n=>n.id==='rowan'))"); pg.wait_for_timeout(60); print('talking -> dialog:', pg.evaluate("!!APP.dialog && APP.dialog.name"))
+  adv(pg); pg.click("#dlg-choices button:text-matches('^(Spar|Yes)$')"); pg.wait_for_timeout(200)
   pg.evaluate("APP.close()"); pg.wait_for_timeout(200)   # leave the battle without fighting
-  stand(pg); print('after leaving the battle, spotted again?', pg.evaluate("!!APP.dialog"))
-  pg.evaluate("WORLD.enter('moss'); WORLD.enter('town')"); stand(pg); print('re-entered map -> spotted again (expected):', pg.evaluate("!!APP.dialog"))
-  adv(pg); pg.click("#dlg-choices button:has-text('Battle!')"); pg.wait_for_timeout(200)
+  stand(pg); print('after leaving the battle, stopped again?', pg.evaluate("!!APP.dialog"))
+  pg.evaluate("WORLD.enter('moss'); WORLD.enter('town')"); stand(pg); print('re-entered map -> stopped again?', pg.evaluate("!!APP.dialog"))
+  pg.evaluate("WORLD.enter('arena'); WORLD.setPaused(false)"); pg.wait_for_timeout(200)
+  pg.evaluate("(()=>{const n=WORLD.npcs.find(x=>x.ladder&&APP.game.ladderReady(x)); window.__rv=n.id; n.declined=false; const v={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[n.dir]; WORLD.setPos((n.x+v[0]*2+0.5)*WORLD.TS,(n.y+v[1]*2+0.6)*WORLD.TS);})()")
+  for _ in range(3): pg.evaluate("WORLD.step(1/60)")
+  pg.wait_for_timeout(950); print("the Arena's day rival spots you:", pg.evaluate("!!APP.dialog && APP.dialog.name === WORLD.npcs.find(x=>x.id===window.__rv).name"))
+  for _ in range(10):
+    if not pg.evaluate("!!APP.dialog"): break
+    if pg.evaluate("!document.getElementById('dlg-choices').hidden"): pg.locator('#dlg-choices button', has_text='Not now').click(); pg.wait_for_timeout(60); continue
+    pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
+  pg.evaluate("WORLD.enter('town')"); pg.wait_for_timeout(100)
   # the fight itself is a duel on the map (acttest5 covers it); here the outcome goes through the same settle path a duel uses
   def settle(nid, won=True):
       return pg.evaluate("""([nid,won])=>{const g=APP.game; const n=Object.values(WORLD.allNpcs()).flat().find(x=>x.id===nid); const team=g.teamFor(n); const seals=(g.state.npc&&g.state.npc.seals)||[], cleared=(g.state.npc&&g.state.npc.cleared)||[];

@@ -29,7 +29,7 @@ with sync_playwright() as p:
     check('review copy: one seal at level 1 opens the Highland Pass (Frost Peaks is walked to), the town\'s north gate stays shut', g['oneSealLv1']==[True,False], g)
     check('review copy: three seals open the Descent, not the Ascent; a save that walked the Ascent keeps it', g['three']==[False,True] and g['walked'] is True, g)
     lv=pg.evaluate("(()=>{const all=WORLD.allNpcs(),o={};for(const k in all)all[k].forEach(n=>{if(n.leader)o[n.id]=n.lv});return o})()")
-    check('review copy: the leaders\' levels: Wren 5, Glacia 1, Blaze 5, Coral 8 (simmed, docs/review/16-balance.md)', lv=={'wren':5,'glacia':1,'blaze':5,'coral':8}, lv)
+    check('the keepers\' levels after the full-review retune: Wren 1, Glacia 7 (stage 1), Blaze 1 (stage 2), Coral 1 (duelsim per fire band, docs/handoff-archive.md)', lv=={'wren':1,'glacia':7,'blaze':1,'coral':1}, lv)
     k=pg.evaluate("({KEEP_COST})")['KEEP_COST']
     check('review copy: keep prices Common 1, Uncommon 1, Rare 2, Mythic 4', k=={'Common':1,'Uncommon':1,'Rare':2,'Mythic':4}, k)
     t=pg.evaluate("({still:APP.STILL_S, burn:APP.BURN_S})")
