@@ -753,13 +753,22 @@ const WORLD = (() => {
     // full review 07, item 12: the room template drops the rug and the twin beds (every room was the same room); what is left is each room's own things
     ['s', 't', 'p', 'k', 'h', 'm', 'a', 'x', 'n'].forEach((k) => (LY[k] || []).forEach(([x, y]) => { m[y][x] = k; }));
     m[H - 1][dx] = 'd'; m[H - 1][dx + 1] = 'd';
-    const objects = (opt.objects || []).map((o) => { m[o.y][o.x] = 'O'; return Object.assign({ reach: 1.7 }, o); });   // things to look at, drawn with the adventure art
+    // full review item 12 (Dan: go): each room's statement object stands at its centre, drawn at two tiles (a wall thing on the middle of the north wall, a floor thing in the middle of the floor);
+    // whatever stood there takes its old place, and the layout tiles under it are cleared. housetest checks a path from the door to every object.
+    const objs = (opt.objects || []).map((o) => Object.assign({}, o)), SM = ROOM_STMT[place.id], so = SM && objs.find((o) => o.id === SM[0]);
+    if (so) { const wall = SM[2] === 2, cells = wall ? [[SM[1], 2], [SM[1] + 1, 2]] : [[SM[1], SM[2]], [SM[1] + 1, SM[2]], [SM[1], SM[2] + 1], [SM[1] + 1, SM[2] + 1]];
+      objs.forEach((o) => { if (o !== so && cells.some(([x, y]) => o.x === x && o.y === y)) { o.x = so.x; o.y = so.y; } });
+      cells.forEach(([x, y]) => { m[y][x] = 'f'; }); so.x = SM[1]; so.y = SM[2]; so.big = wall ? 'wall' : 'floor'; so.cells = cells; so.reach = 2.3; }
+    const objects = objs.map((o) => { (o.cells || [[o.x, o.y]]).forEach(([x, y]) => { m[y][x] = 'O'; }); return Object.assign({ reach: 1.7 }, o); });   // things to look at, drawn with the adventure art
     return { id: id, name: place.name, interior: true, duelHall: !!opt.duelHall, objects: objects, rug: null, parent: cityId, style: ROOM_STYLE[opt.style || cityId], theme: { bg: '#1A1424' }, grid: m, W: W, H: H, places: opt.places || [], signs: [], types: [], rate: 0,
       exits: [{ edge: 's', a: dx, b: dx + 1, to: cityId }], arrive: { s: [dx + 0.9, H - 1.6] }, spawn: [dx + 0.9, H - 1.6] };
   }
   // Mossbrook's three houses are built by hand (Meaning, Mossbrook: being tended while you grow). Each room is a statement, made of things to look at, never a line that explains it:
   // Clover's house (Fennel is out): someone who keeps the kettle on for a person who is not back yet. Mosscap Cottage: what the forest gives to someone who goes back every day (Wil is home only after dusk, like the note on the door says).
   // Bryn's house: being believed in while you are still looking (every drawing is a shiny critter; the jar is for when, not if).
+  // the statement object of each room (full review item 12): [object id, x, y]; y 2 = on the north wall (two tiles wide), otherwise the floor's centre (two by two). Home, the Lab and the Watch keep their own.
+  const ROOM_STMT = { 'ar-a': ['list', 5, 4], 'ar-b': ['slate', 5, 2], 'ar-c': ['drawing', 5, 2], 'house-pip': ['finds', 5, 2], 'house-mira': ['ledger', 5, 2], 'house-fennel': ['kettle', 5, 4], 'house-moss': ['herbs', 5, 2],
+    'house-bryn': ['jar', 5, 2], 'fh-a': ['tally', 5, 2], 'fh-b': ['furs', 5, 2], 'fh-c': ['pot', 5, 2], 'cp-a': ['anvil', 5, 4], 'cp-b': ['ashjar', 4, 2], 'cp-c': ['rock', 5, 4], 'cb-a': ['log', 5, 2], 'cb-b': ['nets', 5, 2], 'cb-c': ['shells', 5, 2] };
   const CITY_ROOMS = {
     // The Arena (a road of its own). Vesna's house: the old champion, who keeps the ring in sight (a chair at the window facing the ring, a belt on the wall, a list of names that ends in hers).
     // The Chalk House: the ladder kept by someone who never fights (a slate of five names with marks beside them, a kettle, a stool by the door). Kit's house: a child who wants in (a wooden sword, a drawing of the ring, a small bed).
@@ -992,7 +1001,7 @@ const WORLD = (() => {
     if (best) return best;
     M.places.forEach((p) => { if (p.inert) return; const [dx, dy] = p.door; const d = Math.hypot(tx - (dx + 1), ty - (dy + (dy === p.y && p.h > 1 ? -0.1 : 1.1))); if (d < bd) { bd = d; best = { kind: 'place', place: p }; } });   // a door on the top row of a building is stood at from above (the Arena's gate)
     M.signs.forEach((s) => { const d = Math.hypot(tx - (s.x + 0.5), ty - (s.y + 0.5)); if (d < Math.min(bd, 1.6)) { bd = d; best = { kind: 'sign', sign: s }; } });
-    (M.objects || []).forEach((o) => { if (o.hidden) return; const d = Math.hypot(tx - (o.x + 0.5), ty - (o.y + 0.5)); if (d < Math.min(bd, o.reach || 1.7)) { bd = d; best = { kind: 'object', obj: o }; } });
+    (M.objects || []).forEach((o) => { if (o.hidden) return; const d = Math.hypot(tx - (o.x + (o.big ? 1 : 0.5)), ty - (o.y + (o.big === 'floor' ? 1 : 0.5))); if (d < Math.min(bd, o.reach || 1.7)) { bd = d; best = { kind: 'object', obj: o }; } });
     if (postsOn()) M.exits.forEach((e) => { const at = postAt(e), d = Math.hypot(tx - at[0], ty - (at[1] + 0.6)); if (d < Math.min(bd, 1.8)) { bd = d; best = { kind: 'post', exit: e, x: at[0], y: at[1] }; } });   // a road signpost: the map opens there
     if (!best && !(M.theme && M.theme.lava) && !M.interior) { // fishing: water next to you
       const fx = Math.floor(tx), fy = Math.floor(ty - 0.3), dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, f = dirs[P.dir] || [0, 1];
@@ -1176,7 +1185,7 @@ const WORLD = (() => {
   function drawFigure(f, cx, cy) {
     const k = JSON.stringify(f.pal || {}); if (!figCache[k]) figCache[k] = PXW.frames(f.pal); const fr = figCache[k][f.dir || 'down'] || figCache[k].down, x = snp(f.x * TS - cx), y = snp(f.y * TS - cy);
     const im = fr[f.moving && fr.length > 2 ? 1 + (Math.floor(tAnim * 6) % 2) : 0] || fr[0]; ctx.save(); ctx.globalAlpha = f.alpha === undefined ? 1 : Math.max(0, Math.min(1, f.alpha));
-    ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10, y - 2, 20, 4); ctx.drawImage(im, x - 16, y - 38, 32, 40); ctx.restore();
+    const sc = f.small ? 0.78 : 1, w = Math.round(32 * sc / 2) * 2, h = Math.round(40 * sc / 2) * 2; ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10 * sc, y - 2, 20 * sc, 4); ctx.drawImage(im, x - w / 2, y - h + 2, w, h); ctx.restore();
   }
   function flame(x, y, c, s) { const f = Math.floor(tAnim * 9 + x) % 2, R = (a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); };
     R(x - s, y - 3 * s - f, 2 * s, 3 * s + f, '#14101E'); R(x - s + 1, y - 3 * s - f + 1, 2 * s - 2, 3 * s + f - 2, c); R(x - 1, y - s - 1, 2, s, '#FFF6D0'); }
@@ -1338,7 +1347,7 @@ const WORLD = (() => {
     if (wk === 'snow') snowCaps(cx, cy);
     const fol = opts.follower ? opts.follower() : null;
     if (!FOL) followerReset();
-    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + 0.95) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).concat((() => { const c = FOL2 && opts.companion ? opts.companion() : null; return c && c.img && c.img.complete ? [{ y: FOL2.y, c: c }] : []; })()).sort((a, b) => a.y - b.y);
+    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + (o.big === 'floor' ? 1.95 : 0.95)) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).concat((() => { const c = FOL2 && opts.companion ? opts.companion() : null; return c && c.img && c.img.complete ? [{ y: FOL2.y, c: c }] : []; })()).sort((a, b) => a.y - b.y);
     LEAD = critterLead(fol); if (!LEAD) { P.ox = 0; P.oy = 0; }
     const actEnv = { M: M, TS: TS, P: LEAD ? FOL : P, FOL: LEAD ? P : FOL, lead: LEAD, fol: fol, ctx: ctx, cx: cx, cy: cy, vw: vw, vh: vh, t: tAnim, snap: snap };
     if (typeof ACT !== 'undefined') ACT.items(actEnv).forEach((a) => list.push(a));
@@ -1348,12 +1357,13 @@ const WORLD = (() => {
       list.push({ y: e.edge === 'n' ? 2 * TS - 1 : e.edge === 's' ? (M.H - 2) * TS + 8 : (e.b + 1) * TS, fn: () => drawLeaf(e, p, cx, cy) }); });
     { const H = LEAD ? FOL : P, fx = opts.gateFx ? opts.gateFx() : null;   // the fires at your shoulder near a lamp that can take one, the flame rising from a trial, Wren at the first lamp
       if (fx && fx.wren) list.push({ y: fx.wren.y * TS, fn: () => drawFigure(fx.wren, cx, cy) });
+      if (fx && fx.succ) list.push({ y: fx.succ.y * TS, fn: () => drawFigure(fx.succ, cx, cy) });   /* full review item 13: the successor */
       if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
     list.sort((a, b) => a.y - b.y);
     list.forEach((it) => {
       if (it.fn) { it.fn(ctx); return; }
       if (it.p) { if (LEAD) drawCritterAt(fol, P.x + (P.ox || 0), P.y + (P.oy || 0), P.moving, cx, cy, snap, true, P.dir); else drawPlayer(pxs - cx, pys - cy); return; }
-      if (it.o) { const o = it.o, ox = snap(o.x * TS - cx), oy = snap(o.y * TS - cy), far = ox < -40 || ox > vw + 40 || oy < -50 || oy > vh + 50; if (far && o.kind !== 'postlamp') return; const st = Object.assign({}, opts.objState ? (opts.objState(o) || {}) : {}, { hour: todNow, relit: relitNow }), art = ADV.ART[o.kind]; if (far) return; /* a post lamp's state eases over time, so it is stepped even off screen (otherwise the lamps ahead light only once they are in view) */ if (art) { ctx.save(); ctx.translate(ox, oy); art(ctx, 0, 0, st, tAnim, o); ctx.restore(); } if (ADV.GLOW && ADV.GLOW[o.kind]) glows.push([o, ox, oy, st]); return; }   // drawn from its own origin: the art snaps to a 2 px grid, which must be relative to the object, not the screen, or it jitters against the ground while the camera moves
+      if (it.o) { const o = it.o, ox = snap(o.x * TS - cx), oy = snap(o.y * TS - cy), far = ox < -40 || ox > vw + 40 || oy < -50 || oy > vh + 50; if (far && o.kind !== 'postlamp') return; const st = Object.assign({}, opts.objState ? (opts.objState(o) || {}) : {}, { hour: todNow, relit: relitNow }), art = ADV.ART[o.kind]; if (far) return; /* a post lamp's state eases over time, so it is stepped even off screen (otherwise the lamps ahead light only once they are in view) */ if (art) { ctx.save(); ctx.translate(ox, oy); if (o.big) { if (o.big === 'wall') ctx.translate(0, -TS); ctx.scale(2, 2); } art(ctx, 0, 0, st, tAnim, o); ctx.restore(); } if (ADV.GLOW && ADV.GLOW[o.kind]) glows.push([o, ox, oy, st]); return; }   // drawn from its own origin: the art snaps to a 2 px grid, which must be relative to the object, not the screen, or it jitters against the ground while the camera moves
 
       if (it.f && LEAD) { drawPlayer(snap(FOL.x - cx), snap(FOL.y - cy), { x: FOL.x, y: FOL.y, dir: FOL.dir || P.dir, moving: FOL.moving, step: FOL.step || 0 }); return; }
       if (it.c) { drawCritterAt(it.c, FOL2.x, FOL2.y, FOL2.moving, cx, cy, snap, false, FOL2.dir); return; }
@@ -1436,7 +1446,12 @@ const WORLD = (() => {
         M.places.forEach((p) => { if (p.id === 'home' || p.inert || (p.kind && p.kind !== 'house')) return; const roofH = Math.round(p.h * 32 * 0.5), X = p.x * TS, Y = p.y * TS + roofH, Wd = p.w * TS;
           const wins = p.id === 'lab' ? [[Wd - 44, 8, 28, 20]] : WIN; wins.forEach(([dx, dy, w, h]) => { const x = snap(X + (dx < 0 ? Wd + dx : dx) - cx), y = snap(Y + dy - cy); if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return;
             const gr = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, w + 6); gr.addColorStop(0, 'rgba(255,190,110,0.16)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = gr; ctx.fillRect(x - w, y - h, w * 3, h * 3);
-            ctx.fillStyle = 'rgba(232,160,88,0.62)'; ctx.fillRect(x, y, w, h); }); }); }
+            ctx.fillStyle = 'rgba(232,160,88,0.62)'; ctx.fillRect(x, y, w, h); }); });
+        if (arch === 'longhouse' || arch === 'shell') M.places.forEach((p) => {   /* full review item 7: the lantern kept by the door is drawn over the tint, a small halo (Frosthold and Coralbay hang one by every door) */
+          if (!p.door || p.id === 'lab' || p.inert || (p.kind && p.kind !== 'house' && p.kind !== 'gym')) return; const lx = p.door[0] * 16 + 10 + 18, gy = p.y * 16 + p.h * 16 - (arch === 'shell' ? 20 : 18);
+          const x = snap(lx * 2 - 2 - cx), y = snap(gy * 2 - cy); if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return; const k = 0.9 + 0.1 * Math.sin(tAnim * 2.3 + p.x);
+          const gr = ctx.createRadialGradient(x + 3, y + 4, 1, x + 3, y + 4, 18); gr.addColorStop(0, 'rgba(255,214,120,' + (0.5 * k).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 16, y - 15, 38, 38);
+          ctx.fillStyle = '#FFD27A'; ctx.fillRect(x, y, 6, 8); }); }
     }
     lights();
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'glow', ambEnv); // lights (fireflies) shine over the night tint

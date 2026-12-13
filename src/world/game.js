@@ -265,6 +265,8 @@ class Game extends Component {
     });
     return this._starters;
   }
+  // walker slots (full review, Dan's call taken: go): two walk with you at first, three from trainer level 3 (Meaning: more walk with you as you grow). Only adding is capped; a party already larger keeps everyone
+  walkSlots() { return this.levelInfo(this.state.xp || 0).level >= 3 ? 3 : 2; }
   partySeeds() {
     const own = new Set(this.state.caught.map((e) => e.seed));
     return (this.state.party || []).filter((s) => own.has(s)).slice(0, 3);
@@ -289,7 +291,7 @@ class Game extends Component {
     if (e2.left < c.cost) return { ok: false, why: 'rolls', cost: c.cost, left: e2.left };
     const no = this.make(k.seed, 1).speciesNo, seen = (st.seen || []).slice(), events = [{ t: 'keep' }];
     if (no <= 48 && seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-    const party0 = this.partySeeds(), joins = party0.length < 3;   // full review 07, item 2: it walks with you while fewer than three walk
+    const party0 = this.partySeeds(), joins = party0.length < this.walkSlots();   // full review 07, item 2: it walks with you while a walker slot is free
     this.update({ party: joins ? party0.concat([k.seed]) : (st.party || []), caught: [Object.assign({ seed: k.seed, stage: 1, lv: Math.max(1, Math.min(MAX_LV, k.lv || 1)), xp: 0 },   // full review 07, item 2: what you keep is what came to you, at the level it came at
        typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
     this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1, joined: joins };

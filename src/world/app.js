@@ -56,7 +56,7 @@ const APP = (() => {
     { const en = game.energy(), el = $('m-light'); if (el) el.textContent = game.props.testMode ? 'The day\u2019s light: test' : en.left === 0 ? 'The day\u2019s light is spent' : 'The day\u2019s light: ' + en.left + ' left'; }   // the count of keeps left shows when the portrait is touched (UI rework phase 5)
     $('m-sound').setAttribute('aria-pressed', st.settings && st.settings.sound ? 'true' : 'false');
     $('m-sound-off').setAttribute('display', st.settings && st.settings.sound ? 'none' : 'inline');
-    // the pocket (UI rework phase 7): away from home you carry only your three walkers, save and settings; the rest lives in the house
+    // the pocket (UI rework phase 7): away from home you carry only your walkers (two, three from level 3), save and settings; the rest lives in the house
     const party = game.partySeeds();
     const walker = (seed, i) => {
       const e = st.caught.find((c) => c.seed === seed); if (!e) return '';
@@ -495,7 +495,7 @@ const APP = (() => {
       return '<div class="prow' + (inP ? ' inp' : '') + '"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="60" height="52">' +
         '<span class="pn2"><b>' + esc(k.name) + (pos === 0 ? ' <i class="lead">Lead</i>' : '') + '</b><span>' + k.element.name + ' · St.' + k.stage + ' · Lv ' + k.lv + '</span></span>' +
         (inP && pos > 0 ? '<button class="pbtn" data-lead="' + e.seed + '" aria-label="Make ' + esc(k.name) + ' the lead">Lead</button>' : '') +
-        '<button class="pbtn' + (inP ? ' on' : '') + '" data-toggle="' + e.seed + '" aria-pressed="' + inP + '"' + (!inP && party.length >= 3 ? ' disabled' : '') + '>' + (inP ? 'Remove' : 'Add') + '</button></div>';
+        '<button class="pbtn' + (inP ? ' on' : '') + '" data-toggle="' + e.seed + '" aria-pressed="' + inP + '"' + (!inP && party.length >= game.walkSlots() ? ' disabled' : '') + '>' + (inP ? 'Remove' : 'Add') + '</button></div>';
     }).join('');
   }
   function setParty(p) { game.update({ party: p, fighter: p[0] !== undefined ? p[0] : game.state.fighter }); renderParty(); }
@@ -944,7 +944,33 @@ const APP = (() => {
         else { const q = (performance.now() - wrenWalk.t0) / 3600, rx = lamp.x + 1.5; if (q >= 1) wrenWalk = null; else if (q < 0.2) out.wren = { x: sx + (rx - sx) * q / 0.2, y: sy, dir: 'right', moving: true, pal: wp }; else out.wren = { x: rx, y: sy + (q - 0.2) / 0.8 * 6, dir: 'down', moving: true, pal: wp, alpha: q > 0.8 ? (1 - q) / 0.2 : 1 }; }   // onto the road, then down it toward her garden
       }
     }
+    succFx(M, P, out);
     return out;
+  }
+  // the successor (full review item 13, Dan: go; Meaning: your light is used by someone who has not arrived yet, which is what every keeper did for you): after the lamp, on a day you lit the window,
+  // a small new trainer stands by Fern; when you come near, they walk down to the road and out of the west gate under its lamp, and are gone for the day. Nothing is said or paid.
+  // On a road whose posts you trimmed, they are seen once more, far ahead beyond your last trimmed post, walking away. They never stand in a gap, a doorway or the road.
+  const SUCC_PAL = { cap: true, c: '#7FB8E0', h: '#5A3E28', y: '#F5C542', Y: '#C9962A', p: '#4A5878' };
+  const SUCC_PATH = [[36.2, 11.3], [35.0, 11.3], [35.0, 16.6], [-0.8, 16.6]], SUCC_V = 2.6;   // town: beside Fern outside the Lab (37,11), down the Lab's path to the road, west the whole way and out under the gate lamp (3,15)
+  let succWalk = null, succSeen = {};
+  function succAlong(path, d) { for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { const k = d / l; return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, dir: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 'right' : 'left') : (b[1] > a[1] ? 'down' : 'up'), end: false }; } d -= l; } const e = path[path.length - 1]; return { x: e[0], y: e[1], dir: 'left', end: true }; }
+  const succLen = (path) => path.reduce((a, c, i) => (i ? a + Math.hypot(c[0] - path[i - 1][0], c[1] - path[i - 1][1]) : 0), 0);
+  function succFx(M, P, out) {
+    const f = advOf().flags; if (!f.lampLit || f.homeLit !== today() || window.__noSuccessor) return;
+    if (M.id === 'town') {
+      if (f.succGone === today()) return;
+      if (!succWalk) { out.succ = { x: SUCC_PATH[0][0], y: SUCC_PATH[0][1], dir: 'right', pal: SUCC_PAL, small: 1 }; if (Math.hypot(P.x / 32 - SUCC_PATH[0][0], P.y / 32 - SUCC_PATH[0][1]) < 4.5) succWalk = { t0: performance.now() + 1400 }; return; }
+      const d = Math.max(0, (performance.now() - succWalk.t0) / 1000 * SUCC_V), q = succAlong(SUCC_PATH, d), L = succLen(SUCC_PATH);
+      if (q.end) { succWalk = null; advSave((a) => { a.flags.succGone = today(); }); return; }
+      out.succ = { x: q.x, y: q.y, dir: d > 0 ? q.dir : 'right', moving: d > 0, pal: SUCC_PAL, small: 1, alpha: Math.min(1, (L - d) / 1.2) }; return;
+    }
+    const tr = M.trail; if (!tr || f.succGone !== today() || succSeen[M.id] === 'done') return;
+    const posts = (M.objects || []).filter((o) => o.kind === 'postlamp' && o.trail !== undefined && trimLive(o.id)); if (!posts.length) return;
+    if (!succSeen[M.id]) succSeen[M.id] = { t0: performance.now(), i0: Math.min(tr.cells.length - 1, Math.max.apply(null, posts.map((o) => o.trail)) + 3) };
+    const S = succSeen[M.id], path = tr.cells.slice(S.i0, S.i0 + 10).map((c) => [c[0] + 0.5, c[1] + 0.6]); if (path.length < 2) { succSeen[M.id] = 'done'; return; }
+    const d = (performance.now() - S.t0) / 1000 * SUCC_V, L = succLen(path), q = succAlong(path, d);
+    if (q.end || d > L) { succSeen[M.id] = 'done'; return; }
+    out.succ = { x: q.x, y: q.y, dir: q.dir, moving: true, pal: SUCC_PAL, small: 1, alpha: Math.min(1, d / 0.8, (L - d) / 1.5) };
   }
   // the window as the daily act (Meaning: what you keep is kept only while you keep it): after the lamp the sill lamp takes while you stay beside it (the chamber rule, no button, no dialog); lit, it is the land's answer for the day
   let wlK = 0, wlStamp = 0;
@@ -1775,7 +1801,7 @@ const APP = (() => {
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n) && !!n.ladder,   // full review 07, item 8: only the Arena's ladder spots you; everyone else is at their work
       canGlance: (n) => !dlg && !open && !menuOpen && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1,
       onSpotted: (n) => { if (!dlg && !open && !menuOpen) challenge(n); else WORLD.setPaused(open || menuOpen || !!dlg); },
-      onMap: (m) => { gatePass(m); wrenWalk = null; trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
+      onMap: (m) => { gatePass(m); wrenWalk = null; succWalk = null; trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
       onGrass: () => {},   // the grass two tiles from the door is the hint; nothing is said
       pos: saved ? { x: saved.x, y: saved.y } : null, map: saved && saved.map
     });
@@ -1787,7 +1813,7 @@ const APP = (() => {
     ['party', 'bag', 'shop'].forEach((id) => { $(id + '-close').addEventListener('click', closePanel); });
     $('pt-list').addEventListener('click', (e) => {
       const t = e.target.closest('[data-toggle]'), l = e.target.closest('[data-lead]'), p = game.partySeeds();
-      if (t) { const s = +t.dataset.toggle, i = p.indexOf(s); if (i !== -1) p.splice(i, 1); else if (p.length < 3) p.push(s); setParty(p); }
+      if (t) { const s = +t.dataset.toggle, i = p.indexOf(s); if (i !== -1) p.splice(i, 1); else if (p.length < game.walkSlots()) p.push(s); setParty(p); }
       if (l) { const s = +l.dataset.lead; setParty([s].concat(p.filter((x) => x !== s))); }
     });
     $('bg-list').addEventListener('click', (e) => { const u = e.target.closest('[data-use]'); if (u) useItem(u.dataset.use); });

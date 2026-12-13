@@ -59,7 +59,11 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - 17 Someone: the world shows the tending instead of saying "someone" (at most twice per region).
   - 18 The Arena: one smooth place on the rail waits uncut until you climb the top step (the empty seat met first here); Kindlemane knows the rail, not the crowd.
   - 19 Music: Home and the Lab keep the village's tune low indoors; the dark window leaves only bass and a held chord; the gate's last pane and the great lamp sound the same light, and the lamp's loop comes home on C.
-  - Not built (Dan's calls): the successor at dawn (item 13, and the walk along trimmed posts in item 14), walker slots by trainer level, the game's name. Details and the duel tables: archive, "Full review build (Dec 2026)".
+  - Round 2 (Dan: "go for it"): the successor: your light is used by someone who has not arrived yet; on a lit day after the lamp a small new trainer stands by Fern, walks out of the west gate when you come near, and is seen once more beyond the posts you trimmed. Nothing is said or paid.
+  - Walker slots: more walk with you as you grow (two, three from trainer level 3).
+  - Door lanterns: in the cold and by the sea, every door keeps a lamp, and at night you see it kept.
+  - Room centrepieces: each room is its one thing first; its statement object stands at the centre, drawn at two tiles.
+  - Not built: the game's name stays (Dan's call). Details and the duel tables: archive, "Full review build (Dec 2026)".
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")

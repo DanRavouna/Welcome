@@ -23,4 +23,13 @@ ok item #: with a Moss lead the bed grows a stage in about # + #/# s (# to # s; 
 ok item #: with an Ember lead a fed fire burns #% longer (about # left after # s; # with no lead) | [#...]
 ok item #: with a Frost lead the ice ring is one tile wider (ice forms two tiles out) | #
 ok item #: with a Tide lead, the first time, the next lamp glows faintly while Coral listens (round # only) | ['listen', #, {'#': #}]
+ok walker slots: two at first, three from trainer level # | [#...]
+ok a party already of three keeps all three below level #
+ok the successor stands by Fern on a lit day after the lamp, small, off every door and road | {'x': #, 'y': #, 'dir': 'right', 'pal': {'cap': True, 'c': '##FB#E#', 'h': '##A#E#', 'y': '#F#C#', 'Y': '#C#A', 'p': '##A#'}, 'small': #}
+ok when you come near, they walk down to the road | {'x': #, 'y': #, 'dir': 'left', 'moving': True, 'pal': {'cap': True, 'c': '##FB#E#', 'h': '##A#E#', 'y': '#F#C#', 'Y': '#C#A', 'p': '##A#'}, 'small': #, 'alpha': #}
+ok and out of the west gate, gone for the day (saved)
+ok nobody stands there on a day the window is dark
+ok on a road whose post you trimmed, they are seen once, walking away beyond it, then gone | [[#...], None]
+ok # rooms have one statement object at their centre, drawn at two tiles | #
+ok no other object shares a statement tile
 ok no page errors | []
