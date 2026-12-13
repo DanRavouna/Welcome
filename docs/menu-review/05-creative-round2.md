@@ -140,3 +140,13 @@ Per Dan's word, nothing is left for him to choose:
 - The bank gather's feel: rising, landing and 5 s at the water after a bite. Nothing is built, so the times are from the constants, not logged.
 - The 1.5 s grow stay, the walk-off after letting go, the 0.4 s guard. Each must be logged over real time when built.
 - Any sound.
+
+## Round 4: the last numbers
+
+Written against `06-gameplay-final.md`, read whole. They accepted the trail, growing as written with the essence spent only when the motes land, and every point settled in passing. I accept their four rules for the trail (the button only while you stand still, never during a fight, Reduce motion joins the trail at once, the cap) and the shelf at Home holding 2 Potions and 1 Super Potion, filling to the need. That is the keepers' own need, so home keeps what the keepers kept. The three numbers:
+
+1. **Trailing keeps: agreed, two.** Their reason is measured and it is mine too: you choose by standing near one, and on a 12-tile-wide screen, three walkers and two trailing keeps are already five critters around you. My four was not measured. A third keep sends the oldest home with the leave walk, and the basket holds it, which is where you go to what you kept.
+2. **City items in the keeper's daily help: agreed, one Ward or Whetstone in total, the Remedy free.** Their sims put the Remedy inside the noise (61/57/20 against the need's 64/57/23), so it changes nothing in a fight. It also keeps the meaning: every keeper can still hand you something of her own each day (Juniper her Remedy always; Tove or Bea theirs when you carry neither), and "You have what you need." is said when you do.
+3. **The wick's window: agreed, from the moment the short glow is ready, while within 2 tiles.** During the gather nothing should hint that the light is short; a button then would be a price shown early, which the full review took off the tender moments (`full-review/07`, item 7). From ready, the glow is being offered to you, and trimming your own wick to take it is the right act. Checked: whether a glow is short is decided once as it gathers (`m.short`, `action.js:255`), so the button can read it from the first ready frame.
+
+Nothing is left open between us on the menus.
