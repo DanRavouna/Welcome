@@ -109,6 +109,15 @@ with sync_playwright() as p:
     for l in kw: print('  keeperwords | '+l)
     check('no keeper says battle, team or challenge', not kw, len(kw))
     check('none of the retired words is left anywhere in the build', not retired, len(retired))
+    # full review 07, item 17: "someone" at most twice per region; the art shows the tending
+    reg=pg.evaluate("()=>{const r={}; Object.keys(WORLD.MAPS).forEach(id=>{ r[id]=(typeof WEATHER!=='undefined'&&WEATHER.region(id))||id; }); return r; }")
+    from collections import defaultdict
+    some=defaultdict(set)
+    for (m,i,k,x) in w:
+      if m!='words' and re.search(r'\bsome(one|body)\b', x, re.I): some[reg.get(m,m)].add(x[:70])
+    over={r:sorted(v) for r,v in some.items() if len(v)>2}
+    for r,v in over.items(): print('  someone | '+r+': '+' / '.join(v))
+    check('"someone" is said at most twice per region', not over, {r:len(v) for r,v in some.items()})
     check('no prose string has unbalanced parentheses', not parens, len(parens))
     check('no trainer line is said by more than four people', not shared, len(shared))
     check('no page errors', not errs, errs); b.close()

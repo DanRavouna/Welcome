@@ -412,7 +412,7 @@ class Game extends Component {
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';
     if (v.showRoll && v.c && !v.kept && !this.state.previewSeed) {
       const cost = pouchMode ? this.actKeepCost(v.c).cost : (v.c.shiny ? 0 : (KEEP_COST[v.c.rarity] || 1)), en = this.energy(), can = en.left >= cost, baseKeep = v.keep;
-      v.keepLabel = cost === 0 ? 'Keep (free, shiny!)' : (can ? 'Keep (' + cost + (cost === 1 ? ' roll)' : ' rolls)') : 'Needs ' + cost + (cost === 1 ? ' roll' : ' rolls'));
+      v.keepLabel = cost === 0 ? 'Keep (free, shiny!)' : (can ? 'Keep (' + cost + (cost === 1 ? ' light)' : ' lights)') : 'Needs ' + cost + (cost === 1 ? ' light' : ' lights'));
       v.keepDisabled = !can;
       v.keep = () => {
         if (pouchMode) { const r = this.actKeep(v.c); if (r.ok) this.setState({ reveal: 0 }); return; }
@@ -423,7 +423,7 @@ class Game extends Component {
     }
     v.showEncounterBar = v.showRoll && !!enc;
     const sl = this.sightingsLeft();
-    v.encounterNote = enc && enc !== 'kept' ? 'Found in the tall grass of ' + enc + '. ' + (this.state.encounterPaid ? 'Your free sightings are used up, so this one cost a roll.' : 'Free sighting: ' + Math.max(0, sl) + ' left today.') : '';
+    v.encounterNote = enc && enc !== 'kept' ? 'Found in the tall grass of ' + enc + '. ' + (this.state.encounterPaid ? 'Your free sightings are used up, so this one cost a light.' : 'Free sighting: ' + Math.max(0, sl) + ' left today.') : '';
     if (enc === 'kept') v.showEncounterBar = false;   // kept by staying beside it: the card shows the critter, nothing to explain
     v.leaveLabel = v.kept ? 'Back to exploring' : 'Let it go';
     v.leaveGo = v.closeScreen;

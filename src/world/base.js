@@ -160,7 +160,7 @@ class Component extends Base {
       { name: 'Volt', color: '#F5C518', tint: '#FFF4C7', heads: ['antenna', 'ears', 'horns'], moves: ['Static Nip', 'Arc Dash', 'Buzz Slap', 'Jolt Spin'] },
       { name: 'Frost', color: '#8FD8EA', tint: '#E2F6FA', heads: ['ears', 'horns', 'none'], moves: ['Rime Bite', 'Flurry', 'Chill Gust', 'Ice Skate'] },
       { name: 'Dusk', color: '#8B6CF0', tint: '#EAE3FF', heads: ['ears', 'horns', 'antenna'], moves: ['Shade Step', 'Hex Gaze', 'Night Nibble', 'Gloom Wave'] },
-      { name: 'Stone', color: '#A79C90', tint: '#EEEAE5', heads: ['nubs', 'horns', 'none'], moves: ['Pebble Toss', 'Rock Roll', 'Grit Guard', 'Quake Stomp'] },
+      { name: 'Stone', color: '#A79C90', tint: '#EEEAE5', heads: ['nubs', 'horns', 'none'], moves: ['Pebble Toss', 'Rock Tumble', 'Grit Guard', 'Quake Stomp'] },
       { name: 'Bloom', color: '#F27BB5', tint: '#FDE3F0', heads: ['leaf', 'ears', 'antenna'], moves: ['Petal Flick', 'Pollen Puff', 'Thorn Prick', 'Bloom Burst'] }
     ]);
     r(); r(); // name slots: kept so every seed keeps its body, stats and moves
@@ -303,7 +303,7 @@ class Component extends Base {
     const pre = vpick(['Fen', 'Mor', 'Quil', 'Zib', 'Tor', 'Lum', 'Bram', 'Kip', 'Vex', 'Oro', 'Pim', 'Grub', 'Sol', 'Nib', 'Wisp', 'Cad', 'Ash', 'Bix', 'Cor', 'Dax', 'Elm', 'Fizz', 'Gor', 'Hap', 'Isk', 'Jub', 'Kel', 'Lox', 'Mim', 'Nox', 'Pip', 'Quo', 'Rux', 'Saff', 'Tib', 'Umb', 'Vel', 'Wob', 'Yar', 'Zuk']);
     const suf = vpick(['lit', 'wick', 'doo', 'mire', 'ix', 'ble', 'pod', 'squall', 'nook', 'ling', 'bo', 'zor', 'ette', 'grim', 'fluff', 'tusk', 'bun', 'dle', 'kin', 'mop', 'paw', 'quill', 'rift', 'shard', 'snout', 'sprout', 'tuft', 'wump', 'zap', 'glim', 'bris', 'let', 'loo', 'mew', 'nub', 'ral', 'sly', 'tock', 'vy', 'wix']);
     const habitat = vpick(['in abandoned mailboxes', 'under mossy bridges', 'inside thunderclouds', 'at the bottom of tide pools', 'between old library shelves', 'on frozen rooftops', 'in hollow streetlamps', 'under porch steps', 'in the gaps of old stone walls', 'under warm laundromat vents', 'on the roofs of moving trains', 'inside forgotten teapots', 'along foggy riverbanks', 'in abandoned greenhouses', 'between subway rails', 'at the edge of frozen lakes', 'inside hollow logs', 'under lighthouse stairs', 'on windy hilltops', 'in overgrown playgrounds']);
-    const habit = vpick(['Hums when it is happy.', 'Hoards shiny bottle caps.', 'Sneezes sparks when startled.', 'Follows travellers for days, then forgets why.', 'Naps curled in perfect circles.', 'Turns a shade darker when it fibs.', 'Mimics doorbells to get attention.', 'Leaves tiny footprints that glow until dawn.', 'Collects lost buttons and refuses to share.', 'Glows faintly when someone nearby is sad.', 'Hiccups tiny bubbles after eating.', 'Can copy any whistle after hearing it once.', 'Stores snacks in its cheeks for winter.', 'Rolls into a ball when it hears thunder.', 'Keeps a single pebble as a lucky charm.', 'Hums lullabies that put birds to sleep.', 'Chases its own shadow at noon.', 'Leaves neat little piles of leaves behind.', 'Gets grumpy if it misses a nap.', 'Trades shiny things for snacks.', 'Follows the smell of fresh bread for miles.', 'Draws squiggles in the dirt that look almost like words.', 'Only drinks from puddles that reflect the moon.', 'Sneaks into backpacks to go on trips.']);
+    const habit = vpick(['Hums when it is happy.', 'Hoards shiny bottle caps.', 'Sneezes sparks when startled.', 'Follows travellers for days, then forgets why.', 'Naps curled in perfect circles.', 'Turns a shade darker when it fibs.', 'Mimics doorbells to get attention.', 'Leaves tiny footprints that glow until dawn.', 'Collects lost buttons and refuses to share.', 'Glows faintly when someone nearby is sad.', 'Hiccups tiny bubbles after eating.', 'Can copy any whistle after hearing it once.', 'Stores snacks in its cheeks for winter.', 'Curls into a ball when it hears thunder.', 'Keeps a single pebble as a lucky charm.', 'Hums lullabies that put birds to sleep.', 'Chases its own shadow at noon.', 'Leaves neat little piles of leaves behind.', 'Gets grumpy if it misses a nap.', 'Trades shiny things for snacks.', 'Follows the smell of fresh bread for miles.', 'Draws squiggles in the dirt that look almost like words.', 'Only drinks from puddles that reflect the moon.', 'Sneaks into backpacks to go on trips.']);
     const fx = rarity !== 'Mythic' ? [] : [
       { x: bx - 14, y: by + 12, s: 12 }, { x: bx + w + 2, y: by + 26, s: 10 },
       { x: bx + w - 10, y: by - 12, s: 12 }, { x: bx + 4, y: by + h - 34, s: 9 }
@@ -968,14 +968,14 @@ class Component extends Base {
       settingRows: [
         ['music', 'Music', 'Background tunes for each area and battle.'],
         ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
-        ['vibrate', 'Vibration', 'Buzz on Mythic rolls, wins and level-ups (Android).'],
+        ['vibrate', 'Vibration', 'Buzz on Mythic finds, wins and level-ups (Android).'],
         ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
         ['daynight', 'Day and night', 'Tint the world by your local time.'],
         ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
         ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
         ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies that wander the world. Looks only.'],
         ['weather', 'Weather', 'Rain, snow, fog and sun, changing through the day.'],
-        ['test', 'Test mode (developer)', 'Unlimited rolls and all trails open. Turning it on skips the real progression.']
+        ['test', 'Test mode (developer)', 'Unlimited light and all trails open. Turning it on skips the real progression.']
       ].filter((r) => r[0] !== 'test' || st.dev || (st.settings && st.settings.test)).map((r) => {
         const cfg = st.settings || {}, on = !!cfg[r[0]];
         return {
@@ -991,7 +991,7 @@ class Component extends Base {
         };
       }),
       energyText: testMode ? 'Test' : en.left + '/20',
-      energyAria: testMode ? 'Test mode: unlimited rolls' : en.left + ' of 20 rolls left today',
+      energyAria: testMode ? 'Test mode: unlimited light' : en.left + ' of 20 lights left today',
       essence: st.essence,
       essenceAria: st.essence + ' essence',
       wins: st.wins,
@@ -1003,7 +1003,7 @@ class Component extends Base {
       keepBg: kept ? 'rgba(40,110,60,0.85)' : (isPreview ? offBg : 'rgba(14,26,56,0.78)'),
       keepFg: isPreview && !kept ? offFg : '#FFFFFF',
       noEnergy: noEnergy,
-      rollLabel: noEnergy ? 'Out of rolls today' : 'Roll a critter',
+      rollLabel: noEnergy ? 'The day\u2019s light is spent' : 'Look for a critter',
       rollBg: noEnergy ? offBg : primaryBg,
       rollFg: noEnergy ? offFg : '#2A1B00',
       rollShadow: noEnergy ? 'none' : glowShadow,

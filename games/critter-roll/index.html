@@ -56,11 +56,11 @@ button:focus-visible{outline:3px solid #FFD86B;outline-offset:2px}
 @media (prefers-reduced-motion: reduce){.shiny-burst,.shiny-still,.reveal-a,.reveal-b,.glow-a,.glow-b,.hit-a,.hit-b{animation:none}}
 
 #title.ovl{background:#0B1026;backdrop-filter:none;transition:opacity .55s ease}#title.out{opacity:0;pointer-events:none}.title-sky{position:relative;width:256px;margin:0 auto;padding-top:18vh;text-align:center}
-.title-house{display:block;image-rendering:pixelated}.title-glow{animation:tglow 2.6s ease-in-out infinite}
+.title-home{position:relative;width:256px;height:224px;margin:0 auto}.title-house{display:block;width:256px;height:224px;image-rendering:pixelated}.title-glow{position:absolute;left:10px;top:100px;width:72px;height:60px;border-radius:50%;background:radial-gradient(closest-side,#FFD27A,rgba(255,210,122,0));pointer-events:none;animation:tglow 2.6s ease-in-out infinite}#title.dark .title-glow{opacity:0;animation:none}
 @keyframes tglow{0%,100%{opacity:0.22}50%{opacity:0.42}}
-.title-btn{position:absolute;left:62px;top:calc(18vh + 86px);width:52px;height:52px;border:0;background:transparent;border-radius:50%;cursor:pointer}
+.title-btn{position:absolute;left:20px;top:calc(18vh + 104px);width:52px;height:52px;border:0;background:transparent;border-radius:50%;cursor:pointer}
 .title-btn:focus-visible{outline:2px solid #FFE08A;outline-offset:4px}
-.title-name{margin:18px 0 4px;font-size:22px;font-weight:900;color:#E8E8F0;letter-spacing:0.02em}.title-cap{margin:0;font-size:13px;color:#8A93B0;animation:tcap 5.6s ease forwards}@keyframes tcap{0%,88%{opacity:1}100%{opacity:0}}
+.title-name{margin:14px 0 4px;font-family:'Pixelify Sans','Trebuchet MS',monospace;font-size:24px;font-weight:700;color:#E8E8F0;letter-spacing:0.02em}.title-cap{margin:0;font-size:13px;color:#8A93B0;animation:tcap 5.6s ease forwards}@keyframes tcap{0%,88%{opacity:1}100%{opacity:0}}
 @media (prefers-reduced-motion: reduce){.title-glow{animation:none;opacity:0.36}}
 </style>
 
@@ -379,19 +379,10 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
   </section>
   <div id="title" role="dialog" aria-modal="true" aria-label="Critter Roll" hidden class="ovl title-ovl">
     <div class="title-sky">
-      <svg class="title-house" viewBox="0 0 64 48" width="256" height="192" aria-hidden="true" shape-rendering="crispEdges">
-        <rect x="0" y="40" width="64" height="8" fill="#141A30"/>
-        <rect x="14" y="20" width="36" height="20" fill="#1E2644"/>
-        <polygon points="10,21 32,6 54,21" fill="#4A2A3A"/>
-        <rect x="40" y="9" width="4" height="8" fill="#1E2644"/>
-        <rect x="29" y="30" width="6" height="10" fill="#121830"/>
-        <circle class="title-glow" cx="22" cy="28" r="9" fill="#FFD27A" opacity="0.28"/>
-        <rect x="18" y="24" width="8" height="8" fill="#FFE08A"/>
-        <rect x="21" y="24" width="1" height="8" fill="#C9962A"/><rect x="18" y="27" width="8" height="1" fill="#C9962A"/>
-      </svg>
+      <div class="title-home"><canvas id="title-art" class="title-house" width="128" height="112" aria-hidden="true"></canvas><span class="title-glow" aria-hidden="true"></span></div>
       <button id="title-light" class="title-btn" aria-label="Touch the light in the window"></button>
       <h1 class="title-name">Critter Roll</h1>
-      <p class="title-cap">Touch the light</p>
+      <p class="title-cap" id="title-cap">Touch the light</p>
     </div>
   </div>
   <div id="starter" role="dialog" aria-modal="true" aria-labelledby="st-title" hidden class="ovl">
@@ -838,7 +829,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
       <sc-if value="{{showTestTools}}" hint-placeholder-val="{{ false }}">
         <div style="border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.7); border: 1.5px dashed #6A7CA8">
           <span style="font-size: 15px; font-weight: 900; color: #1E2A4A">Test tools</span>
-          <span style="font-size: 13px; font-weight: 600; line-height: 1.35; color: #3A4868">Test mode is on, so rolls are unlimited. Turn it off in Settings above for real play.</span>
+          <span style="font-size: 13px; font-weight: 600; line-height: 1.35; color: #3A4868">Test mode is on, so light is unlimited. Turn it off in Settings above for real play.</span>
           <div style="display: flex; gap: 8px">
             <button onClick="{{addEssence}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">+10 essence</button>
             <button onClick="{{resetRolls}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">Reset rolls</button>
@@ -1684,11 +1675,13 @@ const ADV = (() => {
     // --- the shrine, the arena, the Watch ---
     offerings(g, x, y) { R(g, x + 6, y + 27, 20, 3, 'rgba(0,0,0,0.22)'); R(g, x + 5, y + 16, 22, 10, OL); R(g, x + 6, y + 17, 20, 8, '#8E98AD'); R(g, x + 6, y + 17, 20, 2, '#B7BFCF'); [[8, 15, '#F5A3D0'], [12, 14, '#F59ACB'], [16, 15, '#FFFFFF'], [20, 14, '#3C95DC'], [10, 12, '#C8A24A'], [18, 12, '#8E98AD'], [14, 11, '#F5A3D0']].forEach(([px, py, c]) => R(g, x + px, y + py, 3, 2, c)); },
     candles(g, x, y, st, t, o) { R(g, x + 2, y + 24, 28, 3, OL); R(g, x + 3, y + 25, 26, 1, '#8E98AD'); [4, 10, 16, 22].forEach((cx, i) => { const h = 8 + (i % 3) * 3; R(g, x + cx, y + 24 - h, 4, h, '#F4EAD6'); R(g, x + cx + 1, y + 20 - h, 2, 2, Math.sin(t * 7 + i + o.x) > 0 ? '#FFB03A' : '#FFD86B'); R(g, x + cx, y + 18 - h, 4, 2, 'rgba(255,200,100,0.35)'); }); },
-    namewall(g, x, y) { R(g, x + 2, y + 2, 28, 24, '#B8955A'); for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) { const nx = x + 4 + c * 9, ny = y + 4 + r * 4; R(g, nx, ny, 5 + ((r + c) % 3), 1, '#5E3C22'); R(g, nx, ny + 1, 2, 1, '#5E3C22'); } },
+    namewall(g, x, y, st) { R(g, x + 2, y + 2, 28, 24, '#B8955A'); for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) { const nx = x + 4 + c * 9, ny = y + 4 + r * 4; if (r === 4 && c === 2) continue; R(g, nx, ny, 5 + ((r + c) % 3), 1, '#5E3C22'); R(g, nx, ny + 1, 2, 1, '#5E3C22'); }
+      const fx = x + 22, fy = y + 20; R(g, fx - 1, fy - 1, 9, 4, '#CFAE72'); if (st && st.n >= 5) { R(g, fx, fy, 6, 1, '#7A4E2A'); R(g, fx, fy + 1, 2, 1, '#7A4E2A'); R(g, fx + 4, fy + 1, 1, 1, '#7A4E2A'); R(g, fx, fy - 1, 6, 1, '#F2DCA8'); } },   /* item 18: one smooth place left on the rail (the empty seat, met first here); the top step cuts your mark into it, fresh and pale */
     blanketbench(g, x, y) { R(g, x + 3, y + 27, 26, 3, 'rgba(0,0,0,0.22)'); R(g, x + 4, y + 16, 24, 5, OL); R(g, x + 5, y + 17, 22, 3, '#8F8BB4'); R(g, x + 6, y + 21, 3, 6, OL); R(g, x + 23, y + 21, 3, 6, OL); R(g, x + 8, y + 9, 14, 8, OL); R(g, x + 9, y + 10, 12, 6, '#C0503A'); R(g, x + 9, y + 12, 12, 1, '#F08070'); R(g, x + 9, y + 14, 12, 1, '#F08070'); },
     walllamp(g, x, y, st, t, o) { const k = 0.85 + 0.15 * Math.sin(t * 2 + o.x), gl = g.createRadialGradient(x + 16, y + 10, 1, x + 16, y + 10, 26); gl.addColorStop(0, 'rgba(255,220,130,' + (0.5 * k).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(255,220,130,0)'); g.fillStyle = gl; g.fillRect(x - 12, y - 18, 56, 56); R(g, x + 10, y + 4, 12, 13, OL); R(g, x + 11, y + 5, 10, 11, '#FFD27A'); R(g, x + 14, y + 8, 4, 5, '#FFF6D0'); R(g, x + 13, y + 17, 6, 3, '#4A5878'); },
     // --- home and the Lab ---
-    windowlamp(g, x, y, st, t, o) { const lit = !!st.lit; R(g, x + 4, y + 18, 24, 4, OL); R(g, x + 5, y + 19, 22, 2, '#B07A46'); R(g, x + 12, y + 8, 8, 10, OL); R(g, x + 13, y + 9, 6, 8, lit ? '#FFD27A' : '#5A5468'); R(g, x + 10, y + 5, 12, 4, OL); R(g, x + 11, y + 6, 10, 2, '#C0503A'); if (lit) { const gl = g.createRadialGradient(x + 16, y + 12, 1, x + 16, y + 12, 24); gl.addColorStop(0, 'rgba(255,214,120,0.55)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(x - 10, y - 14, 52, 52); R(g, x + 15, y + 11, 2, 3, '#FFF6D0'); } },
+    windowlamp(g, x, y, st, t, o) { const lit = !!st.lit; R(g, x + 4, y + 18, 24, 4, OL); R(g, x + 5, y + 19, 22, 2, '#B07A46'); R(g, x + 12, y + 8, 8, 10, OL); R(g, x + 13, y + 9, 6, 8, lit ? '#FFD27A' : '#5A5468'); R(g, x + 10, y + 5, 12, 4, OL); R(g, x + 11, y + 6, 10, 2, '#C0503A'); if (lit) { const gl = g.createRadialGradient(x + 16, y + 12, 1, x + 16, y + 12, 24); gl.addColorStop(0, 'rgba(255,214,120,0.55)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(x - 10, y - 14, 52, 52); R(g, x + 15, y + 11, 2, 3, '#FFF6D0'); }
+      const wk = st.wick; if (wk && wk.complete && wk.naturalWidth) { const w = 14, h = Math.round(14 * wk.naturalHeight / wk.naturalWidth), a0 = g.globalAlpha; g.globalAlpha = a0 * (st.sleep ? 0.7 : 1); g.drawImage(wk, x - 1, y + 19 - h, w, h); g.globalAlpha = a0; } },   /* item 13: Wickling curled on the sill, left of the lamp (dimmer on a dark day: asleep) */
     twochairs(g, x, y) { [[3, 8], [19, 8]].forEach(([cx, cy]) => { R(g, x + cx, y + cy, 10, 16, OL); R(g, x + cx + 1, y + cy + 1, 8, 6, '#8A5A34'); R(g, x + cx + 1, y + cy + 8, 8, 4, '#A87A48'); R(g, x + cx + 1, y + cy + 12, 2, 3, '#5E3C22'); R(g, x + cx + 7, y + cy + 12, 2, 3, '#5E3C22'); }); R(g, x + 20, y + 10, 8, 3, '#D8574A'); },   // two chairs; one has a cushion
     photo(g, x, y) { R(g, x + 6, y + 4, 20, 18, OL); R(g, x + 7, y + 5, 18, 16, '#F4EAD6'); R(g, x + 8, y + 6, 16, 14, '#9CD3F5'); R(g, x + 8, y + 14, 16, 6, '#74C25C'); R(g, x + 12, y + 8, 8, 6, '#D8574A'); R(g, x + 11, y + 11, 3, 6, '#2B2F45'); R(g, x + 11, y + 9, 3, 2, '#F2C9A0'); R(g, x + 17, y + 14, 2, 4, '#2B2F45'); R(g, x + 17, y + 13, 2, 1, '#F2C9A0'); },
     notes(g, x, y) { R(g, x + 2, y + 2, 28, 24, '#5E3C22'); [[4, 4], [13, 4], [22, 4], [6, 14], [16, 14]].forEach(([nx, ny], i) => { R(g, x + nx, y + ny, 7, 9, '#F4EAD6'); R(g, x + nx + 1, y + ny + 2, 5, 1, '#5A4A38'); R(g, x + nx + 1, y + ny + 4, 4, 1, '#5A4A38'); R(g, x + nx + 1, y + ny + 6, 5, 1, i > 2 ? '#C0503A' : '#5A4A38'); R(g, x + nx + 3, y + ny - 1, 1, 1, '#C0503A'); }); },
@@ -2846,14 +2839,14 @@ const WORLD = (() => {
         paths: [[17, 8, 18, 27], [5, 10, 30, 11], [5, 19, 30, 20], [14, 21, 21, 24]],
         shop: { x: 4, y: 6, door: [6, 9] }, houses: [{ x: 25, y: 6, door: [27, 9] }, { x: 5, y: 15, door: [7, 18] }, { x: 26, y: 15, door: [28, 18] }],
         rocks: [[3, 12, 14, 12], [21, 12, 32, 12]] }, leader: 'glacia', color: '#8FD8EA', gymName: "Glacia's Pool", gymRoof: '#5E97AE', shopName: 'Quartermaster', shopRoof: '#4A6A9A', wall: '#DCE2EE', palisade: true, trees: 0.07, rocks: 0.04,
-      houses: [{ id: 'fh-a', name: 'Watch House', roof: '#3E6E8E', text: 'A stool scrapes inside. Somebody is awake after all.' }, { id: 'fh-b', name: 'Fur Trader', roof: '#7A5A8E', text: 'A sign says: "Closed for the blizzard season."' }, { id: 'fh-c', name: 'Stone Cottage', roof: '#4E7E9A', text: 'Warm light and the smell of soup. Someone hums inside.' }],
+      houses: [{ id: 'fh-a', name: 'Watch House', roof: '#3E6E8E', text: 'A stool scrapes inside. Somebody is awake after all.' }, { id: 'fh-b', name: 'Fur Trader', roof: '#7A5A8E', text: 'A sign says: "Closed for the blizzard season."' }, { id: 'fh-c', name: 'Stone Cottage', roof: '#4E7E9A', text: 'Warm light and the smell of soup. A tune hums inside.' }],
       signs: [{ x: 20, y: 24, text: 'Frosthold: the fort at the edge of the peaks.' }] },
     cinderport: { id: 'cinderport', name: 'Cinderport', from: 'ember', entry: 'n', seed: 7373,
       layout: { // market square in front of the forge gym; lava pool to the west
         paths: [[10, 9, 25, 19], [17, 8, 18, 8], [26, 13, 33, 14]], northRoadTo: 14,
         shop: { x: 4, y: 9, door: [6, 12] }, houses: [{ x: 24, y: 3, door: [26, 6] }, { x: 5, y: 20, door: [7, 23] }, { x: 27, y: 20, door: [29, 23] }],
         after: [[6, 13, 9, 14], [26, 7, 27, 12], [10, 20, 11, 25], [7, 24, 11, 25], [25, 20, 26, 25], [26, 24, 30, 25]] }, leader: 'blaze', color: '#FF7A45', gymName: "Blaze's Hearth", gymRoof: '#6A3A2A', shopName: 'Forge Market', shopRoof: '#8A4A2A', wall: '#D9C2A8', pool: [5, 16, 2.6, 1.4], trees: 0.05, rocks: 0.06,
-      houses: [{ id: 'cp-a', name: 'Smithy', roof: '#5A4A4A', text: 'Clang! Clang! Someone is hammering hot metal inside.' }, { id: 'cp-b', name: 'Ash House', roof: '#9A5A3A', text: 'The door is warm to the touch.' }, { id: 'cp-c', name: 'Miner Lodge', roof: '#6A6A6A', text: 'Muddy boots line the step. The miners are still underground.' }],
+      houses: [{ id: 'cp-a', name: 'Smithy', roof: '#5A4A4A', text: 'Clang! Clang! Hot metal rings inside.' }, { id: 'cp-b', name: 'Ash House', roof: '#9A5A3A', text: 'The door is warm to the touch.' }, { id: 'cp-c', name: 'Miner Lodge', roof: '#6A6A6A', text: 'Muddy boots line the step. The miners are still underground.' }],
       signs: [{ x: 30, y: 3, text: 'Cinderport: forge town of the south.' }] },
     coralbay: { id: 'coralbay', name: 'Coralbay', from: 'tide', entry: 'w', seed: 8484,
       layout: { // a boardwalk runs along the shore with two piers; houses face it
@@ -3114,21 +3107,21 @@ const WORLD = (() => {
     ],
     links: [['frosthold', 'e', 13, 'route-fc-shelf', 'w', 13, [34.6, 14.2]], ['route-fc-shelf', 'e', 13, 'route-fc', 'w', 14], ['route-fc-shelf', 's', 12, 'route-fc-strand', 'n', 12], ['route-fc-strand', 'e', 12, 'route-fc-landing', 'w', 12],
       ['route-fc', 's', 16, 'route-fc-landing', 'n', 16], ['route-fc', 'e', 12, 'route-fc-skerry', 'w', 12], ['route-fc-landing', 's', 28, 'coralbay', 'n', 28, null, [28.9, 1.4]]],
-    props: [['route-fc-shelf', 'cairn', [24, 8], 'Frost on the south face. Dry on the north.'], ['route-fc-shelf', 'wreck', [10, 17], 'A hull, turned over and whole. Someone dragged it clear of the ice.'], ['route-fc-strand', 'cairn', [20, 9], 'Shells set in a line, smallest to largest. The last place is empty.'], ['route-fc-landing', 'campfire', [20, 18], 'A ring of stones, the ash raked flat.'], ['route-fc-skerry', 'cairn', [12, 8], 'Something was weighed against these stones and taken away.']],
+    props: [['route-fc-shelf', 'cairn', [24, 8], 'Frost on the south face. Dry on the north.'], ['route-fc-shelf', 'wreck', [10, 17], 'A hull, turned over and whole, dragged clear of the ice.'], ['route-fc-strand', 'cairn', [20, 9], 'Shells set in a line, smallest to largest. The last place is empty.'], ['route-fc-landing', 'campfire', [20, 18], 'A ring of stones, the ash raked flat.'], ['route-fc-skerry', 'cairn', [12, 8], 'Something was weighed against these stones and taken away.']],
     posts: [['frosthold', 'e', 13, 'East: Glacier Coast, to Coralbay.'], ['coralbay', 'n', 28, 'North: Glacier Coast, to Frosthold.']] });
   // ---- Reef Causeway: Coralbay -> Pier Road -> the causeway proper (Mako, the wreck) -> Steamvent Flats -> Cinderport; a bypass over the Low Shoals; the Drowned Orchard is a dead end south of the causeway
   NETS.push({ base: 'route-cc', main: 'route-cc', cityA: 'coralbay', cityB: 'cinderport', spawnFrom: 'route-cc-pier', causeway: [['route-cc', 11, 2, 15, 5], ['route-cc', 3, 7, 6, 12], ['route-cc-pier', 5, 9, 9, 11], ['route-cc-pier', 14, 7, 18, 12], ['route-cc-steam', 19, 7, 23, 11], ['route-cc-steam', 7, 15, 21, 18]], trail: [['route-cc-pier', 'n', 's', { wave: true, step: 6, start: 5 }], ['route-cc', 'n', 'w', { wave: true, step: 6, start: 5 }], ['route-cc-steam', 'e', 'w', { wave: true, step: 6, start: 5 }]],
     maps: [
       { id: 'route-cc-pier', base: 'route-cc', name: 'Pier Road', seed: 8801, types: ['Tide', 'Ember'], hub: [16, 13], grass: 4, doors: [{ edge: 'n', a: 16 }, { edge: 's', a: 16 }, { edge: 'e', a: 12 }] },
       { id: 'route-cc-shoals', base: 'route-cc', name: 'Low Shoals', seed: 8802, types: ['Tide', 'Ember'], hub: [15, 14], grass: 5, doors: [{ edge: 'w', a: 12 }, { edge: 's', a: 20 }], nooks: [{ x: 26, y: 8, r: 3 }], rare: 0,
-        objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. Someone has oiled the hinges.' }] },
+        objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. The hinges are oiled.' }] },
       { id: 'route-cc-steam', base: 'route-cc', name: 'Steamvent Flats', seed: 8803, types: ['Ember', 'Tide'], hub: [17, 13], grass: 4, doors: [{ edge: 'e', a: 13 }, { edge: 'n', a: 20 }, { edge: 'w', a: 13 }] },
       { id: 'route-cc-drowned', base: 'route-cc', name: 'Drowned Orchard', seed: 8804, types: ['Tide', 'Dusk'], hub: [17, 11], grass: 2, doors: [{ edge: 'n', a: 17 }], nooks: [{ x: 9, y: 17, r: 3 }, { x: 25, y: 20, r: 2 }], rare: 0,
         objects: [{ id: 'cc-glow', kind: 'tidelight', gate: 'night', x: 9, y: 17, text: 'The water is lit from below.' }, { id: 'cc-chest2', kind: 'chest', x: 25, y: 21, reward: { lure: 1, essence: 7 }, text: 'A chest, wet inside and out.' }] }
     ],
     links: [['coralbay', 's', 28, 'route-cc-pier', 'n', 16, [28.9, 26.6]], ['route-cc-pier', 's', 16, 'route-cc', 'n', 17], ['route-cc-pier', 'e', 12, 'route-cc-shoals', 'w', 12], ['route-cc-shoals', 's', 20, 'route-cc-steam', 'n', 20],
       ['route-cc', 'w', 13, 'route-cc-steam', 'e', 13], ['route-cc', 's', 17, 'route-cc-drowned', 'n', 17], ['route-cc-steam', 'w', 13, 'cinderport', 'e', 13, null, [34.6, 14.2]]],
-    props: [['route-cc-pier', 'cairn', [24, 9], 'Shells in a spiral. Someone counted.'], ['route-cc-shoals', 'cairn', [10, 9], 'The tide line is higher on this side than it should be.'], ['route-cc-steam', 'cairn', [10, 20], 'Warm to the touch, in the middle of a cold hour.'], ['route-cc-drowned', 'cairn', [22, 9], 'Fruit trees, standing in the water. They are in blossom.']],
+    props: [['route-cc-pier', 'cairn', [24, 9], 'Shells in a spiral, each one counted.'], ['route-cc-shoals', 'cairn', [10, 9], 'The tide line is higher on this side than it should be.'], ['route-cc-steam', 'cairn', [10, 20], 'Warm to the touch, in the middle of a cold hour.'], ['route-cc-drowned', 'cairn', [22, 9], 'Fruit trees, standing in the water. They are in blossom.']],
     posts: [['coralbay', 's', 28, 'South: Reef Causeway, to Cinderport.'], ['cinderport', 'e', 13, 'East: Reef Causeway, to Coralbay.']] });
   NETS.forEach(buildNet);
   addProp(MAPS.town, 'well', [33, 25], 'A well. The bucket is up, and full.');
@@ -3153,7 +3146,7 @@ const WORLD = (() => {
   addSpot(MAPS.moss, { id: 'z-sprouts', kind: 'sprouts', text: 'Rows of young plants. The soil is turned.' }, 9, 6, false);
   addSpot(MAPS.frost, { id: 'z-icelamp', kind: 'icelamp', text: 'A flame, held in the ice.' }, 19, 6, false);
   addSpot(MAPS.ember, { id: 'z-hearth', kind: 'hearth', text: 'Fresh logs.' }, 19, 22, false);
-  addRow(MAPS.tide, { id: 'z-returned', kind: 'returned', v: 'sandal', text: 'A cup, a sandal, a toy boat, set in a row above the tide line. Someone straightened them.' }, [{ id: 'z-returned-a', kind: 'returned', v: 'cup', text: 'A cup, the right way up.' }, { id: 'z-returned-b', kind: 'returned', v: 'boat', text: 'A toy boat, dry.' }], 26, 15);   // Meaning: what the sea gives back, met on the shore before Coral asks you to answer; three things in a row by the boardwalk (review 03-F10)
+  addRow(MAPS.tide, { id: 'z-returned', kind: 'returned', v: 'sandal', text: 'A cup, a sandal, a toy boat, set straight in a row above the tide line.' }, [{ id: 'z-returned-a', kind: 'returned', v: 'cup', text: 'A cup, the right way up.' }, { id: 'z-returned-b', kind: 'returned', v: 'boat', text: 'A toy boat, dry.' }], 26, 15);   // Meaning: what the sea gives back, met on the shore before Coral asks you to answer; three things in a row by the boardwalk (review 03-F10)
   addSpot(MAPS.tide, { id: 'z-moored', kind: 'moored', text: 'The knot is a good one.' }, 26, 6, true);   // placed after the returned row (the zone's thing, nearest the road), at least 6 tiles from it
   // ---------- the Cold Ascent: five switchback ledges up the peaks above Frosthold, ending under the beacon tower ----------
   // Ledges are rectangles joined by 4-wide ramps through the cliff rows between them; a packed-snow trail zig-zags up, so trainers beside it
@@ -3344,7 +3337,7 @@ const WORLD = (() => {
   // the Long Watch has a room too (Meaning: the Watch's lobby is the watch itself: a bench, a blanket, lamps that stay lit, the stair)
   // the lobby is long (16x11): the door south, the stair at the far north end, the two lamps on the long walls, so each visitor crosses the whole room to you (03-F19)
   [['peak', 'tower', 'in-tower', { W: 16, H: 11, style: 'watch', duelHall: true, layout: { x: [[7, 2], [8, 2]], r: [5, 4, 10, 8] }, places: [{ id: 'stair', name: 'The stair', x: 7, y: 2, w: 2, h: 1, kind: 'device', door: [7, 2], open: 'tower' }],
-      objects: [{ id: 'wl1', kind: 'walllamp', x: 6, y: 2, text: 'A lamp on the wall. Somebody trims it.' }, { id: 'wl2', kind: 'walllamp', x: 9, y: 2, text: 'A lamp on the wall. Somebody trims it.' },   /* full review 07, item 12: the lamps on the north wall either side of the stair, in view as you come in */ { id: 'bb', kind: 'blanketbench', x: 1, y: 8, text: 'A bench with a folded blanket. Somebody sleeps here between watches.' }, { id: 'wlog', kind: 'logbook', x: 14, y: 8, text: 'A book of names and nights, one line a night. The last line is from last night.' }] }]].forEach(([pm, pid, id, opt], i) => {
+      objects: [{ id: 'wl1', kind: 'walllamp', x: 6, y: 2, text: 'A lamp on the wall, its wick trimmed short.' }, { id: 'wl2', kind: 'walllamp', x: 9, y: 2, text: 'A lamp on the wall, its wick trimmed short.' },   /* full review 07, item 12: the lamps on the north wall either side of the stair, in view as you come in */ { id: 'bb', kind: 'blanketbench', x: 1, y: 8, text: 'A bench with a folded blanket. Somebody sleeps here between watches.' }, { id: 'wlog', kind: 'logbook', x: 14, y: 8, text: 'A book of names and nights, one line a night. The last line is from last night.' }] }]].forEach(([pm, pid, id, opt], i) => {
     const P0 = MAPS[pm].places.find((p) => p.id === pid); MAPS[id] = buildInterior(id, P0, pm, i, opt); P0.enter = id;
     MAPS[pm].arriveFrom = Object.assign({}, MAPS[pm].arriveFrom, { [id]: [P0.door[0] + 0.9, P0.door[1] + (P0.door[1] === P0.y ? -0.5 : 1.5)] });   // out of a north-facing door you stand above it
   });
@@ -3531,7 +3524,17 @@ const WORLD = (() => {
   }
   let lastNear = null;
   let trail = [], FOL = null, fishAt = null; // follower critter (visual only) + fishing bobber
-  function followerReset() { trail = []; FOL = { x: P.x, y: P.y + 2, moving: false }; }
+  let FOL2 = null;   /* item 13: the companion (Wickling on a lit day), a step further back along the same trail */
+  function followerReset() { trail = []; FOL = { x: P.x, y: P.y + 2, moving: false }; FOL2 = null; }
+  function companionStep() {
+    const c = opts.companion ? opts.companion() : null; if (!c) { FOL2 = null; return; }
+    if (!FOL2) FOL2 = { x: P.x, y: P.y + 4, moving: false };
+    const back = (opts.follower && opts.follower()) ? TS * 2.15 : TS * 1.05; let dist = 0, tgt = null;
+    for (let i = trail.length - 1; i > 0; i--) { dist += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (dist >= back) { tgt = trail[i - 1]; break; } }
+    if (!tgt) { FOL2.moving = false; return; }
+    const ox = FOL2.x, oy = FOL2.y; FOL2.moving = Math.hypot(tgt.x - FOL2.x, tgt.y - FOL2.y) > 0.5; FOL2.x += (tgt.x - FOL2.x) * 0.3; FOL2.y += (tgt.y - FOL2.y) * 0.3;
+    const mx = FOL2.x - ox, my = FOL2.y - oy; if (Math.hypot(mx, my) > 0.15) FOL2.dir = dir8(mx, my);
+  }
   function followerStep() {
     if (!FOL) followerReset();
     if (Math.hypot(P.x - FOL.x, P.y - FOL.y) > TS * 6) { followerReset(); return; }   // the player was moved far (a teleport): the follower catches up at once
@@ -3541,6 +3544,7 @@ const WORLD = (() => {
     for (let i = trail.length - 1; i > 0; i--) { dist += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (dist >= TS * 1.05) { tgt = trail[i - 1]; break; } }
     if (tgt) { const ox = FOL.x, oy = FOL.y; FOL.moving = Math.hypot(tgt.x - FOL.x, tgt.y - FOL.y) > 0.5; FOL.x += (tgt.x - FOL.x) * 0.35; FOL.y += (tgt.y - FOL.y) * 0.35;
       const mx = FOL.x - ox, my = FOL.y - oy; if (Math.hypot(mx, my) > 0.15) { FOL.dir = dir8(mx, my); } if (FOL.moving) FOL.step = (FOL.step || 0) + 0.15; } else FOL.moving = false;
+    companionStep();
   }
   // critter-lead mode (Settings, with action mode): you steer the critter; the human walks behind it. P stays "the controlled body" for collisions, interactions, exits and the camera.
   let LEAD = false;
@@ -3854,7 +3858,7 @@ const WORLD = (() => {
     if (wk === 'snow') snowCaps(cx, cy);
     const fol = opts.follower ? opts.follower() : null;
     if (!FOL) followerReset();
-    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + 0.95) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).sort((a, b) => a.y - b.y);
+    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + 0.95) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).concat((() => { const c = FOL2 && opts.companion ? opts.companion() : null; return c && c.img && c.img.complete ? [{ y: FOL2.y, c: c }] : []; })()).sort((a, b) => a.y - b.y);
     LEAD = critterLead(fol); if (!LEAD) { P.ox = 0; P.oy = 0; }
     const actEnv = { M: M, TS: TS, P: LEAD ? FOL : P, FOL: LEAD ? P : FOL, lead: LEAD, fol: fol, ctx: ctx, cx: cx, cy: cy, vw: vw, vh: vh, t: tAnim, snap: snap };
     if (typeof ACT !== 'undefined') ACT.items(actEnv).forEach((a) => list.push(a));
@@ -3872,6 +3876,7 @@ const WORLD = (() => {
       if (it.o) { const o = it.o, ox = snap(o.x * TS - cx), oy = snap(o.y * TS - cy), far = ox < -40 || ox > vw + 40 || oy < -50 || oy > vh + 50; if (far && o.kind !== 'postlamp') return; const st = Object.assign({}, opts.objState ? (opts.objState(o) || {}) : {}, { hour: todNow, relit: relitNow }), art = ADV.ART[o.kind]; if (far) return; /* a post lamp's state eases over time, so it is stepped even off screen (otherwise the lamps ahead light only once they are in view) */ if (art) { ctx.save(); ctx.translate(ox, oy); art(ctx, 0, 0, st, tAnim, o); ctx.restore(); } if (ADV.GLOW && ADV.GLOW[o.kind]) glows.push([o, ox, oy, st]); return; }   // drawn from its own origin: the art snaps to a 2 px grid, which must be relative to the object, not the screen, or it jitters against the ground while the camera moves
 
       if (it.f && LEAD) { drawPlayer(snap(FOL.x - cx), snap(FOL.y - cy), { x: FOL.x, y: FOL.y, dir: FOL.dir || P.dir, moving: FOL.moving, step: FOL.step || 0 }); return; }
+      if (it.c) { drawCritterAt(it.c, FOL2.x, FOL2.y, FOL2.moving, cx, cy, snap, false, FOL2.dir); return; }
       if (it.f) {
         const x = snap(FOL.x + (FOL.ox || 0) - cx), y = snap(FOL.y + (FOL.oy || 0) - cy), hop = FOL.moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
         const fim = fol.imgFor ? fol.imgFor(FOL.dir || 'down') : fol.img, w = 30, h = Math.round(30 * fim.height / Math.max(1, fim.width));
@@ -5076,10 +5081,13 @@ const MUSIC = (() => {
     'dg-arch@seat': { bpm: 70, wave: 'triangle', chords: 'Dm Dm Bb A Dm Gm Bb A', bass: 'R - - - 5 - - -', drums: 'k . . . . . . h',
       lead: 'D5 - - - F5 - A5 - | D5 - - - F5 - - . | Bb4 - - - D5 - F5 - | E5 - - - C#5 - - . | A5 - - - F5 - D5 - | G5 - - - Bb5 - D6 - | F5 - - - D5 - Bb4 - | E5 - C#5 - A4 - - .' },
     // Home with the window dark (Meaning: after the beacon the window is lit only by you, each day): the village tune without its tune, until you light it
-    'town@dark': { bpm: 104, wave: 'square', duty: 0.25, chords: 'C G Am F C G F G', bass: 'R . R . 5 . R .', drums: 'k . h . s . h .',
-      lead: '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . .' }
+    // Home with the window dark (Meaning: after the beacon the window is lit only by you, each day): the village without its tune, only its bass and a held chord, until you light it (item 19)
+    'town@dark': { bpm: 104, wave: 'triangle', vol: 0.5, chords: 'C G Am F C G F G', bass: 'R - - - - - - -', drums: '. . . . . . . .',
+      lead: 'E4 - - - - - - - | D4 - - - - - - - | E4 - - - - - - - | F4 - - - - - - - | E4 - - - - - - - | D4 - - - - - - - | C4 - - - - - - - | B3 - - - - - - .' },
+    // the great lamp lit (item 19): the fourth layer, and its last bar comes home on C, quoting the village's first bar (the lamp and Home are one tune)
+    'dg-lamp@lit': { bpm: 66, wave: 'triangle', chords: 'Em C G D Em C Am C', bass: 'R - - - 5 - - -', drums: 'k . h . s . h .',
+      lead: 'G5 - B5 - D6 - B5 - | E5 - G5 - B5 - - . | C5 - E5 - G5 - E5 - | D5 - F#5 - A5 - - . | G5 - B5 - D6 - G6 - | E6 - D6 - B5 - G5 - | C6 - B5 - A5 - G5 - | E5 - G5 - C6 - - .' }
   };
-  T['dg-lamp@lit'] = T['dg-lamp@3'];
   const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const midi = (n) => { const m = n.match(/^([A-G])([#b]?)(\d)$/); return 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -5112,6 +5120,8 @@ const MUSIC = (() => {
   Object.keys(NIGHT_LEAD).forEach((id) => { const t = T[id]; T[id + '@night'] = { bpm: Math.round(t.bpm * 0.78), wave: 'triangle', chords: t.chords, bass: 'R - - - - - - -', drums: '. . . . . . . .', lead: NIGHT_LEAD[id], vol: 0.62 }; });
   // dusk and dawn (Meaning: the hour is a hint; the sound shifts with the light, before the night does): the night's tune on the day's wave, a little slower, the day's bass, only the hats of the drums
   Object.keys(NIGHT_LEAD).forEach((id) => { const t = T[id]; T[id + '@dusk'] = { bpm: Math.round(t.bpm * 0.9), wave: t.wave, duty: t.duty, chords: t.chords, bass: t.bass, drums: t.drums.replace(/[ks]/g, '.'), lead: NIGHT_LEAD[id], vol: 0.8 }; });
+  // indoors at Home and in the Lab (item 19; Meaning: inside, the village's tune is kept low, the way a house keeps a lamp): the town's night lead on a triangle wave, no drums
+  T.indoor = { bpm: 86, wave: 'triangle', vol: 0.66, chords: T.town.chords, bass: 'R - - - 5 - - -', drums: '. . . . . . . .', lead: NIGHT_LEAD.town };
   Object.keys(T).forEach((k) => { T[k].steps = compile(T[k]); });
 
   let ac = null, master = null, bus = null, noise = null, cur = null, want = null, step = 0, nextT = 0, timer = null, enabled = true, hidden = false, unlocked = false;
@@ -5424,7 +5434,7 @@ class Component extends Base {
       { name: 'Volt', color: '#F5C518', tint: '#FFF4C7', heads: ['antenna', 'ears', 'horns'], moves: ['Static Nip', 'Arc Dash', 'Buzz Slap', 'Jolt Spin'] },
       { name: 'Frost', color: '#8FD8EA', tint: '#E2F6FA', heads: ['ears', 'horns', 'none'], moves: ['Rime Bite', 'Flurry', 'Chill Gust', 'Ice Skate'] },
       { name: 'Dusk', color: '#8B6CF0', tint: '#EAE3FF', heads: ['ears', 'horns', 'antenna'], moves: ['Shade Step', 'Hex Gaze', 'Night Nibble', 'Gloom Wave'] },
-      { name: 'Stone', color: '#A79C90', tint: '#EEEAE5', heads: ['nubs', 'horns', 'none'], moves: ['Pebble Toss', 'Rock Roll', 'Grit Guard', 'Quake Stomp'] },
+      { name: 'Stone', color: '#A79C90', tint: '#EEEAE5', heads: ['nubs', 'horns', 'none'], moves: ['Pebble Toss', 'Rock Tumble', 'Grit Guard', 'Quake Stomp'] },
       { name: 'Bloom', color: '#F27BB5', tint: '#FDE3F0', heads: ['leaf', 'ears', 'antenna'], moves: ['Petal Flick', 'Pollen Puff', 'Thorn Prick', 'Bloom Burst'] }
     ]);
     r(); r(); // name slots: kept so every seed keeps its body, stats and moves
@@ -5567,7 +5577,7 @@ class Component extends Base {
     const pre = vpick(['Fen', 'Mor', 'Quil', 'Zib', 'Tor', 'Lum', 'Bram', 'Kip', 'Vex', 'Oro', 'Pim', 'Grub', 'Sol', 'Nib', 'Wisp', 'Cad', 'Ash', 'Bix', 'Cor', 'Dax', 'Elm', 'Fizz', 'Gor', 'Hap', 'Isk', 'Jub', 'Kel', 'Lox', 'Mim', 'Nox', 'Pip', 'Quo', 'Rux', 'Saff', 'Tib', 'Umb', 'Vel', 'Wob', 'Yar', 'Zuk']);
     const suf = vpick(['lit', 'wick', 'doo', 'mire', 'ix', 'ble', 'pod', 'squall', 'nook', 'ling', 'bo', 'zor', 'ette', 'grim', 'fluff', 'tusk', 'bun', 'dle', 'kin', 'mop', 'paw', 'quill', 'rift', 'shard', 'snout', 'sprout', 'tuft', 'wump', 'zap', 'glim', 'bris', 'let', 'loo', 'mew', 'nub', 'ral', 'sly', 'tock', 'vy', 'wix']);
     const habitat = vpick(['in abandoned mailboxes', 'under mossy bridges', 'inside thunderclouds', 'at the bottom of tide pools', 'between old library shelves', 'on frozen rooftops', 'in hollow streetlamps', 'under porch steps', 'in the gaps of old stone walls', 'under warm laundromat vents', 'on the roofs of moving trains', 'inside forgotten teapots', 'along foggy riverbanks', 'in abandoned greenhouses', 'between subway rails', 'at the edge of frozen lakes', 'inside hollow logs', 'under lighthouse stairs', 'on windy hilltops', 'in overgrown playgrounds']);
-    const habit = vpick(['Hums when it is happy.', 'Hoards shiny bottle caps.', 'Sneezes sparks when startled.', 'Follows travellers for days, then forgets why.', 'Naps curled in perfect circles.', 'Turns a shade darker when it fibs.', 'Mimics doorbells to get attention.', 'Leaves tiny footprints that glow until dawn.', 'Collects lost buttons and refuses to share.', 'Glows faintly when someone nearby is sad.', 'Hiccups tiny bubbles after eating.', 'Can copy any whistle after hearing it once.', 'Stores snacks in its cheeks for winter.', 'Rolls into a ball when it hears thunder.', 'Keeps a single pebble as a lucky charm.', 'Hums lullabies that put birds to sleep.', 'Chases its own shadow at noon.', 'Leaves neat little piles of leaves behind.', 'Gets grumpy if it misses a nap.', 'Trades shiny things for snacks.', 'Follows the smell of fresh bread for miles.', 'Draws squiggles in the dirt that look almost like words.', 'Only drinks from puddles that reflect the moon.', 'Sneaks into backpacks to go on trips.']);
+    const habit = vpick(['Hums when it is happy.', 'Hoards shiny bottle caps.', 'Sneezes sparks when startled.', 'Follows travellers for days, then forgets why.', 'Naps curled in perfect circles.', 'Turns a shade darker when it fibs.', 'Mimics doorbells to get attention.', 'Leaves tiny footprints that glow until dawn.', 'Collects lost buttons and refuses to share.', 'Glows faintly when someone nearby is sad.', 'Hiccups tiny bubbles after eating.', 'Can copy any whistle after hearing it once.', 'Stores snacks in its cheeks for winter.', 'Curls into a ball when it hears thunder.', 'Keeps a single pebble as a lucky charm.', 'Hums lullabies that put birds to sleep.', 'Chases its own shadow at noon.', 'Leaves neat little piles of leaves behind.', 'Gets grumpy if it misses a nap.', 'Trades shiny things for snacks.', 'Follows the smell of fresh bread for miles.', 'Draws squiggles in the dirt that look almost like words.', 'Only drinks from puddles that reflect the moon.', 'Sneaks into backpacks to go on trips.']);
     const fx = rarity !== 'Mythic' ? [] : [
       { x: bx - 14, y: by + 12, s: 12 }, { x: bx + w + 2, y: by + 26, s: 10 },
       { x: bx + w - 10, y: by - 12, s: 12 }, { x: bx + 4, y: by + h - 34, s: 9 }
@@ -6232,14 +6242,14 @@ class Component extends Base {
       settingRows: [
         ['music', 'Music', 'Background tunes for each area and battle.'],
         ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
-        ['vibrate', 'Vibration', 'Buzz on Mythic rolls, wins and level-ups (Android).'],
+        ['vibrate', 'Vibration', 'Buzz on Mythic finds, wins and level-ups (Android).'],
         ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
         ['daynight', 'Day and night', 'Tint the world by your local time.'],
         ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
         ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
         ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies that wander the world. Looks only.'],
         ['weather', 'Weather', 'Rain, snow, fog and sun, changing through the day.'],
-        ['test', 'Test mode (developer)', 'Unlimited rolls and all trails open. Turning it on skips the real progression.']
+        ['test', 'Test mode (developer)', 'Unlimited light and all trails open. Turning it on skips the real progression.']
       ].filter((r) => r[0] !== 'test' || st.dev || (st.settings && st.settings.test)).map((r) => {
         const cfg = st.settings || {}, on = !!cfg[r[0]];
         return {
@@ -6255,7 +6265,7 @@ class Component extends Base {
         };
       }),
       energyText: testMode ? 'Test' : en.left + '/20',
-      energyAria: testMode ? 'Test mode: unlimited rolls' : en.left + ' of 20 rolls left today',
+      energyAria: testMode ? 'Test mode: unlimited light' : en.left + ' of 20 lights left today',
       essence: st.essence,
       essenceAria: st.essence + ' essence',
       wins: st.wins,
@@ -6267,7 +6277,7 @@ class Component extends Base {
       keepBg: kept ? 'rgba(40,110,60,0.85)' : (isPreview ? offBg : 'rgba(14,26,56,0.78)'),
       keepFg: isPreview && !kept ? offFg : '#FFFFFF',
       noEnergy: noEnergy,
-      rollLabel: noEnergy ? 'Out of rolls today' : 'Roll a critter',
+      rollLabel: noEnergy ? 'The day\u2019s light is spent' : 'Look for a critter',
       rollBg: noEnergy ? offBg : primaryBg,
       rollFg: noEnergy ? offFg : '#2A1B00',
       rollShadow: noEnergy ? 'none' : glowShadow,
@@ -6450,7 +6460,7 @@ const SECRETS = {
     moves: [{ name: 'Magma Nudge', power: 66 }, { name: 'Caldera Slam', power: 96 }] },
   [SECRET4_SEED]: { key: 'kindlemane', flag: 'kindlemane', lv: 16, name: 'Kindlemane', speciesNo: 52, type: 'Ember', kit3: 'Roar of the Ring', height: '1.3 m', weight: '64 kg', nature: 'Proud nature: holds its ground',
     ability: { name: 'Standfast', text: 'Below half HP it takes 20% less damage.' },
-    hint: 'The top of the ladder keeps something for whoever climbs it.', flavor: 'Raised on the sand of the Arena, it has heard every crowd there is. It does not run.',
+    hint: 'The top of the ladder keeps something for whoever climbs it.', flavor: 'Raised on the sand of the Arena, it sleeps under the rail and knows every name cut into it. It does not run.',
     stats: [['HP', 118], ['ATK', 116], ['DEF', 110], ['SPD', 96]],
     moves: [{ name: 'Mane Flare', power: 68 }, { name: 'Standing Roar', power: 94 }] }
 };
@@ -6963,7 +6973,7 @@ class Game extends Component {
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';
     if (v.showRoll && v.c && !v.kept && !this.state.previewSeed) {
       const cost = pouchMode ? this.actKeepCost(v.c).cost : (v.c.shiny ? 0 : (KEEP_COST[v.c.rarity] || 1)), en = this.energy(), can = en.left >= cost, baseKeep = v.keep;
-      v.keepLabel = cost === 0 ? 'Keep (free, shiny!)' : (can ? 'Keep (' + cost + (cost === 1 ? ' roll)' : ' rolls)') : 'Needs ' + cost + (cost === 1 ? ' roll' : ' rolls'));
+      v.keepLabel = cost === 0 ? 'Keep (free, shiny!)' : (can ? 'Keep (' + cost + (cost === 1 ? ' light)' : ' lights)') : 'Needs ' + cost + (cost === 1 ? ' light' : ' lights'));
       v.keepDisabled = !can;
       v.keep = () => {
         if (pouchMode) { const r = this.actKeep(v.c); if (r.ok) this.setState({ reveal: 0 }); return; }
@@ -6974,7 +6984,7 @@ class Game extends Component {
     }
     v.showEncounterBar = v.showRoll && !!enc;
     const sl = this.sightingsLeft();
-    v.encounterNote = enc && enc !== 'kept' ? 'Found in the tall grass of ' + enc + '. ' + (this.state.encounterPaid ? 'Your free sightings are used up, so this one cost a roll.' : 'Free sighting: ' + Math.max(0, sl) + ' left today.') : '';
+    v.encounterNote = enc && enc !== 'kept' ? 'Found in the tall grass of ' + enc + '. ' + (this.state.encounterPaid ? 'Your free sightings are used up, so this one cost a light.' : 'Free sighting: ' + Math.max(0, sl) + ' left today.') : '';
     if (enc === 'kept') v.showEncounterBar = false;   // kept by staying beside it: the card shows the critter, nothing to explain
     v.leaveLabel = v.kept ? 'Back to exploring' : 'Let it go';
     v.leaveGo = v.closeScreen;
@@ -7036,7 +7046,7 @@ const APP = (() => {
     { const t = timeOfDay(); document.documentElement.classList.toggle('night', t === 'night' || t === 'dusk'); }   // the kept page: the paper dims at night
     $('c-rolls').textContent = (game.props.testMode ? 'Test' : String(en.left));   // the day's lamp: the flame and what is left, no '/20'
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
-    $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
+    $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited light' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
     $('c-lv').textContent = 'Lv ' + lv.level; $('c-lv').hidden = true;   // full review 07, item 9: the trainer level leaves the HUD (it stays in the pocket)
     gatesMigrate();
@@ -7446,12 +7456,30 @@ const APP = (() => {
     showTitle(() => showDialog('Professor Fern', SAY.fern, null));
   }
   // the title screen (Meaning: the introduction to everything: one lit window in the dark, kept before you did anything; the game begins when you touch that light)
-  function showTitle(then) {
+  // item 16: the title is the game's own Home (PXW's town drawing, cropped) at night, in the game's type. Item 13: after the great lamp, the first load of a day shows that window dark, and touching it lights it (the frame answers the ending; the real window still waits for a stay)
+  let duskUntil = 0;
+  function titleArt(dark) {
+    const cv = $('title-art'); if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.imageSmoothingEnabled = false;
+    g.fillStyle = '#0B1026'; g.fillRect(0, 0, W, H);
+    let wx = 16, wy = 60;
+    try { const M = WORLD.MAPS.town, hp = M.places.find((q) => q.id === 'home'), L = PXW.L, base = PXW.terrain(M, 'town'), pic = PXW.bake(base, 0, 0) || base;
+      g.drawImage(pic, (hp.x - 0.5) * L, (hp.y - 1) * L, W, H, 0, 0, W, H); wy = L + Math.round(hp.h * L * 0.5) + 4;
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#3A4482'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+      const v = g.createRadialGradient(W / 2, H * 0.56, W * 0.28, W / 2, H * 0.56, W * 0.66); v.addColorStop(0, 'rgba(11,16,38,0)'); v.addColorStop(1, 'rgba(11,16,38,1)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    } catch (e) {}
+    g.fillStyle = dark ? '#161B36' : '#FFD86B'; g.fillRect(wx, wy, 14, 10);
+  }
+  function showTitle(then, o) {
+    o = o || {};
     if (window.__noTitle) { then(); return; }
-    $('title').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
-    const btn = $('title-light');
-    btn.onclick = () => { btn.onclick = null; game.sfx('light'); $('title').classList.add('out'); WORLD.setPaused(false); WORLD.go('town');   // the same crossing as a zone change, under the fading title
-      setTimeout(() => { $('title').hidden = true; $('title').classList.remove('out'); then(); }, window.__noTransition ? 0 : 650); };
+    const T = $('title'), hudWas = $('hud').hidden; T.classList.toggle('dark', !!o.dark); titleArt(!!o.dark);
+    T.hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
+    const btn = $('title-light'); btn.setAttribute('aria-label', o.dark ? 'Touch the dark window' : 'Touch the light in the window'); $('title-cap').textContent = o.dark ? 'Touch the window' : 'Touch the light';
+    const leave = () => { T.classList.add('out'); WORLD.setPaused(false); if (!o.dark) WORLD.go('town');   /* the same crossing as a zone change, under the fading title */
+      if (timeOfDay() === 'day') duskUntil = performance.now() + (window.__noTransition ? 0 : 950);   /* by day the world comes up through 0.3 s of dusk under the fading title; you can move at once */
+      setTimeout(() => { T.hidden = true; T.classList.remove('out'); T.classList.remove('dark'); if (o.dark) $('hud').hidden = hudWas; then(); }, window.__noTransition ? 0 : 650); };
+    btn.onclick = () => { btn.onclick = null; game.sfx('light');
+      if (o.dark) { T.classList.remove('dark'); titleArt(false); setTimeout(leave, window.__noTransition ? 0 : 900); } else leave(); };
   }
   // the starter (UI rework phase 7): Fern sets three critters by Home's door; you walk up to one, and it follows. No choice screen: a partner is met, not picked from a list
   const STARTER_AT = [[7.0, 9.9], [8.0, 10.9], [9.0, 9.9]], starterImgs = {};
@@ -7479,7 +7507,7 @@ const APP = (() => {
     potion: { name: 'Potion', price: 3, desc: 'Heals 40% HP in battle.' },
     super: { name: 'Super Potion', price: 7, desc: 'Fully heals in battle.' },
     charm: { name: 'Rare Charm', price: 10, desc: 'Your next three catches from the water get sparkling-grass odds.' },   // no longer sold (06-income): held charms still work on the fishing line
-    ticket: { name: 'Roll Ticket', price: 5, desc: 'Gives back 1 roll today. Up to 3 per day.' },
+    ticket: { name: 'Spare Wick', price: 5, desc: 'Gives back one light today. Up to 3 a day.' },
     herb: { name: 'Mossleaf Remedy', price: 4, desc: 'Heals 40% HP and cures burn, weaken, daze and drain. Sold in Mossbrook.', city: 'mossbrook' },
     ward: { name: 'Frost Ward', price: 5, desc: 'Your critter takes 65% less damage from the next 5 hits. Sold in Frosthold.', city: 'frosthold' },
     whet: { name: 'Whetstone', price: 5, desc: 'Your critter deals 70% more damage for the rest of the battle. Sold in Cinderport.', city: 'cinderport' },
@@ -7526,7 +7554,7 @@ const APP = (() => {
     if (id === 'ticket') {
       const t = st.tickets && st.tickets.day === today ? st.tickets : { day: today, count: 0 };
       const en = game.energy();
-      if (game.props.testMode) { toast('Test mode already gives unlimited rolls. Keep the ticket for later.'); return; }
+      if (game.props.testMode) { toast('Test mode already gives unlimited light. Keep the wick for later.'); return; }
       if (t.count >= 3) { toast('No more tickets today.'); return; }
       if (en.used <= 0) { toast('Your light is full.'); return; }
       bag.ticket -= 1; game.update({ bag: bag, used: en.used - 1, day: en.today, tickets: { day: today, count: t.count + 1 } }); game.sfx('claim'); toast('One more light today.');
@@ -7845,6 +7873,21 @@ const APP = (() => {
   function advSave(mut) { const a = advOf(), n = { clues: a.clues.slice(), open: Object.assign({}, a.open), flags: Object.assign({}, a.flags) }; mut(n); game.update({ adv: n }); try { setNear(WORLD.nearest()); } catch (e) {} }   // refresh the action label (e.g. Examine -> Enter)
   // the lantern road (Meaning: the road is kept open by people you never meet): at dusk and night the post just ahead of you is lit, and when you reach it the next one is; the ones behind go dark. Posts ease in and out, so it looks lit by someone.
   const lampK = {}, DAY_POST = 0.35; let trailDir = {}; let lampStamp = 0, lampDt = 0;   // DAY_POST: how far the post ahead burns by day (0.35 to 0.5, the phone picks; review 11 item 11)
+  // item 14 (Meaning: after the lamp, the road stays lit because you tend it; what you gathered becomes light): a dark post you lit can be trimmed by staying beside it. The flame draws essence as it takes, no price and no menu;
+  // with too little essence it takes to half and gutters. A trimmed post (trim:<id> = the date) burns for TRIM_DAYS, window lit or not.
+  const TRIM_E = 3, TRIM_DAYS = 7; let trimK = {}, trimPaid = {};
+  const trimLive = (id) => { const d = advOf().flags['trim:' + id]; return !!d && Date.now() - Date.parse(d) < TRIM_DAYS * 864e5; };
+  function trimStep(o, dt) {
+    const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
+    let k = trimK[o.id] || 0, paid = trimPaid[o.id] || 0;
+    if (!near) { k = Math.max(0, k - dt * 0.8); if (k === 0) paid = 0; trimK[o.id] = k; trimPaid[o.id] = paid; return k > 0 ? k : null; }
+    const cap = paid + Math.min(TRIM_E - paid, game.state.essence || 0) >= TRIM_E ? 1 : 0.5;   // not enough to finish: the flame stops at half
+    k = Math.min(cap, k + dt / CL_S);
+    const due = Math.min(TRIM_E, Math.floor(k * TRIM_E + 1e-6)); if (due > paid && (game.state.essence || 0) > 0) { game.update({ essence: game.state.essence - 1 }); paid += 1; }   // the essence goes as the flame takes, a third at a time
+    trimK[o.id] = k; trimPaid[o.id] = paid;
+    if (k >= 1 && paid >= TRIM_E) { trimK[o.id] = 0; trimPaid[o.id] = 0; advSave((a) => { a.flags['trim:' + o.id] = today(); }); lampK[o.id] = 1; game.sfx('light'); return 1; }
+    return cap < 1 && k >= 0.5 ? 0.5 * (0.7 + 0.3 * Math.sin(performance.now() / 70) * Math.sin(performance.now() / 23)) : k;   // half, guttering
+  }
   function lampState(o) {
     const M = WORLD.map, tr = M && M.trail, now = performance.now(); if (now - lampStamp > 5) { lampDt = Math.min(0.1, (now - lampStamp) / 1000); lampStamp = now; } const dt = lampDt; let want = 0;
     const tod = timeOfDay(), dark = tod === 'night' || tod === 'dusk';
@@ -7854,7 +7897,8 @@ const APP = (() => {
     else if (mine) {
       const f = advOf().flags, key = 'own:' + o.id;
       if (!f[key] && tr) { const P = WORLD.pos(), px = P.x / 32, py = P.y / 32; let pi = 0, bd = 1e9; tr.cells.forEach((c, i) => { const d = (c[0] - px) * (c[0] - px) + (c[1] - py) * (c[1] - py); if (d < bd) { bd = d; pi = i; } }); if (bd < 36 && pi >= o.trail) { advSave((a) => { a.flags[key] = true; }); game.sfx('post'); } }   // your keeping heard once per post
-      want = advOf().flags[key] && (!advOf().flags.lampLit || homeLitNow()) ? 1 : 0;   // after the lamp, the posts you keep burn only on a day the window is lit (the Ascent's own posts still light as you pass before it)
+      want = advOf().flags[key] && (!advOf().flags.lampLit || homeLitNow() || trimLive(o.id)) ? 1 : 0;   // after the lamp, the posts you keep burn on a day the window is lit, and for a week after you trim one (item 14: no night of darkness after the lamp)
+      if (!want && advOf().flags[key] && advOf().flags.lampLit) { const t = trimStep(o, dt); if (t !== null) return { k: t, trim: 1 }; }
     }
     else if (o.wave) want = (Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i || Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i + 1) ? (dark ? 1 : 0.5) : 0;   // the wave runs by day too, at half (review 11 item 11: the road is kept whatever hour you play)
     else if (tr) {
@@ -7904,7 +7948,7 @@ const APP = (() => {
     (m.exits || []).forEach((e) => { if (e.to !== from) return; const key = gateKeyOf(m.id, e); if (key && !gateLit(key)) advSave((a) => { a.flags['gate:' + key] = gateNeedOf(key); }); });
   }
   function gateOpened(key, o) {
-    game.sfx('claim'); try { setNear(WORLD.nearest()); } catch (e) {}
+    game.sfx('light');   /* item 19: the gate's last pane sounds the light kept, the same three notes as the window and the lamps */ try { setNear(WORLD.nearest()); } catch (e) {}
     if (key === WREN_LAMP && WORLD.map.id === 'mossbrook') wrenWalk = { t0: performance.now() };   // Wren, who stood with you at the first lamp, walks back to her garden
   }
   function gateLampState(o) {
@@ -7941,15 +7985,19 @@ const APP = (() => {
   // the window as the daily act (Meaning: what you keep is kept only while you keep it): after the lamp the sill lamp takes while you stay beside it (the chamber rule, no button, no dialog); lit, it is the land's answer for the day
   let wlK = 0, wlStamp = 0;
   const hasWick = () => game.state.caught.some((e) => e.seed === SECRET2_SEED);
+  let wickCache = null;
+  function wickArt() { if (!wickCache) { const k = game.make(SECRET2_SEED, 3, 14), img = new Image(); img.src = PIX.sprite(k, 'icon'); const per = { down: img }; wickCache = { img: img, imgFor: (d) => { if (!per[d]) { const im = new Image(); im.src = PIX.sprite(k, 'icon', d); per[d] = im; } return per[d].complete && per[d].naturalWidth ? per[d] : img; } }; } return wickCache; }
+  /* item 13: on a day you lit the window, Wickling walks a step behind you (a companion, drawn only: no duels, no party, nothing saved but the flag) */
+  const companion = () => { const f = advOf().flags; return f.lampLit && f.wickWoke && !hasWick() && f.homeLit === today() ? wickArt() : null; };
   function windowlampState(o) {
     const f = advOf().flags, t = timeOfDay();
     if (!f.lampLit) return { lit: homeLitNow() || (!keptDark() && (t === 'night' || t === 'dusk')) ? 1 : 0 };   // before the lamp: kept for you (never during the night of darkness)
-    if (f.homeLit === today()) return { lit: 1, wick: !hasWick() };   // wick: Wickling asleep on the sill the first morning the window is lit (package W draws it; touching it is the hand-over)
+    if (f.homeLit === today()) return { lit: 1, wick: !hasWick() && !f.wickWoke ? wickArt().img : null };   // item 13: Wickling asleep on the sill the first morning the window is lit; touching it wakes it, and from then on it walks with you on lit days (never kept: outside the party; old saves keep theirs)
     const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - wlStamp) / 1000)); wlStamp = now;
     const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
     wlK = near ? Math.min(1, wlK + dt / CL_S) : Math.max(0, wlK - dt * 0.8);
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
-    return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
+    return { lit: 0, k: wlK, wick: f.wickWoke && !hasWick() ? wickArt().img : null, sleep: 1 };   // on a dark day it sleeps on the dark sill (you see it when you come home); k 0..1: the glow forming (package W may draw it)
   }
   function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
@@ -7975,7 +8023,7 @@ const APP = (() => {
   function chestUse(o) {
     const key = 'chest:' + o.id; if (advOf().flags[key]) { toast('The chest is empty.'); return; }
     const r = o.reward || {}, bag = Object.assign({}, game.state.bag), parts = [];
-    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Roll Ticket', lure: 'Tide Lure' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
+    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Spare Wick', lure: 'Tide Lure' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
     advSave((a) => { a.flags[key] = true; }); game.update({ bag: bag, essence: (game.state.essence || 0) + (r.essence | 0) }); game.sfx('claim');
     toast('You open the chest: ' + parts.join(' and ') + '!');
   }
@@ -8195,7 +8243,7 @@ const APP = (() => {
     if (o.kind === 'gate') { const gl = WORLD.map.gates && WORLD.map.gates[o.gate]; toast(gl && gl.every(lampKept) ? 'Warm.' : o.text); return; }
     if (o.id === 'wlog') { const t = game.towerState(); toast(t.best ? 'A book of names and floors, one line a night. The last line is yours: night ' + t.best + '.' : o.text); return; }   // the logbook carries your count
     if (o.clue) { const c = ADV.CLUES.find((q) => q.id === o.clue); showDialog('You look closer', [o.text], null, () => { if (c) gainClue(c); }); return; }
-    if (o.kind === 'windowlamp') { const f = advOf().flags; if (f.lampLit && f.homeLit === today() && !hasWick()) { showDialog('The window', SAY.window, null, () => grantSecret(SECRET2_SEED)); return; } toast(o.text); return; }   // the window is lit by staying (windowlampState); the first lit morning after the lamp, Wickling is on the sill
+    if (o.kind === 'windowlamp') { const f = advOf().flags; if (f.lampLit && f.homeLit === today() && !hasWick() && !f.wickWoke) { showDialog('The window', SAY.window, null, () => { if (!advOf().flags.wickWoke) { advSave((a) => { a.flags.wickWoke = true; }); game.sfx('light'); } }); return; } toast(o.text); return; }   // the window is lit by staying (windowlampState); the first lit morning after the lamp, Wickling is on the sill
     if (o.kind === 'gbed') { gbedUse(o); return; }
     if (o.kind === 'woodpile') { woodUse(); return; }
     if (o.kind === 'gbrazier') { brazierUse(o); return; }
@@ -8219,12 +8267,12 @@ const APP = (() => {
     const st = game.state, lv = game.levelInfo(st.xp || 0).level, a = advOf(), cl = (st.npc && st.npc.cleared) || [], b = (id, label, on) => '<button class="dvb" data-dev="' + id + '"' + (on === undefined ? '' : ' aria-pressed="' + (on ? 'true' : 'false') + '"') + '>' + label + '</button>';
     const maps = Object.keys(WORLD.MAPS).filter((id) => !WORLD.MAPS[id].interior);
     $('dev-body').innerHTML =
-      '<div class="dvs">Requirements</div><div class="dvg">' + b('tog:levels', 'Ignore level requirements', DEV.levels) + b('tog:test', 'Test mode (unlimited rolls)', !!(st.settings && st.settings.test)) + b('tog:safe', 'No trainer challenges', DEV.safe) + '</div>' +
+      '<div class="dvs">Requirements</div><div class="dvg">' + b('tog:levels', 'Ignore level requirements', DEV.levels) + b('tog:test', 'Test mode (unlimited light)', !!(st.settings && st.settings.test)) + b('tog:safe', 'No trainer challenges', DEV.safe) + '</div>' +
       '<p class="dvn">Level requirements cover zones, routes, the Ascent and the Tower. Trainer level now: ' + lv + '.</p>' +
       '<div class="dvs">Teleport</div><div class="dvg">' + maps.map((id) => b('tp:' + id, WORLD.MAPS[id].name + (WORLD.map.id === id ? ' (here)' : ''))).join('') + '</div>' +
       '<div class="dvs">Player</div><div class="dvg">' + [5, 10, 15, 20, 30].map((n) => b('lv:' + n, 'Level ' + n)).join('') + b('ess', '+100 essence') + b('crit', 'Add a Lv 20 stage 3 critter') + '</div>' +
       '<div class="dvs">Adventure</div><div class="dvg">' + b('clues', 'All clues') + b('arch', 'Open the arch') + b('rite', 'Clear the rubble') + b('keeper', 'Beat the Keeper' + (cl.indexOf('keeper') !== -1 ? ' (done)' : '')) + b('veil', 'Get Veilcrown') +
-      b('lampdoor', 'Open the beacon door') + b('gates', 'Keep the three tower lamps') + b('maren', 'Beat the Warden' + (cl.indexOf('maren') !== -1 ? ' (done)' : '')) + b('lit', 'Light the great lamp') + b('wick', 'Get Wickling') + b('forgedoor', 'Open the forge door') + b('cores', 'Wake both forge sockets') + b('hale', 'Beat the Forgemaster' + (cl.indexOf('hale') !== -1 ? ' (done)' : '')) + b('forgelit', 'Light the great furnace') + b('slag', 'Get Slagback') + b('resetadv', 'Reset the adventure') + '</div>' +
+      b('lampdoor', 'Open the beacon door') + b('gates', 'Keep the three tower lamps') + b('maren', 'Beat the Warden' + (cl.indexOf('maren') !== -1 ? ' (done)' : '')) + b('lit', 'Light the great lamp') + b('wick', 'Wake Wickling') + b('forgedoor', 'Open the forge door') + b('cores', 'Wake both forge sockets') + b('hale', 'Beat the Forgemaster' + (cl.indexOf('hale') !== -1 ? ' (done)' : '')) + b('forgelit', 'Light the great furnace') + b('slag', 'Get Slagback') + b('resetadv', 'Reset the adventure') + '</div>' +
       '<p class="dvn">Adventure state: ' + a.clues.length + '/4 clues, arch ' + (a.open.arch ? 'open' : 'sealed') + ', rubble ' + (a.flags.rubble ? 'cleared' : 'in place') + ', beacon door ' + (a.open.lamp ? 'open' : 'shut') + ', lamp ' + (a.flags.lampLit ? 'lit' : 'dark') + ', forge ' + (a.flags.forgeLit ? 'lit' : 'cold') + '. After a reset, reload the page so cleared rubble comes back.</p>' +
       '<div class="dvs">Developer mode</div><div class="dvg">' + b('devoff', 'Hide developer tools') + '</div><p class="dvn">Tap the ID on the save page 5 times to bring them back.</p>';
   }
@@ -8244,7 +8292,7 @@ const APP = (() => {
     else if (k === 'gates') devAdv((x) => { x.flags['cl:L1'] = true; x.flags['cl:L2'] = true; x.flags['cl:L3'] = true; });
     else if (k === 'maren') devClear('maren');
     else if (k === 'lit') devAdv((x) => { x.flags.lampLit = true; });
-    else if (k === 'wick') grantSecret(SECRET2_SEED, true);
+    else if (k === 'wick') devAdv((x) => { x.flags.lampLit = true; x.flags.wickWoke = true; x.flags.homeLit = today(); });
     else if (k === 'forgedoor') devAdv((x) => { x.open.forge = true; });
     else if (k === 'cores') devAdv((x) => { x.flags['core:A'] = true; x.flags['core:B'] = true; x.flags['sock:A'] = true; x.flags['sock:B'] = true; });
     else if (k === 'hale') devClear('hale');
@@ -8304,7 +8352,14 @@ const APP = (() => {
   function fernMilestones() {
     const st = game.state, have = st.titles || [], n = (st.seen || []).length;
     const due = TITLES.filter((t) => t.goal && ['explorer', 'collector', 'naturalist', 'master'].indexOf(t.id) !== -1 && have.indexOf(t.id) === -1 && n >= t.goal);
-    if (!due.length) return null;
+    if (!due.length) {   // item 14: past 48 the page keeps going (what shines, the four she never named), paid in person the same way
+      const f = advOf().flags, sh = (st.shinies || []).length, sec = [SECRET_SEED, SECRET2_SEED, SECRET3_SEED, SECRET4_SEED].filter((sd) => st.caught.some((e) => e.seed === sd) || (sd === SECRET2_SEED && f.wickWoke)).length;
+      const more = [{ id: 'fern:shiny1', ok: sh >= 1, essence: 10, line: 'One of them shines. I wrote it down twice.' }, { id: 'fern:shiny3', ok: sh >= 3, essence: 20, line: 'Three that shine. The page is getting bright.' },
+        { id: 'fern:secrets', ok: sec >= 4, essence: 40, line: 'Four I never had names for. There was room at the back.' }].filter((m) => m.ok && have.indexOf(m.id) === -1);
+      if (!more.length) return null;
+      game.update({ titles: have.concat(more.map((m) => m.id)), essence: (st.essence || 0) + more.reduce((a, m) => a + m.essence, 0) }); game.sfx('claim');
+      return [more[more.length - 1].line];
+    }
     const top = due[due.length - 1].goal;
     game.update({ titles: have.concat(due.map((t) => t.id)), essence: (st.essence || 0) + due.reduce((a, t) => a + t.essence, 0) }); game.sfx('claim');
     return [top >= 48 ? 'Every name is on the page now.' : 'The page has ' + PAGE_WORDS[top] + ' on it now.'];
@@ -8499,7 +8554,8 @@ const APP = (() => {
     if (o.kind === 'chamberlamp') return lampKept(o.id) ? 'Examine' : 'Stay';
     if (o.kind === 'gbed') return bedStage(o) >= 2 ? 'Examine' : 'Stay';
     if (o.kind === 'seat') return ((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 && !(game.state.caught.some((e) => e.seed === SECRET_SEED) || f.secret) ? 'Stay' : 'Examine';
-    if (o.kind === 'windowlamp') return f.lampLit ? (f.homeLit === today() ? (hasWick() ? 'The lamp' : 'Look') : 'Stay') : null;
+    if (o.kind === 'windowlamp') return f.lampLit ? (f.homeLit === today() ? (hasWick() || f.wickWoke ? 'The lamp' : 'Look') : 'Stay') : null;
+    if (o.kind === 'postlamp' && !o.day && f.lampLit && f['own:' + o.id] && !homeLitNow() && !trimLive(o.id)) return 'Stay';   // item 14: a dark post of yours after the lamp is trimmed by staying
     return null;
   }
   function setNear(n) {
@@ -8547,7 +8603,7 @@ const APP = (() => {
   function offerTicket(then) {
     if (dlg || !ticketCan()) return false;
     const n = bagOf().ticket;
-    showDialog('The day\u2019s light', ['The day\u2019s light is spent. You have ' + (n === 1 ? 'a Roll Ticket' : n + ' Roll Tickets') + '.'], [{ label: 'Use a ticket', fn: () => { endDialog(); useItem('ticket'); if (then) then(); } }, { label: 'Not today', fn: () => endDialog() }]);
+    showDialog('The day\u2019s light', ['The day\u2019s light is spent. You have ' + (n === 1 ? 'a spare wick' : n + ' spare wicks') + '.'], [{ label: 'Use a wick', fn: () => { endDialog(); useItem('ticket'); if (then) then(); } }, { label: 'Not today', fn: () => endDialog() }]);
     return true;
   }
   function fish(w) {
@@ -8591,7 +8647,8 @@ const APP = (() => {
     if (base === 'dg-lamp') { const n = f.lampLit ? 3 : ['L1', 'L2', 'L3'].filter(lampKept).length; return n ? 'dg-lamp@' + n : 'dg-lamp'; }   // the music is the fourth lamp: a layer per lamp kept
     if (base === 'dg-forge' && f.forgeLit) return 'dg-forge@lit';
     if (base === 'dg-arch' && f.rubble) return 'dg-arch@seat';
-    if (base === 'town' && f.lampLit && f.homeLit !== new Date().toDateString()) return 'town@dark';   // the window dark: the village without its tune until you light it (Home and its interiors)
+    if (base === 'town' && f.lampLit && f.homeLit !== new Date().toDateString()) return 'town@dark';
+    if (WORLD.map.id === 'in-home' || WORLD.map.id === 'in-lab') return 'indoor';   // item 19: Home and the Lab keep the village's tune low (the dark window above wins)   // the window dark: the village without its tune until you light it (Home and its interiors)
     const tod = timeOfDay(), form = tod === 'night' ? '@night' : (tod === 'dusk' || tod === 'dawn' ? '@dusk' : '');
     return !WORLD.map.interior && !WORLD.map.cave && form && T_HAS(base + form) ? base + form : base;   // at dusk the sound shifts with the light; at night the same tune, quieter
   }
@@ -8736,10 +8793,11 @@ const APP = (() => {
     let saved = null; try { saved = JSON.parse(localStorage.getItem('critter-roll:world') || 'null'); } catch (e) {}
     // a new day begins at Home (Meaning: being the keeper is the first thing you do each day): on the first load of a new real date after the lamp you stand at Home's door with the window dark above you.
     // Inside a cave, an interior or the Watch's lobby the saved position is kept (the window waits). Within the day the saved position is honoured as before. adv.flags.dayAt (default today) records the return.
+    const dawnTitle = (() => { const f = advOf().flags; return !!(f.lampLit && f.dayAt && f.dayAt !== today() && f.homeLit !== today()); })();
     { const f = advOf().flags; if (f.lampLit) { const at = f.dayAt || today(), Ms = saved && WORLD.MAPS[saved.map]; if (at !== today() && !(Ms && (Ms.cave || Ms.interior))) saved = null; if (at !== today() || !f.dayAt) advSave((a) => { a.flags.dayAt = today(); }); } }
     WORLD.init($('world'), {
       onInteract: interact, onNear: setNear, onEncounter: encounter, npcs: npcList(),
-      tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : timeOfDay(),
+      tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : (performance.now() < duskUntil ? 'dusk' : timeOfDay()),
       lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
       noPosts: (id) => !MAP_LAYOUT[id] || !!MAP_LAYOUT[id][3],   // signposts stand on the map's open places only (not in secret places)
       objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
@@ -8747,7 +8805,7 @@ const APP = (() => {
       gateFx: gateFx,
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
       critterLead: () => !!(game && game.state.caught.length && !window.__noFollower),   // you steer the critter; the human walks behind it
-      follower: APP_FOLLOWER,
+      follower: APP_FOLLOWER, companion: companion,
       onLocked: () => {},   // a shut gate says nothing: its leaf is closed and its lamp has panes to light (gates review 07; "Lashed shut." gave way to the plaza's four-pane lamp)
       // sight challenges: only trainers you have never beaten (beaten ones wait for you to talk to them)
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n) && !!n.ladder,   // full review 07, item 8: only the Arena's ladder spots you; everyone else is at their work
@@ -8855,6 +8913,7 @@ const APP = (() => {
     paint();
     window.addEventListener('pagehide', () => CLOUD.flush());
     intro();
+    if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
   return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };

@@ -319,14 +319,14 @@ const WORLD = (() => {
         paths: [[17, 8, 18, 27], [5, 10, 30, 11], [5, 19, 30, 20], [14, 21, 21, 24]],
         shop: { x: 4, y: 6, door: [6, 9] }, houses: [{ x: 25, y: 6, door: [27, 9] }, { x: 5, y: 15, door: [7, 18] }, { x: 26, y: 15, door: [28, 18] }],
         rocks: [[3, 12, 14, 12], [21, 12, 32, 12]] }, leader: 'glacia', color: '#8FD8EA', gymName: "Glacia's Pool", gymRoof: '#5E97AE', shopName: 'Quartermaster', shopRoof: '#4A6A9A', wall: '#DCE2EE', palisade: true, trees: 0.07, rocks: 0.04,
-      houses: [{ id: 'fh-a', name: 'Watch House', roof: '#3E6E8E', text: 'A stool scrapes inside. Somebody is awake after all.' }, { id: 'fh-b', name: 'Fur Trader', roof: '#7A5A8E', text: 'A sign says: "Closed for the blizzard season."' }, { id: 'fh-c', name: 'Stone Cottage', roof: '#4E7E9A', text: 'Warm light and the smell of soup. Someone hums inside.' }],
+      houses: [{ id: 'fh-a', name: 'Watch House', roof: '#3E6E8E', text: 'A stool scrapes inside. Somebody is awake after all.' }, { id: 'fh-b', name: 'Fur Trader', roof: '#7A5A8E', text: 'A sign says: "Closed for the blizzard season."' }, { id: 'fh-c', name: 'Stone Cottage', roof: '#4E7E9A', text: 'Warm light and the smell of soup. A tune hums inside.' }],
       signs: [{ x: 20, y: 24, text: 'Frosthold: the fort at the edge of the peaks.' }] },
     cinderport: { id: 'cinderport', name: 'Cinderport', from: 'ember', entry: 'n', seed: 7373,
       layout: { // market square in front of the forge gym; lava pool to the west
         paths: [[10, 9, 25, 19], [17, 8, 18, 8], [26, 13, 33, 14]], northRoadTo: 14,
         shop: { x: 4, y: 9, door: [6, 12] }, houses: [{ x: 24, y: 3, door: [26, 6] }, { x: 5, y: 20, door: [7, 23] }, { x: 27, y: 20, door: [29, 23] }],
         after: [[6, 13, 9, 14], [26, 7, 27, 12], [10, 20, 11, 25], [7, 24, 11, 25], [25, 20, 26, 25], [26, 24, 30, 25]] }, leader: 'blaze', color: '#FF7A45', gymName: "Blaze's Hearth", gymRoof: '#6A3A2A', shopName: 'Forge Market', shopRoof: '#8A4A2A', wall: '#D9C2A8', pool: [5, 16, 2.6, 1.4], trees: 0.05, rocks: 0.06,
-      houses: [{ id: 'cp-a', name: 'Smithy', roof: '#5A4A4A', text: 'Clang! Clang! Someone is hammering hot metal inside.' }, { id: 'cp-b', name: 'Ash House', roof: '#9A5A3A', text: 'The door is warm to the touch.' }, { id: 'cp-c', name: 'Miner Lodge', roof: '#6A6A6A', text: 'Muddy boots line the step. The miners are still underground.' }],
+      houses: [{ id: 'cp-a', name: 'Smithy', roof: '#5A4A4A', text: 'Clang! Clang! Hot metal rings inside.' }, { id: 'cp-b', name: 'Ash House', roof: '#9A5A3A', text: 'The door is warm to the touch.' }, { id: 'cp-c', name: 'Miner Lodge', roof: '#6A6A6A', text: 'Muddy boots line the step. The miners are still underground.' }],
       signs: [{ x: 30, y: 3, text: 'Cinderport: forge town of the south.' }] },
     coralbay: { id: 'coralbay', name: 'Coralbay', from: 'tide', entry: 'w', seed: 8484,
       layout: { // a boardwalk runs along the shore with two piers; houses face it
@@ -587,21 +587,21 @@ const WORLD = (() => {
     ],
     links: [['frosthold', 'e', 13, 'route-fc-shelf', 'w', 13, [34.6, 14.2]], ['route-fc-shelf', 'e', 13, 'route-fc', 'w', 14], ['route-fc-shelf', 's', 12, 'route-fc-strand', 'n', 12], ['route-fc-strand', 'e', 12, 'route-fc-landing', 'w', 12],
       ['route-fc', 's', 16, 'route-fc-landing', 'n', 16], ['route-fc', 'e', 12, 'route-fc-skerry', 'w', 12], ['route-fc-landing', 's', 28, 'coralbay', 'n', 28, null, [28.9, 1.4]]],
-    props: [['route-fc-shelf', 'cairn', [24, 8], 'Frost on the south face. Dry on the north.'], ['route-fc-shelf', 'wreck', [10, 17], 'A hull, turned over and whole. Someone dragged it clear of the ice.'], ['route-fc-strand', 'cairn', [20, 9], 'Shells set in a line, smallest to largest. The last place is empty.'], ['route-fc-landing', 'campfire', [20, 18], 'A ring of stones, the ash raked flat.'], ['route-fc-skerry', 'cairn', [12, 8], 'Something was weighed against these stones and taken away.']],
+    props: [['route-fc-shelf', 'cairn', [24, 8], 'Frost on the south face. Dry on the north.'], ['route-fc-shelf', 'wreck', [10, 17], 'A hull, turned over and whole, dragged clear of the ice.'], ['route-fc-strand', 'cairn', [20, 9], 'Shells set in a line, smallest to largest. The last place is empty.'], ['route-fc-landing', 'campfire', [20, 18], 'A ring of stones, the ash raked flat.'], ['route-fc-skerry', 'cairn', [12, 8], 'Something was weighed against these stones and taken away.']],
     posts: [['frosthold', 'e', 13, 'East: Glacier Coast, to Coralbay.'], ['coralbay', 'n', 28, 'North: Glacier Coast, to Frosthold.']] });
   // ---- Reef Causeway: Coralbay -> Pier Road -> the causeway proper (Mako, the wreck) -> Steamvent Flats -> Cinderport; a bypass over the Low Shoals; the Drowned Orchard is a dead end south of the causeway
   NETS.push({ base: 'route-cc', main: 'route-cc', cityA: 'coralbay', cityB: 'cinderport', spawnFrom: 'route-cc-pier', causeway: [['route-cc', 11, 2, 15, 5], ['route-cc', 3, 7, 6, 12], ['route-cc-pier', 5, 9, 9, 11], ['route-cc-pier', 14, 7, 18, 12], ['route-cc-steam', 19, 7, 23, 11], ['route-cc-steam', 7, 15, 21, 18]], trail: [['route-cc-pier', 'n', 's', { wave: true, step: 6, start: 5 }], ['route-cc', 'n', 'w', { wave: true, step: 6, start: 5 }], ['route-cc-steam', 'e', 'w', { wave: true, step: 6, start: 5 }]],
     maps: [
       { id: 'route-cc-pier', base: 'route-cc', name: 'Pier Road', seed: 8801, types: ['Tide', 'Ember'], hub: [16, 13], grass: 4, doors: [{ edge: 'n', a: 16 }, { edge: 's', a: 16 }, { edge: 'e', a: 12 }] },
       { id: 'route-cc-shoals', base: 'route-cc', name: 'Low Shoals', seed: 8802, types: ['Tide', 'Ember'], hub: [15, 14], grass: 5, doors: [{ edge: 'w', a: 12 }, { edge: 's', a: 20 }], nooks: [{ x: 26, y: 8, r: 3 }], rare: 0,
-        objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. Someone has oiled the hinges.' }] },
+        objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. The hinges are oiled.' }] },
       { id: 'route-cc-steam', base: 'route-cc', name: 'Steamvent Flats', seed: 8803, types: ['Ember', 'Tide'], hub: [17, 13], grass: 4, doors: [{ edge: 'e', a: 13 }, { edge: 'n', a: 20 }, { edge: 'w', a: 13 }] },
       { id: 'route-cc-drowned', base: 'route-cc', name: 'Drowned Orchard', seed: 8804, types: ['Tide', 'Dusk'], hub: [17, 11], grass: 2, doors: [{ edge: 'n', a: 17 }], nooks: [{ x: 9, y: 17, r: 3 }, { x: 25, y: 20, r: 2 }], rare: 0,
         objects: [{ id: 'cc-glow', kind: 'tidelight', gate: 'night', x: 9, y: 17, text: 'The water is lit from below.' }, { id: 'cc-chest2', kind: 'chest', x: 25, y: 21, reward: { lure: 1, essence: 7 }, text: 'A chest, wet inside and out.' }] }
     ],
     links: [['coralbay', 's', 28, 'route-cc-pier', 'n', 16, [28.9, 26.6]], ['route-cc-pier', 's', 16, 'route-cc', 'n', 17], ['route-cc-pier', 'e', 12, 'route-cc-shoals', 'w', 12], ['route-cc-shoals', 's', 20, 'route-cc-steam', 'n', 20],
       ['route-cc', 'w', 13, 'route-cc-steam', 'e', 13], ['route-cc', 's', 17, 'route-cc-drowned', 'n', 17], ['route-cc-steam', 'w', 13, 'cinderport', 'e', 13, null, [34.6, 14.2]]],
-    props: [['route-cc-pier', 'cairn', [24, 9], 'Shells in a spiral. Someone counted.'], ['route-cc-shoals', 'cairn', [10, 9], 'The tide line is higher on this side than it should be.'], ['route-cc-steam', 'cairn', [10, 20], 'Warm to the touch, in the middle of a cold hour.'], ['route-cc-drowned', 'cairn', [22, 9], 'Fruit trees, standing in the water. They are in blossom.']],
+    props: [['route-cc-pier', 'cairn', [24, 9], 'Shells in a spiral, each one counted.'], ['route-cc-shoals', 'cairn', [10, 9], 'The tide line is higher on this side than it should be.'], ['route-cc-steam', 'cairn', [10, 20], 'Warm to the touch, in the middle of a cold hour.'], ['route-cc-drowned', 'cairn', [22, 9], 'Fruit trees, standing in the water. They are in blossom.']],
     posts: [['coralbay', 's', 28, 'South: Reef Causeway, to Cinderport.'], ['cinderport', 'e', 13, 'East: Reef Causeway, to Coralbay.']] });
   NETS.forEach(buildNet);
   addProp(MAPS.town, 'well', [33, 25], 'A well. The bucket is up, and full.');
@@ -626,7 +626,7 @@ const WORLD = (() => {
   addSpot(MAPS.moss, { id: 'z-sprouts', kind: 'sprouts', text: 'Rows of young plants. The soil is turned.' }, 9, 6, false);
   addSpot(MAPS.frost, { id: 'z-icelamp', kind: 'icelamp', text: 'A flame, held in the ice.' }, 19, 6, false);
   addSpot(MAPS.ember, { id: 'z-hearth', kind: 'hearth', text: 'Fresh logs.' }, 19, 22, false);
-  addRow(MAPS.tide, { id: 'z-returned', kind: 'returned', v: 'sandal', text: 'A cup, a sandal, a toy boat, set in a row above the tide line. Someone straightened them.' }, [{ id: 'z-returned-a', kind: 'returned', v: 'cup', text: 'A cup, the right way up.' }, { id: 'z-returned-b', kind: 'returned', v: 'boat', text: 'A toy boat, dry.' }], 26, 15);   // Meaning: what the sea gives back, met on the shore before Coral asks you to answer; three things in a row by the boardwalk (review 03-F10)
+  addRow(MAPS.tide, { id: 'z-returned', kind: 'returned', v: 'sandal', text: 'A cup, a sandal, a toy boat, set straight in a row above the tide line.' }, [{ id: 'z-returned-a', kind: 'returned', v: 'cup', text: 'A cup, the right way up.' }, { id: 'z-returned-b', kind: 'returned', v: 'boat', text: 'A toy boat, dry.' }], 26, 15);   // Meaning: what the sea gives back, met on the shore before Coral asks you to answer; three things in a row by the boardwalk (review 03-F10)
   addSpot(MAPS.tide, { id: 'z-moored', kind: 'moored', text: 'The knot is a good one.' }, 26, 6, true);   // placed after the returned row (the zone's thing, nearest the road), at least 6 tiles from it
   // ---------- the Cold Ascent: five switchback ledges up the peaks above Frosthold, ending under the beacon tower ----------
   // Ledges are rectangles joined by 4-wide ramps through the cliff rows between them; a packed-snow trail zig-zags up, so trainers beside it
@@ -817,7 +817,7 @@ const WORLD = (() => {
   // the Long Watch has a room too (Meaning: the Watch's lobby is the watch itself: a bench, a blanket, lamps that stay lit, the stair)
   // the lobby is long (16x11): the door south, the stair at the far north end, the two lamps on the long walls, so each visitor crosses the whole room to you (03-F19)
   [['peak', 'tower', 'in-tower', { W: 16, H: 11, style: 'watch', duelHall: true, layout: { x: [[7, 2], [8, 2]], r: [5, 4, 10, 8] }, places: [{ id: 'stair', name: 'The stair', x: 7, y: 2, w: 2, h: 1, kind: 'device', door: [7, 2], open: 'tower' }],
-      objects: [{ id: 'wl1', kind: 'walllamp', x: 6, y: 2, text: 'A lamp on the wall. Somebody trims it.' }, { id: 'wl2', kind: 'walllamp', x: 9, y: 2, text: 'A lamp on the wall. Somebody trims it.' },   /* full review 07, item 12: the lamps on the north wall either side of the stair, in view as you come in */ { id: 'bb', kind: 'blanketbench', x: 1, y: 8, text: 'A bench with a folded blanket. Somebody sleeps here between watches.' }, { id: 'wlog', kind: 'logbook', x: 14, y: 8, text: 'A book of names and nights, one line a night. The last line is from last night.' }] }]].forEach(([pm, pid, id, opt], i) => {
+      objects: [{ id: 'wl1', kind: 'walllamp', x: 6, y: 2, text: 'A lamp on the wall, its wick trimmed short.' }, { id: 'wl2', kind: 'walllamp', x: 9, y: 2, text: 'A lamp on the wall, its wick trimmed short.' },   /* full review 07, item 12: the lamps on the north wall either side of the stair, in view as you come in */ { id: 'bb', kind: 'blanketbench', x: 1, y: 8, text: 'A bench with a folded blanket. Somebody sleeps here between watches.' }, { id: 'wlog', kind: 'logbook', x: 14, y: 8, text: 'A book of names and nights, one line a night. The last line is from last night.' }] }]].forEach(([pm, pid, id, opt], i) => {
     const P0 = MAPS[pm].places.find((p) => p.id === pid); MAPS[id] = buildInterior(id, P0, pm, i, opt); P0.enter = id;
     MAPS[pm].arriveFrom = Object.assign({}, MAPS[pm].arriveFrom, { [id]: [P0.door[0] + 0.9, P0.door[1] + (P0.door[1] === P0.y ? -0.5 : 1.5)] });   // out of a north-facing door you stand above it
   });
@@ -1004,7 +1004,17 @@ const WORLD = (() => {
   }
   let lastNear = null;
   let trail = [], FOL = null, fishAt = null; // follower critter (visual only) + fishing bobber
-  function followerReset() { trail = []; FOL = { x: P.x, y: P.y + 2, moving: false }; }
+  let FOL2 = null;   /* item 13: the companion (Wickling on a lit day), a step further back along the same trail */
+  function followerReset() { trail = []; FOL = { x: P.x, y: P.y + 2, moving: false }; FOL2 = null; }
+  function companionStep() {
+    const c = opts.companion ? opts.companion() : null; if (!c) { FOL2 = null; return; }
+    if (!FOL2) FOL2 = { x: P.x, y: P.y + 4, moving: false };
+    const back = (opts.follower && opts.follower()) ? TS * 2.15 : TS * 1.05; let dist = 0, tgt = null;
+    for (let i = trail.length - 1; i > 0; i--) { dist += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (dist >= back) { tgt = trail[i - 1]; break; } }
+    if (!tgt) { FOL2.moving = false; return; }
+    const ox = FOL2.x, oy = FOL2.y; FOL2.moving = Math.hypot(tgt.x - FOL2.x, tgt.y - FOL2.y) > 0.5; FOL2.x += (tgt.x - FOL2.x) * 0.3; FOL2.y += (tgt.y - FOL2.y) * 0.3;
+    const mx = FOL2.x - ox, my = FOL2.y - oy; if (Math.hypot(mx, my) > 0.15) FOL2.dir = dir8(mx, my);
+  }
   function followerStep() {
     if (!FOL) followerReset();
     if (Math.hypot(P.x - FOL.x, P.y - FOL.y) > TS * 6) { followerReset(); return; }   // the player was moved far (a teleport): the follower catches up at once
@@ -1014,6 +1024,7 @@ const WORLD = (() => {
     for (let i = trail.length - 1; i > 0; i--) { dist += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (dist >= TS * 1.05) { tgt = trail[i - 1]; break; } }
     if (tgt) { const ox = FOL.x, oy = FOL.y; FOL.moving = Math.hypot(tgt.x - FOL.x, tgt.y - FOL.y) > 0.5; FOL.x += (tgt.x - FOL.x) * 0.35; FOL.y += (tgt.y - FOL.y) * 0.35;
       const mx = FOL.x - ox, my = FOL.y - oy; if (Math.hypot(mx, my) > 0.15) { FOL.dir = dir8(mx, my); } if (FOL.moving) FOL.step = (FOL.step || 0) + 0.15; } else FOL.moving = false;
+    companionStep();
   }
   // critter-lead mode (Settings, with action mode): you steer the critter; the human walks behind it. P stays "the controlled body" for collisions, interactions, exits and the camera.
   let LEAD = false;
@@ -1327,7 +1338,7 @@ const WORLD = (() => {
     if (wk === 'snow') snowCaps(cx, cy);
     const fol = opts.follower ? opts.follower() : null;
     if (!FOL) followerReset();
-    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + 0.95) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).sort((a, b) => a.y - b.y);
+    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + 0.95) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).concat((() => { const c = FOL2 && opts.companion ? opts.companion() : null; return c && c.img && c.img.complete ? [{ y: FOL2.y, c: c }] : []; })()).sort((a, b) => a.y - b.y);
     LEAD = critterLead(fol); if (!LEAD) { P.ox = 0; P.oy = 0; }
     const actEnv = { M: M, TS: TS, P: LEAD ? FOL : P, FOL: LEAD ? P : FOL, lead: LEAD, fol: fol, ctx: ctx, cx: cx, cy: cy, vw: vw, vh: vh, t: tAnim, snap: snap };
     if (typeof ACT !== 'undefined') ACT.items(actEnv).forEach((a) => list.push(a));
@@ -1345,6 +1356,7 @@ const WORLD = (() => {
       if (it.o) { const o = it.o, ox = snap(o.x * TS - cx), oy = snap(o.y * TS - cy), far = ox < -40 || ox > vw + 40 || oy < -50 || oy > vh + 50; if (far && o.kind !== 'postlamp') return; const st = Object.assign({}, opts.objState ? (opts.objState(o) || {}) : {}, { hour: todNow, relit: relitNow }), art = ADV.ART[o.kind]; if (far) return; /* a post lamp's state eases over time, so it is stepped even off screen (otherwise the lamps ahead light only once they are in view) */ if (art) { ctx.save(); ctx.translate(ox, oy); art(ctx, 0, 0, st, tAnim, o); ctx.restore(); } if (ADV.GLOW && ADV.GLOW[o.kind]) glows.push([o, ox, oy, st]); return; }   // drawn from its own origin: the art snaps to a 2 px grid, which must be relative to the object, not the screen, or it jitters against the ground while the camera moves
 
       if (it.f && LEAD) { drawPlayer(snap(FOL.x - cx), snap(FOL.y - cy), { x: FOL.x, y: FOL.y, dir: FOL.dir || P.dir, moving: FOL.moving, step: FOL.step || 0 }); return; }
+      if (it.c) { drawCritterAt(it.c, FOL2.x, FOL2.y, FOL2.moving, cx, cy, snap, false, FOL2.dir); return; }
       if (it.f) {
         const x = snap(FOL.x + (FOL.ox || 0) - cx), y = snap(FOL.y + (FOL.oy || 0) - cy), hop = FOL.moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
         const fim = fol.imgFor ? fol.imgFor(FOL.dir || 'down') : fol.img, w = 30, h = Math.round(30 * fim.height / Math.max(1, fim.width));

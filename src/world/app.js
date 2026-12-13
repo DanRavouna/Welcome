@@ -10,7 +10,7 @@ const APP = (() => {
     { const t = timeOfDay(); document.documentElement.classList.toggle('night', t === 'night' || t === 'dusk'); }   // the kept page: the paper dims at night
     $('c-rolls').textContent = (game.props.testMode ? 'Test' : String(en.left));   // the day's lamp: the flame and what is left, no '/20'
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
-    $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
+    $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited light' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
     $('c-lv').textContent = 'Lv ' + lv.level; $('c-lv').hidden = true;   // full review 07, item 9: the trainer level leaves the HUD (it stays in the pocket)
     gatesMigrate();
@@ -420,12 +420,30 @@ const APP = (() => {
     showTitle(() => showDialog('Professor Fern', SAY.fern, null));
   }
   // the title screen (Meaning: the introduction to everything: one lit window in the dark, kept before you did anything; the game begins when you touch that light)
-  function showTitle(then) {
+  // item 16: the title is the game's own Home (PXW's town drawing, cropped) at night, in the game's type. Item 13: after the great lamp, the first load of a day shows that window dark, and touching it lights it (the frame answers the ending; the real window still waits for a stay)
+  let duskUntil = 0;
+  function titleArt(dark) {
+    const cv = $('title-art'); if (!cv || !cv.getContext) return; const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.imageSmoothingEnabled = false;
+    g.fillStyle = '#0B1026'; g.fillRect(0, 0, W, H);
+    let wx = 16, wy = 60;
+    try { const M = WORLD.MAPS.town, hp = M.places.find((q) => q.id === 'home'), L = PXW.L, base = PXW.terrain(M, 'town'), pic = PXW.bake(base, 0, 0) || base;
+      g.drawImage(pic, (hp.x - 0.5) * L, (hp.y - 1) * L, W, H, 0, 0, W, H); wy = L + Math.round(hp.h * L * 0.5) + 4;
+      g.globalCompositeOperation = 'multiply'; g.fillStyle = '#3A4482'; g.fillRect(0, 0, W, H); g.globalCompositeOperation = 'source-over';
+      const v = g.createRadialGradient(W / 2, H * 0.56, W * 0.28, W / 2, H * 0.56, W * 0.66); v.addColorStop(0, 'rgba(11,16,38,0)'); v.addColorStop(1, 'rgba(11,16,38,1)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    } catch (e) {}
+    g.fillStyle = dark ? '#161B36' : '#FFD86B'; g.fillRect(wx, wy, 14, 10);
+  }
+  function showTitle(then, o) {
+    o = o || {};
     if (window.__noTitle) { then(); return; }
-    $('title').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
-    const btn = $('title-light');
-    btn.onclick = () => { btn.onclick = null; game.sfx('light'); $('title').classList.add('out'); WORLD.setPaused(false); WORLD.go('town');   // the same crossing as a zone change, under the fading title
-      setTimeout(() => { $('title').hidden = true; $('title').classList.remove('out'); then(); }, window.__noTransition ? 0 : 650); };
+    const T = $('title'), hudWas = $('hud').hidden; T.classList.toggle('dark', !!o.dark); titleArt(!!o.dark);
+    T.hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
+    const btn = $('title-light'); btn.setAttribute('aria-label', o.dark ? 'Touch the dark window' : 'Touch the light in the window'); $('title-cap').textContent = o.dark ? 'Touch the window' : 'Touch the light';
+    const leave = () => { T.classList.add('out'); WORLD.setPaused(false); if (!o.dark) WORLD.go('town');   /* the same crossing as a zone change, under the fading title */
+      if (timeOfDay() === 'day') duskUntil = performance.now() + (window.__noTransition ? 0 : 950);   /* by day the world comes up through 0.3 s of dusk under the fading title; you can move at once */
+      setTimeout(() => { T.hidden = true; T.classList.remove('out'); T.classList.remove('dark'); if (o.dark) $('hud').hidden = hudWas; then(); }, window.__noTransition ? 0 : 650); };
+    btn.onclick = () => { btn.onclick = null; game.sfx('light');
+      if (o.dark) { T.classList.remove('dark'); titleArt(false); setTimeout(leave, window.__noTransition ? 0 : 900); } else leave(); };
   }
   // the starter (UI rework phase 7): Fern sets three critters by Home's door; you walk up to one, and it follows. No choice screen: a partner is met, not picked from a list
   const STARTER_AT = [[7.0, 9.9], [8.0, 10.9], [9.0, 9.9]], starterImgs = {};
@@ -453,7 +471,7 @@ const APP = (() => {
     potion: { name: 'Potion', price: 3, desc: 'Heals 40% HP in battle.' },
     super: { name: 'Super Potion', price: 7, desc: 'Fully heals in battle.' },
     charm: { name: 'Rare Charm', price: 10, desc: 'Your next three catches from the water get sparkling-grass odds.' },   // no longer sold (06-income): held charms still work on the fishing line
-    ticket: { name: 'Roll Ticket', price: 5, desc: 'Gives back 1 roll today. Up to 3 per day.' },
+    ticket: { name: 'Spare Wick', price: 5, desc: 'Gives back one light today. Up to 3 a day.' },
     herb: { name: 'Mossleaf Remedy', price: 4, desc: 'Heals 40% HP and cures burn, weaken, daze and drain. Sold in Mossbrook.', city: 'mossbrook' },
     ward: { name: 'Frost Ward', price: 5, desc: 'Your critter takes 65% less damage from the next 5 hits. Sold in Frosthold.', city: 'frosthold' },
     whet: { name: 'Whetstone', price: 5, desc: 'Your critter deals 70% more damage for the rest of the battle. Sold in Cinderport.', city: 'cinderport' },
@@ -500,7 +518,7 @@ const APP = (() => {
     if (id === 'ticket') {
       const t = st.tickets && st.tickets.day === today ? st.tickets : { day: today, count: 0 };
       const en = game.energy();
-      if (game.props.testMode) { toast('Test mode already gives unlimited rolls. Keep the ticket for later.'); return; }
+      if (game.props.testMode) { toast('Test mode already gives unlimited light. Keep the wick for later.'); return; }
       if (t.count >= 3) { toast('No more tickets today.'); return; }
       if (en.used <= 0) { toast('Your light is full.'); return; }
       bag.ticket -= 1; game.update({ bag: bag, used: en.used - 1, day: en.today, tickets: { day: today, count: t.count + 1 } }); game.sfx('claim'); toast('One more light today.');
@@ -819,6 +837,21 @@ const APP = (() => {
   function advSave(mut) { const a = advOf(), n = { clues: a.clues.slice(), open: Object.assign({}, a.open), flags: Object.assign({}, a.flags) }; mut(n); game.update({ adv: n }); try { setNear(WORLD.nearest()); } catch (e) {} }   // refresh the action label (e.g. Examine -> Enter)
   // the lantern road (Meaning: the road is kept open by people you never meet): at dusk and night the post just ahead of you is lit, and when you reach it the next one is; the ones behind go dark. Posts ease in and out, so it looks lit by someone.
   const lampK = {}, DAY_POST = 0.35; let trailDir = {}; let lampStamp = 0, lampDt = 0;   // DAY_POST: how far the post ahead burns by day (0.35 to 0.5, the phone picks; review 11 item 11)
+  // item 14 (Meaning: after the lamp, the road stays lit because you tend it; what you gathered becomes light): a dark post you lit can be trimmed by staying beside it. The flame draws essence as it takes, no price and no menu;
+  // with too little essence it takes to half and gutters. A trimmed post (trim:<id> = the date) burns for TRIM_DAYS, window lit or not.
+  const TRIM_E = 3, TRIM_DAYS = 7; let trimK = {}, trimPaid = {};
+  const trimLive = (id) => { const d = advOf().flags['trim:' + id]; return !!d && Date.now() - Date.parse(d) < TRIM_DAYS * 864e5; };
+  function trimStep(o, dt) {
+    const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
+    let k = trimK[o.id] || 0, paid = trimPaid[o.id] || 0;
+    if (!near) { k = Math.max(0, k - dt * 0.8); if (k === 0) paid = 0; trimK[o.id] = k; trimPaid[o.id] = paid; return k > 0 ? k : null; }
+    const cap = paid + Math.min(TRIM_E - paid, game.state.essence || 0) >= TRIM_E ? 1 : 0.5;   // not enough to finish: the flame stops at half
+    k = Math.min(cap, k + dt / CL_S);
+    const due = Math.min(TRIM_E, Math.floor(k * TRIM_E + 1e-6)); if (due > paid && (game.state.essence || 0) > 0) { game.update({ essence: game.state.essence - 1 }); paid += 1; }   // the essence goes as the flame takes, a third at a time
+    trimK[o.id] = k; trimPaid[o.id] = paid;
+    if (k >= 1 && paid >= TRIM_E) { trimK[o.id] = 0; trimPaid[o.id] = 0; advSave((a) => { a.flags['trim:' + o.id] = today(); }); lampK[o.id] = 1; game.sfx('light'); return 1; }
+    return cap < 1 && k >= 0.5 ? 0.5 * (0.7 + 0.3 * Math.sin(performance.now() / 70) * Math.sin(performance.now() / 23)) : k;   // half, guttering
+  }
   function lampState(o) {
     const M = WORLD.map, tr = M && M.trail, now = performance.now(); if (now - lampStamp > 5) { lampDt = Math.min(0.1, (now - lampStamp) / 1000); lampStamp = now; } const dt = lampDt; let want = 0;
     const tod = timeOfDay(), dark = tod === 'night' || tod === 'dusk';
@@ -828,7 +861,8 @@ const APP = (() => {
     else if (mine) {
       const f = advOf().flags, key = 'own:' + o.id;
       if (!f[key] && tr) { const P = WORLD.pos(), px = P.x / 32, py = P.y / 32; let pi = 0, bd = 1e9; tr.cells.forEach((c, i) => { const d = (c[0] - px) * (c[0] - px) + (c[1] - py) * (c[1] - py); if (d < bd) { bd = d; pi = i; } }); if (bd < 36 && pi >= o.trail) { advSave((a) => { a.flags[key] = true; }); game.sfx('post'); } }   // your keeping heard once per post
-      want = advOf().flags[key] && (!advOf().flags.lampLit || homeLitNow()) ? 1 : 0;   // after the lamp, the posts you keep burn only on a day the window is lit (the Ascent's own posts still light as you pass before it)
+      want = advOf().flags[key] && (!advOf().flags.lampLit || homeLitNow() || trimLive(o.id)) ? 1 : 0;   // after the lamp, the posts you keep burn on a day the window is lit, and for a week after you trim one (item 14: no night of darkness after the lamp)
+      if (!want && advOf().flags[key] && advOf().flags.lampLit) { const t = trimStep(o, dt); if (t !== null) return { k: t, trim: 1 }; }
     }
     else if (o.wave) want = (Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i || Math.floor(now / 1100) % (o.wave.n + 3) === o.wave.i + 1) ? (dark ? 1 : 0.5) : 0;   // the wave runs by day too, at half (review 11 item 11: the road is kept whatever hour you play)
     else if (tr) {
@@ -878,7 +912,7 @@ const APP = (() => {
     (m.exits || []).forEach((e) => { if (e.to !== from) return; const key = gateKeyOf(m.id, e); if (key && !gateLit(key)) advSave((a) => { a.flags['gate:' + key] = gateNeedOf(key); }); });
   }
   function gateOpened(key, o) {
-    game.sfx('claim'); try { setNear(WORLD.nearest()); } catch (e) {}
+    game.sfx('light');   /* item 19: the gate's last pane sounds the light kept, the same three notes as the window and the lamps */ try { setNear(WORLD.nearest()); } catch (e) {}
     if (key === WREN_LAMP && WORLD.map.id === 'mossbrook') wrenWalk = { t0: performance.now() };   // Wren, who stood with you at the first lamp, walks back to her garden
   }
   function gateLampState(o) {
@@ -915,15 +949,19 @@ const APP = (() => {
   // the window as the daily act (Meaning: what you keep is kept only while you keep it): after the lamp the sill lamp takes while you stay beside it (the chamber rule, no button, no dialog); lit, it is the land's answer for the day
   let wlK = 0, wlStamp = 0;
   const hasWick = () => game.state.caught.some((e) => e.seed === SECRET2_SEED);
+  let wickCache = null;
+  function wickArt() { if (!wickCache) { const k = game.make(SECRET2_SEED, 3, 14), img = new Image(); img.src = PIX.sprite(k, 'icon'); const per = { down: img }; wickCache = { img: img, imgFor: (d) => { if (!per[d]) { const im = new Image(); im.src = PIX.sprite(k, 'icon', d); per[d] = im; } return per[d].complete && per[d].naturalWidth ? per[d] : img; } }; } return wickCache; }
+  /* item 13: on a day you lit the window, Wickling walks a step behind you (a companion, drawn only: no duels, no party, nothing saved but the flag) */
+  const companion = () => { const f = advOf().flags; return f.lampLit && f.wickWoke && !hasWick() && f.homeLit === today() ? wickArt() : null; };
   function windowlampState(o) {
     const f = advOf().flags, t = timeOfDay();
     if (!f.lampLit) return { lit: homeLitNow() || (!keptDark() && (t === 'night' || t === 'dusk')) ? 1 : 0 };   // before the lamp: kept for you (never during the night of darkness)
-    if (f.homeLit === today()) return { lit: 1, wick: !hasWick() };   // wick: Wickling asleep on the sill the first morning the window is lit (package W draws it; touching it is the hand-over)
+    if (f.homeLit === today()) return { lit: 1, wick: !hasWick() && !f.wickWoke ? wickArt().img : null };   // item 13: Wickling asleep on the sill the first morning the window is lit; touching it wakes it, and from then on it walks with you on lit days (never kept: outside the party; old saves keep theirs)
     const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - wlStamp) / 1000)); wlStamp = now;
     const P = WORLD.pos(), d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)), near = d <= CL_REACH && !WORLD.moving();
     wlK = near ? Math.min(1, wlK + dt / CL_S) : Math.max(0, wlK - dt * 0.8);
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
-    return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
+    return { lit: 0, k: wlK, wick: f.wickWoke && !hasWick() ? wickArt().img : null, sleep: 1 };   // on a dark day it sleeps on the dark sill (you see it when you come home); k 0..1: the glow forming (package W may draw it)
   }
   function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
@@ -949,7 +987,7 @@ const APP = (() => {
   function chestUse(o) {
     const key = 'chest:' + o.id; if (advOf().flags[key]) { toast('The chest is empty.'); return; }
     const r = o.reward || {}, bag = Object.assign({}, game.state.bag), parts = [];
-    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Roll Ticket', lure: 'Tide Lure' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
+    Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Spare Wick', lure: 'Tide Lure' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
     advSave((a) => { a.flags[key] = true; }); game.update({ bag: bag, essence: (game.state.essence || 0) + (r.essence | 0) }); game.sfx('claim');
     toast('You open the chest: ' + parts.join(' and ') + '!');
   }
@@ -1169,7 +1207,7 @@ const APP = (() => {
     if (o.kind === 'gate') { const gl = WORLD.map.gates && WORLD.map.gates[o.gate]; toast(gl && gl.every(lampKept) ? 'Warm.' : o.text); return; }
     if (o.id === 'wlog') { const t = game.towerState(); toast(t.best ? 'A book of names and floors, one line a night. The last line is yours: night ' + t.best + '.' : o.text); return; }   // the logbook carries your count
     if (o.clue) { const c = ADV.CLUES.find((q) => q.id === o.clue); showDialog('You look closer', [o.text], null, () => { if (c) gainClue(c); }); return; }
-    if (o.kind === 'windowlamp') { const f = advOf().flags; if (f.lampLit && f.homeLit === today() && !hasWick()) { showDialog('The window', SAY.window, null, () => grantSecret(SECRET2_SEED)); return; } toast(o.text); return; }   // the window is lit by staying (windowlampState); the first lit morning after the lamp, Wickling is on the sill
+    if (o.kind === 'windowlamp') { const f = advOf().flags; if (f.lampLit && f.homeLit === today() && !hasWick() && !f.wickWoke) { showDialog('The window', SAY.window, null, () => { if (!advOf().flags.wickWoke) { advSave((a) => { a.flags.wickWoke = true; }); game.sfx('light'); } }); return; } toast(o.text); return; }   // the window is lit by staying (windowlampState); the first lit morning after the lamp, Wickling is on the sill
     if (o.kind === 'gbed') { gbedUse(o); return; }
     if (o.kind === 'woodpile') { woodUse(); return; }
     if (o.kind === 'gbrazier') { brazierUse(o); return; }
@@ -1193,12 +1231,12 @@ const APP = (() => {
     const st = game.state, lv = game.levelInfo(st.xp || 0).level, a = advOf(), cl = (st.npc && st.npc.cleared) || [], b = (id, label, on) => '<button class="dvb" data-dev="' + id + '"' + (on === undefined ? '' : ' aria-pressed="' + (on ? 'true' : 'false') + '"') + '>' + label + '</button>';
     const maps = Object.keys(WORLD.MAPS).filter((id) => !WORLD.MAPS[id].interior);
     $('dev-body').innerHTML =
-      '<div class="dvs">Requirements</div><div class="dvg">' + b('tog:levels', 'Ignore level requirements', DEV.levels) + b('tog:test', 'Test mode (unlimited rolls)', !!(st.settings && st.settings.test)) + b('tog:safe', 'No trainer challenges', DEV.safe) + '</div>' +
+      '<div class="dvs">Requirements</div><div class="dvg">' + b('tog:levels', 'Ignore level requirements', DEV.levels) + b('tog:test', 'Test mode (unlimited light)', !!(st.settings && st.settings.test)) + b('tog:safe', 'No trainer challenges', DEV.safe) + '</div>' +
       '<p class="dvn">Level requirements cover zones, routes, the Ascent and the Tower. Trainer level now: ' + lv + '.</p>' +
       '<div class="dvs">Teleport</div><div class="dvg">' + maps.map((id) => b('tp:' + id, WORLD.MAPS[id].name + (WORLD.map.id === id ? ' (here)' : ''))).join('') + '</div>' +
       '<div class="dvs">Player</div><div class="dvg">' + [5, 10, 15, 20, 30].map((n) => b('lv:' + n, 'Level ' + n)).join('') + b('ess', '+100 essence') + b('crit', 'Add a Lv 20 stage 3 critter') + '</div>' +
       '<div class="dvs">Adventure</div><div class="dvg">' + b('clues', 'All clues') + b('arch', 'Open the arch') + b('rite', 'Clear the rubble') + b('keeper', 'Beat the Keeper' + (cl.indexOf('keeper') !== -1 ? ' (done)' : '')) + b('veil', 'Get Veilcrown') +
-      b('lampdoor', 'Open the beacon door') + b('gates', 'Keep the three tower lamps') + b('maren', 'Beat the Warden' + (cl.indexOf('maren') !== -1 ? ' (done)' : '')) + b('lit', 'Light the great lamp') + b('wick', 'Get Wickling') + b('forgedoor', 'Open the forge door') + b('cores', 'Wake both forge sockets') + b('hale', 'Beat the Forgemaster' + (cl.indexOf('hale') !== -1 ? ' (done)' : '')) + b('forgelit', 'Light the great furnace') + b('slag', 'Get Slagback') + b('resetadv', 'Reset the adventure') + '</div>' +
+      b('lampdoor', 'Open the beacon door') + b('gates', 'Keep the three tower lamps') + b('maren', 'Beat the Warden' + (cl.indexOf('maren') !== -1 ? ' (done)' : '')) + b('lit', 'Light the great lamp') + b('wick', 'Wake Wickling') + b('forgedoor', 'Open the forge door') + b('cores', 'Wake both forge sockets') + b('hale', 'Beat the Forgemaster' + (cl.indexOf('hale') !== -1 ? ' (done)' : '')) + b('forgelit', 'Light the great furnace') + b('slag', 'Get Slagback') + b('resetadv', 'Reset the adventure') + '</div>' +
       '<p class="dvn">Adventure state: ' + a.clues.length + '/4 clues, arch ' + (a.open.arch ? 'open' : 'sealed') + ', rubble ' + (a.flags.rubble ? 'cleared' : 'in place') + ', beacon door ' + (a.open.lamp ? 'open' : 'shut') + ', lamp ' + (a.flags.lampLit ? 'lit' : 'dark') + ', forge ' + (a.flags.forgeLit ? 'lit' : 'cold') + '. After a reset, reload the page so cleared rubble comes back.</p>' +
       '<div class="dvs">Developer mode</div><div class="dvg">' + b('devoff', 'Hide developer tools') + '</div><p class="dvn">Tap the ID on the save page 5 times to bring them back.</p>';
   }
@@ -1218,7 +1256,7 @@ const APP = (() => {
     else if (k === 'gates') devAdv((x) => { x.flags['cl:L1'] = true; x.flags['cl:L2'] = true; x.flags['cl:L3'] = true; });
     else if (k === 'maren') devClear('maren');
     else if (k === 'lit') devAdv((x) => { x.flags.lampLit = true; });
-    else if (k === 'wick') grantSecret(SECRET2_SEED, true);
+    else if (k === 'wick') devAdv((x) => { x.flags.lampLit = true; x.flags.wickWoke = true; x.flags.homeLit = today(); });
     else if (k === 'forgedoor') devAdv((x) => { x.open.forge = true; });
     else if (k === 'cores') devAdv((x) => { x.flags['core:A'] = true; x.flags['core:B'] = true; x.flags['sock:A'] = true; x.flags['sock:B'] = true; });
     else if (k === 'hale') devClear('hale');
@@ -1278,7 +1316,14 @@ const APP = (() => {
   function fernMilestones() {
     const st = game.state, have = st.titles || [], n = (st.seen || []).length;
     const due = TITLES.filter((t) => t.goal && ['explorer', 'collector', 'naturalist', 'master'].indexOf(t.id) !== -1 && have.indexOf(t.id) === -1 && n >= t.goal);
-    if (!due.length) return null;
+    if (!due.length) {   // item 14: past 48 the page keeps going (what shines, the four she never named), paid in person the same way
+      const f = advOf().flags, sh = (st.shinies || []).length, sec = [SECRET_SEED, SECRET2_SEED, SECRET3_SEED, SECRET4_SEED].filter((sd) => st.caught.some((e) => e.seed === sd) || (sd === SECRET2_SEED && f.wickWoke)).length;
+      const more = [{ id: 'fern:shiny1', ok: sh >= 1, essence: 10, line: 'One of them shines. I wrote it down twice.' }, { id: 'fern:shiny3', ok: sh >= 3, essence: 20, line: 'Three that shine. The page is getting bright.' },
+        { id: 'fern:secrets', ok: sec >= 4, essence: 40, line: 'Four I never had names for. There was room at the back.' }].filter((m) => m.ok && have.indexOf(m.id) === -1);
+      if (!more.length) return null;
+      game.update({ titles: have.concat(more.map((m) => m.id)), essence: (st.essence || 0) + more.reduce((a, m) => a + m.essence, 0) }); game.sfx('claim');
+      return [more[more.length - 1].line];
+    }
     const top = due[due.length - 1].goal;
     game.update({ titles: have.concat(due.map((t) => t.id)), essence: (st.essence || 0) + due.reduce((a, t) => a + t.essence, 0) }); game.sfx('claim');
     return [top >= 48 ? 'Every name is on the page now.' : 'The page has ' + PAGE_WORDS[top] + ' on it now.'];
@@ -1473,7 +1518,8 @@ const APP = (() => {
     if (o.kind === 'chamberlamp') return lampKept(o.id) ? 'Examine' : 'Stay';
     if (o.kind === 'gbed') return bedStage(o) >= 2 ? 'Examine' : 'Stay';
     if (o.kind === 'seat') return ((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 && !(game.state.caught.some((e) => e.seed === SECRET_SEED) || f.secret) ? 'Stay' : 'Examine';
-    if (o.kind === 'windowlamp') return f.lampLit ? (f.homeLit === today() ? (hasWick() ? 'The lamp' : 'Look') : 'Stay') : null;
+    if (o.kind === 'windowlamp') return f.lampLit ? (f.homeLit === today() ? (hasWick() || f.wickWoke ? 'The lamp' : 'Look') : 'Stay') : null;
+    if (o.kind === 'postlamp' && !o.day && f.lampLit && f['own:' + o.id] && !homeLitNow() && !trimLive(o.id)) return 'Stay';   // item 14: a dark post of yours after the lamp is trimmed by staying
     return null;
   }
   function setNear(n) {
@@ -1521,7 +1567,7 @@ const APP = (() => {
   function offerTicket(then) {
     if (dlg || !ticketCan()) return false;
     const n = bagOf().ticket;
-    showDialog('The day\u2019s light', ['The day\u2019s light is spent. You have ' + (n === 1 ? 'a Roll Ticket' : n + ' Roll Tickets') + '.'], [{ label: 'Use a ticket', fn: () => { endDialog(); useItem('ticket'); if (then) then(); } }, { label: 'Not today', fn: () => endDialog() }]);
+    showDialog('The day\u2019s light', ['The day\u2019s light is spent. You have ' + (n === 1 ? 'a spare wick' : n + ' spare wicks') + '.'], [{ label: 'Use a wick', fn: () => { endDialog(); useItem('ticket'); if (then) then(); } }, { label: 'Not today', fn: () => endDialog() }]);
     return true;
   }
   function fish(w) {
@@ -1565,7 +1611,8 @@ const APP = (() => {
     if (base === 'dg-lamp') { const n = f.lampLit ? 3 : ['L1', 'L2', 'L3'].filter(lampKept).length; return n ? 'dg-lamp@' + n : 'dg-lamp'; }   // the music is the fourth lamp: a layer per lamp kept
     if (base === 'dg-forge' && f.forgeLit) return 'dg-forge@lit';
     if (base === 'dg-arch' && f.rubble) return 'dg-arch@seat';
-    if (base === 'town' && f.lampLit && f.homeLit !== new Date().toDateString()) return 'town@dark';   // the window dark: the village without its tune until you light it (Home and its interiors)
+    if (base === 'town' && f.lampLit && f.homeLit !== new Date().toDateString()) return 'town@dark';
+    if (WORLD.map.id === 'in-home' || WORLD.map.id === 'in-lab') return 'indoor';   // item 19: Home and the Lab keep the village's tune low (the dark window above wins)   // the window dark: the village without its tune until you light it (Home and its interiors)
     const tod = timeOfDay(), form = tod === 'night' ? '@night' : (tod === 'dusk' || tod === 'dawn' ? '@dusk' : '');
     return !WORLD.map.interior && !WORLD.map.cave && form && T_HAS(base + form) ? base + form : base;   // at dusk the sound shifts with the light; at night the same tune, quieter
   }
@@ -1710,10 +1757,11 @@ const APP = (() => {
     let saved = null; try { saved = JSON.parse(localStorage.getItem('critter-roll:world') || 'null'); } catch (e) {}
     // a new day begins at Home (Meaning: being the keeper is the first thing you do each day): on the first load of a new real date after the lamp you stand at Home's door with the window dark above you.
     // Inside a cave, an interior or the Watch's lobby the saved position is kept (the window waits). Within the day the saved position is honoured as before. adv.flags.dayAt (default today) records the return.
+    const dawnTitle = (() => { const f = advOf().flags; return !!(f.lampLit && f.dayAt && f.dayAt !== today() && f.homeLit !== today()); })();
     { const f = advOf().flags; if (f.lampLit) { const at = f.dayAt || today(), Ms = saved && WORLD.MAPS[saved.map]; if (at !== today() && !(Ms && (Ms.cave || Ms.interior))) saved = null; if (at !== today() || !f.dayAt) advSave((a) => { a.flags.dayAt = today(); }); } }
     WORLD.init($('world'), {
       onInteract: interact, onNear: setNear, onEncounter: encounter, npcs: npcList(),
-      tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : timeOfDay(),
+      tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : (performance.now() < duskUntil ? 'dusk' : timeOfDay()),
       lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
       noPosts: (id) => !MAP_LAYOUT[id] || !!MAP_LAYOUT[id][3],   // signposts stand on the map's open places only (not in secret places)
       objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
@@ -1721,7 +1769,7 @@ const APP = (() => {
       gateFx: gateFx,
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
       critterLead: () => !!(game && game.state.caught.length && !window.__noFollower),   // you steer the critter; the human walks behind it
-      follower: APP_FOLLOWER,
+      follower: APP_FOLLOWER, companion: companion,
       onLocked: () => {},   // a shut gate says nothing: its leaf is closed and its lamp has panes to light (gates review 07; "Lashed shut." gave way to the plaza's four-pane lamp)
       // sight challenges: only trainers you have never beaten (beaten ones wait for you to talk to them)
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n) && !!n.ladder,   // full review 07, item 8: only the Arena's ladder spots you; everyone else is at their work
@@ -1829,6 +1877,7 @@ const APP = (() => {
     paint();
     window.addEventListener('pagehide', () => CLOUD.flush());
     intro();
+    if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
   return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };

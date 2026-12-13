@@ -7,13 +7,13 @@ ok   review copy: before the great lamp, nobody is on the sill | None
 ok   review copy: after the lamp, on a morning the window is not lit yet, nobody on the sill either
 ok   review copy: the window is lit by staying | <date>
 ok   review copy: the first lit morning after the lamp, something is on the sill (drawn)
-first light: dialogue 2 lines | lit: True | essence + 0 | Wickling: True | flag: True | Dex opened on it: True
-ok   review copy: touching the sill, Wickling joins and the Dex opens on it
-detail: ['Wickling', '0.8 m · 4.2 kg · Seed secret']
-release blocked: True
-ok   review copy: the sill is empty after (drawn)
-lit and owned: A lamp on the windowsill, facing the road.
-ok   review copy: touching the window again opens nothing
+first light: dialogue 2 lines | woke: True | kept: False
+ok   item 13: touching the sill wakes Wickling and it is never kept (outside the party)
+ok   item 13: the sill is empty on the lit day (it walks with you)
+lit and woken: A lamp on the windowsill, facing the road.
+ok   touching the window again opens nothing
+ok   item 13: on a dark day it sleeps on the sill
+ok   item 13: an old save that kept Wickling keeps it, and no sleeper is drawn
 Dex bonus list: ['Bonus species · 1/4', 'Wickling', '#050 · Volt · Afterglow']
 both found: ['Bonus species · 2/4', 'Veilcrown', '#049 · Dusk · Last Light', 'Wickling', '#050 · Volt · Afterglow']
 species counts still 48 only: [1, True]

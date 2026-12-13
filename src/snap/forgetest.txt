@@ -16,8 +16,8 @@ walk to the furnace (past the Forgemaster): True object:furnace
 reset: gate shut | cores back on their pedestals: True
 east first, then west -> gate: open | {"gate:descent":#,"gates":#,"core:B":true,"sock:B":true,"core:A":true,"sock:A":true}
 dross {'at': [#...], 'dir': 'right', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': False, 'bonus': #}
-ingot {'at': [#...], 'dir': 'left', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': False, 'bonus': #}
-hale {'at': [#...], 'dir': 'down', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': True, 'bonus': #}
+ingot {'at': [#...], 'dir': 'down', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': False, 'bonus': #}
+hale {'at': [#...], 'dir': 'up', 'sees': True, 'size': #, 'stage': #, 'lv': #, 'reward': #, 'boss': True, 'bonus': #}
 furnace before the Forgemaster falls: The furnace door is shut. The Forgemaster is watching it.
 first light: dialogue # lines | lit: True | essence + # | title: False
 Slagback handed over: True
