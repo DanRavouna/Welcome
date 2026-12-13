@@ -1,3 +1,4 @@
+# The trials are timed here without a lead (party empty); reviewtest times them with one (full review 07, item 11).
 # Wren's Gym, the trial of being tended: the gym door leads into a hall; Wren waits behind vines; four seedlings; a seedling grows only while you STAY beside it (about 2.5 s a stage, logged over real time); walking away stops it and keeps what grew; all four in bloom draws the vines back; nothing explains it (no sign); old saves (Wren beaten or her seal) find the way open; the stages survive a reload.
 from playwright.sync_api import sync_playwright
 from chk import check, done
@@ -7,7 +8,7 @@ with sync_playwright() as p:
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_function("typeof APP!=='undefined' && APP.game")
   REV=pg.evaluate("APP.build")=='review'   # the review copy (11's item 5): no Tend button; the stay begins by itself after BED_WAIT_S (0.6 s) in reach; the seal is the kept bed
   W=600 if REV else 0   # ms the review copy waits in reach before the tending begins
-  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,xp:99999,npc:{done:[],beaten:{},cleared:[],seals:[]},adv:{clues:[],open:{},flags:{}}}); DEV.safe=true; window.__noTransition=true; window.__noFollower=true; window.__tod='day'; document.getElementById('starter').hidden=true")
+  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[],fighter:2,intro:true,xp:99999,npc:{done:[],beaten:{},cleared:[],seals:[]},adv:{clues:[],open:{},flags:{}}}); DEV.safe=true; window.__noTransition=true; window.__noFollower=true; window.__tod='day'; document.getElementById('starter').hidden=true")
   check('Wren no longer stands in the plaza', pg.evaluate("!(WORLD.allNpcs().mossbrook||[]).some(n=>n.id==='wren')"))
   check('she waits in the gym hall', pg.evaluate("(WORLD.allNpcs()['gym-wren']||[]).map(n=>n.id)")==['wren'])
   check('the gym door leads inside', pg.evaluate("WORLD.MAPS.mossbrook.places.find(p=>p.id==='gym-wren').enter")=='gym-wren')

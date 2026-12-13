@@ -4,6 +4,7 @@
 # Item 2: what you keep comes at the level it came at, and walks with you while fewer than three walk; "Go home" sends a walker back to the Lab.
 # Item 4: Orlen and Hale are kept by lasting until dawn (about 30 s). Item 5: the verb sits nearest the thumb. Item 10: the coast roads wear their own colours.
 # Item 15: a chaser with a tree between you gives up after 2 s and walks home. Item 7: a glow you cannot pay for gathers to half and fades; the lantern gutters.
+# Item 11: the lead takes part in the four trials (bed, fire, ice ring, the next lamp).
 from playwright.sync_api import sync_playwright
 from chk import check, done
 errs = []
@@ -99,6 +100,29 @@ with sync_playwright() as p:
     gut = [r for r in g7 if r[3] > 0 and r[4] >= 0]
     check('item 7: the lantern gutters over real time while the light fades (its flame height changes frame to frame)', len(set(r[4] for r in gut)) >= 2, sorted(set(r[4] for r in gut)))
     pg.evaluate("APP.game.update({used:0, settings:Object.assign({},APP.game.state.settings,{test:window.__tm})})")
+    # item 11: the lead takes part in each trial (timed against the clock; gymtest and gymtest2 time the same trials without a lead)
+    def lead_of(t):
+        pg.evaluate("""(t)=>{const g=APP.game; let s=1; while(g.make(s,1).element.name!==t) s++; g.update({caught:[{seed:s,stage:1,lv:10}], party:[s], fighter:s, adv:Object.assign({}, g.state.adv||{}, {flags:{}})});}""", t)
+    def room(m):
+        pg.evaluate("(m)=>{WORLD.enter(m); WORLD.setPaused(false)}", m); pg.wait_for_timeout(700); finish(); pg.evaluate("WORLD.setPaused(false)")
+    lead_of('Moss'); room('gym-wren')
+    pg.evaluate("(()=>{const o=WORLD.map.objects.find(q=>q.id==='bed1');WORLD.setPos((o.x+0.5)*32,(o.y+1.5)*32)})()")
+    lg = pg.evaluate("""()=>new Promise(res=>{const t0=performance.now();const tick=()=>{if((APP.game.state.adv.flags['wb:bed1']|0)>=1)res(Math.round(performance.now()-t0));else if(performance.now()-t0<5000)requestAnimationFrame(tick);else res(-1)};tick()})""")
+    check('item 11: with a Moss lead the bed grows a stage in about 0.6 + 2.5/1.5 s (1.9 to 2.7 s; 3.1 s with no lead)', 1900 <= lg <= 2700, lg)
+    lead_of('Ember'); room('gym-blaze')
+    pg.evaluate("(()=>{const W=WORLD.map.objects.find(q=>q.kind==='woodpile'); WORLD.setPos((W.x+0.5)*32,(W.y-0.5)*32)})()"); pg.wait_for_timeout(200)
+    pg.evaluate("document.getElementById('act').click()"); pg.wait_for_timeout(150)
+    fid = pg.evaluate("(()=>{const f=WORLD.map.objects.find(q=>q.kind==='gbrazier'); WORLD.setPos((f.x+0.5)*32,(f.y+1.5)*32); return f.id})()"); pg.wait_for_timeout(200)
+    pg.evaluate("document.getElementById('act').click()"); pg.wait_for_timeout(100)
+    b0 = pg.evaluate("(id)=>APP.burn()[id]", fid); pg.wait_for_timeout(6000); b1 = pg.evaluate("(id)=>APP.burn()[id]", fid)
+    check('item 11: with an Ember lead a fed fire burns 25% longer (about 0.73 left after 6 s; 0.67 with no lead)', b0 > 0.9 and 0.70 <= b1 <= 0.77, [b0, b1])
+    lead_of('Frost'); room('gym-glacia')
+    pg.evaluate("(()=>{const G=WORLD.map; WORLD.setPos((G.pool[0]+4+0.5)*32,(G.pool[1]-1+0.5)*32)})()"); pg.wait_for_timeout(1900)
+    ring = pg.evaluate("(()=>{const G=WORLD.map,P=WORLD.pos(),tx=Math.floor(P.x/32),ty=Math.floor(P.y/32);let far=0;for(let y=ty-2;y<=ty+2;y++)for(let x=tx-2;x<=tx+2;x++){const d=Math.max(Math.abs(x-tx),Math.abs(y-ty));if(d===2&&G.grid[y]&&G.grid[y][x]==='.'&&y>=G.pool[1]&&y<=G.pool[3]&&x>=G.pool[0]&&x<=G.pool[2])far++;}return far})()")
+    check('item 11: with a Frost lead the ice ring is one tile wider (ice forms two tiles out)', ring > 0, ring)
+    lead_of('Tide'); pg.evaluate("APP.game.update({adv:Object.assign({}, APP.game.state.adv, {flags:{}})})"); room('gym-coral')
+    cl = pg.evaluate("""()=>new Promise(res=>{const t0=performance.now();const tick=()=>{const c=APP.coral();if(c.phase==='listen'&&performance.now()-t0>0){setTimeout(()=>{const c2=APP.coral();res([c2.phase,c2.round,c2.lit])},700);}else if(performance.now()-t0<8000)requestAnimationFrame(tick);else res(null)};tick()})""")
+    check('item 11: with a Tide lead, the first time, the next lamp glows faintly while Coral listens (round 1 only)', cl and cl[0] == 'listen' and cl[1] == 0 and 0.15 <= (cl[2].get('2') or 0) <= 0.3, cl)
     check('no page errors', not errs, errs[:3])
     b.close()
 done()
