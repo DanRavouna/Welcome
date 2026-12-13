@@ -387,12 +387,13 @@ class Game extends Component {
     v.closeScreen = () => APP.close();
     v.backLabel = WORLD.map ? WORLD.map.name : 'Sproutvale';
     v.showRollTools = v.showRoll && !enc;
+    v.showHeader = this.state.tab !== 'dex';   // full review 07, item 9: the book has no header and no currency chips
     if (v.c) {
       const own = this.state.caught.find((e) => e.seed === v.c.seed);
       v.c.owned = !!own;
       const lv = own ? (own.lv || 1) : 1, xp = own ? (own.xp || 0) : 0;
       v.c.lvLine = lv >= MAX_LV ? 'Level ' + lv + ' (max)' : 'Level ' + lv + ' · ' + xp + '/' + lvNeed(lv) + ' XP to level ' + (lv + 1);
-      v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100);
+      v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100); v.c.xpBar = true;
       v.c.subLine = '#' + v.c.no + ' ' + v.c.speciesName + ' \u00b7 St.' + v.c.stage + ' \u00b7 Lv ' + v.c.lv;
       v.c.sizeLine = 'Seed ' + v.c.seedLabel + ' \u00b7 ' + v.c.height + ' \u00b7 ' + v.c.weight;
       v.c.movesHead = 'Moves \u00b7 strong vs ' + v.c.strongVs; v.c.showAbility = true;
@@ -405,6 +406,7 @@ class Game extends Component {
         v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'Tap to brace for a moment, or hold to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
         v.c.flavor = keptLine(own);
+        v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';

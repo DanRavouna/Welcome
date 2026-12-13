@@ -3,7 +3,7 @@
 #   paid like a knock-out; walking near it, it drifts away slower than you walk; restless ones are drawn only from kinds you keep. Timed against the clock.
 # Item 2: what you keep comes at the level it came at, and walks with you while fewer than three walk; "Go home" sends a walker back to the Lab.
 # Item 4: Orlen and Hale are kept by lasting until dawn (about 30 s). Item 5: the verb sits nearest the thumb. Item 10: the coast roads wear their own colours.
-# Item 15: a chaser with a tree between you gives up after 2 s and walks home.
+# Item 15: a chaser with a tree between you gives up after 2 s and walks home. Item 7: a glow you cannot pay for gathers to half and fades; the lantern gutters.
 from playwright.sync_api import sync_playwright
 from chk import check, done
 errs = []
@@ -86,6 +86,19 @@ with sync_playwright() as p:
         pg.click('#m-grid [data-home="77"]'); pg.wait_for_timeout(300)
         r = pg.evaluate("({party:APP.game.partySeeds(), walk:ACT.kept().map(w=>w.seed), kept:APP.game.state.caught.some(c=>c.seed===77)})")
         check('"Go home": it leaves the walkers, is still kept, and walks off toward Sproutvale', 77 not in r['party'] and r['kept'] and 77 in r['walk'], r)
+    # item 7: a glow the day's light cannot pay for gathers only to half and fades as you come to it; the lantern gutters (no price is shown). Logged against the clock.
+    pg.evaluate("WORLD.enter('moss'); WORLD.setPaused(false)"); pg.wait_for_timeout(900); finish(); pg.evaluate("WORLD.setPaused(false)")
+    pg.evaluate("window.__tm=APP.game.state.settings.test; APP.game.update({used:19, settings:Object.assign({},APP.game.state.settings,{test:false})})")
+    pg.evaluate("(()=>{ACT.clear(); window.__shy=false; ACT.spawn(1); const m=ACT.enemies[0], o=ACT.heroPos?ACT.heroPos():WORLD.pos(); m.x=o.x+24; m.y=o.y; m.hx=m.x; m.hy=m.y; m.s.hp=1; m.k.rarity='Rare'; m.mode='chase'; ACT.setSel(0); ACT.attack();})()")   # one light left, a Rare costs two
+    g7 = pg.evaluate("""()=>new Promise(res=>{const t0=performance.now(),out=[];const tick=()=>{const m=ACT.enemies.find(q=>q.mode==='down'),L=WORLD.lantern();out.push([Math.round(performance.now()-t0), m?m.ph:'-', m?!!m.short:null, +(ACT.gutter?ACT.gutter():0).toFixed(2), L?L.h:-1]);
+      if(performance.now()-t0<6800)requestAnimationFrame(tick);else res(out)};tick()})""")
+    sh = [r for r in g7 if r[2] is not None]
+    check('item 7: a glow you cannot pay for is marked short as it gathers', sh and all(r[2] for r in sh), sh[:1])
+    fade = [r for r in g7 if r[1] == 'fade']
+    check('item 7: standing by it, it fades instead of being kept (no price shown)', fade and not pg.evaluate("document.body.innerText.indexOf('Needs ')!==-1"), [fade[:1], g7[-1]])
+    gut = [r for r in g7 if r[3] > 0 and r[4] >= 0]
+    check('item 7: the lantern gutters over real time while the light fades (its flame height changes frame to frame)', len(set(r[4] for r in gut)) >= 2, sorted(set(r[4] for r in gut)))
+    pg.evaluate("APP.game.update({used:0, settings:Object.assign({},APP.game.state.settings,{test:window.__tm})})")
     check('no page errors', not errs, errs[:3])
     b.close()
 done()

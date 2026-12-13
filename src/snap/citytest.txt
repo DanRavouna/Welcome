@@ -9,6 +9,6 @@ the gym door leads inside: gym-wren
 dialog: Elder Wren | I am Wren. This is my garden.
 wren choices: ['Spar', 'Not now']
 house label: Go inside
-house toast: <tip>
+house toast:
 herb hut label: Go inside
 errors: none

@@ -1110,13 +1110,13 @@ const WORLD = (() => {
   function drawLantern(x, y, dir, f) {
     const L = opts.lantern ? opts.lantern() : null; if (!L) { lanternLast = null; return; }
     const k = Math.max(0, Math.min(1, L.k)), side = (dir.indexOf('left') !== -1 ? -1 : 1) * (dir.indexOf('up') === 0 ? 11 : 7), sway = f === 1 ? -1 : f === 2 ? 1 : 0;
-    const lx = Math.round(x + side + sway), ly = Math.round(y - 14 + (f ? 1 : 0)), hF = k > 0 ? Math.max(1, Math.round(4 * k)) : 0;
+    const lx = Math.round(x + side + sway), ly = Math.round(y - 14 + (f ? 1 : 0)); let hF = k > 0 ? Math.max(1, Math.round(4 * k)) : 0;
     const tint = opts.tint ? opts.tint() : 'day';
-    if (hF && (tint === 'night' || tint === 'dusk')) { const gr = ctx.createRadialGradient(lx, ly + 5, 1, lx, ly + 5, 10 + 16 * k); gr.addColorStop(0, 'rgba(255,210,122,' + (0.32 * (0.4 + 0.6 * k)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gr; ctx.fillRect(lx - 28, ly - 23, 56, 56); }
+    const gut = typeof ACT !== 'undefined' && ACT.gutter ? ACT.gutter() : 0; if (gut > 0 && hF) hF = Math.max(0, hF - (Math.sin(performance.now() / 45 + Math.sin(performance.now() / 130) * 2) > 0 ? 1 : 0));   // guttering: the flame ducks and flickers (full review 07, item 7)
     ctx.fillStyle = '#2B1E12'; ctx.fillRect(lx - 1, ly - 2, 2, 2); ctx.fillRect(lx - 3, ly, 6, 2); ctx.fillRect(lx - 3, ly + 2, 6, 6); ctx.fillRect(lx - 3, ly + 8, 6, 1);
     ctx.fillStyle = '#3A2E22'; ctx.fillRect(lx - 2, ly + 3, 4, 4);
     if (hF) { ctx.fillStyle = '#FFD27A'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, hF); ctx.fillStyle = '#FFF3C4'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, 1); }
-    lanternLast = { k: k, h: hF, x: lx, y: ly, behind: dir.indexOf('up') === 0, t: performance.now() };
+    lanternLast = { k: k, h: hF, x: lx, y: ly, gx: x, gy: y, behind: dir.indexOf('up') === 0, t: performance.now() };
   }
   function drawCritterAt(fol, wx, wy, moving, cx, cy, snap, isBody, dir) {
     const x = snap(wx - cx), y = snap(wy - cy), hop = moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
@@ -1385,6 +1385,10 @@ const WORLD = (() => {
     };
     const lights = () => {   // everything that glows, drawn after the tint (review 05-F7): halos, the beacon's beam, the lighthouses, the kept window
       glows.forEach(([o, ox, oy, st]) => { ctx.save(); ctx.translate(ox, oy); ADV.GLOW[o.kind](ctx, 0, 0, st, tAnim, o); ctx.restore(); });
+      // the hand lantern's light (full review 07, item 7), over the tint so it is the light you carry at night; its reach is the light left. By day, a soft pool on the ground under it, so the day's keeps can be planned
+      { const LL = lanternLast; if (LL && LL.h > 0 && performance.now() - LL.t < 250 && !M.interior) { const nt = todNow === 'night' || todNow === 'dusk';
+        if (nt) { const r = 14 + 34 * LL.k, gr = ctx.createRadialGradient(LL.x, LL.y + 5, 1, LL.x, LL.y + 5, r); gr.addColorStop(0, 'rgba(255,210,122,' + (0.34 * (0.45 + 0.55 * LL.k)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gr; ctx.fillRect(LL.x - r, LL.y + 5 - r, 2 * r, 2 * r); }
+        else { const rx = 6 + 18 * LL.k; ctx.save(); ctx.translate(LL.gx, LL.gy); ctx.scale(1, 0.38); const gr = ctx.createRadialGradient(0, 0, 1, 0, 0, rx); gr.addColorStop(0, 'rgba(255,226,150,0.30)'); gr.addColorStop(1, 'rgba(255,226,150,0)'); ctx.fillStyle = gr; ctx.fillRect(-rx, -rx, 2 * rx, 2 * rx); ctx.restore(); } } }
       (M.objects || []).forEach((o) => { if (!o.beam || !(opts.objState && (opts.objState(o) || {}).lit)) return; drawBeam(snap(o.beam.x * TS - cx), snap(o.beam.y * TS - cy), 0.6 + 0.4 * Math.sin(tAnim * 3)); });
       // once the great lamp is lit the land answers at night, and only on a day the window at Home is lit: the lighthouses follow the keeper (review 11 item 19; the beacon's own beam stays)
       if (relitNow && opts.homeLit && opts.homeLit() && (todNow === 'night' || todNow === 'dusk')) (M.props || []).forEach((pr) => { if (pr.id === 'lighthouse') drawBeam(snap((pr.x + pr.w / 2) * TS - cx), snap((pr.y + 0.6) * TS - cy), 0.5 + 0.35 * Math.sin(tAnim * 2.2 + pr.x)); });
@@ -1414,11 +1418,13 @@ const WORLD = (() => {
       ctx.fillStyle = { night: 'rgba(14,24,70,0.42)', dusk: 'rgba(255,120,60,0.24)', dawn: 'rgba(255,205,160,0.2)' }[tod];   // dusk and dawn strong enough to be seen (review 05-F6): the hour is a hint only if seen
       ctx.fillRect(0, 0, vw, vh);
       if (tod !== 'night') { const gr = ctx.createLinearGradient(0, 0, 0, vh); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, tod === 'dusk' ? 'rgba(30,30,90,0.22)' : 'rgba(120,140,200,0.16)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }   // the ground cools first at dusk, and is still blue at dawn
-      // windows after dark: the Lab's right window; never Home's (its one window obeys the kept state, drawn in lights(); review 05-F1)
-      if (tod === 'night' || tod === 'dusk') M.places.forEach((p) => { if (p.kind || p.id === 'home') return; const roofH = Math.round(p.h * 32 * 0.5);
-        [[p.x * TS + p.w * TS - 44, p.y * TS + roofH + 8]].forEach(([wx, wy]) => { const x = snap(wx - cx), y = snap(wy - cy);
-          const gr = ctx.createRadialGradient(x + 14, y + 10, 2, x + 14, y + 10, 34); gr.addColorStop(0, 'rgba(255,214,120,0.55)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 24, y - 26, 76, 72);
-          ctx.fillStyle = '#FFD86B'; ctx.fillRect(x, y, 28, 20); }); });
+      // windows after dark (full review 07, item 7; 05-art F5): every house window and the Lab's are redrawn after the tint in a dim warm colour, so the town is lived in at night;
+      // Home's one window is drawn bright in lights() when it is lit, and stays dark when it is not: of all the windows, it is the one you keep
+      if (tod === 'night' || tod === 'dusk') { const arch = (PXW.PAL[M.id] || {}).arch || 'cottage', WIN = { cottage: [[8, 4, 14, 10], [-22, 4, 14, 10]], grove: [[8, 4, 12, 9], [-20, 4, 12, 9]], longhouse: [[10, 6, 8, 8], [-18, 6, 8, 8]], forge: [[8, 5, 12, 9], [-20, 5, 12, 9]], shell: [[6, 6, 8, 8], [-14, 6, 8, 8]] }[arch] || [[8, 4, 14, 10], [-22, 4, 14, 10]];
+        M.places.forEach((p) => { if (p.id === 'home' || p.inert || (p.kind && p.kind !== 'house')) return; const roofH = Math.round(p.h * 32 * 0.5), X = p.x * TS, Y = p.y * TS + roofH, Wd = p.w * TS;
+          const wins = p.id === 'lab' ? [[Wd - 44, 8, 28, 20]] : WIN; wins.forEach(([dx, dy, w, h]) => { const x = snap(X + (dx < 0 ? Wd + dx : dx) - cx), y = snap(Y + dy - cy); if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return;
+            const gr = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, w + 6); gr.addColorStop(0, 'rgba(255,190,110,0.16)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = gr; ctx.fillRect(x - w, y - h, w * 3, h * 3);
+            ctx.fillStyle = 'rgba(232,160,88,0.62)'; ctx.fillRect(x, y, w, h); }); }); }
     }
     lights();
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'glow', ambEnv); // lights (fireflies) shine over the night tint

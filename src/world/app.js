@@ -12,7 +12,7 @@ const APP = (() => {
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
-    $('c-lv').textContent = 'Lv ' + lv.level;
+    $('c-lv').textContent = 'Lv ' + lv.level; $('c-lv').hidden = true;   // full review 07, item 9: the trainer level leaves the HUD (it stays in the pocket)
     gatesMigrate();
     checkHints();
     if (open) renderScreen();
@@ -368,7 +368,7 @@ const APP = (() => {
     furnace: ['You pull the soot-black door open. A single ember glows in the ash.', 'You blow on it. It brightens, then catches, then roars.'], furnaceLit: ['A coal in the ash shifts and looks up.', 'It climbs out, small and heavy and warm, and settles against your boots.'],
     watchLit: 'They come most nights now. You are the one they come to.', watchBack: 'Back again.', watchFirst: 'Someone comes to the door most nights.', watchEnough: 'Enough for today. The bench is yours until morning.',
     watchTop: ['Morning. You kept the whole watch.'], watchTopFirst: 'The lamp was yours all night.', watchTopAgain: 'Kept to morning again.', watchLoss: 'The bench is there. The watch is still yours.',
-    cityDone: ['Thank you.', 'That is today\u2019s. Tomorrow there is another.'], cityAgain: 'That was today\u2019s. Tomorrow there is another.',
+    cityDone: ['Thank you.'], cityAgain: 'Thank you again for that.',
     socketCold: 'A socket, cold.', socketWarm: 'A socket, warm.', postCold: 'A lantern on a post. Cold.', postAhead: 'Lit before you got here.', postMine: 'It stays lit.'
   };
   // after the great lamp, the four city shops and Rowan say one thing that has changed (02-F30); the LETGO table above them stays as it is
@@ -410,7 +410,7 @@ const APP = (() => {
     if (!st.intro) return;
     const ac = CLOUD.account;
     if (st.caught.length >= 2) hint('basket', 'Fern: “It’ll sleep in the basket at the Lab.”');   // once: where a kept critter sleeps, and so where you choose who walks with you
-    if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (touch your portrait, then Save) so your progress is saved online and follows you to other devices.');
+    /* full review 07, item 9: the sign-in tip no longer floats over the world; signing in lives on the Save page and on the shelf */
   }
   async function intro() {
     if (game.state.intro || game.state.caught.length) return;
@@ -475,7 +475,7 @@ const APP = (() => {
     $('pt-list').innerHTML = !rows.length ? '<p class="bk-p">Keep a critter first. Your party is chosen from your Dex.</p>' : rows.map(({ e, k }) => {
       const pos = party.indexOf(e.seed), inP = pos !== -1;
       return '<div class="prow' + (inP ? ' inp' : '') + '"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="60" height="52">' +
-        '<span class="pn2"><b>' + esc(k.name) + (pos === 0 ? ' <i class="lead">Lead</i>' : '') + '</b><span>' + k.element.name + ' · St.' + k.stage + ' · Lv ' + k.lv + ' · Power ' + power(k) + '</span></span>' +
+        '<span class="pn2"><b>' + esc(k.name) + (pos === 0 ? ' <i class="lead">Lead</i>' : '') + '</b><span>' + k.element.name + ' · St.' + k.stage + ' · Lv ' + k.lv + '</span></span>' +
         (inP && pos > 0 ? '<button class="pbtn" data-lead="' + e.seed + '" aria-label="Make ' + esc(k.name) + ' the lead">Lead</button>' : '') +
         '<button class="pbtn' + (inP ? ' on' : '') + '" data-toggle="' + e.seed + '" aria-pressed="' + inP + '"' + (!inP && party.length >= 3 ? ' disabled' : '') + '>' + (inP ? 'Remove' : 'Add') + '</button></div>';
     }).join('');
@@ -932,12 +932,12 @@ const APP = (() => {
     game.sfx('tap');
   }
   function journal() {
-    const have = advOf().clues, lines = ['Clues about the Sealed Arch: ' + have.length + ' of ' + ADV.CLUES.length + '.'];
+    const have = advOf().clues, lines = ['Clues about the Sealed Arch.'];   /* full review 07, item 9: no count */
     ADV.CLUES.forEach((c) => lines.push(have.indexOf(c.id) !== -1 ? c.note : 'Something on ' + c.where + ' you have not looked at closely.'));
     if (advOf().open.arch) { const f = advOf().flags; lines.push('The Sealed Arch: ' + (f.rubble ? 'the way north is clear.' : 'rubble blocks the way north.') + (((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 ? ' You have beaten the Keeper.' : '') + (advOf().flags.secret ? ' The ninth seat has answered.' : '')); }
     if (advOf().open.forge) { const f = advOf().flags; lines.push('The Forge Below: ' + (f.forgeLit ? 'the great furnace is lit.' : 'the north gate is shut.')); } else if ((game.state.visited || []).indexOf('descent') !== -1) lines.push('The Cinder Descent leads down to a buried forge.');
     if (advOf().open.lamp) lines.push('The Lamp Tower: ' + (advOf().flags.lampLit ? 'the great lamp is lit.' : 'dark chambers, a lamp on a stand in each.')); else if ((game.state.visited || []).indexOf('ascent') !== -1) lines.push('The Cold Ascent climbs north from Frosthold.');
-    { const n = sealCount(); lines.push(n === 0 ? 'No fire kept yet. Four wait.' : n + ' of the four fires kept.'); }   // the fires page left the menu (phase 7): the journal on the table carries the count
+    /* full review 07, item 9: the journal keeps its per-road lines and drops the tally of fires */   // the fires page left the menu (phase 7): the journal on the table carries the count
     showDialog('Journal', lines);
   }
   function archUse() {
@@ -1242,7 +1242,7 @@ const APP = (() => {
       const Q = game.cityQuest(qcity);
       if (Q.claimed) { showDialog(n.name, n.lines.concat([SAY.cityAgain])); return; }
       if (Q.done) { game.claimCityQuest(qcity); game.sfx('claim'); showDialog(n.name, SAY.cityDone); return; }   // the essence and the experience are paid; the counters move (02-F18, 04-W13)
-      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.'].concat(Q.n > 0 ? [Q.n + ' of ' + Q.q.n + ' so far.'] : [])); return;   // the Quests card is gone (UI rework): the giver says how far along it is
+      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.']); return;   // the Quests card is gone (UI rework): the giver says how far along it is
     }
     if (n.kind === 'talk') {
       const fl = n.id === 'pip' ? null : flavorLine(n), lines = fl ? [fl].concat(n.lines) : n.lines, clue = ADV.CLUES.find((c) => c.npc === n.id && advOf().clues.indexOf(c.id) === -1);   // once you have looked, they stop pointing
@@ -1268,7 +1268,7 @@ const APP = (() => {
   const PAGE_WORDS = { 12: 'twelve', 24: 'twenty-four', 36: 'thirty-six' };
   // the board by Home: the day's favours, one note per city you have reached (the Quests page is gone)
   function boardUse() {
-    const seen = game.state.visited || [], notes = Object.keys(CITY_QUESTS).filter((c) => seen.indexOf(c) !== -1).map((c) => { const Q = game.cityQuest(c), who = (WORLD.allNpcs()[c] || []).find((x) => x.id === CITY_QUESTS[c].giver); return (who ? who.name : c) + ', ' + mapName(c) + ': ' + Q.q.txt + (Q.claimed ? '. (Done.)' : Q.done ? '. (Ready.)' : Q.n ? '. (' + Q.n + ' of ' + Q.q.n + '.)' : '.'); });
+    const seen = game.state.visited || [], notes = Object.keys(CITY_QUESTS).filter((c) => seen.indexOf(c) !== -1).map((c) => { const Q = game.cityQuest(c), who = (WORLD.allNpcs()[c] || []).find((x) => x.id === CITY_QUESTS[c].giver); return (who ? who.name : c) + ', ' + mapName(c) + ': ' + Q.q.txt + (Q.claimed ? '. (Done.)' : Q.done ? '. (Ready.)' : '.'); });
     showDialog('The board', notes.length ? notes : ['Old notes, pinned over older ones. Nothing for today yet.']);
   }
   function fernMilestones() {

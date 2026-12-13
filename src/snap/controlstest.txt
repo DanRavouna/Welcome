@@ -1,6 +1,6 @@
 ok the place sign is top left
 ok the portrait is top right and draws the trainer
-ok the level chip sits under the portrait, centred on it
+ok the trainer level is not on the HUD (full review #, item #: it stays in the pocket)
 ok essence is off the HUD (its element stays in the page for older readers)
 ok nothing near: no action button is drawn
 ok something near: the action button shows what it does

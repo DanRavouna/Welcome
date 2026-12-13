@@ -19,10 +19,10 @@ with sync_playwright() as p:
     # the HUD
     r = pg.evaluate("""(()=>{const bb=(id)=>{const e=document.getElementById(id); if(!e) return null; const r=e.getBoundingClientRect(); return {x:r.x,y:r.y,w:r.width,h:r.height,shown:!!(r.width&&r.height)}};
       const c=document.getElementById('portrait'), d=c.getContext('2d').getImageData(0,0,c.width,c.height).data; let n=0; for(let i=3;i<d.length;i+=4) if(d[i]>0) n++;
-      return {plank:bb('plank'), por:bb('b-menu'), lv:bb('c-lv'), ess:bb('c-esschip'), essEl:!!document.getElementById('c-ess'), px:n, lvText:document.getElementById('c-lv').textContent}})()""")
+      return {plank:bb('plank'), por:bb('b-menu'), lv:bb('c-lv'), ess:bb('c-esschip'), essEl:!!document.getElementById('c-ess'), px:n, lvText:document.getElementById('c-lv').textContent, lvHidden:document.getElementById('c-lv').hidden}})()""")
     ck('the place sign is top left', r['plank']['x'] < 60 and r['plank']['y'] < 60, r['plank'])
     ck('the portrait is top right and draws the trainer', r['por']['x'] + r['por']['w'] > 330 and r['por']['y'] < 60 and r['px'] > 60, [r['por'], r['px']])
-    ck('the level chip sits under the portrait, centred on it', r['lv']['y'] >= r['por']['y'] + r['por']['h'] - 1 and abs((r['lv']['x'] + r['lv']['w'] / 2) - (r['por']['x'] + r['por']['w'] / 2)) <= 4 and r['lvText'].startswith('Lv'), [r['por'], r['lv']])
+    ck('the trainer level is not on the HUD (full review 07, item 9: it stays in the pocket)', r['lvHidden'], r['lvText'])
     ck('essence is off the HUD (its element stays in the page for older readers)', not r['ess']['shown'] and r['essEl'], r['ess'])
     # the action button: only when something is near
     pg.evaluate("WORLD.setPos(20*32, 20*32)"); pg.wait_for_timeout(400)

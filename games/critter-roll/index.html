@@ -263,9 +263,9 @@ button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices butt
 .pocket{background:var(--paper);border:3px solid var(--ink);box-shadow:0 4px 0 rgba(0,0,0,.3);padding:8px 10px;display:flex;flex-direction:column;gap:6px;color:var(--ink)}
 .pocket .ph{margin:0;font-family:var(--px);font-weight:700;font-size:15px}
 .pocket .pe{margin:0;font-size:14px}
-.walker{display:flex;align-items:center;gap:8px;border-top:2px solid var(--rule);padding-top:6px}
+.walker{display:flex;flex-wrap:wrap;align-items:center;gap:8px;border-top:2px solid var(--rule);padding-top:6px}
 .walker img{image-rendering:pixelated;flex:none}
-.walker .wn{flex:1;display:flex;flex-direction:column;min-width:0}.walker .wn b{font-family:var(--px);font-weight:700;font-size:15px;overflow-wrap:anywhere}.walker .wn span{font-size:13px;color:var(--ink2)}
+.walker .wn{flex:1 1 110px;display:flex;flex-direction:column;min-width:0}.walker .wn b{font-family:var(--px);font-weight:700;font-size:15px;overflow-wrap:anywhere}.walker .wn span{font-size:13px;color:var(--ink2)}
 .walker .pbtn{min-height:44px;min-width:44px;padding:0 8px;cursor:pointer}
 .bk-id{margin:0 0 6px}.bk-idb{font:inherit;font-size:13px;color:var(--ink2);background:none;border:0;padding:6px 0;min-height:32px;cursor:default}
 .prow3{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
@@ -527,6 +527,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
 
   <div style="position: relative; height: 100%; max-width: 520px; margin: 0 auto; box-sizing: border-box; padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px)); display: flex; flex-direction: column; gap: 12px">
 
+    <sc-if value="{{showHeader}}" hint-placeholder-val="{{ true }}">
     <header style="display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 8px 8px 16px; border-radius: 999px; background: rgba(244,248,255,0.9); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 6px 18px rgba(20,40,100,0.22); backdrop-filter: blur(10px)">
       <h1 style="margin: 0; font-size: 23px; font-weight: 900; letter-spacing: 0.01em; color: #1E2A4A">Critter Roll</h1>
       <div style="display: flex; gap: 6px">
@@ -536,6 +537,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#C9A8FF" stroke-width="2.4" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 9-8 9-8-9z"></path></svg>{{essence}}</span>
       </div>
     </header>
+    </sc-if>
 
     <nav aria-label="Screen" style="display: flex; align-items: center; gap: 10px; padding: 5px 14px 5px 5px; border-radius: 999px; background: rgba(226,236,252,0.92); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 6px 18px rgba(20,40,100,0.18)">
       <button id="close-screen" onClick="{{closeScreen}}" style="height: 44px; padding: 0 16px 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 999px; background: #1E2A4A; color: #FFFFFF; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer">
@@ -570,7 +572,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
               <span style="font-size: 12px; font-weight: 700; color: #C9D6F2">{{c.subLine}}</span>
               <h2 style="margin: 0; font-size: 30px; font-weight: 900; line-height: 1.05; color: #FFD86B; text-shadow: 0 2px 8px rgba(0,0,0,0.4)">{{c.name}}</h2>
             </div>
-            <span style="flex-shrink: 0; padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.45); font-size: 12px; font-weight: 900; background: {{c.rarityBg}}; color: {{c.rarityFg}}">{{c.rarity}}</span>
+
           </div>
 
           <div style="display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 8px">
@@ -578,11 +580,10 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
               <span aria-hidden="true" style="width: 14px; height: 14px; border-radius: 50%; background: {{c.element.color}}; box-shadow: 0 0 8px {{c.element.color}}"></span>{{c.element.name}} type</span>
             <span style="white-space: nowrap; font-size: 12px; font-weight: 700; color: #C9D6F2">{{c.sizeLine}}</span>
           </div>
-          <p style="margin: 0; font-size: 13px; font-weight: 700; line-height: 1.3; color: #C9D6F2">{{c.natureText}}</p>
           <sc-if value="{{c.owned}}" hint-placeholder-val="{{ false }}">
             <div style="display: flex; flex-direction: column; gap: 4px">
               <span style="font-size: 12px; font-weight: 800; color: #E6ECF7">{{c.lvLine}}</span>
-              <div style="height: 6px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden"><div style="height: 100%; width: {{c.xpPct}}%; border-radius: 999px; background: #8FE3A2"></div></div>
+              <sc-if value="{{c.xpBar}}" hint-placeholder-val="{{ true }}"><div style="height: 6px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden"><div style="height: 100%; width: {{c.xpPct}}%; border-radius: 999px; background: #8FE3A2"></div></div></sc-if>
             </div>
           </sc-if>
 
@@ -597,6 +598,10 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
             </sc-if>
           </div>
 
+          <details class="fights" style="border-radius: 14px; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.2)">
+            <summary style="cursor: pointer; font-size: 13px; font-weight: 800; color: #E6ECF7">How it fights</summary>
+            <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
+              <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span style="flex-shrink: 0; padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.45); font-size: 12px; font-weight: 900; background: {{c.rarityBg}}; color: {{c.rarityFg}}">{{c.rarity}}</span><span style="font-size: 13px; font-weight: 700; line-height: 1.3; color: #C9D6F2">{{c.natureText}}</span></div>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px">
             <sc-for list="{{c.stats}}" as="s" hint-placeholder-count="4">
               <div style="display: flex; flex-direction: column; gap: 4px">
@@ -610,6 +615,8 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
               </div>
             </sc-for>
           </div>
+            </div>
+          </details>
 
           <div style="display: flex; flex-direction: column; gap: 6px">
             <sc-if value="{{c.showAbility}}" hint-placeholder-val="{{ true }}">
@@ -3630,13 +3637,13 @@ const WORLD = (() => {
   function drawLantern(x, y, dir, f) {
     const L = opts.lantern ? opts.lantern() : null; if (!L) { lanternLast = null; return; }
     const k = Math.max(0, Math.min(1, L.k)), side = (dir.indexOf('left') !== -1 ? -1 : 1) * (dir.indexOf('up') === 0 ? 11 : 7), sway = f === 1 ? -1 : f === 2 ? 1 : 0;
-    const lx = Math.round(x + side + sway), ly = Math.round(y - 14 + (f ? 1 : 0)), hF = k > 0 ? Math.max(1, Math.round(4 * k)) : 0;
+    const lx = Math.round(x + side + sway), ly = Math.round(y - 14 + (f ? 1 : 0)); let hF = k > 0 ? Math.max(1, Math.round(4 * k)) : 0;
     const tint = opts.tint ? opts.tint() : 'day';
-    if (hF && (tint === 'night' || tint === 'dusk')) { const gr = ctx.createRadialGradient(lx, ly + 5, 1, lx, ly + 5, 10 + 16 * k); gr.addColorStop(0, 'rgba(255,210,122,' + (0.32 * (0.4 + 0.6 * k)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gr; ctx.fillRect(lx - 28, ly - 23, 56, 56); }
+    const gut = typeof ACT !== 'undefined' && ACT.gutter ? ACT.gutter() : 0; if (gut > 0 && hF) hF = Math.max(0, hF - (Math.sin(performance.now() / 45 + Math.sin(performance.now() / 130) * 2) > 0 ? 1 : 0));   // guttering: the flame ducks and flickers (full review 07, item 7)
     ctx.fillStyle = '#2B1E12'; ctx.fillRect(lx - 1, ly - 2, 2, 2); ctx.fillRect(lx - 3, ly, 6, 2); ctx.fillRect(lx - 3, ly + 2, 6, 6); ctx.fillRect(lx - 3, ly + 8, 6, 1);
     ctx.fillStyle = '#3A2E22'; ctx.fillRect(lx - 2, ly + 3, 4, 4);
     if (hF) { ctx.fillStyle = '#FFD27A'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, hF); ctx.fillStyle = '#FFF3C4'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, 1); }
-    lanternLast = { k: k, h: hF, x: lx, y: ly, behind: dir.indexOf('up') === 0, t: performance.now() };
+    lanternLast = { k: k, h: hF, x: lx, y: ly, gx: x, gy: y, behind: dir.indexOf('up') === 0, t: performance.now() };
   }
   function drawCritterAt(fol, wx, wy, moving, cx, cy, snap, isBody, dir) {
     const x = snap(wx - cx), y = snap(wy - cy), hop = moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
@@ -3905,6 +3912,10 @@ const WORLD = (() => {
     };
     const lights = () => {   // everything that glows, drawn after the tint (review 05-F7): halos, the beacon's beam, the lighthouses, the kept window
       glows.forEach(([o, ox, oy, st]) => { ctx.save(); ctx.translate(ox, oy); ADV.GLOW[o.kind](ctx, 0, 0, st, tAnim, o); ctx.restore(); });
+      // the hand lantern's light (full review 07, item 7), over the tint so it is the light you carry at night; its reach is the light left. By day, a soft pool on the ground under it, so the day's keeps can be planned
+      { const LL = lanternLast; if (LL && LL.h > 0 && performance.now() - LL.t < 250 && !M.interior) { const nt = todNow === 'night' || todNow === 'dusk';
+        if (nt) { const r = 14 + 34 * LL.k, gr = ctx.createRadialGradient(LL.x, LL.y + 5, 1, LL.x, LL.y + 5, r); gr.addColorStop(0, 'rgba(255,210,122,' + (0.34 * (0.45 + 0.55 * LL.k)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gr; ctx.fillRect(LL.x - r, LL.y + 5 - r, 2 * r, 2 * r); }
+        else { const rx = 6 + 18 * LL.k; ctx.save(); ctx.translate(LL.gx, LL.gy); ctx.scale(1, 0.38); const gr = ctx.createRadialGradient(0, 0, 1, 0, 0, rx); gr.addColorStop(0, 'rgba(255,226,150,0.30)'); gr.addColorStop(1, 'rgba(255,226,150,0)'); ctx.fillStyle = gr; ctx.fillRect(-rx, -rx, 2 * rx, 2 * rx); ctx.restore(); } } }
       (M.objects || []).forEach((o) => { if (!o.beam || !(opts.objState && (opts.objState(o) || {}).lit)) return; drawBeam(snap(o.beam.x * TS - cx), snap(o.beam.y * TS - cy), 0.6 + 0.4 * Math.sin(tAnim * 3)); });
       // once the great lamp is lit the land answers at night, and only on a day the window at Home is lit: the lighthouses follow the keeper (review 11 item 19; the beacon's own beam stays)
       if (relitNow && opts.homeLit && opts.homeLit() && (todNow === 'night' || todNow === 'dusk')) (M.props || []).forEach((pr) => { if (pr.id === 'lighthouse') drawBeam(snap((pr.x + pr.w / 2) * TS - cx), snap((pr.y + 0.6) * TS - cy), 0.5 + 0.35 * Math.sin(tAnim * 2.2 + pr.x)); });
@@ -3934,11 +3945,13 @@ const WORLD = (() => {
       ctx.fillStyle = { night: 'rgba(14,24,70,0.42)', dusk: 'rgba(255,120,60,0.24)', dawn: 'rgba(255,205,160,0.2)' }[tod];   // dusk and dawn strong enough to be seen (review 05-F6): the hour is a hint only if seen
       ctx.fillRect(0, 0, vw, vh);
       if (tod !== 'night') { const gr = ctx.createLinearGradient(0, 0, 0, vh); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, tod === 'dusk' ? 'rgba(30,30,90,0.22)' : 'rgba(120,140,200,0.16)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }   // the ground cools first at dusk, and is still blue at dawn
-      // windows after dark: the Lab's right window; never Home's (its one window obeys the kept state, drawn in lights(); review 05-F1)
-      if (tod === 'night' || tod === 'dusk') M.places.forEach((p) => { if (p.kind || p.id === 'home') return; const roofH = Math.round(p.h * 32 * 0.5);
-        [[p.x * TS + p.w * TS - 44, p.y * TS + roofH + 8]].forEach(([wx, wy]) => { const x = snap(wx - cx), y = snap(wy - cy);
-          const gr = ctx.createRadialGradient(x + 14, y + 10, 2, x + 14, y + 10, 34); gr.addColorStop(0, 'rgba(255,214,120,0.55)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 24, y - 26, 76, 72);
-          ctx.fillStyle = '#FFD86B'; ctx.fillRect(x, y, 28, 20); }); });
+      // windows after dark (full review 07, item 7; 05-art F5): every house window and the Lab's are redrawn after the tint in a dim warm colour, so the town is lived in at night;
+      // Home's one window is drawn bright in lights() when it is lit, and stays dark when it is not: of all the windows, it is the one you keep
+      if (tod === 'night' || tod === 'dusk') { const arch = (PXW.PAL[M.id] || {}).arch || 'cottage', WIN = { cottage: [[8, 4, 14, 10], [-22, 4, 14, 10]], grove: [[8, 4, 12, 9], [-20, 4, 12, 9]], longhouse: [[10, 6, 8, 8], [-18, 6, 8, 8]], forge: [[8, 5, 12, 9], [-20, 5, 12, 9]], shell: [[6, 6, 8, 8], [-14, 6, 8, 8]] }[arch] || [[8, 4, 14, 10], [-22, 4, 14, 10]];
+        M.places.forEach((p) => { if (p.id === 'home' || p.inert || (p.kind && p.kind !== 'house')) return; const roofH = Math.round(p.h * 32 * 0.5), X = p.x * TS, Y = p.y * TS + roofH, Wd = p.w * TS;
+          const wins = p.id === 'lab' ? [[Wd - 44, 8, 28, 20]] : WIN; wins.forEach(([dx, dy, w, h]) => { const x = snap(X + (dx < 0 ? Wd + dx : dx) - cx), y = snap(Y + dy - cy); if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return;
+            const gr = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, w + 6); gr.addColorStop(0, 'rgba(255,190,110,0.16)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = gr; ctx.fillRect(x - w, y - h, w * 3, h * 3);
+            ctx.fillStyle = 'rgba(232,160,88,0.62)'; ctx.fillRect(x, y, w, h); }); }); }
     }
     lights();
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'glow', ambEnv); // lights (fireflies) shine over the night tint
@@ -4153,7 +4166,7 @@ const ACT = (() => {
   const dir8 = (vx, vy) => ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'][((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) % 8) + 8) % 8];
   const D7 = Math.SQRT1_2, DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], upright: [D7, -D7], upleft: [-D7, -D7], downright: [D7, D7], downleft: [-D7, D7] };
   const CD = [0.45, 1.1, 1.4, 3.0];            // seconds: quick slash, heavy slash, guard, special
-  let KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
+  let gutterAt = 0, KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
   const st = { sel: 0, cd: 0, cdTot: 1, vcd: 0, vcdTot: 1, atk: null, down: 0, calm: 0, guard: 0, quiet: 0, swapIn: null, veil: 0, stanceOn: false, stance: 0 };
   // the verbs have their own cooldown (st.vcd): playing the metaphor never takes the quick slash away (st.cd is set only by the slashes and the guard)
   const vset = (s) => { st.vcd = st.vcdTot = s; };
@@ -4386,7 +4399,7 @@ const ACT = (() => {
   // the glow's brightness 0..1 at this moment: a slow pulse while it gathers, a faster and stronger one when it is ready
   // the glow's radius without its pulse: from the start radius to the final one, eased over the gathering, then the final one
   function glowSize(m) { const g0 = glow0(), gE = glowEnd(); if (m.ph !== 'gather') return gE; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return g0 + (gE - g0) * k * k * (3 - 2 * k); }
-  const keepK = (m) => { if (m.ph !== 'gather') return 1; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return k * k * (3 - 2 * k); };   // 0 at the burst, 1 when ready, eased
+  const keepK = (m) => { const cap = m.short ? 0.5 : 1; if (m.ph !== 'gather') return cap; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return cap * k * k * (3 - 2 * k); };   // a glow you cannot pay for gathers only to half (full review 07, item 7)   // 0 at the burst, 1 when ready, eased
   const pulseHz = (k) => 1.1 + 1.9 * k;   // 1.1 pulses a second at the burst, 3 when ready
   // pulse noise: 1D gradient noise (a noise map sampled along time), two octaves, smooth, -1..1; each glow reads its own stretch of it (m.noiseO)
   const nHash = (i) => { let h = (i | 0) * 374761393; h = (h ^ (h >>> 13)) * 1274126177; h = h ^ (h >>> 16); return ((h >>> 0) / 4294967296) * 2 - 1; };
@@ -4398,6 +4411,8 @@ const ACT = (() => {
   function stepDown(m, e, dt) {
     m.gT += dt; m.pulseP = (m.pulseP || 0) + dt * Math.PI * 2 * pulseHz(keepK(m)); const o = heroPos(), dist = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y));
     if (m.ph !== 'fade' && dist <= 2 * e.TS) E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } });
+    if (m.short === undefined) m.short = !!(H.canPay && !H.canPay(m.k));   // what the day's light can pay for is decided once, when the light gathers
+    if (m.short && m.ph === 'ready' && dist < PICK_R * e.TS) { m.ph = 'fade'; m.fadeT = 0; gutterAt = performance.now(); }   // ...and fades as you come to it, while your lantern gutters; no price is shown
     if (m.ph === 'gather' && m.gT >= GATHER_S) { m.ph = 'ready'; m.readyT = 0; }
     if (m.ph === 'ready') {
       m.readyT += dt;
@@ -4406,7 +4421,7 @@ const ACT = (() => {
         if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e, r.joined); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
         // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
         m.refusedAt = performance.now();
-        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
+        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else gutterAt = performance.now(); }   /* full review 07, item 7: no "Needs N rolls"; the lantern gutters */
       }
       if (m.readyT >= READY_S) { m.ph = 'fade'; m.fadeT = 0; }
     }
@@ -4751,7 +4766,7 @@ const ACT = (() => {
     });
   }
   return {
-    bind, step, items, drawFx, active, attack, swapTo, startDuel, simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    bind, step, items, drawFx, active, attack, swapTo, startDuel, gutter: () => Math.max(0, 1 - (performance.now() - gutterAt) / 1600),   /* 1 just after a light you could not pay for, falling to 0 over 1.6 s: the lantern gutters */ simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
     verbName: (type) => VERB_NAME[type] || '', verbNames: () => Object.assign({}, VERB_NAME),
     nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
     sendHome, kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
@@ -6216,9 +6231,9 @@ class Component extends Base {
       glowClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'glow-a' : 'glow-b') : '',
       settingRows: [
         ['music', 'Music', 'Background tunes for each area and battle.'],
-        ['sound', 'Sound effects', 'Chimes for rolls, battles and level-ups.'],
+        ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
         ['vibrate', 'Vibration', 'Buzz on Mythic rolls, wins and level-ups (Android).'],
-        ['calm', 'Reduce motion', 'Skip the roll reveal and hit shakes.'],
+        ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
         ['daynight', 'Day and night', 'Tint the world by your local time.'],
         ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
         ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
@@ -6456,11 +6471,11 @@ const npcHome = (id) => { if (typeof WORLD === 'undefined') return null; const a
 const mapName = (id) => (typeof WORLD !== 'undefined' && WORLD.MAPS[id] ? WORLD.MAPS[id].name : (ZONE_NAMES[id] || id));
 // routes open at the higher gate of the two places they join, so no route skips a gate
 // daily city side quests: one per city per day, rotating among three kinds (reward kept small: XP is the point)
-const CITY_QUESTS = {
-  mossbrook: { giver: 'bryn', list: [{ k: 'see', map: 'moss', n: 5, txt: 'spot 5 wild critters in Moss Forest' }, { k: 'keep', types: ['Moss', 'Bloom'], n: 1, txt: 'keep a Moss or Bloom critter' }, { k: 'beat', id: 'sorrel', n: 1, txt: 'beat Forager Sorrel' }] },
-  frosthold: { giver: 'olaf', list: [{ k: 'see', map: 'route-mf', n: 5, txt: 'spot 5 wild critters on Highland Pass' }, { k: 'keep', types: ['Frost', 'Stone'], n: 1, txt: 'keep a Frost or Stone critter' }, { k: 'beat', id: 'kai', n: 1, txt: 'beat Mountaineer Kai on Highland Pass' }] },
-  cinderport: { giver: 'ruby', list: [{ k: 'see', map: 'route-cm', n: 5, txt: 'spot 5 wild critters on Ashwood Trail' }, { k: 'keep', types: ['Ember', 'Volt'], n: 1, txt: 'keep an Ember or Volt critter' }, { k: 'beat', id: 'elm', n: 1, txt: 'beat Woodcutter Elm on Ashwood Trail' }] },
-  coralbay: { giver: 'pearl', list: [{ k: 'see', map: 'route-cc', n: 5, txt: 'spot 5 wild critters on Reef Causeway' }, { k: 'keep', types: ['Tide', 'Dusk'], n: 1, txt: 'keep a Tide or Dusk critter' }, { k: 'beat', id: 'mako', n: 1, txt: 'beat Diver Mako on Reef Causeway' }] }
+const CITY_QUESTS = {   // full review 07, item 9: every favour is a single act (no tallies)
+  mossbrook: { giver: 'bryn', list: [{ k: 'see', map: 'moss', n: 1, txt: 'find the critter I saw by the pond in Moss Forest' }, { k: 'keep', types: ['Moss', 'Bloom'], n: 1, txt: 'keep a Moss or Bloom critter' }, { k: 'beat', id: 'sorrel', n: 1, txt: 'beat Forager Sorrel' }] },
+  frosthold: { giver: 'olaf', list: [{ k: 'see', map: 'route-mf', n: 1, txt: 'find the critter that watched me cross Highland Pass' }, { k: 'keep', types: ['Frost', 'Stone'], n: 1, txt: 'keep a Frost or Stone critter' }, { k: 'beat', id: 'kai', n: 1, txt: 'beat Mountaineer Kai on Highland Pass' }] },
+  cinderport: { giver: 'ruby', list: [{ k: 'see', map: 'route-cm', n: 1, txt: 'find the critter that followed my cart down Ashwood Trail' }, { k: 'keep', types: ['Ember', 'Volt'], n: 1, txt: 'keep an Ember or Volt critter' }, { k: 'beat', id: 'elm', n: 1, txt: 'beat Woodcutter Elm on Ashwood Trail' }] },
+  coralbay: { giver: 'pearl', list: [{ k: 'see', map: 'route-cc', n: 1, txt: 'find the critter sunning itself on Reef Causeway' }, { k: 'keep', types: ['Tide', 'Dusk'], n: 1, txt: 'keep a Tide or Dusk critter' }, { k: 'beat', id: 'mako', n: 1, txt: 'beat Diver Mako on Reef Causeway' }] }
 };
 const CQ_REWARD = 6;   // UI rework (06-income): the favours carry the daily essence the removed daily quests paid
 const ROUTE_GATES = { 'route-mf': 1, 'route-mf-gate': 1, 'route-mf-fork': 1, 'route-cm': 2, 'route-cm-edge': 2, 'route-cm-crossing': 2, 'route-fc': 3, 'route-fc-shelf': 3, 'route-fc-landing': 3, 'route-cc': 3, 'route-cc-pier': 3, 'route-cc-steam': 3, ascent: 4, descent: 3 };
@@ -6923,12 +6938,13 @@ class Game extends Component {
     v.closeScreen = () => APP.close();
     v.backLabel = WORLD.map ? WORLD.map.name : 'Sproutvale';
     v.showRollTools = v.showRoll && !enc;
+    v.showHeader = this.state.tab !== 'dex';   // full review 07, item 9: the book has no header and no currency chips
     if (v.c) {
       const own = this.state.caught.find((e) => e.seed === v.c.seed);
       v.c.owned = !!own;
       const lv = own ? (own.lv || 1) : 1, xp = own ? (own.xp || 0) : 0;
       v.c.lvLine = lv >= MAX_LV ? 'Level ' + lv + ' (max)' : 'Level ' + lv + ' · ' + xp + '/' + lvNeed(lv) + ' XP to level ' + (lv + 1);
-      v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100);
+      v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100); v.c.xpBar = true;
       v.c.subLine = '#' + v.c.no + ' ' + v.c.speciesName + ' \u00b7 St.' + v.c.stage + ' \u00b7 Lv ' + v.c.lv;
       v.c.sizeLine = 'Seed ' + v.c.seedLabel + ' \u00b7 ' + v.c.height + ' \u00b7 ' + v.c.weight;
       v.c.movesHead = 'Moves \u00b7 strong vs ' + v.c.strongVs; v.c.showAbility = true;
@@ -6941,6 +6957,7 @@ class Game extends Component {
         v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'Tap to brace for a moment, or hold to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
         v.c.flavor = keptLine(own);
+        v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';
@@ -7021,7 +7038,7 @@ const APP = (() => {
     { const oil = $('c-oil'); if (oil) { const h = game.props.testMode ? 12 : Math.max(1, Math.round(12 * en.left / 20)); oil.setAttribute('height', h); oil.setAttribute('y', 14 - h); } }   // the day's lamp: its flame goes down as the day is spent
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
-    $('c-lv').textContent = 'Lv ' + lv.level;
+    $('c-lv').textContent = 'Lv ' + lv.level; $('c-lv').hidden = true;   // full review 07, item 9: the trainer level leaves the HUD (it stays in the pocket)
     gatesMigrate();
     checkHints();
     if (open) renderScreen();
@@ -7377,7 +7394,7 @@ const APP = (() => {
     furnace: ['You pull the soot-black door open. A single ember glows in the ash.', 'You blow on it. It brightens, then catches, then roars.'], furnaceLit: ['A coal in the ash shifts and looks up.', 'It climbs out, small and heavy and warm, and settles against your boots.'],
     watchLit: 'They come most nights now. You are the one they come to.', watchBack: 'Back again.', watchFirst: 'Someone comes to the door most nights.', watchEnough: 'Enough for today. The bench is yours until morning.',
     watchTop: ['Morning. You kept the whole watch.'], watchTopFirst: 'The lamp was yours all night.', watchTopAgain: 'Kept to morning again.', watchLoss: 'The bench is there. The watch is still yours.',
-    cityDone: ['Thank you.', 'That is today\u2019s. Tomorrow there is another.'], cityAgain: 'That was today\u2019s. Tomorrow there is another.',
+    cityDone: ['Thank you.'], cityAgain: 'Thank you again for that.',
     socketCold: 'A socket, cold.', socketWarm: 'A socket, warm.', postCold: 'A lantern on a post. Cold.', postAhead: 'Lit before you got here.', postMine: 'It stays lit.'
   };
   // after the great lamp, the four city shops and Rowan say one thing that has changed (02-F30); the LETGO table above them stays as it is
@@ -7419,7 +7436,7 @@ const APP = (() => {
     if (!st.intro) return;
     const ac = CLOUD.account;
     if (st.caught.length >= 2) hint('basket', 'Fern: “It’ll sleep in the basket at the Lab.”');   // once: where a kept critter sleeps, and so where you choose who walks with you
-    if (ac.mode === 'supa' && ac.available && !ac.email && st.caught.length >= 3) hint('online', 'Tip: sign in (touch your portrait, then Save) so your progress is saved online and follows you to other devices.');
+    /* full review 07, item 9: the sign-in tip no longer floats over the world; signing in lives on the Save page and on the shelf */
   }
   async function intro() {
     if (game.state.intro || game.state.caught.length) return;
@@ -7484,7 +7501,7 @@ const APP = (() => {
     $('pt-list').innerHTML = !rows.length ? '<p class="bk-p">Keep a critter first. Your party is chosen from your Dex.</p>' : rows.map(({ e, k }) => {
       const pos = party.indexOf(e.seed), inP = pos !== -1;
       return '<div class="prow' + (inP ? ' inp' : '') + '"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="60" height="52">' +
-        '<span class="pn2"><b>' + esc(k.name) + (pos === 0 ? ' <i class="lead">Lead</i>' : '') + '</b><span>' + k.element.name + ' · St.' + k.stage + ' · Lv ' + k.lv + ' · Power ' + power(k) + '</span></span>' +
+        '<span class="pn2"><b>' + esc(k.name) + (pos === 0 ? ' <i class="lead">Lead</i>' : '') + '</b><span>' + k.element.name + ' · St.' + k.stage + ' · Lv ' + k.lv + '</span></span>' +
         (inP && pos > 0 ? '<button class="pbtn" data-lead="' + e.seed + '" aria-label="Make ' + esc(k.name) + ' the lead">Lead</button>' : '') +
         '<button class="pbtn' + (inP ? ' on' : '') + '" data-toggle="' + e.seed + '" aria-pressed="' + inP + '"' + (!inP && party.length >= 3 ? ' disabled' : '') + '>' + (inP ? 'Remove' : 'Add') + '</button></div>';
     }).join('');
@@ -7941,12 +7958,12 @@ const APP = (() => {
     game.sfx('tap');
   }
   function journal() {
-    const have = advOf().clues, lines = ['Clues about the Sealed Arch: ' + have.length + ' of ' + ADV.CLUES.length + '.'];
+    const have = advOf().clues, lines = ['Clues about the Sealed Arch.'];   /* full review 07, item 9: no count */
     ADV.CLUES.forEach((c) => lines.push(have.indexOf(c.id) !== -1 ? c.note : 'Something on ' + c.where + ' you have not looked at closely.'));
     if (advOf().open.arch) { const f = advOf().flags; lines.push('The Sealed Arch: ' + (f.rubble ? 'the way north is clear.' : 'rubble blocks the way north.') + (((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 ? ' You have beaten the Keeper.' : '') + (advOf().flags.secret ? ' The ninth seat has answered.' : '')); }
     if (advOf().open.forge) { const f = advOf().flags; lines.push('The Forge Below: ' + (f.forgeLit ? 'the great furnace is lit.' : 'the north gate is shut.')); } else if ((game.state.visited || []).indexOf('descent') !== -1) lines.push('The Cinder Descent leads down to a buried forge.');
     if (advOf().open.lamp) lines.push('The Lamp Tower: ' + (advOf().flags.lampLit ? 'the great lamp is lit.' : 'dark chambers, a lamp on a stand in each.')); else if ((game.state.visited || []).indexOf('ascent') !== -1) lines.push('The Cold Ascent climbs north from Frosthold.');
-    { const n = sealCount(); lines.push(n === 0 ? 'No fire kept yet. Four wait.' : n + ' of the four fires kept.'); }   // the fires page left the menu (phase 7): the journal on the table carries the count
+    /* full review 07, item 9: the journal keeps its per-road lines and drops the tally of fires */   // the fires page left the menu (phase 7): the journal on the table carries the count
     showDialog('Journal', lines);
   }
   function archUse() {
@@ -8251,7 +8268,7 @@ const APP = (() => {
       const Q = game.cityQuest(qcity);
       if (Q.claimed) { showDialog(n.name, n.lines.concat([SAY.cityAgain])); return; }
       if (Q.done) { game.claimCityQuest(qcity); game.sfx('claim'); showDialog(n.name, SAY.cityDone); return; }   // the essence and the experience are paid; the counters move (02-F18, 04-W13)
-      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.'].concat(Q.n > 0 ? [Q.n + ' of ' + Q.q.n + ' so far.'] : [])); return;   // the Quests card is gone (UI rework): the giver says how far along it is
+      showDialog(n.name, [n.lines[0], 'Today it is this: ' + Q.q.txt + '.']); return;   // the Quests card is gone (UI rework): the giver says how far along it is
     }
     if (n.kind === 'talk') {
       const fl = n.id === 'pip' ? null : flavorLine(n), lines = fl ? [fl].concat(n.lines) : n.lines, clue = ADV.CLUES.find((c) => c.npc === n.id && advOf().clues.indexOf(c.id) === -1);   // once you have looked, they stop pointing
@@ -8277,7 +8294,7 @@ const APP = (() => {
   const PAGE_WORDS = { 12: 'twelve', 24: 'twenty-four', 36: 'thirty-six' };
   // the board by Home: the day's favours, one note per city you have reached (the Quests page is gone)
   function boardUse() {
-    const seen = game.state.visited || [], notes = Object.keys(CITY_QUESTS).filter((c) => seen.indexOf(c) !== -1).map((c) => { const Q = game.cityQuest(c), who = (WORLD.allNpcs()[c] || []).find((x) => x.id === CITY_QUESTS[c].giver); return (who ? who.name : c) + ', ' + mapName(c) + ': ' + Q.q.txt + (Q.claimed ? '. (Done.)' : Q.done ? '. (Ready.)' : Q.n ? '. (' + Q.n + ' of ' + Q.q.n + '.)' : '.'); });
+    const seen = game.state.visited || [], notes = Object.keys(CITY_QUESTS).filter((c) => seen.indexOf(c) !== -1).map((c) => { const Q = game.cityQuest(c), who = (WORLD.allNpcs()[c] || []).find((x) => x.id === CITY_QUESTS[c].giver); return (who ? who.name : c) + ', ' + mapName(c) + ': ' + Q.q.txt + (Q.claimed ? '. (Done.)' : Q.done ? '. (Ready.)' : '.'); });
     showDialog('The board', notes.length ? notes : ['Old notes, pinned over older ones. Nothing for today yet.']);
   }
   function fernMilestones() {

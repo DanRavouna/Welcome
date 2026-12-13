@@ -1,6 +1,6 @@
 home: door 'Enter home' -> in-home | resident ok True | device reachable True 'Read Fern’s book' opens [True, 'dex'] | exit -> ['town', #, #] (door [#...])
 lab: door 'Enter lab' -> in-lab | resident ok True | device reachable True 'Read Fern’s book' opens [True, 'dex'] | exit -> ['town', #, #] (door [#...])
 home map: Look at the map | opens the map: True
-journal: Read the journal | opens the journal: Journal | ends on the fires: No fire kept yet. Four wait.
+journal: Read the journal | opens the journal: Journal | ends on the fires: Something on Reef Causeway you have not looked at closely.
 basket: Look in the basket | opens who walks with you: True
 errors: none

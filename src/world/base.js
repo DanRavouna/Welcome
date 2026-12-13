@@ -967,9 +967,9 @@ class Component extends Base {
       glowClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'glow-a' : 'glow-b') : '',
       settingRows: [
         ['music', 'Music', 'Background tunes for each area and battle.'],
-        ['sound', 'Sound effects', 'Chimes for rolls, battles and level-ups.'],
+        ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
         ['vibrate', 'Vibration', 'Buzz on Mythic rolls, wins and level-ups (Android).'],
-        ['calm', 'Reduce motion', 'Skip the roll reveal and hit shakes.'],
+        ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
         ['daynight', 'Day and night', 'Tint the world by your local time.'],
         ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
         ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],

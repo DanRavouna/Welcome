@@ -7,7 +7,7 @@ const ACT = (() => {
   const dir8 = (vx, vy) => ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'][((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) % 8) + 8) % 8];
   const D7 = Math.SQRT1_2, DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], upright: [D7, -D7], upleft: [-D7, -D7], downright: [D7, D7], downleft: [-D7, D7] };
   const CD = [0.45, 1.1, 1.4, 3.0];            // seconds: quick slash, heavy slash, guard, special
-  let KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
+  let gutterAt = 0, KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
   const st = { sel: 0, cd: 0, cdTot: 1, vcd: 0, vcdTot: 1, atk: null, down: 0, calm: 0, guard: 0, quiet: 0, swapIn: null, veil: 0, stanceOn: false, stance: 0 };
   // the verbs have their own cooldown (st.vcd): playing the metaphor never takes the quick slash away (st.cd is set only by the slashes and the guard)
   const vset = (s) => { st.vcd = st.vcdTot = s; };
@@ -240,7 +240,7 @@ const ACT = (() => {
   // the glow's brightness 0..1 at this moment: a slow pulse while it gathers, a faster and stronger one when it is ready
   // the glow's radius without its pulse: from the start radius to the final one, eased over the gathering, then the final one
   function glowSize(m) { const g0 = glow0(), gE = glowEnd(); if (m.ph !== 'gather') return gE; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return g0 + (gE - g0) * k * k * (3 - 2 * k); }
-  const keepK = (m) => { if (m.ph !== 'gather') return 1; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return k * k * (3 - 2 * k); };   // 0 at the burst, 1 when ready, eased
+  const keepK = (m) => { const cap = m.short ? 0.5 : 1; if (m.ph !== 'gather') return cap; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return cap * k * k * (3 - 2 * k); };   // a glow you cannot pay for gathers only to half (full review 07, item 7)   // 0 at the burst, 1 when ready, eased
   const pulseHz = (k) => 1.1 + 1.9 * k;   // 1.1 pulses a second at the burst, 3 when ready
   // pulse noise: 1D gradient noise (a noise map sampled along time), two octaves, smooth, -1..1; each glow reads its own stretch of it (m.noiseO)
   const nHash = (i) => { let h = (i | 0) * 374761393; h = (h ^ (h >>> 13)) * 1274126177; h = h ^ (h >>> 16); return ((h >>> 0) / 4294967296) * 2 - 1; };
@@ -252,6 +252,8 @@ const ACT = (() => {
   function stepDown(m, e, dt) {
     m.gT += dt; m.pulseP = (m.pulseP || 0) + dt * Math.PI * 2 * pulseHz(keepK(m)); const o = heroPos(), dist = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y));
     if (m.ph !== 'fade' && dist <= 2 * e.TS) E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } });
+    if (m.short === undefined) m.short = !!(H.canPay && !H.canPay(m.k));   // what the day's light can pay for is decided once, when the light gathers
+    if (m.short && m.ph === 'ready' && dist < PICK_R * e.TS) { m.ph = 'fade'; m.fadeT = 0; gutterAt = performance.now(); }   // ...and fades as you come to it, while your lantern gutters; no price is shown
     if (m.ph === 'gather' && m.gT >= GATHER_S) { m.ph = 'ready'; m.readyT = 0; }
     if (m.ph === 'ready') {
       m.readyT += dt;
@@ -260,7 +262,7 @@ const ACT = (() => {
         if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e, r.joined); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
         // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
         m.refusedAt = performance.now();
-        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
+        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else gutterAt = performance.now(); }   /* full review 07, item 7: no "Needs N rolls"; the lantern gutters */
       }
       if (m.readyT >= READY_S) { m.ph = 'fade'; m.fadeT = 0; }
     }
@@ -605,7 +607,7 @@ const ACT = (() => {
     });
   }
   return {
-    bind, step, items, drawFx, active, attack, swapTo, startDuel, simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    bind, step, items, drawFx, active, attack, swapTo, startDuel, gutter: () => Math.max(0, 1 - (performance.now() - gutterAt) / 1600),   /* 1 just after a light you could not pay for, falling to 0 over 1.6 s: the lantern gutters */ simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
     verbName: (type) => VERB_NAME[type] || '', verbNames: () => Object.assign({}, VERB_NAME),
     nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
     sendHome, kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
