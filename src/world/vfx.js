@@ -89,17 +89,26 @@ const VFX = (() => {
 
   // ---- runtime: effects, particles, shake, hit-stop
   const nearDir = (ang) => ((Math.round(wrap(ang) / (Math.PI / 8)) % 16) + 16) % 16;
-  function slash(el, hex, x, y, ang, big) { FXL.push({ k: 's', set: slashSet(el, hex, nearDir(ang), big ? 1 : 0), x: x, y: y, t: 0 }); }
-  function impact(el, hex, x, y, big) { FXL.push({ k: 'i', set: impactSet(el, hex, big ? 1 : 0), x: x, y: y, t: 0 }); }
+  // an effect can follow what made it: `anchor` is a critter (anything with live x, y) or a function returning {x, y}.
+  // The effect keeps its offset from the anchor, so a slash or a hit stays on the critter when it walks on (Dan, Dec 2026).
+  const apos = (a) => { try { const p = typeof a === 'function' ? a() : a; return p && isFinite(p.x) && isFinite(p.y) ? p : null; } catch (e) { return null; } };
+  const anchorOf = (a, x, y) => { const p = a ? apos(a) : null; return p ? { a: a, dx: x - p.x, dy: y - p.y } : null; };
+  function slash(el, hex, x, y, ang, big, anchor) { FXL.push({ k: 's', set: slashSet(el, hex, nearDir(ang), big ? 1 : 0), x: x, y: y, t: 0, an: anchorOf(anchor, x, y) }); }
+  function impact(el, hex, x, y, big, anchor) { FXL.push({ k: 'i', set: impactSet(el, hex, big ? 1 : 0), x: x, y: y, t: 0, an: anchorOf(anchor, x, y) }); }
+  function follow() {   // move anchored effects with their anchor (effects place themselves; particles are carried by the anchor's motion)
+    FXL.forEach((f) => { if (!f.an) return; const p = apos(f.an.a); if (p) { f.x = p.x + f.an.dx; f.y = p.y + f.an.dy; } });
+    PT.forEach((q) => { if (!q.an) return; const p = apos(q.an); if (p) { q.x += p.x - q.lx; q.y += p.y - q.ly; q.lx = p.x; q.ly = p.y; } });
+  }
   const PSTYLE = {   // per element: [gravity, speedScale, life, size, shade index, drift]
     Ember: [-90, 1, 0.55, 2, 2, 0], Tide: [200, 0.9, 0.5, 2, 1, 0], Moss: [40, 0.7, 0.8, 4, 2, 1], Volt: [0, 1.7, 0.22, 2, 1, 0],
     Frost: [30, 0.7, 0.8, 2, 1, 1], Dusk: [-30, 0.7, 0.7, 2, 3, 1], Stone: [260, 0.9, 0.55, 4, 3, 0], Bloom: [20, 0.7, 0.9, 4, 2, 1]
   };
-  function burst(el, hex, x, y, n, dx, dy, power) {
+  function burst(el, hex, x, y, n, dx, dy, power, anchor) {
     if (calm()) n = Math.min(n, 3); const st = PSTYLE[el] || PSTYLE.Ember, rp = ramp(hex); if (PT.length > 220) return;
+    const ap = anchor ? apos(anchor) : null;
     for (let i = 0; i < n && PT.length < 220; i++) {
       const a = Math.atan2(dy || 0.001, dx || 0.001) + (Math.random() - 0.5) * (dx || dy ? 2.2 : TAU * 2), sp = (40 + Math.random() * 90) * (power || 1) * st[1];
-      PT.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 10, g: st[0], t: 0, life: st[2] * (0.7 + Math.random() * 0.6), sz: st[3], col: css(rp[Math.random() < 0.3 ? 0 : st[4]]), drift: st[5], ph: Math.random() * 6 });
+      PT.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 10, g: st[0], t: 0, life: st[2] * (0.7 + Math.random() * 0.6), sz: st[3], col: css(rp[Math.random() < 0.3 ? 0 : st[4]]), drift: st[5], ph: Math.random() * 6, an: ap ? anchor : null, lx: ap ? ap.x : 0, ly: ap ? ap.y : 0 });
     }
   }
   function trail(el, hex, x, y) { if (calm() || PT.length > 220) return; const st = PSTYLE[el] || PSTYLE.Ember, rp = ramp(hex); PT.push({ x: x + (Math.random() - 0.5) * 4, y: y + (Math.random() - 0.5) * 4, vx: (Math.random() - 0.5) * 12, vy: (Math.random() - 0.5) * 12, g: st[0] * 0.3, t: 0, life: 0.3, sz: 2, col: css(rp[Math.random() < 0.4 ? 1 : 2]), drift: 0, ph: 0 }); }
@@ -115,7 +124,7 @@ const VFX = (() => {
   function clear() { FXL = []; PT = []; shakeA = 0; freezeT = 0; lastShakeT = null; }
   // draw all effects (world coordinates minus the camera; 1 art pixel = 2 screen pixels)
   function draw(c, cx, cy, snap) {
-    c.imageSmoothingEnabled = false;
+    c.imageSmoothingEnabled = false; follow();
     FXL.forEach((f) => { const n = f.set.frames.length, i = Math.min(n - 1, Math.floor(f.t / f.set.dur * n)), S = f.set.S * 2; c.drawImage(f.set.frames[i], snap(f.x - cx - S / 2), snap(f.y - cy - S / 2), S, S); });
     PT.forEach((p) => { const a = 1 - p.t / p.life; c.globalAlpha = a < 0.35 ? a * 2.2 : 1; c.fillStyle = p.col; c.fillRect(snap(p.x - cx), snap(p.y - cy), p.sz, p.sz); }); c.globalAlpha = 1;
   }
@@ -137,5 +146,5 @@ const VFX = (() => {
   // build an element's frames in the background (one small set every 25 ms) so the first blows do not stall
   const warmed = {};
   function warm(el, hex) { if (warmed[el]) return; warmed[el] = true; const jobs = []; for (let d = 0; d < 16; d++) { jobs.push(() => slashSet(el, hex, d, 0)); jobs.push(() => slashSet(el, hex, d, 1)); } jobs.push(() => impactSet(el, hex, 0), () => impactSet(el, hex, 1), () => orb(el, hex)); let i = 0; const next = () => { if (i < jobs.length) { jobs[i++](); setTimeout(next, 25); } }; setTimeout(next, 400); }
-  return { warm, bind: (o) => { if (o && o.calm) calmFn = o.calm; }, slash, impact, burst, trail, shake, hitStop, freeze, step, shakeNow, clear, draw, status, shield, orb, slashSet, impactSet, nearDir, get count() { return FXL.length + PT.length; } };
+  return { warm, bind: (o) => { if (o && o.calm) calmFn = o.calm; }, slash, impact, burst, trail, shake, hitStop, freeze, step, shakeNow, clear, draw, status, shield, orb, slashSet, impactSet, nearDir, get count() { return FXL.length + PT.length; }, get list() { follow(); return FXL.map((f) => ({ k: f.k, x: f.x, y: f.y, anchored: !!f.an })); } };
 })();
