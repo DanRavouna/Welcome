@@ -1464,6 +1464,21 @@ const ADV = (() => {
       // the glass: lit, burning low (the day post ahead, review 03-F14) or unlit in a cold grey that still reads as a lantern at dusk (review 05-F15); the halo is drawn after the tint (GLOW.postlamp)
       R(g, x + 14, y + 11, 8, 11, OL); R(g, x + 15, y + 12, 6, 9, k > 0.5 ? '#FFD27A' : (k > 0.1 ? '#B88A48' : '#6A6478')); if (k > 0.5) R(g, x + 17, y + 14, 2, 5, '#FFF6D0'); else if (k > 0.1) R(g, x + 17, y + 16, 2, 3, '#FFE08A'); R(g, x + 14, y + 10, 8, 2, OL);
     },
+    // a gate lamp (gates review 07): one pane per fire the road needs, filled from the left. A lit pane is the fire's colour with its mark; a cold pane shows the mark
+    // of the fire that usually goes there, dark; st.k (0 to 1) is the stay on the next pane, which warms as you wait. st.burn: the open lamp is burning.
+    gatelamp(g, x, y, st, t, o) {
+      const n = Math.max(1, st.need || 1), lit = st.lit || 0, k = st.k || 0, hw = n * 8 + 2, hx = x + 16 - hw / 2 - 1, cols = st.cols || [], marks = st.marks || [];
+      R(g, x + 9, y + 28, 14, 3, 'rgba(0,0,0,0.22)'); R(g, x + 14, y + 6, 4, 23, '#5A4A38'); R(g, x + 14, y + 6, 2, 23, '#7A664C');   // the post
+      R(g, hx, y + 4, hw + 2, 2, OL); R(g, hx, y + 6, hw + 2, 14, OL); R(g, hx + 2, y + 2, hw - 2, 2, '#5A4A38');   // the head and its little roof
+      for (let i = 0; i < n; i++) {
+        const px = hx + 2 + i * 8, on = i < lit, warm = !on && i === lit ? k : 0, c = cols[i] || '#F5C542';
+        R(g, px, y + 8, 6, 10, on ? c : (warm > 0.05 ? '#8A6A3A' : '#3A3448'));
+        if (warm > 0.05) R(g, px, y + 18 - Math.round(warm * 5) * 2, 6, Math.round(warm * 5) * 2, c);   // the next pane fills from the bottom while you stay
+        if (on) R(g, px, y + 8, 6, 2, 'rgba(255,255,255,0.35)');
+        if (typeof PXW !== 'undefined' && PXW.mark) PXW.mark((gg, a, b, w, h, cc) => R(g, a, b, w, h, cc), marks[i], px, y + 10, on ? '#FFFFFF' : (c + '88'));
+      }
+      if (st.burn) R(g, hx + 2, y + 6, hw - 2, 2, '#FFE08A');
+    },
     // a camp fire on stones with a stack of split logs: nobody here, the stones are warm
     camp(g, x, y, st, t, o) {
       const dark = !!st.dark, f = Math.round(Math.sin(t * 8 + o.x) * 2) * 2;
@@ -1824,6 +1839,7 @@ const ADV = (() => {
     camp(g, x, y, st) { const dark = !!st.dark; halo(g, x + 14, y + 18, dark ? 30 : 16, '255,150,60', dark ? 0.5 : 0.22); },
     moored(g, x, y, st) { if (st.lit) halo(g, x + 5, y + 10, 24, '255,214,120', 0.6); },
     harborlamp(g, x, y, st) { if (st.lit) halo(g, x + 16, y + 11, 26, '255,214,120', 0.6); },
+    gatelamp(g, x, y, st, t, o) { const lit = st.lit || 0, n = st.need || 1; if (st.burn) { const f = 0.5 + 0.5 * Math.sin(t * 6 + o.x); halo(g, x + 17, y + 13, 24 + f * 3, '255,214,120', 0.6); } else if (lit > 0 || st.k > 0.05) halo(g, x + 17, y + 13, 14 + 8 * (lit + (st.k || 0)) / n, '255,214,120', 0.35); },
     tidelight(g, x, y, st, t, o) { const f = 0.5 + 0.5 * Math.sin(t * 2 + o.x); halo(g, x + 16, y + 21, 22, '160,240,255', 0.55 + 0.2 * f); }
   };
   const LIGHT = { chamberlamp: (o, st) => (st && st.lit > 0.02 ? 1.4 + 2.8 * st.lit : 0.5), gbrazier: (o, st) => (st && st.burn > 0 ? 1.6 + 2.4 * st.burn : 0.6), callamp: (o, st) => (st && st.lit > 0.02 ? 1.2 + 2.6 * st.lit : 0.5), furnace: (o, st) => (st && st.lit ? 4.5 : 2), core: (o, st) => 2.6, socket: (o, st) => (st && st.on ? 2.6 : 0), greatlamp: (o, st) => (st && st.lit ? 4 : 0), fire: () => 3.8, brazier: (o, st) => (st && st.cold ? 0.8 : 2.4), seat: () => 1.4, pyre: (o, st) => (st && st.lit ? 3.2 : 0), lamp: (o, st) => (st && st.lit ? 3.2 : 0), hull: (o, st) => (st && st.lit ? 3.0 : 0), crown: () => 1.6 };   // radius in tiles lit around an object
@@ -2075,7 +2091,7 @@ const PXW = (() => {
       for (let x = X + 4; x < X + Wd - 4; x += 12) R(x, Y + roofH - 3, 2, Hd - roofH + 2, '#9A7448');
       R(X + 4, Y + roofH + 6, Wd - 8, 2, '#9A7448');
       gymRoof(R, P, p, X, Y, Wd, roofH, ol);
-      const cx = X + Wd / 2; R(cx - 9, Y + 8, 18, 18, ol); R(cx - 8, Y + 9, 16, 16, '#F4EAD6'); R(cx - 5, Y + 12, 10, 10, col); R(cx - 2, Y + 15, 4, 4, '#FFFFFF');
+      const cx = X + Wd / 2; R(cx - 9, Y + 8, 18, 18, ol); R(cx - 8, Y + 9, 16, 16, '#F4EAD6'); R(cx - 5, Y + 12, 10, 10, col); if (MARKS[p.leader]) fireMark(R, p.leader, cx - 3, Y + 14, '#FFFFFF'); else R(cx - 2, Y + 15, 4, 4, '#FFFFFF');   // the fire's mark in the emblem, the same as on the gate panes
       const dx0 = p.door[0] * L + L - 9; R(dx0 - 1, Y + Hd - 19, 20, 19, ol); R(dx0, Y + Hd - 18, 18, 18, '#6B4626'); R(dx0 + 8, Y + Hd - 18, 2, 18, '#4A3020'); R(dx0 - 3, Y + Hd - 22, 24, 3, col);
       [[X + 10, Y + roofH + 10], [X + Wd - 18, Y + roofH + 10]].forEach(([bx, by]) => { R(bx - 1, by - 1, 10, 22, ol); R(bx, by, 8, 18, col); R(bx, by + 18, 3, 3, col); R(bx + 5, by + 18, 3, 3, col); R(bx + 3, by + 5, 2, 2, '#FFFFFF'); });
       [[X + 22, Y + roofH + 12], [X + Wd - 36, Y + roofH + 12]].forEach(([wx, wy]) => { R(wx - 1, wy - 1, 14, 12, ol); R(wx, wy, 12, 10, '#FFE08A'); R(wx + 6, wy, 1, 10, '#C9962A'); });
@@ -2239,7 +2255,10 @@ const PXW = (() => {
     };
     const out = {}; ['down', 'up', 'left', 'right', 'downright', 'downleft', 'upright', 'upleft'].forEach((d) => { out[d] = [0, 1, 2].map((f) => make(d, f)); }); return out;
   }
-  return { L, PAL, terrain, frames, bake, fill, baked, swayStamp, TREE, TUFT, FLOWER };
+  // the four fires' marks (gates review 07, point 3): 3 by 3 cells, so a pane or an emblem never tells two fires apart by colour alone (leaf, flake, flame, shell)
+  const MARKS = { wren: [[0, 0, 1], [0, 1, 1], [1, 1, 0]], glacia: [[1, 0, 1], [0, 1, 0], [1, 0, 1]], blaze: [[0, 1, 0], [0, 1, 1], [1, 1, 1]], coral: [[1, 1, 1], [1, 1, 1], [0, 1, 0]] };
+  const fireMark = (R, id, x, y, c, cell) => { const m = MARKS[id]; if (!m) return; const s = cell || 2; m.forEach((row, j) => row.forEach((v, i) => { if (v) R(x + i * s, y + j * s, s, s, c); })); };
+  return { L, PAL, terrain, frames, bake, fill, baked, swayStamp, TREE, TUFT, FLOWER, MARKS, mark: fireMark };
 })();
 
 // WEATHER: local weather per area, picked from the local date + a 6-hour block + the area's climate.
@@ -3217,20 +3236,24 @@ const WORLD = (() => {
   // Every exit that can be shut (the town's gates, the cities' roads out to the routes and the climbs) gets a lamp post beside its gap. Its `day` is a live value:
   // lit when the way is open; after the great lamp is lit, only on a day the window at Home is lit (you keep the gates as you keep the window; review 05-F16).
   // The app's lampState reads `day` as before; `opts.gateKept()` (optional) replaces the window rule when the app wants its own (the night of darkness, item 20).
-  function gateLamp(M, e, o) {
+  function gateLamp(M, e, o, key, far) {
+    key = key || e.to;
     const W = M.W, H = M.H, g = M.grid;
     const spots = e.edge === 'n' ? [[e.a - 1, 3], [e.b + 1, 3], [e.a - 1, 2], [e.b + 1, 2], [e.a - 2, 3], [e.b + 2, 3]] : e.edge === 's' ? [[e.a - 1, H - 4], [e.b + 1, H - 4], [e.a - 1, H - 3], [e.b + 1, H - 3], [e.a - 2, H - 4], [e.b + 2, H - 4]]
       : e.edge === 'w' ? [[3, e.a - 1], [3, e.b + 1], [2, e.a - 1], [2, e.b + 1], [3, e.a - 2], [3, e.b + 2]] : [[W - 4, e.a - 1], [W - 4, e.b + 1], [W - 3, e.a - 1], [W - 3, e.b + 1], [W - 4, e.a - 2], [W - 4, e.b + 2]];
     if (!o) {
       const put = spots.find(([x, y]) => g[y] && ['.', ',', 'T', 'R'].indexOf(g[y][x]) !== -1 && !(M.signs || []).some((s) => Math.abs(s.x - x) + Math.abs(s.y - y) <= 1) && !(M.objects || []).some((q) => Math.abs(q.x - x) <= 1 && Math.abs(q.y - y) <= 1));
-      if (!put) return null; g[put[1]][put[0]] = 'O'; o = { id: 'gate-lamp-' + e.to, kind: 'postlamp', x: put[0], y: put[1], reach: 1.7, text: 'A lamp on a post by the gate.' }; (M.objects = M.objects || []).push(o);
+      if (!put) return null; g[put[1]][put[0]] = 'O'; o = { id: (far ? 'gate-lamp-far-' : 'gate-lamp-') + key, kind: 'gatelamp', gatekey: key, far: !!far, x: put[0], y: put[1], reach: 1.7, text: 'A lamp on a post by the gate.' }; (M.objects = M.objects || []).push(o);
+      return o;   // a gate lamp with panes: the app's gateLampState draws it and the stay lights it (gates review 07)
     }
     Object.defineProperty(o, 'day', { enumerable: true, configurable: true, get: () => !locked(e) && (opts.gateKept ? !!opts.gateKept() : (!(opts.relit && opts.relit()) || !!(opts.homeLit && opts.homeLit()))) });
     return o;
   }
   ['town', 'mossbrook', 'frosthold', 'cinderport', 'coralbay'].forEach((mid) => { const Mm = MAPS[mid]; Mm.exits.forEach((e) => {
     if (mid !== 'town' && ['frost', 'ember', 'moss', 'tide'].indexOf(e.to) !== -1) return;   // the road back to the zone is never shut
-    gateLamp(Mm, e, mid === 'town' && e.to === 'moss' ? Mm.objects.find((q) => q.id === 'gate-lamp') : null); }); });
+    const near = gateLamp(Mm, e, mid === 'town' && e.to === 'moss' ? Mm.objects.find((q) => q.id === 'gate-lamp') : null);
+    // the same lamp drawn on the far side of the gap, with the same state (gates review 07, point 6): the north gate's lamp is seen from Frost Peaks too
+    const B = MAPS[e.to], back = near && near.kind === 'gatelamp' && B && !B.interior ? (B.exits || []).find((x) => x.to === mid) : null; if (back) gateLamp(B, back, null, e.to, true); }); });
   // ---------- house interiors: every city house gets a room (door on the outside, exit through the bottom) ----------
   const ROOM_STYLE = { town: { floor: '#B07A46', wall: '#F4EAD6', rug: '#D8574A', bed: '#D8574A', mat: 'timber' }, lab: { floor: '#C9CFDA', wall: '#E8EEF8', rug: '#3C6FE0', bed: '#3C6FE0', mat: 'timber' }, mossbrook: { floor: '#B07A46', wall: '#D9B98A', rug: '#4E8A3A', bed: '#4FB06D', mat: 'log' }, frosthold: { floor: '#9AA3B5', wall: '#C9D3E6', rug: '#3C6FE0', bed: '#8FD8EA', mat: 'stone' }, cinderport: { floor: '#4A3A38', wall: '#8A4A3A', rug: '#FF7A45', bed: '#C0503A', mat: 'brick' }, coralbay: { floor: '#D9C29A', wall: '#F4F0E6', rug: '#3C95DC', bed: '#3C95DC', mat: 'shell' }, arena: { floor: '#E8D3A2', wall: '#C2A06A', rug: '#D8574A', bed: '#D8574A', mat: 'timber' }, watch: { floor: '#6E6A94', wall: '#8F8BB4', rug: '#F5C542', bed: '#F5C542', mat: 'stone' } };
   const ROOM_LAYOUTS = [
@@ -3439,7 +3462,7 @@ const WORLD = (() => {
     return M.exits.find((e) => (e.edge === 'n' && ty < 0 && tx >= e.a && tx <= e.b) || (e.edge === 's' && ty >= M.H && tx >= e.a && tx <= e.b) || (e.edge === 'w' && tx < 0 && ty >= e.a && ty <= e.b) || (e.edge === 'e' && tx >= M.W && ty >= e.a && ty <= e.b));
   }
   function enter(mapId, edgeFrom) {
-    lastNear = null; fishAt = null; trail = []; FOL = null;
+    lastNear = null; fishAt = null; trail = []; FOL = null; leafSeen = {};
     const prev = M.id;
     M = MAPS[mapId];
     const spot = (M.arriveFrom && M.arriveFrom[prev]) || (mapId === 'town' && M.arrive[{ frost: 'n', ember: 's', moss: 'w', tide: 'e' }[prev]]) || M.spawn;
@@ -3622,12 +3645,49 @@ const WORLD = (() => {
   function tagAt(e) { const mid = (e.a + e.b + 1) / 2; return e.edge === 'n' ? [mid, 0.7] : e.edge === 's' ? [mid, M.H - 0.7] : e.edge === 'w' ? [1.8, mid - 18 / TS] : [M.W - 1.8, mid - 18 / TS]; }
   // a signpost stands at the roadside, never on the road: beside the opening on a north or south edge (the side away from water), above the road on a west or east edge.
   // Returns [stake x, board centre y, side]: side 1 = the board leans away to the right of the stake, -1 = to the left, 0 = centred on it.
-  function postAt(e) {
-    if (e.edge === 'w' || e.edge === 'e') return [e.edge === 'w' ? 1.8 : M.W - 1.8, e.a - 22 / TS, 0];
-    const y = e.edge === 'n' ? 0.7 : M.H - 1.2, row = M.grid[e.edge === 'n' ? 1 : M.H - 2] || [], wet = (x0, x1) => { for (let x = x0; x <= x1; x++) if (x < 0 || x >= M.W || row[x] === '~' || row[x] === 'W') return true; return false; };
-    return wet(e.b + 1, e.b + 3) && !wet(e.a - 3, e.a - 1) ? [e.a - 0.25, y, -1] : [e.b + 1.25, y, 1];
+  const postMemo = new WeakMap();
+  function postAt(e) {   // the first roadside spot that crowds no sign and no lamp (a town's own sign keeps its place; the gate lamp stays in view)
+    if (postMemo.has(e)) return postMemo.get(e);
+    let cands;
+    if (e.edge === 'w' || e.edge === 'e') { const x1 = e.edge === 'w' ? 2.8 : M.W - 2.8, x2 = e.edge === 'w' ? 4.8 : M.W - 4.8, below = e.b + 1 + 12 / TS, above = e.a - 22 / TS; cands = [[x1, below, 0], [x1, above, 0], [x2, below, 0], [x2, above, 0]]; }
+    else { const y = e.edge === 'n' ? 0.7 : M.H - 1.2, row = M.grid[e.edge === 'n' ? 1 : M.H - 2] || [], wet = (x0, x1) => { for (let x = x0; x <= x1; x++) if (x < 0 || x >= M.W || row[x] === '~' || row[x] === 'W') return true; return false; };
+      const R = [e.b + 1.25, y, 1], L = [e.a - 0.25, y, -1]; cands = wet(e.b + 1, e.b + 3) && !wet(e.a - 3, e.a - 1) ? [L, R] : [R, L]; }
+    const crowds = (c) => { const bx = c[2] > 0 ? c[0] + 1.4 : c[2] < 0 ? c[0] - 1.4 : c[0], by = c[1] + 0.5;
+      return (M.signs || []).some((sg) => Math.abs(sg.x + 0.5 - bx) < 2 && Math.abs(sg.y + 0.5 - by) < 1.6) || (M.objects || []).some((o) => o.kind === 'gatelamp' && Math.abs(o.x + 0.5 - bx) < 2 && Math.abs(o.y + 0.5 - by) < 1.4); };
+    const at = cands.find((c) => !crowds(c)) || cands[0]; postMemo.set(e, at); return at;
   }
   function postsOn() { return !M.interior && !M.dark && !(opts.noPosts && opts.noPosts(M.id)); }
+  let leafSeen = {}, riseFx = null; const figCache = {}, snp = (v) => Math.round(v * dpr) / dpr;
+  function drawLeaf(e, p, cx, cy) {
+    const OLc = '#14101E', wood = '#8A5A34', woodL = '#B07A46', woodD = '#5A3A20', rope = M.id === 'town' && e.to === 'peak', R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const post = (px, yb) => { R(px - 1, yb - 31, 8, 33, OLc); R(px, yb - 30, 6, 31, woodD); R(px, yb - 30, 2, 31, woodL); R(px - 1, yb - 33, 8, 3, OLc); };
+    if (e.edge === 'n' || e.edge === 's') {
+      const x0 = snp(e.a * TS - cx), x1 = snp((e.b + 1) * TS - cx), yb = snp((e.edge === 'n' ? 2 * TS : (M.H - 2) * TS + 8) - cy), w = x1 - x0;
+      post(x0 - 3, yb); post(x1 - 3, yb);
+      if (rope) { if (p >= 1) return; const sag = (i, a) => Math.round(Math.sin(Math.PI * i / w) * a); for (let i = 4; i < w - 2; i += 2) { const k = 1 - p; R(x0 + i, yb - 24 + sag(i, 6) * k, 2, 3, '#5A4A38'); R(x0 + i, yb - 24 + sag(i, 6) * k, 2, 2, '#C9A26A'); R(x0 + i, yb - 13 + sag(i, 4) * k, 2, 3, '#5A4A38'); R(x0 + i, yb - 13 + sag(i, 4) * k, 2, 2, '#C9A26A'); }
+        [[x0 + 2, yb - 26], [x1 - 6, yb - 26]].forEach(([a, b]) => { R(a, b, 6, 4, '#C9A26A'); R(a, b + 3, 6, 1, '#5A4A38'); }); return; }   // the Peak is lashed: two ropes and their knots
+      const half = Math.round(((w - 6) / 2) * (1 - p) / 2) * 2; if (half < 2) return;
+      [[x0 + 3, 1], [x1 - 3, -1]].forEach(([ax, dir]) => { const lx = dir > 0 ? ax : ax - half; R(lx, yb - 25, half, 23, OLc); R(lx + 1, yb - 24, half - 2, 21, wood);
+        for (let i = lx + 5; i < lx + half - 2; i += 6) R(i, yb - 24, 1, 21, woodD); R(lx + 1, yb - 21, half - 2, 3, woodL); R(lx + 1, yb - 10, half - 2, 3, woodL); R(lx + 1, yb - 4, half - 2, 1, woodD); });
+    } else {
+      const xc = snp((e.edge === 'w' ? 2 * TS - 6 : (M.W - 2) * TS + 2) - cx), y0 = snp(e.a * TS - cy), y1 = snp((e.b + 1) * TS - cy), h = y1 - y0;
+      post(xc, y0 + 8); post(xc, y1 + 4);
+      const half = Math.round(((h - 12) / 2) * (1 - p) / 2) * 2; if (half < 2) return;
+      [[y0 + 8, 1], [y1, -1]].forEach(([ay, dir]) => { for (let j = 0; j < half; j += 6) { const py = dir > 0 ? ay + j + 6 : ay - j; R(xc - 4, py - 25, 14, 26, OLc); R(xc - 3, py - 24, 12, 24, wood); R(xc - 3, py - 24, 12, 3, woodL); R(xc - 3, py - 13, 12, 2, woodD); R(xc + 7, py - 21, 2, 21, woodD); } });   // seen end on: a row of boards, their tops catching the light
+    }
+  }
+  function drawFigure(f, cx, cy) {
+    const k = JSON.stringify(f.pal || {}); if (!figCache[k]) figCache[k] = PXW.frames(f.pal); const fr = figCache[k][f.dir || 'down'] || figCache[k].down, x = snp(f.x * TS - cx), y = snp(f.y * TS - cy);
+    const im = fr[f.moving && fr.length > 2 ? 1 + (Math.floor(tAnim * 6) % 2) : 0] || fr[0]; ctx.save(); ctx.globalAlpha = f.alpha === undefined ? 1 : Math.max(0, Math.min(1, f.alpha));
+    ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10, y - 2, 20, 4); ctx.drawImage(im, x - 16, y - 38, 32, 40); ctx.restore();
+  }
+  function flame(x, y, c, s) { const f = Math.floor(tAnim * 9 + x) % 2, R = (a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); };
+    R(x - s, y - 3 * s - f, 2 * s, 3 * s + f, '#14101E'); R(x - s + 1, y - 3 * s - f + 1, 2 * s - 2, 3 * s + f - 2, c); R(x - 1, y - s - 1, 2, s, '#FFF6D0'); }
+  function drawFires(fl, H, cx, cy) {
+    const hx = snp(H.x - cx), hy = snp(H.y - cy);
+    if (fl && fl.cols && fl.cols.length) fl.cols.forEach((c, i) => { const give = i === fl.lit ? (fl.give || 0) : 0, lean = Math.round((fl.dir ? fl.dir[0] : 0) * 2), x = hx + 8 + i * 9 + Math.round((fl.dir ? fl.dir[0] : 0) * give * 18), y = hy - 32 + Math.round((fl.dir ? fl.dir[1] : 0) * give * 18); flame(x + lean, y, c, 3); });
+    if (riseFx) { const q = (tAnim - riseFx.t0) / 1.6; if (q >= 1 || q < 0) { riseFx = null; return; } ctx.save(); ctx.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1; flame(hx, hy - 30 - Math.round(Math.sin(q * Math.PI / 2) * 36), riseFx.col, 3); ctx.restore(); }
+  }
   function drawPost(text, sx, sy, side) {
     ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
     const w = Math.round((ctx.measureText(text).width + 16) / 2) * 2, bx = side > 0 ? sx - 6 : side < 0 ? sx + 6 - w : sx - w / 2, x = Math.round(bx * dpr) / dpr, y = Math.round((sy - 11) * dpr) / dpr, px = Math.round(sx) - 3;
@@ -3785,6 +3845,13 @@ const WORLD = (() => {
     LEAD = critterLead(fol); if (!LEAD) { P.ox = 0; P.oy = 0; }
     const actEnv = { M: M, TS: TS, P: LEAD ? FOL : P, FOL: LEAD ? P : FOL, lead: LEAD, fol: fol, ctx: ctx, cx: cx, cy: cy, vw: vw, vh: vh, t: tAnim, snap: snap };
     if (typeof ACT !== 'undefined') ACT.items(actEnv).forEach((a) => list.push(a));
+    // the shut gate is drawn (gates review 07, point 7): a closed leaf across the gap, a rope at the Peak; it swings open on the last pane, and is simply open when you arrive from the far side
+    (M.exits || []).forEach((e) => { const key = M.id + '>' + e.to, sh = locked(e); if (sh) leafSeen[key] = 1; else if (leafSeen[key] === 1) leafSeen[key] = tAnim + 0.001;
+      const opening = !sh && leafSeen[key] > 1 && tAnim - leafSeen[key] < 0.7; if (!sh && !opening) return; const p = sh ? 0 : Math.min(1, (tAnim - leafSeen[key]) / 0.7);
+      list.push({ y: e.edge === 'n' ? 2 * TS - 1 : e.edge === 's' ? (M.H - 2) * TS + 8 : (e.b + 1) * TS, fn: () => drawLeaf(e, p, cx, cy) }); });
+    { const H = LEAD ? FOL : P, fx = opts.gateFx ? opts.gateFx() : null;   // the fires at your shoulder near a lamp that can take one, the flame rising from a trial, Wren at the first lamp
+      if (fx && fx.wren) list.push({ y: fx.wren.y * TS, fn: () => drawFigure(fx.wren, cx, cy) });
+      if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
     list.sort((a, b) => a.y - b.y);
     list.forEach((it) => {
       if (it.fn) { it.fn(ctx); return; }
@@ -3915,6 +3982,7 @@ const WORLD = (() => {
     lantern: () => lanternLast, line, lastSay: () => said, noteSay: (t) => { said = t || ''; }, lineNow: () => (sayLine ? { text: sayLine.text, x: sayLine.x, y: sayLine.y, t: performance.now() - sayLine.t0 } : null), init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
     // clear tiles (and the objects standing on them) of a map, e.g. rubble after the rite; redraws the ground if it is the current map
     // open or close a gate (all objects with `gate: id`): hidden + walkable when open, solid when closed
+    rise: (col) => { riseFx = { t0: tAnim, col: col || '#F5C542' }; },   // a fire rising from you at the end of a trial (gates review 07, point 4)
     setGate: (mapId, gateId, open) => { const m = MAPS[mapId]; if (!m) return; (m.objects || []).forEach((o) => { if (o.gate !== gateId) return; o.hidden = !!open; m.grid[o.y][o.x] = open ? '.' : 'O'; }); },
     setTiles: (mapId, cells, ch) => { const m = MAPS[mapId]; if (!m) return; cells.forEach(([x, y]) => { if (m.grid[y] && x >= 0 && x < m.W) m.grid[y][x] = ch; }); if (M === m && canvas) prerender(); }, moving: () => !!P.moving,
     openTiles: (mapId, cells, objIds) => { const m = MAPS[mapId]; if (!m) return; cells.forEach(([x, y]) => { if (m.grid[y]) m.grid[y][x] = '.'; }); m.objects = (m.objects || []).filter((o) => objIds.indexOf(o.id) === -1); if (M === m && canvas) prerender(); }, setFish: (f) => { fishAt = f; }, follower: () => FOL,
@@ -6907,6 +6975,7 @@ const APP = (() => {
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
     $('c-lv').textContent = 'Lv ' + lv.level;
+    gatesMigrate();
     checkHints();
     if (open) renderScreen();
   }
@@ -7035,7 +7104,7 @@ const APP = (() => {
     if (id === 'town') { c.name = 'Sproutvale'; c.lines = ['Home and the Lab']; c.travel = true; }
     else if (id === 'arena') { c.name = 'The Arena'; c.lines = ['Five rivals, one a day', 'Off the Ashwood Trail']; if (knownMaps().has('arena')) c.travel = true; else c.status = 'Reach it on foot'; }
     else if (ZONE_NAMES[id]) {
-      const L = LEADERS.find((x) => x.zone === id), open = test || game.gateOpen(id);
+      const L = LEADERS.find((x) => x.zone === id), open = test || gateLit(id) || vis.indexOf(id) !== -1;   // a zone is reached by map once its gate is lit, or once you have walked there
       const found = ZONE_TYPES[id].reduce((n, t) => { const ti = ZTYPES.indexOf(t); return n + seen.filter((no) => Math.floor((no - 1) / 6) === ti).length; }, 0);
       c.name = ZONE_NAMES[id]; c.lines = [found + '/12 species found', L.name + (seals.indexOf(L.id) !== -1 ? '\u2019s fire: kept' : '\u2019s fire: not yet kept')];
       if (open) c.travel = true; else c.status = 'The gate is shut';
@@ -7741,6 +7810,66 @@ const APP = (() => {
   function homeLitNow() { const f = advOf().flags; return f.lampLit ? f.homeLit === today() : (!keptDark() && (sealCount() >= 3 || game.state.caught.length <= 1)); }
   // the gate lamp by day: kept for you until the night of darkness; after the lamp it burns only on a day you lit the window
   const gateLampWant = () => (advOf().flags.lampLit ? (homeLitNow() ? 1 : 0) : (keptDark() ? 0 : 1));
+  // ---------- the shut gates (gates review 07, Dec 2026). Meaning: a road opens when you bring it a fire you were trusted with; only the first one is lit for you. ----------
+  // A gate lamp has one pane per fire its road needs (GATES / ROUTE_GATES, the Peak 4). Staying beside it, still, lights one pane per GATE_PANE_S for each fire you hold; when every pane
+  // is lit the gate opens for good. Coming through a gate from its far side lights it. adv.flags['gate:<to>'] = panes lit; adv.flags.gates marks the one-time migration that writes every
+  // road open by the old rules (seals, the old level rule, the walked Ascent, a far side already visited) as lit, so no save loses a road. After it, level opens nothing new (Dan, Dec 2026).
+  const GATE_PANE_S = 1.2, GATE_FIRES = ['wren', 'glacia', 'blaze', 'coral'], WREN_LAMP = 'route-mf-gate';
+  const sealList = () => ((game.state.npc && game.state.npc.seals) || []).slice();
+  const gateNeedOf = (key) => (key === 'peak' ? 4 : GATES[key] !== undefined ? GATES[key] : ROUTE_GATES[key] !== undefined ? ROUTE_GATES[key] : 0);
+  const gatePanes = (key) => Math.min(gateNeedOf(key), +(advOf().flags['gate:' + key] || 0));
+  const gateLit = (key) => gatePanes(key) >= gateNeedOf(key);
+  function gateKeyOf(mapId, e) {   // the gate an exit passes, or null when nothing shuts it (route maps, the arena's and the dungeons' ways out, the roads back to the zones)
+    if (!e || !mapId || mapId.indexOf('route-') === 0 || e.to === mapId) return null; if (mapId === 'town') return e.to === 'town' ? null : e.to;
+    const M = WORLD.MAPS[mapId]; return M && (M.objects || []).some((o) => o.gatekey === e.to && !o.far) ? e.to : null;
+  }
+  const exitShut = (mapId, e) => { if (game.props.noGates) return false; const key = gateKeyOf(mapId, e); return key !== null && !gateLit(key); };
+  function gatesMigrate() {
+    if (!game || advOf().flags.gates) return;
+    const seals = sealList().length, vis = game.state.visited || [], keys = ['peak'].concat(Object.keys(GATES), Object.keys(ROUTE_GATES)), lit = {};
+    keys.forEach((k) => { const n = gateNeedOf(k); if (n > 0 && ((k === 'peak' ? seals >= 4 : game.gateOpen(k)) || vis.indexOf(k) !== -1)) lit[k] = n; });
+    advSave((a) => { Object.keys(lit).forEach((k) => { a.flags['gate:' + k] = Math.max(+(a.flags['gate:' + k] || 0), lit[k]); }); a.flags.gates = 1; });
+  }
+  let gatePrev = null, wrenWalk = null; const gK = {}, gStamp = {}, gTick = {};
+  function gatePass(m) {   // coming through a gate from its far side lights it, so nobody is shut in behind a road they walked (point 5)
+    const from = gatePrev; gatePrev = m.id; if (!from || !game) return;
+    (m.exits || []).forEach((e) => { if (e.to !== from) return; const key = gateKeyOf(m.id, e); if (key && !gateLit(key)) advSave((a) => { a.flags['gate:' + key] = gateNeedOf(key); }); });
+  }
+  function gateOpened(key, o) {
+    game.sfx('claim'); try { setNear(WORLD.nearest()); } catch (e) {}
+    if (key === WREN_LAMP && WORLD.map.id === 'mossbrook') wrenWalk = { t0: performance.now() };   // Wren, who stood with you at the first lamp, walks back to her garden
+  }
+  function gateLampState(o) {
+    const key = o.gatekey, need = gateNeedOf(key), lit = gatePanes(key), seals = sealList(), open = lit >= need, now = performance.now();
+    const dt = Math.min(0.1, Math.max(0, (now - (gStamp[o.id] || now)) / 1000)); gStamp[o.id] = now;
+    let k0 = gK[o.id] || 0, k = 0;
+    if (!open && WORLD.map && (WORLD.map.objects || []).indexOf(o) !== -1) {
+      const P = WORLD.pos(), near = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)) <= CL_REACH && !WORLD.moving() && !dlg && !open, can = seals.length > lit;
+      k = near && can ? Math.min(1, k0 + dt / GATE_PANE_S) : Math.max(0, k0 - dt * 0.8);
+      if (k > k0 && k < 1 && now - (gTick[o.id] || 0) >= 400) { gTick[o.id] = now; game.sfx('tick', 392 + 392 * k); }   // the stay heard growing, as at the Tower's lamps
+      if (k >= 1) { k = 0; const n = lit + 1; advSave((a) => { a.flags['gate:' + key] = n; }); game.sfx('light'); if (n >= need) gateOpened(key, o); }
+    }
+    gK[o.id] = k;
+    const litNow = gatePanes(key), cols = [], marks = [];
+    for (let i = 0; i < need; i++) { const fid = i < litNow ? (seals[i] || GATE_FIRES[i]) : GATE_FIRES[i], L = LEADERS.find((x) => x.id === fid) || LEADERS[i]; cols.push(L.color); marks.push(L.id); }
+    const f = advOf().flags, burn = litNow >= need ? (!f.lampLit || homeLitNow() ? 1 : 0) : 0;   // your lamps stay lit through the night of darkness; after the great lamp they burn on the days you light the window
+    return { need: need, lit: litNow, k: k, cols: cols, marks: marks, open: litNow >= need, burn: burn };
+  }
+  let wrenPalC = null; const wrenPal = () => { if (!wrenPalC) { const all = WORLD.allNpcs(); Object.keys(all).some((k) => (all[k] || []).some((n) => (n.id === 'wren' ? ((wrenPalC = n.pal || {}), true) : false))); } return wrenPalC || {}; };
+  function gateFx() {   // what world.js draws for the gates: the fires at your shoulder near a lamp that can take one (leaning toward it), and Wren at the first lamp
+    if (!game || !WORLD.map) return null; const M = WORLD.map, P = WORLD.pos(), seals = sealList(), out = {};
+    if (seals.length) { let best = null, bd = 4; (M.objects || []).forEach((o) => { if (o.kind !== 'gatelamp' || gateLit(o.gatekey) || seals.length <= gatePanes(o.gatekey)) return; const d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)); if (d < bd) { bd = d; best = o; } });
+      if (best) { const dx = best.x + 0.5 - P.x / 32, dy = best.y + 0.5 - P.y / 32, dl = Math.hypot(dx, dy) || 1; out.flames = { cols: seals.map((id) => (LEADERS.find((L) => L.id === id) || {}).color || '#F5C542'), lit: gatePanes(best.gatekey), give: gK[best.id] || 0, dir: [dx / dl, dy / dl] }; } }
+    if (M.id === 'mossbrook') {
+      const lamp = (M.objects || []).find((o) => o.gatekey === WREN_LAMP && !o.far);
+      if (lamp && seals.indexOf('wren') !== -1 && (!gateLit(WREN_LAMP) || wrenWalk)) {
+        const sx = lamp.x - 0.4, sy = lamp.y + 1.2, wp = wrenPal();
+        if (!wrenWalk) out.wren = { x: sx, y: sy, dir: 'right', pal: wp };
+        else { const q = (performance.now() - wrenWalk.t0) / 3600, rx = lamp.x + 1.5; if (q >= 1) wrenWalk = null; else if (q < 0.2) out.wren = { x: sx + (rx - sx) * q / 0.2, y: sy, dir: 'right', moving: true, pal: wp }; else out.wren = { x: rx, y: sy + (q - 0.2) / 0.8 * 6, dir: 'down', moving: true, pal: wp, alpha: q > 0.8 ? (1 - q) / 0.2 : 1 }; }   // onto the road, then down it toward her garden
+      }
+    }
+    return out;
+  }
   // the window as the daily act (Meaning: what you keep is kept only while you keep it): after the lamp the sill lamp takes while you stay beside it (the chamber rule, no button, no dialog); lit, it is the land's answer for the day
   let wlK = 0, wlStamp = 0;
   const hasWick = () => game.state.caught.some((e) => e.seed === SECRET2_SEED);
@@ -7754,7 +7883,7 @@ const APP = (() => {
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
     return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
   }
-  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -7858,7 +7987,7 @@ const APP = (() => {
     const G = WORLD.MAPS['gym-glacia']; if (G && G.pool) { const cells = []; for (let y = G.pool[1]; y <= G.pool[3]; y++) for (let x = G.pool[0]; x <= G.pool[2]; x++) cells.push([x, y]); if (gymOpen('glacia')) WORLD.setTiles('gym-glacia', cells, '.'); else { WORLD.setTiles('gym-glacia', cells, '~'); iceCells = []; stillT = 0; } }   // the whole pool is frozen for good once the trial is done
   }
   function gymDone(id, line) {
-    advSave((x) => { x.flags['gym:' + id] = true; }); applyGym(); game.sfx('claim'); if (line) { toast(line); setTimeout(() => toast(line), 900); }
+    advSave((x) => { x.flags['gym:' + id] = true; }); applyGym(); game.sfx('claim'); { const L = LEADERS.find((x) => x.id === id); if (L && WORLD.rise) WORLD.rise(L.color); }   // the fire rises from the trial (gates review 07, point 4) if (line) { toast(line); setTimeout(() => toast(line), 900); }
     // the seal (Meaning: the fire you tended is the seal; the leader lets go): granted here, the moment the trial is kept, never by a knockout count
     const npc = Object.assign({ done: [], beaten: {}, cleared: [], seals: [] }, game.state.npc);
     if ((npc.seals || []).indexOf(id) === -1) { npc.seals = (npc.seals || []).concat([id]); game.update({ npc: npc }, [{ t: 'leader' }]); }
@@ -8533,15 +8662,16 @@ const APP = (() => {
       lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
       noPosts: (id) => !MAP_LAYOUT[id] || !!MAP_LAYOUT[id][3],   // signposts stand on the map's open places only (not in secret places)
       objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
-      exitLocked: (e) => !game.props.noGates && ROUTE_GATES[e.to] !== undefined && WORLD.map.id.indexOf('route-') !== 0 ? !game.gateOpen(e.to) : WORLD.map.id === 'town' && e.to !== 'town' && !game.props.noGates && (e.to === 'peak' ? ((game.state.npc && game.state.npc.seals) || []).length < 4 : !game.gateOpen(e.to)),   // gates by fires (seal counts), with the old level rule kept for older saves
+      exitLocked: (e) => exitShut(WORLD.map.id, e),   // shut while its lamp has panes unlit (gates review 07); the old seal-count and level rules live on only in the one-time migration (gatesMigrate)
+      gateFx: gateFx,
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
       critterLead: () => !!(game && game.state.caught.length && !window.__noFollower),   // you steer the critter; the human walks behind it
       follower: APP_FOLLOWER,
-      onLocked: (e) => { if (e.to === 'peak') { const q = WORLD.pos(); WORLD.line('Lashed shut.', q.x, q.y - 8); say('Lashed shut.'); } },   // a shut gate says nothing: its lamp is unlit (item 6, the drawing is package W's)
+      onLocked: () => {},   // a shut gate says nothing: its leaf is closed and its lamp has panes to light (gates review 07; "Lashed shut." gave way to the plaza's four-pane lamp)
       // sight challenges: only trainers you have never beaten (beaten ones wait for you to talk to them)
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n),
       onSpotted: (n) => { if (!dlg && !open && !menuOpen) challenge(n); else WORLD.setPaused(open || menuOpen || !!dlg); },
-      onMap: (m) => { trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
+      onMap: (m) => { gatePass(m); wrenWalk = null; trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
       onGrass: () => {},   // the grass two tiles from the door is the hint; nothing is said
       pos: saved ? { x: saved.x, y: saved.y } : null, map: saved && saved.map
     });
@@ -8645,7 +8775,7 @@ const APP = (() => {
     intro();
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);
 

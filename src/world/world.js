@@ -722,20 +722,24 @@ const WORLD = (() => {
   // Every exit that can be shut (the town's gates, the cities' roads out to the routes and the climbs) gets a lamp post beside its gap. Its `day` is a live value:
   // lit when the way is open; after the great lamp is lit, only on a day the window at Home is lit (you keep the gates as you keep the window; review 05-F16).
   // The app's lampState reads `day` as before; `opts.gateKept()` (optional) replaces the window rule when the app wants its own (the night of darkness, item 20).
-  function gateLamp(M, e, o) {
+  function gateLamp(M, e, o, key, far) {
+    key = key || e.to;
     const W = M.W, H = M.H, g = M.grid;
     const spots = e.edge === 'n' ? [[e.a - 1, 3], [e.b + 1, 3], [e.a - 1, 2], [e.b + 1, 2], [e.a - 2, 3], [e.b + 2, 3]] : e.edge === 's' ? [[e.a - 1, H - 4], [e.b + 1, H - 4], [e.a - 1, H - 3], [e.b + 1, H - 3], [e.a - 2, H - 4], [e.b + 2, H - 4]]
       : e.edge === 'w' ? [[3, e.a - 1], [3, e.b + 1], [2, e.a - 1], [2, e.b + 1], [3, e.a - 2], [3, e.b + 2]] : [[W - 4, e.a - 1], [W - 4, e.b + 1], [W - 3, e.a - 1], [W - 3, e.b + 1], [W - 4, e.a - 2], [W - 4, e.b + 2]];
     if (!o) {
       const put = spots.find(([x, y]) => g[y] && ['.', ',', 'T', 'R'].indexOf(g[y][x]) !== -1 && !(M.signs || []).some((s) => Math.abs(s.x - x) + Math.abs(s.y - y) <= 1) && !(M.objects || []).some((q) => Math.abs(q.x - x) <= 1 && Math.abs(q.y - y) <= 1));
-      if (!put) return null; g[put[1]][put[0]] = 'O'; o = { id: 'gate-lamp-' + e.to, kind: 'postlamp', x: put[0], y: put[1], reach: 1.7, text: 'A lamp on a post by the gate.' }; (M.objects = M.objects || []).push(o);
+      if (!put) return null; g[put[1]][put[0]] = 'O'; o = { id: (far ? 'gate-lamp-far-' : 'gate-lamp-') + key, kind: 'gatelamp', gatekey: key, far: !!far, x: put[0], y: put[1], reach: 1.7, text: 'A lamp on a post by the gate.' }; (M.objects = M.objects || []).push(o);
+      return o;   // a gate lamp with panes: the app's gateLampState draws it and the stay lights it (gates review 07)
     }
     Object.defineProperty(o, 'day', { enumerable: true, configurable: true, get: () => !locked(e) && (opts.gateKept ? !!opts.gateKept() : (!(opts.relit && opts.relit()) || !!(opts.homeLit && opts.homeLit()))) });
     return o;
   }
   ['town', 'mossbrook', 'frosthold', 'cinderport', 'coralbay'].forEach((mid) => { const Mm = MAPS[mid]; Mm.exits.forEach((e) => {
     if (mid !== 'town' && ['frost', 'ember', 'moss', 'tide'].indexOf(e.to) !== -1) return;   // the road back to the zone is never shut
-    gateLamp(Mm, e, mid === 'town' && e.to === 'moss' ? Mm.objects.find((q) => q.id === 'gate-lamp') : null); }); });
+    const near = gateLamp(Mm, e, mid === 'town' && e.to === 'moss' ? Mm.objects.find((q) => q.id === 'gate-lamp') : null);
+    // the same lamp drawn on the far side of the gap, with the same state (gates review 07, point 6): the north gate's lamp is seen from Frost Peaks too
+    const B = MAPS[e.to], back = near && near.kind === 'gatelamp' && B && !B.interior ? (B.exits || []).find((x) => x.to === mid) : null; if (back) gateLamp(B, back, null, e.to, true); }); });
   // ---------- house interiors: every city house gets a room (door on the outside, exit through the bottom) ----------
   const ROOM_STYLE = { town: { floor: '#B07A46', wall: '#F4EAD6', rug: '#D8574A', bed: '#D8574A', mat: 'timber' }, lab: { floor: '#C9CFDA', wall: '#E8EEF8', rug: '#3C6FE0', bed: '#3C6FE0', mat: 'timber' }, mossbrook: { floor: '#B07A46', wall: '#D9B98A', rug: '#4E8A3A', bed: '#4FB06D', mat: 'log' }, frosthold: { floor: '#9AA3B5', wall: '#C9D3E6', rug: '#3C6FE0', bed: '#8FD8EA', mat: 'stone' }, cinderport: { floor: '#4A3A38', wall: '#8A4A3A', rug: '#FF7A45', bed: '#C0503A', mat: 'brick' }, coralbay: { floor: '#D9C29A', wall: '#F4F0E6', rug: '#3C95DC', bed: '#3C95DC', mat: 'shell' }, arena: { floor: '#E8D3A2', wall: '#C2A06A', rug: '#D8574A', bed: '#D8574A', mat: 'timber' }, watch: { floor: '#6E6A94', wall: '#8F8BB4', rug: '#F5C542', bed: '#F5C542', mat: 'stone' } };
   const ROOM_LAYOUTS = [
@@ -944,7 +948,7 @@ const WORLD = (() => {
     return M.exits.find((e) => (e.edge === 'n' && ty < 0 && tx >= e.a && tx <= e.b) || (e.edge === 's' && ty >= M.H && tx >= e.a && tx <= e.b) || (e.edge === 'w' && tx < 0 && ty >= e.a && ty <= e.b) || (e.edge === 'e' && tx >= M.W && ty >= e.a && ty <= e.b));
   }
   function enter(mapId, edgeFrom) {
-    lastNear = null; fishAt = null; trail = []; FOL = null;
+    lastNear = null; fishAt = null; trail = []; FOL = null; leafSeen = {};
     const prev = M.id;
     M = MAPS[mapId];
     const spot = (M.arriveFrom && M.arriveFrom[prev]) || (mapId === 'town' && M.arrive[{ frost: 'n', ember: 's', moss: 'w', tide: 'e' }[prev]]) || M.spawn;
@@ -1127,12 +1131,49 @@ const WORLD = (() => {
   function tagAt(e) { const mid = (e.a + e.b + 1) / 2; return e.edge === 'n' ? [mid, 0.7] : e.edge === 's' ? [mid, M.H - 0.7] : e.edge === 'w' ? [1.8, mid - 18 / TS] : [M.W - 1.8, mid - 18 / TS]; }
   // a signpost stands at the roadside, never on the road: beside the opening on a north or south edge (the side away from water), above the road on a west or east edge.
   // Returns [stake x, board centre y, side]: side 1 = the board leans away to the right of the stake, -1 = to the left, 0 = centred on it.
-  function postAt(e) {
-    if (e.edge === 'w' || e.edge === 'e') return [e.edge === 'w' ? 1.8 : M.W - 1.8, e.a - 22 / TS, 0];
-    const y = e.edge === 'n' ? 0.7 : M.H - 1.2, row = M.grid[e.edge === 'n' ? 1 : M.H - 2] || [], wet = (x0, x1) => { for (let x = x0; x <= x1; x++) if (x < 0 || x >= M.W || row[x] === '~' || row[x] === 'W') return true; return false; };
-    return wet(e.b + 1, e.b + 3) && !wet(e.a - 3, e.a - 1) ? [e.a - 0.25, y, -1] : [e.b + 1.25, y, 1];
+  const postMemo = new WeakMap();
+  function postAt(e) {   // the first roadside spot that crowds no sign and no lamp (a town's own sign keeps its place; the gate lamp stays in view)
+    if (postMemo.has(e)) return postMemo.get(e);
+    let cands;
+    if (e.edge === 'w' || e.edge === 'e') { const x1 = e.edge === 'w' ? 2.8 : M.W - 2.8, x2 = e.edge === 'w' ? 4.8 : M.W - 4.8, below = e.b + 1 + 12 / TS, above = e.a - 22 / TS; cands = [[x1, below, 0], [x1, above, 0], [x2, below, 0], [x2, above, 0]]; }
+    else { const y = e.edge === 'n' ? 0.7 : M.H - 1.2, row = M.grid[e.edge === 'n' ? 1 : M.H - 2] || [], wet = (x0, x1) => { for (let x = x0; x <= x1; x++) if (x < 0 || x >= M.W || row[x] === '~' || row[x] === 'W') return true; return false; };
+      const R = [e.b + 1.25, y, 1], L = [e.a - 0.25, y, -1]; cands = wet(e.b + 1, e.b + 3) && !wet(e.a - 3, e.a - 1) ? [L, R] : [R, L]; }
+    const crowds = (c) => { const bx = c[2] > 0 ? c[0] + 1.4 : c[2] < 0 ? c[0] - 1.4 : c[0], by = c[1] + 0.5;
+      return (M.signs || []).some((sg) => Math.abs(sg.x + 0.5 - bx) < 2 && Math.abs(sg.y + 0.5 - by) < 1.6) || (M.objects || []).some((o) => o.kind === 'gatelamp' && Math.abs(o.x + 0.5 - bx) < 2 && Math.abs(o.y + 0.5 - by) < 1.4); };
+    const at = cands.find((c) => !crowds(c)) || cands[0]; postMemo.set(e, at); return at;
   }
   function postsOn() { return !M.interior && !M.dark && !(opts.noPosts && opts.noPosts(M.id)); }
+  let leafSeen = {}, riseFx = null; const figCache = {}, snp = (v) => Math.round(v * dpr) / dpr;
+  function drawLeaf(e, p, cx, cy) {
+    const OLc = '#14101E', wood = '#8A5A34', woodL = '#B07A46', woodD = '#5A3A20', rope = M.id === 'town' && e.to === 'peak', R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const post = (px, yb) => { R(px - 1, yb - 31, 8, 33, OLc); R(px, yb - 30, 6, 31, woodD); R(px, yb - 30, 2, 31, woodL); R(px - 1, yb - 33, 8, 3, OLc); };
+    if (e.edge === 'n' || e.edge === 's') {
+      const x0 = snp(e.a * TS - cx), x1 = snp((e.b + 1) * TS - cx), yb = snp((e.edge === 'n' ? 2 * TS : (M.H - 2) * TS + 8) - cy), w = x1 - x0;
+      post(x0 - 3, yb); post(x1 - 3, yb);
+      if (rope) { if (p >= 1) return; const sag = (i, a) => Math.round(Math.sin(Math.PI * i / w) * a); for (let i = 4; i < w - 2; i += 2) { const k = 1 - p; R(x0 + i, yb - 24 + sag(i, 6) * k, 2, 3, '#5A4A38'); R(x0 + i, yb - 24 + sag(i, 6) * k, 2, 2, '#C9A26A'); R(x0 + i, yb - 13 + sag(i, 4) * k, 2, 3, '#5A4A38'); R(x0 + i, yb - 13 + sag(i, 4) * k, 2, 2, '#C9A26A'); }
+        [[x0 + 2, yb - 26], [x1 - 6, yb - 26]].forEach(([a, b]) => { R(a, b, 6, 4, '#C9A26A'); R(a, b + 3, 6, 1, '#5A4A38'); }); return; }   // the Peak is lashed: two ropes and their knots
+      const half = Math.round(((w - 6) / 2) * (1 - p) / 2) * 2; if (half < 2) return;
+      [[x0 + 3, 1], [x1 - 3, -1]].forEach(([ax, dir]) => { const lx = dir > 0 ? ax : ax - half; R(lx, yb - 25, half, 23, OLc); R(lx + 1, yb - 24, half - 2, 21, wood);
+        for (let i = lx + 5; i < lx + half - 2; i += 6) R(i, yb - 24, 1, 21, woodD); R(lx + 1, yb - 21, half - 2, 3, woodL); R(lx + 1, yb - 10, half - 2, 3, woodL); R(lx + 1, yb - 4, half - 2, 1, woodD); });
+    } else {
+      const xc = snp((e.edge === 'w' ? 2 * TS - 6 : (M.W - 2) * TS + 2) - cx), y0 = snp(e.a * TS - cy), y1 = snp((e.b + 1) * TS - cy), h = y1 - y0;
+      post(xc, y0 + 8); post(xc, y1 + 4);
+      const half = Math.round(((h - 12) / 2) * (1 - p) / 2) * 2; if (half < 2) return;
+      [[y0 + 8, 1], [y1, -1]].forEach(([ay, dir]) => { for (let j = 0; j < half; j += 6) { const py = dir > 0 ? ay + j + 6 : ay - j; R(xc - 4, py - 25, 14, 26, OLc); R(xc - 3, py - 24, 12, 24, wood); R(xc - 3, py - 24, 12, 3, woodL); R(xc - 3, py - 13, 12, 2, woodD); R(xc + 7, py - 21, 2, 21, woodD); } });   // seen end on: a row of boards, their tops catching the light
+    }
+  }
+  function drawFigure(f, cx, cy) {
+    const k = JSON.stringify(f.pal || {}); if (!figCache[k]) figCache[k] = PXW.frames(f.pal); const fr = figCache[k][f.dir || 'down'] || figCache[k].down, x = snp(f.x * TS - cx), y = snp(f.y * TS - cy);
+    const im = fr[f.moving && fr.length > 2 ? 1 + (Math.floor(tAnim * 6) % 2) : 0] || fr[0]; ctx.save(); ctx.globalAlpha = f.alpha === undefined ? 1 : Math.max(0, Math.min(1, f.alpha));
+    ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10, y - 2, 20, 4); ctx.drawImage(im, x - 16, y - 38, 32, 40); ctx.restore();
+  }
+  function flame(x, y, c, s) { const f = Math.floor(tAnim * 9 + x) % 2, R = (a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); };
+    R(x - s, y - 3 * s - f, 2 * s, 3 * s + f, '#14101E'); R(x - s + 1, y - 3 * s - f + 1, 2 * s - 2, 3 * s + f - 2, c); R(x - 1, y - s - 1, 2, s, '#FFF6D0'); }
+  function drawFires(fl, H, cx, cy) {
+    const hx = snp(H.x - cx), hy = snp(H.y - cy);
+    if (fl && fl.cols && fl.cols.length) fl.cols.forEach((c, i) => { const give = i === fl.lit ? (fl.give || 0) : 0, lean = Math.round((fl.dir ? fl.dir[0] : 0) * 2), x = hx + 8 + i * 9 + Math.round((fl.dir ? fl.dir[0] : 0) * give * 18), y = hy - 32 + Math.round((fl.dir ? fl.dir[1] : 0) * give * 18); flame(x + lean, y, c, 3); });
+    if (riseFx) { const q = (tAnim - riseFx.t0) / 1.6; if (q >= 1 || q < 0) { riseFx = null; return; } ctx.save(); ctx.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1; flame(hx, hy - 30 - Math.round(Math.sin(q * Math.PI / 2) * 36), riseFx.col, 3); ctx.restore(); }
+  }
   function drawPost(text, sx, sy, side) {
     ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
     const w = Math.round((ctx.measureText(text).width + 16) / 2) * 2, bx = side > 0 ? sx - 6 : side < 0 ? sx + 6 - w : sx - w / 2, x = Math.round(bx * dpr) / dpr, y = Math.round((sy - 11) * dpr) / dpr, px = Math.round(sx) - 3;
@@ -1290,6 +1331,13 @@ const WORLD = (() => {
     LEAD = critterLead(fol); if (!LEAD) { P.ox = 0; P.oy = 0; }
     const actEnv = { M: M, TS: TS, P: LEAD ? FOL : P, FOL: LEAD ? P : FOL, lead: LEAD, fol: fol, ctx: ctx, cx: cx, cy: cy, vw: vw, vh: vh, t: tAnim, snap: snap };
     if (typeof ACT !== 'undefined') ACT.items(actEnv).forEach((a) => list.push(a));
+    // the shut gate is drawn (gates review 07, point 7): a closed leaf across the gap, a rope at the Peak; it swings open on the last pane, and is simply open when you arrive from the far side
+    (M.exits || []).forEach((e) => { const key = M.id + '>' + e.to, sh = locked(e); if (sh) leafSeen[key] = 1; else if (leafSeen[key] === 1) leafSeen[key] = tAnim + 0.001;
+      const opening = !sh && leafSeen[key] > 1 && tAnim - leafSeen[key] < 0.7; if (!sh && !opening) return; const p = sh ? 0 : Math.min(1, (tAnim - leafSeen[key]) / 0.7);
+      list.push({ y: e.edge === 'n' ? 2 * TS - 1 : e.edge === 's' ? (M.H - 2) * TS + 8 : (e.b + 1) * TS, fn: () => drawLeaf(e, p, cx, cy) }); });
+    { const H = LEAD ? FOL : P, fx = opts.gateFx ? opts.gateFx() : null;   // the fires at your shoulder near a lamp that can take one, the flame rising from a trial, Wren at the first lamp
+      if (fx && fx.wren) list.push({ y: fx.wren.y * TS, fn: () => drawFigure(fx.wren, cx, cy) });
+      if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
     list.sort((a, b) => a.y - b.y);
     list.forEach((it) => {
       if (it.fn) { it.fn(ctx); return; }
@@ -1420,6 +1468,7 @@ const WORLD = (() => {
     lantern: () => lanternLast, line, lastSay: () => said, noteSay: (t) => { said = t || ''; }, lineNow: () => (sayLine ? { text: sayLine.text, x: sayLine.x, y: sayLine.y, t: performance.now() - sayLine.t0 } : null), init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
     // clear tiles (and the objects standing on them) of a map, e.g. rubble after the rite; redraws the ground if it is the current map
     // open or close a gate (all objects with `gate: id`): hidden + walkable when open, solid when closed
+    rise: (col) => { riseFx = { t0: tAnim, col: col || '#F5C542' }; },   // a fire rising from you at the end of a trial (gates review 07, point 4)
     setGate: (mapId, gateId, open) => { const m = MAPS[mapId]; if (!m) return; (m.objects || []).forEach((o) => { if (o.gate !== gateId) return; o.hidden = !!open; m.grid[o.y][o.x] = open ? '.' : 'O'; }); },
     setTiles: (mapId, cells, ch) => { const m = MAPS[mapId]; if (!m) return; cells.forEach(([x, y]) => { if (m.grid[y] && x >= 0 && x < m.W) m.grid[y][x] = ch; }); if (M === m && canvas) prerender(); }, moving: () => !!P.moving,
     openTiles: (mapId, cells, objIds) => { const m = MAPS[mapId]; if (!m) return; cells.forEach(([x, y]) => { if (m.grid[y]) m.grid[y][x] = '.'; }); m.objects = (m.objects || []).filter((o) => objIds.indexOf(o.id) === -1); if (M === m && canvas) prerender(); }, setFish: (f) => { fishAt = f; }, follower: () => FOL,

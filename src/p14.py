@@ -18,6 +18,10 @@ with sync_playwright() as p:
         check('review copy: level 3 and no seal opens neither the Pass nor Frost Peaks', g['lv3']==[False,False], g)
         check('review copy: one seal opens the Highland Pass, not the town\'s north gate', g['one']==[True,False,False], g)
         check('review copy: two seals open Frost Peaks and Ember Fields, not Tide Shore', g['two']==[True,True,False], g)
+    if REV:   # gates review 07: the fires are the key, the lamp is where the key is turned: two fires and an unlit north lamp still leave Frost Peaks shut on the map
+        shut=pg.evaluate("(()=>{APP.openMap();APP.mapSelect('frost');const t=document.getElementById('wm-info').innerText;APP.closeMap();return t})()")
+        check('gates review: two fires and the north lamp unlit: Frost Peaks is not reached by map', 'The gate is shut' in shut, shut)
+        pg.evaluate("(()=>{const a=APP.game.state.adv||{};APP.game.update({adv:{clues:a.clues||[],open:a.open||{},flags:Object.assign({},a.flags||{},{'gate:frost':2})}})})()")
     pg.evaluate("APP.openMap()"); pg.wait_for_timeout(200)
     cards=[pg.evaluate("(id)=>{APP.mapSelect(id);return document.getElementById('wm-info').innerText.replace(/\\n/g,' | ')}", i) for i in ['town','moss','frost','ember','tide']]
     print('map cards:'); [print('  ', c) for c in cards]

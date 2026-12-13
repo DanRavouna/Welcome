@@ -233,6 +233,21 @@ const ADV = (() => {
       // the glass: lit, burning low (the day post ahead, review 03-F14) or unlit in a cold grey that still reads as a lantern at dusk (review 05-F15); the halo is drawn after the tint (GLOW.postlamp)
       R(g, x + 14, y + 11, 8, 11, OL); R(g, x + 15, y + 12, 6, 9, k > 0.5 ? '#FFD27A' : (k > 0.1 ? '#B88A48' : '#6A6478')); if (k > 0.5) R(g, x + 17, y + 14, 2, 5, '#FFF6D0'); else if (k > 0.1) R(g, x + 17, y + 16, 2, 3, '#FFE08A'); R(g, x + 14, y + 10, 8, 2, OL);
     },
+    // a gate lamp (gates review 07): one pane per fire the road needs, filled from the left. A lit pane is the fire's colour with its mark; a cold pane shows the mark
+    // of the fire that usually goes there, dark; st.k (0 to 1) is the stay on the next pane, which warms as you wait. st.burn: the open lamp is burning.
+    gatelamp(g, x, y, st, t, o) {
+      const n = Math.max(1, st.need || 1), lit = st.lit || 0, k = st.k || 0, hw = n * 8 + 2, hx = x + 16 - hw / 2 - 1, cols = st.cols || [], marks = st.marks || [];
+      R(g, x + 9, y + 28, 14, 3, 'rgba(0,0,0,0.22)'); R(g, x + 14, y + 6, 4, 23, '#5A4A38'); R(g, x + 14, y + 6, 2, 23, '#7A664C');   // the post
+      R(g, hx, y + 4, hw + 2, 2, OL); R(g, hx, y + 6, hw + 2, 14, OL); R(g, hx + 2, y + 2, hw - 2, 2, '#5A4A38');   // the head and its little roof
+      for (let i = 0; i < n; i++) {
+        const px = hx + 2 + i * 8, on = i < lit, warm = !on && i === lit ? k : 0, c = cols[i] || '#F5C542';
+        R(g, px, y + 8, 6, 10, on ? c : (warm > 0.05 ? '#8A6A3A' : '#3A3448'));
+        if (warm > 0.05) R(g, px, y + 18 - Math.round(warm * 5) * 2, 6, Math.round(warm * 5) * 2, c);   // the next pane fills from the bottom while you stay
+        if (on) R(g, px, y + 8, 6, 2, 'rgba(255,255,255,0.35)');
+        if (typeof PXW !== 'undefined' && PXW.mark) PXW.mark((gg, a, b, w, h, cc) => R(g, a, b, w, h, cc), marks[i], px, y + 10, on ? '#FFFFFF' : (c + '88'));
+      }
+      if (st.burn) R(g, hx + 2, y + 6, hw - 2, 2, '#FFE08A');
+    },
     // a camp fire on stones with a stack of split logs: nobody here, the stones are warm
     camp(g, x, y, st, t, o) {
       const dark = !!st.dark, f = Math.round(Math.sin(t * 8 + o.x) * 2) * 2;
@@ -593,6 +608,7 @@ const ADV = (() => {
     camp(g, x, y, st) { const dark = !!st.dark; halo(g, x + 14, y + 18, dark ? 30 : 16, '255,150,60', dark ? 0.5 : 0.22); },
     moored(g, x, y, st) { if (st.lit) halo(g, x + 5, y + 10, 24, '255,214,120', 0.6); },
     harborlamp(g, x, y, st) { if (st.lit) halo(g, x + 16, y + 11, 26, '255,214,120', 0.6); },
+    gatelamp(g, x, y, st, t, o) { const lit = st.lit || 0, n = st.need || 1; if (st.burn) { const f = 0.5 + 0.5 * Math.sin(t * 6 + o.x); halo(g, x + 17, y + 13, 24 + f * 3, '255,214,120', 0.6); } else if (lit > 0 || st.k > 0.05) halo(g, x + 17, y + 13, 14 + 8 * (lit + (st.k || 0)) / n, '255,214,120', 0.35); },
     tidelight(g, x, y, st, t, o) { const f = 0.5 + 0.5 * Math.sin(t * 2 + o.x); halo(g, x + 16, y + 21, 22, '160,240,255', 0.55 + 0.2 * f); }
   };
   const LIGHT = { chamberlamp: (o, st) => (st && st.lit > 0.02 ? 1.4 + 2.8 * st.lit : 0.5), gbrazier: (o, st) => (st && st.burn > 0 ? 1.6 + 2.4 * st.burn : 0.6), callamp: (o, st) => (st && st.lit > 0.02 ? 1.2 + 2.6 * st.lit : 0.5), furnace: (o, st) => (st && st.lit ? 4.5 : 2), core: (o, st) => 2.6, socket: (o, st) => (st && st.on ? 2.6 : 0), greatlamp: (o, st) => (st && st.lit ? 4 : 0), fire: () => 3.8, brazier: (o, st) => (st && st.cold ? 0.8 : 2.4), seat: () => 1.4, pyre: (o, st) => (st && st.lit ? 3.2 : 0), lamp: (o, st) => (st && st.lit ? 3.2 : 0), hull: (o, st) => (st && st.lit ? 3.0 : 0), crown: () => 1.6 };   // radius in tiles lit around an object

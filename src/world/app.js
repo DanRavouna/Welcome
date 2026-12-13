@@ -13,6 +13,7 @@ const APP = (() => {
     $('c-rolls').setAttribute('aria-label', game.props.testMode ? 'Test mode: unlimited rolls' : (en.left === 0 ? 'The day\u2019s lamp is spent' : 'The day\u2019s lamp: ' + en.left + ' left'));
     $('c-ess').textContent = st.essence || 0; $('c-ess').setAttribute('aria-label', (st.essence || 0) + ' essence');
     $('c-lv').textContent = 'Lv ' + lv.level;
+    gatesMigrate();
     checkHints();
     if (open) renderScreen();
   }
@@ -141,7 +142,7 @@ const APP = (() => {
     if (id === 'town') { c.name = 'Sproutvale'; c.lines = ['Home and the Lab']; c.travel = true; }
     else if (id === 'arena') { c.name = 'The Arena'; c.lines = ['Five rivals, one a day', 'Off the Ashwood Trail']; if (knownMaps().has('arena')) c.travel = true; else c.status = 'Reach it on foot'; }
     else if (ZONE_NAMES[id]) {
-      const L = LEADERS.find((x) => x.zone === id), open = test || game.gateOpen(id);
+      const L = LEADERS.find((x) => x.zone === id), open = test || gateLit(id) || vis.indexOf(id) !== -1;   // a zone is reached by map once its gate is lit, or once you have walked there
       const found = ZONE_TYPES[id].reduce((n, t) => { const ti = ZTYPES.indexOf(t); return n + seen.filter((no) => Math.floor((no - 1) / 6) === ti).length; }, 0);
       c.name = ZONE_NAMES[id]; c.lines = [found + '/12 species found', L.name + (seals.indexOf(L.id) !== -1 ? '\u2019s fire: kept' : '\u2019s fire: not yet kept')];
       if (open) c.travel = true; else c.status = 'The gate is shut';
@@ -847,6 +848,66 @@ const APP = (() => {
   function homeLitNow() { const f = advOf().flags; return f.lampLit ? f.homeLit === today() : (!keptDark() && (sealCount() >= 3 || game.state.caught.length <= 1)); }
   // the gate lamp by day: kept for you until the night of darkness; after the lamp it burns only on a day you lit the window
   const gateLampWant = () => (advOf().flags.lampLit ? (homeLitNow() ? 1 : 0) : (keptDark() ? 0 : 1));
+  // ---------- the shut gates (gates review 07, Dec 2026). Meaning: a road opens when you bring it a fire you were trusted with; only the first one is lit for you. ----------
+  // A gate lamp has one pane per fire its road needs (GATES / ROUTE_GATES, the Peak 4). Staying beside it, still, lights one pane per GATE_PANE_S for each fire you hold; when every pane
+  // is lit the gate opens for good. Coming through a gate from its far side lights it. adv.flags['gate:<to>'] = panes lit; adv.flags.gates marks the one-time migration that writes every
+  // road open by the old rules (seals, the old level rule, the walked Ascent, a far side already visited) as lit, so no save loses a road. After it, level opens nothing new (Dan, Dec 2026).
+  const GATE_PANE_S = 1.2, GATE_FIRES = ['wren', 'glacia', 'blaze', 'coral'], WREN_LAMP = 'route-mf-gate';
+  const sealList = () => ((game.state.npc && game.state.npc.seals) || []).slice();
+  const gateNeedOf = (key) => (key === 'peak' ? 4 : GATES[key] !== undefined ? GATES[key] : ROUTE_GATES[key] !== undefined ? ROUTE_GATES[key] : 0);
+  const gatePanes = (key) => Math.min(gateNeedOf(key), +(advOf().flags['gate:' + key] || 0));
+  const gateLit = (key) => gatePanes(key) >= gateNeedOf(key);
+  function gateKeyOf(mapId, e) {   // the gate an exit passes, or null when nothing shuts it (route maps, the arena's and the dungeons' ways out, the roads back to the zones)
+    if (!e || !mapId || mapId.indexOf('route-') === 0 || e.to === mapId) return null; if (mapId === 'town') return e.to === 'town' ? null : e.to;
+    const M = WORLD.MAPS[mapId]; return M && (M.objects || []).some((o) => o.gatekey === e.to && !o.far) ? e.to : null;
+  }
+  const exitShut = (mapId, e) => { if (game.props.noGates) return false; const key = gateKeyOf(mapId, e); return key !== null && !gateLit(key); };
+  function gatesMigrate() {
+    if (!game || advOf().flags.gates) return;
+    const seals = sealList().length, vis = game.state.visited || [], keys = ['peak'].concat(Object.keys(GATES), Object.keys(ROUTE_GATES)), lit = {};
+    keys.forEach((k) => { const n = gateNeedOf(k); if (n > 0 && ((k === 'peak' ? seals >= 4 : game.gateOpen(k)) || vis.indexOf(k) !== -1)) lit[k] = n; });
+    advSave((a) => { Object.keys(lit).forEach((k) => { a.flags['gate:' + k] = Math.max(+(a.flags['gate:' + k] || 0), lit[k]); }); a.flags.gates = 1; });
+  }
+  let gatePrev = null, wrenWalk = null; const gK = {}, gStamp = {}, gTick = {};
+  function gatePass(m) {   // coming through a gate from its far side lights it, so nobody is shut in behind a road they walked (point 5)
+    const from = gatePrev; gatePrev = m.id; if (!from || !game) return;
+    (m.exits || []).forEach((e) => { if (e.to !== from) return; const key = gateKeyOf(m.id, e); if (key && !gateLit(key)) advSave((a) => { a.flags['gate:' + key] = gateNeedOf(key); }); });
+  }
+  function gateOpened(key, o) {
+    game.sfx('claim'); try { setNear(WORLD.nearest()); } catch (e) {}
+    if (key === WREN_LAMP && WORLD.map.id === 'mossbrook') wrenWalk = { t0: performance.now() };   // Wren, who stood with you at the first lamp, walks back to her garden
+  }
+  function gateLampState(o) {
+    const key = o.gatekey, need = gateNeedOf(key), lit = gatePanes(key), seals = sealList(), open = lit >= need, now = performance.now();
+    const dt = Math.min(0.1, Math.max(0, (now - (gStamp[o.id] || now)) / 1000)); gStamp[o.id] = now;
+    let k0 = gK[o.id] || 0, k = 0;
+    if (!open && WORLD.map && (WORLD.map.objects || []).indexOf(o) !== -1) {
+      const P = WORLD.pos(), near = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)) <= CL_REACH && !WORLD.moving() && !dlg && !open, can = seals.length > lit;
+      k = near && can ? Math.min(1, k0 + dt / GATE_PANE_S) : Math.max(0, k0 - dt * 0.8);
+      if (k > k0 && k < 1 && now - (gTick[o.id] || 0) >= 400) { gTick[o.id] = now; game.sfx('tick', 392 + 392 * k); }   // the stay heard growing, as at the Tower's lamps
+      if (k >= 1) { k = 0; const n = lit + 1; advSave((a) => { a.flags['gate:' + key] = n; }); game.sfx('light'); if (n >= need) gateOpened(key, o); }
+    }
+    gK[o.id] = k;
+    const litNow = gatePanes(key), cols = [], marks = [];
+    for (let i = 0; i < need; i++) { const fid = i < litNow ? (seals[i] || GATE_FIRES[i]) : GATE_FIRES[i], L = LEADERS.find((x) => x.id === fid) || LEADERS[i]; cols.push(L.color); marks.push(L.id); }
+    const f = advOf().flags, burn = litNow >= need ? (!f.lampLit || homeLitNow() ? 1 : 0) : 0;   // your lamps stay lit through the night of darkness; after the great lamp they burn on the days you light the window
+    return { need: need, lit: litNow, k: k, cols: cols, marks: marks, open: litNow >= need, burn: burn };
+  }
+  let wrenPalC = null; const wrenPal = () => { if (!wrenPalC) { const all = WORLD.allNpcs(); Object.keys(all).some((k) => (all[k] || []).some((n) => (n.id === 'wren' ? ((wrenPalC = n.pal || {}), true) : false))); } return wrenPalC || {}; };
+  function gateFx() {   // what world.js draws for the gates: the fires at your shoulder near a lamp that can take one (leaning toward it), and Wren at the first lamp
+    if (!game || !WORLD.map) return null; const M = WORLD.map, P = WORLD.pos(), seals = sealList(), out = {};
+    if (seals.length) { let best = null, bd = 4; (M.objects || []).forEach((o) => { if (o.kind !== 'gatelamp' || gateLit(o.gatekey) || seals.length <= gatePanes(o.gatekey)) return; const d = Math.hypot(P.x / 32 - (o.x + 0.5), P.y / 32 - (o.y + 0.5)); if (d < bd) { bd = d; best = o; } });
+      if (best) { const dx = best.x + 0.5 - P.x / 32, dy = best.y + 0.5 - P.y / 32, dl = Math.hypot(dx, dy) || 1; out.flames = { cols: seals.map((id) => (LEADERS.find((L) => L.id === id) || {}).color || '#F5C542'), lit: gatePanes(best.gatekey), give: gK[best.id] || 0, dir: [dx / dl, dy / dl] }; } }
+    if (M.id === 'mossbrook') {
+      const lamp = (M.objects || []).find((o) => o.gatekey === WREN_LAMP && !o.far);
+      if (lamp && seals.indexOf('wren') !== -1 && (!gateLit(WREN_LAMP) || wrenWalk)) {
+        const sx = lamp.x - 0.4, sy = lamp.y + 1.2, wp = wrenPal();
+        if (!wrenWalk) out.wren = { x: sx, y: sy, dir: 'right', pal: wp };
+        else { const q = (performance.now() - wrenWalk.t0) / 3600, rx = lamp.x + 1.5; if (q >= 1) wrenWalk = null; else if (q < 0.2) out.wren = { x: sx + (rx - sx) * q / 0.2, y: sy, dir: 'right', moving: true, pal: wp }; else out.wren = { x: rx, y: sy + (q - 0.2) / 0.8 * 6, dir: 'down', moving: true, pal: wp, alpha: q > 0.8 ? (1 - q) / 0.2 : 1 }; }   // onto the road, then down it toward her garden
+      }
+    }
+    return out;
+  }
   // the window as the daily act (Meaning: what you keep is kept only while you keep it): after the lamp the sill lamp takes while you stay beside it (the chamber rule, no button, no dialog); lit, it is the land's answer for the day
   let wlK = 0, wlStamp = 0;
   const hasWick = () => game.state.caught.some((e) => e.seed === SECRET2_SEED);
@@ -860,7 +921,7 @@ const APP = (() => {
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
     return { lit: 0, k: wlK };   // k 0..1: the glow forming (package W may draw it)
   }
-  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -964,7 +1025,7 @@ const APP = (() => {
     const G = WORLD.MAPS['gym-glacia']; if (G && G.pool) { const cells = []; for (let y = G.pool[1]; y <= G.pool[3]; y++) for (let x = G.pool[0]; x <= G.pool[2]; x++) cells.push([x, y]); if (gymOpen('glacia')) WORLD.setTiles('gym-glacia', cells, '.'); else { WORLD.setTiles('gym-glacia', cells, '~'); iceCells = []; stillT = 0; } }   // the whole pool is frozen for good once the trial is done
   }
   function gymDone(id, line) {
-    advSave((x) => { x.flags['gym:' + id] = true; }); applyGym(); game.sfx('claim'); if (line) { toast(line); setTimeout(() => toast(line), 900); }
+    advSave((x) => { x.flags['gym:' + id] = true; }); applyGym(); game.sfx('claim'); { const L = LEADERS.find((x) => x.id === id); if (L && WORLD.rise) WORLD.rise(L.color); }   // the fire rises from the trial (gates review 07, point 4) if (line) { toast(line); setTimeout(() => toast(line), 900); }
     // the seal (Meaning: the fire you tended is the seal; the leader lets go): granted here, the moment the trial is kept, never by a knockout count
     const npc = Object.assign({ done: [], beaten: {}, cleared: [], seals: [] }, game.state.npc);
     if ((npc.seals || []).indexOf(id) === -1) { npc.seals = (npc.seals || []).concat([id]); game.update({ npc: npc }, [{ t: 'leader' }]); }
@@ -1639,15 +1700,16 @@ const APP = (() => {
       lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
       noPosts: (id) => !MAP_LAYOUT[id] || !!MAP_LAYOUT[id][3],   // signposts stand on the map's open places only (not in secret places)
       objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
-      exitLocked: (e) => !game.props.noGates && ROUTE_GATES[e.to] !== undefined && WORLD.map.id.indexOf('route-') !== 0 ? !game.gateOpen(e.to) : WORLD.map.id === 'town' && e.to !== 'town' && !game.props.noGates && (e.to === 'peak' ? ((game.state.npc && game.state.npc.seals) || []).length < 4 : !game.gateOpen(e.to)),   // gates by fires (seal counts), with the old level rule kept for older saves
+      exitLocked: (e) => exitShut(WORLD.map.id, e),   // shut while its lamp has panes unlit (gates review 07); the old seal-count and level rules live on only in the one-time migration (gatesMigrate)
+      gateFx: gateFx,
       onAlert: () => { aggroT = Date.now(); musicLoop(); },
       critterLead: () => !!(game && game.state.caught.length && !window.__noFollower),   // you steer the critter; the human walks behind it
       follower: APP_FOLLOWER,
-      onLocked: (e) => { if (e.to === 'peak') { const q = WORLD.pos(); WORLD.line('Lashed shut.', q.x, q.y - 8); say('Lashed shut.'); } },   // a shut gate says nothing: its lamp is unlit (item 6, the drawing is package W's)
+      onLocked: () => {},   // a shut gate says nothing: its leaf is closed and its lamp has panes to light (gates review 07; "Lashed shut." gave way to the plaza's four-pane lamp)
       // sight challenges: only trainers you have never beaten (beaten ones wait for you to talk to them)
       canChallenge: (n) => !DEV.safe && !ACT.dueling() && !dlg && !open && !menuOpen && game.state.caught.length > 0 && !game.beatenToday(n.id) && ((game.state.npc && game.state.npc.cleared) || []).indexOf(n.id) === -1 && game.ladderReady(n),
       onSpotted: (n) => { if (!dlg && !open && !menuOpen) challenge(n); else WORLD.setPaused(open || menuOpen || !!dlg); },
-      onMap: (m) => { trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
+      onMap: (m) => { gatePass(m); wrenWalk = null; trailDir = {}; tending = null; carry = false; burn = {}; coralReset(); iceCells = []; stillT = 0; plank(m.name); setNear(null); applyDungeon(); applyGym(); applyLamp(); applyForge(); renderWeather(); if (game && !m.interior && !m.hall && (game.state.visited || []).indexOf(m.id) === -1) game.update({ visited: (game.state.visited || []).concat([m.id]) }); },
       onGrass: () => {},   // the grass two tiles from the door is the hint; nothing is said
       pos: saved ? { x: saved.x, y: saved.y } : null, map: saved && saved.map
     });
@@ -1751,6 +1813,6 @@ const APP = (() => {
     intro();
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);

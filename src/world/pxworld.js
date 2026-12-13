@@ -243,7 +243,7 @@ const PXW = (() => {
       for (let x = X + 4; x < X + Wd - 4; x += 12) R(x, Y + roofH - 3, 2, Hd - roofH + 2, '#9A7448');
       R(X + 4, Y + roofH + 6, Wd - 8, 2, '#9A7448');
       gymRoof(R, P, p, X, Y, Wd, roofH, ol);
-      const cx = X + Wd / 2; R(cx - 9, Y + 8, 18, 18, ol); R(cx - 8, Y + 9, 16, 16, '#F4EAD6'); R(cx - 5, Y + 12, 10, 10, col); R(cx - 2, Y + 15, 4, 4, '#FFFFFF');
+      const cx = X + Wd / 2; R(cx - 9, Y + 8, 18, 18, ol); R(cx - 8, Y + 9, 16, 16, '#F4EAD6'); R(cx - 5, Y + 12, 10, 10, col); if (MARKS[p.leader]) fireMark(R, p.leader, cx - 3, Y + 14, '#FFFFFF'); else R(cx - 2, Y + 15, 4, 4, '#FFFFFF');   // the fire's mark in the emblem, the same as on the gate panes
       const dx0 = p.door[0] * L + L - 9; R(dx0 - 1, Y + Hd - 19, 20, 19, ol); R(dx0, Y + Hd - 18, 18, 18, '#6B4626'); R(dx0 + 8, Y + Hd - 18, 2, 18, '#4A3020'); R(dx0 - 3, Y + Hd - 22, 24, 3, col);
       [[X + 10, Y + roofH + 10], [X + Wd - 18, Y + roofH + 10]].forEach(([bx, by]) => { R(bx - 1, by - 1, 10, 22, ol); R(bx, by, 8, 18, col); R(bx, by + 18, 3, 3, col); R(bx + 5, by + 18, 3, 3, col); R(bx + 3, by + 5, 2, 2, '#FFFFFF'); });
       [[X + 22, Y + roofH + 12], [X + Wd - 36, Y + roofH + 12]].forEach(([wx, wy]) => { R(wx - 1, wy - 1, 14, 12, ol); R(wx, wy, 12, 10, '#FFE08A'); R(wx + 6, wy, 1, 10, '#C9962A'); });
@@ -407,5 +407,8 @@ const PXW = (() => {
     };
     const out = {}; ['down', 'up', 'left', 'right', 'downright', 'downleft', 'upright', 'upleft'].forEach((d) => { out[d] = [0, 1, 2].map((f) => make(d, f)); }); return out;
   }
-  return { L, PAL, terrain, frames, bake, fill, baked, swayStamp, TREE, TUFT, FLOWER };
+  // the four fires' marks (gates review 07, point 3): 3 by 3 cells, so a pane or an emblem never tells two fires apart by colour alone (leaf, flake, flame, shell)
+  const MARKS = { wren: [[0, 0, 1], [0, 1, 1], [1, 1, 0]], glacia: [[1, 0, 1], [0, 1, 0], [1, 0, 1]], blaze: [[0, 1, 0], [0, 1, 1], [1, 1, 1]], coral: [[1, 1, 1], [1, 1, 1], [0, 1, 0]] };
+  const fireMark = (R, id, x, y, c, cell) => { const m = MARKS[id]; if (!m) return; const s = cell || 2; m.forEach((row, j) => row.forEach((v, i) => { if (v) R(x + i * s, y + j * s, s, s, c); })); };
+  return { L, PAL, terrain, frames, bake, fill, baked, swayStamp, TREE, TUFT, FLOWER, MARKS, mark: fireMark };
 })();
