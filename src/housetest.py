@@ -18,6 +18,15 @@ with sync_playwright() as p:
     texts=pg.evaluate("WORLD.map.objects.map(o=>o.text).concat((WORLD.allNpcs()[WORLD.map.id]||[]).flatMap(n=>n.lines)).join(' | ')")
     check(mid+': nothing is a tip, everything is something to look at', not any(w in texts.lower() for w in tipwords), texts[:160])
     check(mid+': every thing has a line', pg.evaluate("WORLD.map.objects.every(o=>o.kind==='momgift'||o.label||(o.text&&o.text.length>10))"))   # Mom's gift is taken, not looked at: it has no line by design; the home map and journal open their pages (they carry a label, not a line)
+  # full review 07, item 12: every room (Home, the Lab and the Watch's lobby too) has a path from the door to every thing in it, and no rug and no twin beds
+  rooms=pg.evaluate("Object.values(WORLD.MAPS).filter(M=>M.interior).map(M=>M.id)"); cut=[]; nobeds=[]
+  for mid in rooms:
+    pg.evaluate("(m)=>{WORLD.enter(m);WORLD.setPaused(false)}",mid); pg.wait_for_timeout(120)
+    R=set(tuple(int(v) for v in c.split(',')) for c in reach()); pos=pg.evaluate("WORLD.map.objects.map(o=>[o.x,o.y])")
+    if not all(any((x+dx,y+dy) in R for dx,dy in ((1,0),(-1,0),(0,1),(0,-1))) for x,y in pos): cut.append(mid)
+    if pg.evaluate("!!WORLD.map.rug || WORLD.map.grid.some(r=>r.indexOf('b')!==-1)"): nobeds.append(mid)
+  check('every room: a path from the door to every thing in it (%d rooms)' % len(rooms), len(rooms) >= 15 and not cut, cut)
+  check('no room has the template rug or twin beds', not nobeds, nobeds)
   # door texts agree with the inside
   doors=pg.evaluate("WORLD.MAPS.mossbrook.places.filter(p=>p.open==='house').map(p=>[p.id,p.text])")
   check('Clover\'s door: a kettle whistles, and nobody is said to be absent', any(i=='house-fennel' and 'kettle' in t.lower() and 'nobody' not in t.lower() for i,t in doors), doors)
