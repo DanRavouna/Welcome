@@ -491,3 +491,37 @@ Dan: "blocked path should have some quest to unlock them instead of just blockin
 - `adventure.js`: `ART.gatelamp` (panes filled from the left, the next pane filling from the bottom during the stay) and `GLOW.gatelamp`. `pxworld.js`: `PXW.MARKS` and `PXW.mark` (leaf, flake, flame, shell, 3 by 3 cells), also drawn in each gym emblem.
 - Tests: new `gatetest` (migration of an old level-4 save, no new road by level after it, panes per gate, far-side lamps, distinct marks, the stay timed against the clock, one fire lights one of two panes, leaving mid-stay saves nothing, the second fire opens it, a half-lit lamp across a reload, passing through, the silent Peak, the harbour lamp, the night of darkness, Wren). `p14` lights the north lamp before travelling (and checks it is shut before); `roundtriptest`'s fixture carries the migration marker. Snapshots accepted: p14, compattest, openingtest, gatetest.
 - Not judgeable from here: whether the 6 px marks read on a phone, how a 1.2 s pane feels, whether the shoulder flames read as flames, how the walk home after Glacia feels.
+
+## Full review build (Dec 2026)
+Branch `full-review`, spec `docs/full-review/07-agreed.md` (two directors, 19 ranked items). Dan: "go with whatever the directors say, do it all then submit a preview i can play before we build". Built as a branch preview; not merged to main.
+
+Where each item lives:
+- 1 shy critters: `TEMPER`, `WILD_LV`, `SHY_*` in data.js; drift in action.js (slower than walk speed). 2 keeps: `actKeep` in game.js (level and party join), `keptwalktest`.
+- 3 levels: the trainer table in app.js; object trainers carry `xpLv` (the old level, so XP per win is unchanged), `rt()` trainers use `RT_XP`; KO XP in action.js reads `duel.tr.xpLv || m.k.lv`. Team shapes: pike size 3; glacia and kiki stage 1; blaze stage 2; Hale `watchS: 38`; Coral keeps her five lamps (size 5).
+- 4 watches: `tr.watch`, night length `window.__nightS || o.tr.watchS || 30` in action.js.
+- 5 verbs: the ring pulses once per critter when a verb is ready (`vpulse`); the attack button returns to the quick slash after a verb.
+- 6 keepers: `KEEPER_AT` positions, `gymPaid:<id>` pays the first reward once, the lead's HP bar in the duel box (`.side .lead`), keeper foes spawn wider (`spawnDuelFoe` radii).
+- 7 night lights: per-arch `WIN` table in world.js draws house and Lab windows at night (Home has its own); the lantern halo is drawn over the tint at night/dusk in `lights()`; an unpaid glow (`m.short`) fades at the pick radius and the lantern gutters (`ACT.gutter()`, 1.6 s).
+- 8 trainers: `canChallenge` needs `n.ladder`; `canGlance` turns a trainer to you within 3 tiles; offer labels "Spar"/"Yes".
+- 9 numbers: no `c-lv`, no power in the basket, no fire tally or clue count in the journal, favour lines without counts.
+- 10 palettes split in pxworld.js. 11 trials: `leadType()`, `trialK()`; Coral's first lamp holds (`coralHeard`) for a Tide or Dusk lead. 12 rooms: `buildInterior` no rug, no twin beds; Watch lamps `wl1`/`wl2` at (6,2)/(9,2).
+- 13: `showTitle(then, {dark})` + `titleArt()` (crops PXW's town drawing around Home, multiplies to night, a vignette; the window is drawn lit or dark). `dawnTitle` at boot: lamp lit, `dayAt` before today, window not lit today. Wickling: `wickWoke` flag (touching the sill on the first lit day after the lamp), `companion()` -> `opts.companion` in world.js, `FOL2` trails 2.15 tiles back on the same trail; on a dark day it sleeps on the dark sill (`sleep: 1`). Old saves with Wickling kept keep it (no sleeper drawn). Dev "Wake Wickling".
+- 14: `trimStep`, `trimLive`, `TRIM_E = 3`, `TRIM_DAYS = 7`, `trim:<id>` = date string. A dark post you own after the lamp shows "Stay"; standing still within `CL_REACH` takes the flame over `CL_S`, one essence per third; with too little essence the flame stops at half and gutters, nothing is saved. Fern: `fern:shiny1` (+10), `fern:shiny3` (+20), `fern:secrets` (+40; Wickling woken counts).
+- 15 stuck chaser: walks home with `calmT` 6 s after 2 s without closing; stir ignores a critter with no straight line.
+- 16: canvas title, Pixelify type; by day the world comes up through dusk for a moment (`duskUntil`). "roll" words replaced: Spare Wick (the item, id `ticket` unchanged), "lights" on keep labels and settings, Rock Tumble (move), "Curls into a ball". The game's name is unchanged (Dan's call).
+- 17: 8 "someone" clauses cut (hull, chest, shells, tide row, soup house, forge, the Watch's two wall lamps); `telltest` caps them at 2 per region.
+- 18: `namewall` draws a smooth uncut place; at ladder step 5 the fresh cut appears there. Kindlemane's flavour is about the rail.
+- 19 music.js: `indoor` (Home, Lab), `town@dark` = bass + held chord, `dg-lamp@lit` ends on C quoting the town's first bar, `gateOpened` plays `light`.
+
+Duel balance (duelsim, mash bot, 100 trials each, after the sim fix; noise about +-10 points):
+| Band (party) | Trainers: win % |
+|---|---|
+| s1:5,1:4,1:3 | rowan 76, ivy 57, sorrel 49, wren 62 |
+| s2:8,1:7,1:6 | kai 49, pike 57, glacia 65 |
+| s2:11,2:9,1:9 | bram 58, kiki 57, elm 57, tamsin 75, juno 70, bastian 55, blaze 49 |
+| s3:14,2:12,2:11 | rafe 66, signe 59, mako 59, marlo 57, kolb 66, yara 56, brec 68, dross 70, ingot 73, pell 71, ione 52, sable 53, halvard 76, coral 35 (35 to 51 across runs) |
+| s3:17,3:15,2:14 | bex 61, odo 59, maren 53, reka 68, joran 70, dag 54, ash 58, keeper 60, hale 62 |
+
+The sim bug (it was on main too): `duelsim.py` picked the first NPC with a given id (Pell's shop, Odo's talk) and the `team` cache kept the starter's 0 HP between trials, so every trial after a loss stalled 200 s and counted as a loss. Fixed (prefers the dueling NPC; `ACT.simReset()` per trial). Every earlier duelsim number with a starter in `PARTY` was too low, including the directors' "1 to 14%" and "33 to 46%".
+
+Not verified: feel, tempo, sound and the phone; XP per minute for stays; the night windows and the title at real night by eye (the hooked screenshot stayed day); the door lanterns were not redrawn; item 12's statement object at the centre of each room was not built (it conflicts with the objects' own texts).

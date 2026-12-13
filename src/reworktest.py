@@ -9,7 +9,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={'width': 390, 'height': 844})
     pg.on('pageerror', lambda e: errs.append(str(e)))
     pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1200)
-    pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,xp:99999,essence:0,titles:[],seen:[],npc:{done:['fern'],beaten:{},cleared:[],seals:[]}}); DEV.safe=true; window.__noTransition=true; window.__noFollower=true; window.__tod='day'; window.__weather='clear'")
+    pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,xp:99999,essence:0,titles:['fern:shiny1','fern:shiny3','fern:secrets'],seen:[],npc:{done:['fern'],beaten:{},cleared:[],seals:[]}}); DEV.safe=true; window.__noTransition=true; window.__noFollower=true; window.__tod='day'; window.__weather='clear'")
     ess = lambda: pg.evaluate("APP.game.state.essence")
     def talk(id):
         pg.evaluate("(id)=>{const n=(WORLD.allNpcs()[WORLD.map.id]||[]).find(x=>x.id===id); APP.talk(n)}", id); pg.wait_for_timeout(150)
@@ -32,12 +32,16 @@ with sync_playwright() as p:
     e2 = ess(); t = talk('fern')
     check('24 reached pays 15', ess() - e2 == 15, [e2, ess(), t])
     # an old save already paid by the title is never paid twice
-    pg.evaluate("APP.game.update({titles:['explorer','collector','naturalist'],seen:Array.from({length:40},(_,i)=>i+1)})")
+    pg.evaluate("APP.game.update({titles:['explorer','collector','naturalist','fern:shiny1','fern:shiny3','fern:secrets'],seen:Array.from({length:40},(_,i)=>i+1)})")
     e3 = ess(); talk('fern')
     check('a save paid by the old titles is not paid again', ess() == e3, [e3, ess()])
     pg.evaluate("APP.game.update({seen:Array.from({length:48},(_,i)=>i+1)})")
     e4 = ess(); t = talk('fern')
     check('all 48 pays the last 40 once', ess() - e4 == 40 and 'Every name' in t, [ess() - e4, t])
+    # full review item 14: the page keeps going past 48 (what shines), paid once in person
+    pg.evaluate("APP.game.update({shinies:[APP.game.state.caught[0].seed],titles:APP.game.state.titles.filter(t=>t!=='fern:shiny1')})")
+    e5 = ess(); t = talk('fern'); check('past 48: the first shine pays 10 once, in person', ess() - e5 == 10 and 'shines' in t, [ess() - e5, t])
+    e6 = ess(); talk('fern'); check('past 48: not paid twice', ess() == e6)
     check('no title is earned by keeping any more', pg.evaluate("APP.game.titleGains({caught:APP.game.state.caught.concat([{seed:77,stage:1,lv:1}])}).length") == 0)
 
     # Mom's table: each morning until the fourth fire, then empty

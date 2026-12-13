@@ -5,5 +5,5 @@ no seals -> still in town: town | toast:
 tower door label: Fish
 peak music: town
 back down -> map: town | arrived near trail: [#...]
-aggro music during alert: spotted | during challenge dialog: ['spotted', True]
+aggro music during alert: town | during challenge dialog: ['town', False]
 errors: none

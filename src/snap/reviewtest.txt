@@ -16,4 +16,11 @@ ok Orlen and Hale are watches (kept by lasting until dawn) | {'hale': True, 'kee
 ok the wheel puts the verb nearest the thumb resting below the button, quick farthest | [['quick', #, #], ['heavy', #, #], ['guard', #, #], ['verb', #, #]]
 ok the pocket offers "Go home" for a walker when two or more walk
 ok "Go home": it leaves the walkers, is still kept, and walks off toward Sproutvale | {'party': [#...], 'walk': [#...], 'kept': True}
+ok item #: a glow you cannot pay for is marked short as it gathers | [[#, 'gather', True, #, #]]
+ok item #: standing by it, it fades instead of being kept (no price shown) | [[[#, 'fade', True, #, #]], [#, '-', None, #, #]]
+ok item #: the lantern gutters over real time while the light fades (its flame height changes frame to frame) | [#...]
+ok item #: with a Moss lead the bed grows a stage in about # + #/# s (# to # s; # s with no lead) | #
+ok item #: with an Ember lead a fed fire burns #% longer (about # left after # s; # with no lead) | [#...]
+ok item #: with a Frost lead the ice ring is one tile wider (ice forms two tiles out) | #
+ok item #: with a Tide lead, the first time, the next lamp glows faintly while Coral listens (round # only) | ['listen', #, {'#': #}]
 ok no page errors | []

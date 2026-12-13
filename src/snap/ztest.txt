@@ -61,7 +61,7 @@ map in-lab {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'pl
 map in-tower {'grass': '0/0', 'rare': '0/0', 'exitsOk': True, 'signsOk': True, 'placesOk': True}
 trips: [['town->frost path', 'sign'], ['now in', 'frost'], ['frost->town path', 'sign'], ['back in', 'town'], ['town->ember path', 'sign'], ['now in', 'ember'], ['ember->town path', 'sign'], ['back in', 'town'], ['town->moss path', 'none'], ['now in', 'moss'], ['moss->town path', 'none'], ['back in', 'town'], ['town->tide path', 'none'], ['now in', 'tide'], ['tide->town path', 'none'], ['back in', 'town']]
 grass encounter: {'open': True, 'enc': 'Frost Peaks', 'type': 'Volt'}
-encounter buttons: ['Frost Peaks', 'Let it go', 'Keep (1 roll)']
+encounter buttons: ['Frost Peaks', 'Let it go', 'Keep (1 light)']
 no roll button in encounter: True | seed tool hidden: True
 after keep: ['Back to exploring', 'Kept'] kept= 1
 closed: True encounter cleared: None

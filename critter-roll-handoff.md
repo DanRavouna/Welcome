@@ -39,6 +39,27 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - Fern's word on the basket: the first time you keep a second critter, Fern says once where it sleeps ("It’ll sleep in the basket at the Lab."), so the basket is met as a place someone told you about before you go to it (Dan, Dec 2026: nothing pointed to it).
   - No Bag page: a thing you carry is offered where it is used (the lure and the charm at the cast, a ticket where the light runs out).
   - The shop as a conversation: a keeper is a person who knows you, not a price list; from two fires they give what you need, from four they only talk, because you no longer need it (the shelf at home holds it).
+- **The full review (Dec 2026, branch `full-review`, `docs/full-review/07-agreed.md`, 19 items; built as a preview, not on main until Dan plays it):**
+  - 1 Shy critters: the rare thing comes to the one who stays; a shy critter drifts to you while you stand still (slower than you walk), and a blow is no longer the way to every keep.
+  - 2 The keep walks with you: what you keep keeps its level and comes along, so keeping is never a step back.
+  - 3 The curve: the road gets harder as you go, never the reverse; trainer levels are a tuning knob, XP is still paid at the old levels (`xpLv`).
+  - 4 Orlen and Hale: the last two are watches you keep until dawn (`watch`, `watchS`), not walls you break.
+  - 5 The verbs: what your critter can do is shown when it can do it (the ring pulses once), and using it costs nothing after.
+  - 6 The keepers: a keeper lets you go and then spars in her own voice; she never fights you for what she already gave.
+  - 7 Night and the day's light: at night the lights you keep are the lights you see (windows, the lantern over the tint); a keep you cannot pay for fades and the lantern gutters, with no price shown.
+  - 8 Trainers: people look up when you pass and wait to be spoken to; nobody stops you.
+  - 9 Numbers: the tender moments carry no counters, prices or tips.
+  - 10 The cold coasts: Glacier Coast and the Reef Causeway look like the places they are.
+  - 11 The trials: each fire is tended more easily with the critter of its own kind leading (Moss/Bloom at Wren's beds, Ember/Volt at Blaze's braziers, Frost/Stone at Glacia's pool, Tide/Dusk at Coral's lamps).
+  - 12 Rooms: each house is its own room, not a template; the Watch's lamps stand by the stair.
+  - 13 The ending answered: after the lamp, the first load of each day opens on Home with its window dark, and you light it; Wickling is never kept by a new save, it sleeps on the sill and walks with you on the days you light the window.
+  - 14 Essence after the lamp: what you gathered becomes light; staying by a dark post of yours draws essence into it and it burns for a week (half and guttering if you have too little); Fern's page keeps going past 48.
+  - 15 The stuck chaser: a critter that cannot reach you goes home, so the rare grass is never kept silent by a wall.
+  - 16 The title: the title is the game's own Home at night in the game's own type; the daily resource is light, never a roll.
+  - 17 Someone: the world shows the tending instead of saying "someone" (at most twice per region).
+  - 18 The Arena: one smooth place on the rail waits uncut until you climb the top step (the empty seat met first here); Kindlemane knows the rail, not the crowd.
+  - 19 Music: Home and the Lab keep the village's tune low indoors; the dark window leaves only bass and a held chord; the gate's last pane and the great lamp sound the same light, and the lamp's loop comes home on C.
+  - Not built (Dan's calls): the successor at dawn (item 13, and the walk along trimmed posts in item 14), walker slots by trainer level, the game's name. Details and the duel tables: archive, "Full review build (Dec 2026)".
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")

@@ -8,7 +8,7 @@ ok UI rework: the shop sells no Rare Charm
 bag: {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #} | essence left: # | charm sold: False
 battle screen gone: True
 charm active: # | Rare Charm set for your next # casts.
-ticket in test mode -> Test mode already gives unlimited rolls. Keep the ticket for later.
+ticket in test mode -> Test mode already gives unlimited light. Keep the wick for later.
 ticket real mode: used # -> # | tickets {'day': '<date>', 'count': #}
 charm on # encounters (rare odds?): [True, True, True, False] | charm left: #
 after reload: party [#...] | bag {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #}

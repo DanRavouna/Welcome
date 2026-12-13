@@ -78,9 +78,15 @@ with sync_playwright() as p:
   check('the post further up the road, not passed yet, is still dark', not pg.evaluate("(id)=>!!APP.game.state.adv.flags['own:'+id]", lamps[1]))
   if REV:   # after the lamp, a post you keep burns only on a day you lit the window
     pk=lambda: pg.evaluate("(id)=>{const o=WORLD.objects.find(q=>q.id===id);return APP.objState(o).k}", l)
+    pg.evaluate("WORLD.setPos(2*32,2*32)")   # away from it: standing beside a dark post of yours trims it (full review item 14)
     pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{homeLit:'never'})})})"); pg.wait_for_timeout(1500); k0=pk()
     pg.evaluate("APP.game.update({adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{homeLit:new Date().toDateString()})})})"); pg.wait_for_timeout(1500); k1=pk()
     ck('review copy: a post you keep is dark on a day the window is not lit, and burns on a day it is', k0<0.1 and k1>0.9, [k0,k1])
+    # full review item 14: on a dark day, staying beside the post draws essence into it and it burns for the week
+    pg.evaluate("APP.game.update({essence:10,adv:Object.assign({},APP.game.state.adv,{flags:Object.assign({},APP.game.state.adv.flags,{homeLit:'never'})})})"); pg.wait_for_timeout(1500)
+    at(l); pg.evaluate("WORLD.input.jx=0;WORLD.input.jy=0"); pg.wait_for_timeout(3600)
+    tr=pg.evaluate("(id)=>APP.game.state.adv.flags['trim:'+id]", l); pg.evaluate("WORLD.setPos(2*32,2*32)"); pg.wait_for_timeout(1500)
+    ck('item 14: a stay trims the dark post (3 essence, dated), and it burns with the window dark', tr==pg.evaluate("new Date().toDateString()") and pg.evaluate("APP.game.state.essence")==7 and pk()>0.9, [tr, pg.evaluate("APP.game.state.essence"), pk()])
   # the returned things on Tide Shore, by the water and away from the moored knot
   z=pg.evaluate("WORLD.MAPS.tide.objects.filter(o=>o.id.startsWith('z-')).map(o=>[o.id,o.x,o.y])")
   r=dict((a,(x,y)) for a,x,y in z)
