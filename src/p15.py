@@ -12,6 +12,7 @@ with sync_playwright() as p:
     REV=pg.evaluate("APP.build")=='review'   # the review copy no longer sells the Roll Ticket (11's item 7: a day holds what it holds); held tickets still work
     pg.evaluate("APP.game.update({caught:[{seed:12,stage:1},{seed:30,stage:2},{seed:45,stage:1},{seed:77,stage:1}], essence:40})")
     # party overlay
+    pg.evaluate("APP.game.update({xp:200})")   # trainer level 3: three walker slots (full review round 2)
     pg.evaluate("APP.openPanel('party')"); pg.wait_for_timeout(200)   # the Lab basket opens it (UI rework phase 7)
     for s in [30,12,45,77]:
         btn=pg.locator(f'[data-toggle="{s}"]')

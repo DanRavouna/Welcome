@@ -7542,7 +7542,7 @@ const APP = (() => {
     const st = game.state, party = game.partySeeds();
     const power = (k) => k.stats.reduce((x, q) => x + q.value, 0);
     const rows = st.caught.map((e) => ({ e, k: game.make(e.seed, e.stage) })).sort((p, q) => { const ip = party.indexOf(p.e.seed), iq = party.indexOf(q.e.seed); return (ip === -1 ? 9 : ip) - (iq === -1 ? 9 : iq) || power(q.k) - power(p.k); });
-    $('pt-count').textContent = party.length + '/3 in party';
+    $('pt-count').textContent = party.length + '/' + Math.max(game.walkSlots(), party.length) + ' in party';
     $('pt-list').innerHTML = !rows.length ? '<p class="bk-p">Keep a critter first. Your party is chosen from your Dex.</p>' : rows.map(({ e, k }) => {
       const pos = party.indexOf(e.seed), inP = pos !== -1;
       return '<div class="prow' + (inP ? ' inp' : '') + '"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="60" height="52">' +
