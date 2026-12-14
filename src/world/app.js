@@ -221,7 +221,7 @@ const APP = (() => {
   function renderCard() {
     const c = placeCard(mapSel);
     $('wm-info').innerHTML = '<div class="wmi-text"><b>' + c.name + '</b>' + c.lines.map((l) => '<span>' + l + '</span>').join('') + (c.wx ? '<span class="wx">' + c.wx + '</span>' : '') + (c.status && !c.travel ? '<span class="' + (c.status === 'You are here' ? 'you' : 'lk') + '">' + c.status + '</span>' : '') + '</div>' +
-      (c.travel ? '<button data-travel="' + mapSel + '">Travel here</button>' : '');
+      (c.travel ? '<button data-travel="' + mapSel + '">Go there</button>' : '');
   }
   function mapSelect(id) { mapSel = id; renderLayout(); renderCard(); }
   function renderMap() {

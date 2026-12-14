@@ -359,6 +359,16 @@ html.still #sbase{transition:none}
 #screen [style*="background: #1E2A4A"]{background:var(--ink)!important}
 #screen [style*="linear-gradient(90deg, #4B4FE0"]{background:var(--wood)!important}
 #screen h1,#screen h2,#screen nav span,#screen button{font-family:var(--px)!important}
+/* menu review 07, item 16: what you have kept is written in ink on paper, not lit on glass (the page as well as the book and the map); gold is only for kept light */
+#screen .pagecard{background:var(--sheet)!important;border:3px solid var(--ink)!important;color:var(--ink)!important}
+#screen .pagecard [style*="color: #C9D6F2"],#screen .pagecard [style*="color: #E6ECF7"],#screen .pagecard [style*="color: #FFD86B"],#screen .pagecard [style*="color: #FFFFFF"],#screen .pagecard h2,#screen .pagecard summary{color:var(--ink)!important;text-shadow:none!important}
+#screen .pagecard [style*="background: rgba(255,255,255,0.06);"],#screen .pagecard [style*="background: rgba(255,255,255,0.1);"]{background:transparent!important;border:2px solid var(--ink)!important}
+#screen .pagecard [style*="background: rgba(255,255,255,0.16);"]{background:rgba(43,30,18,.14)!important}
+#screen .pagecard .leadbar{border-color:rgba(43,30,18,.45)!important}
+#screen .pagecard span[style*="#FFF3B0"]{background:var(--sheet)!important;color:var(--ink)!important;border:2px solid var(--ink)}
+#screen [style*="rgba(14,26,56,0.78)"]:not(.pagecard){background:var(--sheet)!important;color:var(--ink)!important;border:3px solid var(--ink)!important}
+#wm-canvas{filter:sepia(.6) saturate(.75)}
+.wm-info{flex-wrap:wrap}.wm-info .wmi-text{flex:1 1 100%}.wm-info button{width:100%;border-radius:0;background:var(--ink);color:var(--sheet);font-family:var(--px)}
 /* Larger text and High contrast now reach the HUD too (they stopped at the overlays) */
 html.bigtext .top,html.bigtext #act-label,html.bigtext #atk-label,html.bigtext #toast,html.bigtext #duel{zoom:1.2}
 html.hc{--paper:#FFFFFF;--paper2:#FFFFFF;--sheet:#FFFFFF;--rule:#000000;--ink:#000000;--ink2:#1A1A1A}

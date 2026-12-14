@@ -823,8 +823,8 @@ class Component extends Base {
       k.isNew = uns.indexOf(e.seed) !== -1; k.ringed = rng.indexOf(e.seed) !== -1;   // UI rework phase 3: its page waits with a "new" mark; a first-ever species is ringed in its type colour until looked at
       k.open = () => { this.setState({ selected: e.seed, armed: false, reveal: 0 }); if (k.isNew || k.ringed) this.update({ unseen: uns.filter((x) => x !== e.seed), ring: rng.filter((x) => x !== e.seed) }); };
       k.isMythic = k.rarity === 'Mythic';
-      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#F5C542' : '#1E2A4A');
-      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : (k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none');
+      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#8A5A34' : '#1E2A4A');   /* menu review 07, item 16: gold is only for kept light */
+      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : 'none';
       k.medalScale = e.stage === 1 ? 0.44 : 0.38; // evolved forms are wider (wings), so the round card shows them a little smaller
       return k;
     });
