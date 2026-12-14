@@ -64,6 +64,29 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - Door lanterns: in the cold and by the sea, every door keeps a lamp, and at night you see it kept.
   - Room centrepieces: each room is its one thing first; its statement object stands at the centre, drawn at two tiles.
   - Not built: the game's name stays (Dan's call). Details and the duel tables: archive, "Full review build (Dec 2026)".
+- **The menu review** (Dec 2026; Dan: "run a similar review ... for the menu features", then "ask them until they come to a decision"; the agreed plan is `docs/menu-review/07-agreed.md`, built on branch `menu-review`). One Meaning per item:
+  - 1 The keepers' help: a keeper who gives what you need is someone who knows you, not a counter that never empties (once a day per keeper, fills to 2 Potions and 1 Super).
+  - 2 In a duel you are with the one who fights for you; the rest waits (the portrait does nothing).
+  - 3 Letting go: a critter you let go walks back to where it came from, and it can come back; the one who walks with you last stays.
+  - 4 The HUD draws only what the moment needs; you are the portrait, not a number.
+  - 5 The hand that closes a page does not close the house (Back closes the top page).
+  - 6 What the sea gives back lands at your feet, and you keep it the way you keep anything: by staying.
+  - 7 Growing is being tended while you grow: the light you gathered settles into the one who walks with you while you stay beside it.
+  - 8 What you carry is a light and the ones who walk with you, each with how far they can still go.
+  - 9 Help that knows when it is needed; the one tool for reaching what you have not met is bought from someone who now keeps their own way.
+  - 10 Who sleeps at home is drawn there, and choosing who walks with you is a swap, never a closed door.
+  - 11 Today's keep stays at your heels while you are still here, and you choose by stopping.
+  - 12 The house is the menu: what you keep lives at home; away from home you carry only who walks with you.
+  - 13 The fires are seen where they burn, not counted on a page of records.
+  - 14 You keep your own light burning so you can keep what came to you.
+  - 15 What you find was left for you by someone; you are told what it is, not what it is worth.
+  - 16 What you have kept is written in ink on paper, not lit on glass; gold is only for kept light.
+  - 17 The menus speak like the people of the game, and never recite a rule.
+  - 18 Nothing in the house is a screen from a game that is gone.
+  - 19 Home keeps what the keepers kept, and you are the one who takes it from the shelf.
+  - 20 The fires you were trusted with are seen together over your own door.
+  - 21 A page remembers more than the first day, the way you remember who walked with you.
+  - 22 A friend who is down rests; it is not crossed out.
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")

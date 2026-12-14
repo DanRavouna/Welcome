@@ -356,7 +356,7 @@
     <sc-if value="{{showDetail}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; gap: 10px">
         <button onClick="{{release}}" style="flex: 1; height: 56px; border: 1.5px solid #FF8A7A; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: #FFFFFF; background: {{releaseBg}}; backdrop-filter: blur(10px)">{{releaseLabel}}</button>
-        <button onClick="{{evolve}}" disabled="{{cannotEvolve}}" style="flex: 1; height: 56px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: {{evolveFg}}; background: {{evolveBg}}; backdrop-filter: blur(10px)">{{evolveLabel}}</button>
+        <button onClick="{{evolve}}" disabled="{{cannotEvolve}}" style="display: {{evolveShow}}; flex: 1; height: 56px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: {{evolveFg}}; background: {{evolveBg}}; backdrop-filter: blur(10px)">{{evolveLabel}}</button>
       </div>
     </sc-if>
 

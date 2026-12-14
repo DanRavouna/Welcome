@@ -304,6 +304,25 @@ button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices butt
 #portrait{display:block;width:54px;height:54px;image-rendering:pixelated}
 .lvchip{height:22px;padding:0 6px;margin-top:3px;position:relative;font-family:var(--px);font-weight:700;font-size:13px}
 #c-esschip[hidden]{display:none}
+#c-lv[hidden]{display:none}
+.prow-open{display:flex;align-items:center;gap:8px;flex:1;min-width:0;min-height:44px;border:0;background:transparent;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:0}
+.prow.pfree{min-height:52px;border:2px dashed var(--rule)}.prow.pwait{outline:3px solid var(--ink)}
+#dlg-choices .csub{display:block;font-family:var(--rd,inherit);font-weight:400;font-size:13px;line-height:1.25;margin-top:2px;opacity:.85;text-align:left}
+/* menu review 07, item 8: the pocket's head is the portrait with the level small under it, and the lantern with what you carry */
+.pold[hidden],#m-wick[hidden]{display:none}
+.pava{display:flex;flex-direction:column;align-items:center;gap:2px;flex:none}.plv{font-family:var(--px);font-size:13px;color:var(--ink2)}
+.plant{display:flex;align-items:center;gap:8px;min-width:0;flex:1}#m-lant{width:24px;height:36px;image-rendering:pixelated;flex:none}
+.mcarry{display:flex;flex-wrap:wrap;gap:4px 8px;margin-top:3px}.mcarry:empty{display:none}.mcarry .cm{display:inline-flex;align-items:center;gap:2px;font-family:var(--px);font-size:13px;color:var(--ink)}
+.mcarry .cm i{display:inline-block;width:9px;height:11px;border:2px solid var(--ink)}
+#m-wick{margin-top:4px;min-height:44px}
+.walker{display:grid;grid-template-columns:48px minmax(0,1fr);gap:4px 8px;align-items:center}
+.walker .wn{min-width:0}.walker .wl{font-family:var(--px);font-size:13px;color:var(--ink2)}
+.walker .hb{display:block;width:72px;height:8px;border:2px solid var(--ink);margin-top:3px;background:var(--sheet)}.walker .hb i{display:block;height:100%}
+.walker .wb{grid-column:1 / -1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.walker .wb .pbtn{width:100%;min-width:0}.walker .wb .gap{min-height:44px}
+.walker.down img{transform:rotate(90deg);opacity:.5}
+.pbtn.armed{background:#8A2A1E;color:#fff;border-color:#8A2A1E}
+#b-menu.locked{opacity:.45;filter:grayscale(1)}
 #c-lamp{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;padding:0;border:0}   /* phase 5: the lamp chip goes (the lantern carries the light); its words stay for screen readers */
 .mlight{display:block;font-family:var(--px);font-weight:700;font-size:13px;color:var(--ink)}
 #toast{pointer-events:none}   /* news never takes a touch: the joystick under it must still work */
@@ -404,8 +423,8 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
   </div>
   <div id="party" role="dialog" aria-modal="true" aria-labelledby="party-title" hidden class="ovl">
     <div class="wm-panel">
-      <div class="wm-head"><h2 id="party-title">Party</h2><button id="party-close" aria-label="Close party"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-      <p class="bk-p">Pick up to 3 critters. Your lead starts each battle; the others step in when it faints, or when you switch.</p><p class="bk-p" id="pt-count"></p>
+      <div class="wm-head"><h2 id="party-title">The basket</h2><button id="party-close" aria-label="Close the basket"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
+      <p class="bk-p" id="pt-count" hidden></p>
       <div id="pt-list" class="plist"></div>
     </div>
   </div>
@@ -494,15 +513,17 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
     <div class="mwrap">
       <div class="mpanel">
         <div class="prof">
-          <span class="ava" aria-hidden="true"><canvas id="m-ava" width="16" height="10"></canvas></span>
-          <span class="pn"><b id="m-title">Rookie</b><span id="m-light" class="mlight"></span><span id="m-sync" class="msync"></span></span>
-          <span class="lvr" aria-label="Trainer level"><span class="lvn" id="m-lv">1</span><span class="lvb"><i id="m-xp"></i></span></span>
+          <span class="pava"><span class="ava" aria-hidden="true"><canvas id="m-ava" width="16" height="10"></canvas></span><span class="plv" id="m-lvs">Lv 1</span></span>
+          <span class="plant"><canvas id="m-lant" width="12" height="18" aria-hidden="true"></canvas><span class="pn"><span id="m-light" class="mlight"></span><span id="m-carry" class="mcarry"></span><button class="pbtn" id="m-wick" hidden>Trim the wick</button></span></span>
+          <span class="pold" hidden><b id="m-title">Rookie</b><span id="m-sync" class="msync"></span><span class="lvr"><span class="lvn" id="m-lv">1</span><span class="lvb"><i id="m-xp"></i></span></span></span>
         </div>
         <div class="mgrid" id="m-grid"></div>
       </div>
       <div class="rail">
         <button id="m-close" aria-label="Close menu"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button>
         <button id="m-sound" aria-label="Sound effects" aria-pressed="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 0 1 0 6"></path><path id="m-sound-off" d="M3 3l18 18" display="none"></path></svg></button>
+        <button id="m-save" aria-label="Save"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"></path></svg></button>
+        <button id="m-set" aria-label="Settings"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"></path></svg></button>
       </div>
     </div>
   </div>

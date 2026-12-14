@@ -275,10 +275,38 @@ const ACT = (() => {
   const KW_FORM_S = 0.4, KW_NAME_S = 1.5, KW_WITH_S = 3, KW_LEAVE_S = 2.4, KW_SPD = 96;
   function keptWalker(m, e, joined) {
     const calm = !!(H.still && H.still());
-    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? 'name' : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm, joined: !!joined });
+    // menu review 07, item 11: a keep that finds every walker slot full does not turn home; it trails you until the map changes (at most TRAIL_MAX; a third sends the oldest home)
+    const trail = !joined && !m.noTrail;
+    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? (trail ? 'trail' : 'name') : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm, joined: !!joined, trail: trail, at: performance.now() });
+    if (trail) capTrail(e);
+  }
+  const TRAIL_MAX = 2;
+  function capTrail(e) {
+    const tr = KW.filter((w) => w.trail && !w.gone && w.ph !== 'leave').sort((a, b) => a.at - b.at);
+    while (tr.length > TRAIL_MAX) { const w = tr.shift(); w.trail = false; w.ph = 'leave'; w.leaveT = 0; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * e.TS; }
+  }
+  // "Walk with <name>": the trailing keep nearest to you, only while you stand still and nothing fights you
+  function trailNear() {
+    const e = lastEnv; if (!e || duel || !e.FOL || (typeof WORLD !== 'undefined' && WORLD.moving && WORLD.moving())) return null;
+    if (E.some((m) => !m.duel && (m.mode === 'chase' || m.tele > 0 || m.dash > 0))) return null;
+    const o = heroPos(); let best = null, bd = 1e9;
+    KW.forEach((w) => { if (!w.trail || w.ph !== 'trail') return; const d = Math.hypot(w.x - o.x, w.y - o.y); if (d < bd) { bd = d; best = w; } });
+    return best ? { seed: best.k.seed, name: best.k.name } : null;
+  }
+  // one tap swaps: the trailing keep walks with you, the walker it replaces joins the trail where it stood
+  function trailSwap(seed, outK) {
+    const w = KW.find((q) => q.trail && q.k.seed === seed); if (!w) return false;
+    if (outK) { w.k = outK; w.t = KW_NAME_S; w.at = performance.now(); } else w.gone = true;
+    return true;
   }
   // "Go home" from the pocket (full review 07, item 2): the critter walks off the map toward Sproutvale, as a kept critter does
   function sendHome(k) { const e = lastEnv; if (!e || !k || !e.FOL) return false; const o = heroPos(); KW.push({ k: k, x: o.x + 18, y: o.y + 4, t: KW_FORM_S, ph: 'with', withT: KW_WITH_S, leaveT: 0, fdir: 'down', side: 1, calm: false }); return true; }
+  // letting go on the road (menu review 07, item 3): the critter walks off away from you, the leave walk (at most KW_LEAVE_S); Reduce motion: its name fades in place
+  function letGo(k) {
+    const e = lastEnv; if (!e || !k || !e.FOL) return false; const o = heroPos(), f = DIRS[e.FOL.dir] || DIRS.down, calm = !!(H.still && H.still());
+    const x = o.x + 18, y = o.y + 4; KW.push({ k: k, x: x, y: y, t: 0, ph: calm ? 'name' : 'leave', withT: 0, leaveT: 0, fdir: 'down', side: 1, calm: calm, hx: x - f[0] * 10 * e.TS + 0.01, hy: y - f[1] * 10 * e.TS });
+    return true;
+  }
   function stepKept(e, dt) {
     if (!KW.length) return;
     const o = heroPos(), TS = e.TS;
@@ -290,10 +318,13 @@ const ACT = (() => {
       if (w.ph === 'with') {   // a step behind and beside the one you walk with
         const f = DIRS[e.FOL.dir] || DIRS.down; tx = o.x - f[0] * TS * 0.9 + (-f[1]) * TS * 0.8 * w.side; ty = o.y - f[1] * TS * 0.9 + f[0] * TS * 0.8 * w.side;
         w.withT += dt; if (w.withT >= KW_WITH_S && w.joined) { w.gone = true; return; }   // it walks with you now (one of your walkers): it joins them
+        if (w.withT >= KW_WITH_S && w.trail) { w.ph = 'trail'; return; }   // no slot was free: it stays at your heels (item 11)
         if (w.withT >= KW_WITH_S) { w.ph = 'leave'; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * TS; return; }   // it turns for home on the next frame
+      } else if (w.ph === 'trail') {   // behind the walkers, in a short line
+        const f = DIRS[e.FOL.dir] || DIRS.down, idx = KW.filter((q) => q.ph === 'trail').indexOf(w); tx = o.x - f[0] * TS * (1.9 + idx * 0.95) + (-f[1]) * TS * 0.35 * (idx % 2 ? 1 : -1); ty = o.y - f[1] * TS * (1.9 + idx * 0.95) + f[0] * TS * 0.35 * (idx % 2 ? 1 : -1);
       } else { tx = w.hx; ty = w.hy; spd = KW_SPD * 0.8; w.leaveT += dt; if (w.leaveT >= KW_LEAVE_S) w.gone = true; }
       const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
-      if (d > 3) { const s = Math.min(d, spd * dt); w.x += dx / d * s; w.y += dy / d * s; w.fdir = dir8(dx, dy); w.moving = true; } else { w.moving = false; if (w.ph === 'with') w.fdir = e.FOL.dir || w.fdir; else w.gone = true; }   // leaving: at the exit it has gone through (a tile past the edge, out of sight)
+      if (d > 3) { const s = Math.min(d, spd * dt); w.x += dx / d * s; w.y += dy / d * s; w.fdir = dir8(dx, dy); w.moving = true; } else { w.moving = false; if (w.ph === 'with' || w.ph === 'trail') w.fdir = e.FOL.dir || w.fdir; else w.gone = true; }   // leaving: at the exit it has gone through (a tile past the edge, out of sight)
     });
     KW = KW.filter((w) => !w.gone);
   }
@@ -400,7 +431,8 @@ const ACT = (() => {
     mapId = e.M.id; E = []; PR = []; OFF = []; FX = []; st.calm = 0; st.swapIn = null;
     if (o.tr.watch) Object.keys(team).forEach((sd) => { const c = team[sd]; if (c && c.side) c.side.hp = c.side.max; });   // the keeper's watch starts at full HP
     if (o.tr.tower && H.sfx) H.sfx('knock');   // the visitor comes in with a knock, before the night's track
-    if (H.bag) { const b = H.bag() || {}; if (b.ward > 0 && H.useBag && H.useBag('ward')) { hero.ward = ITEM_FX.ward.hits; num(heroPos().x, heroPos().y - 34, 'Warded', '#DCEFF8'); } if (b.whet > 0 && H.useBag && H.useBag('whet')) { hero.boost = ITEM_FX.whet.mult; num(heroPos().x, heroPos().y - 48, 'Sharpened', '#FFD86B'); } }   // a Frost Ward or a Whetstone in the bag is used for you at the start (no button)
+    /* menu review 07, item 9: a Ward and a Whetstone are used for you only when the rival is at or above your lead's level */
+    if (H.bag && (o.tr.lv || 1) >= ((hero && hero.k && hero.k.lv) || 1)) { const b = H.bag() || {}; if (b.ward > 0 && H.useBag && H.useBag('ward')) { hero.ward = ITEM_FX.ward.hits; num(heroPos().x, heroPos().y - 34, 'Warded', '#DCEFF8'); } if (b.whet > 0 && H.useBag && H.useBag('whet')) { hero.boost = ITEM_FX.whet.mult; num(heroPos().x, heroPos().y - 48, 'Sharpened', '#FFD86B'); } }   // a Frost Ward or a Whetstone in the bag is used for you at the start (no button)
     if (o.party) {
       o.party.forEach((sd) => { const k = H.kOf(sd); if (k) { const side = sideFor(k); if (o.hp && o.hp[sd] !== undefined) side.hp = Math.max(0, Math.min(side.max, o.hp[sd])); } });
       const lk = lead(); if (!lk || o.party.indexOf(lk.seed) === -1 || team[lk.seed].side.hp <= 0) { const alive = o.party.find((sd) => team[sd] && team[sd].side.hp > 0); if (alive) H.setLead(alive); }
@@ -435,12 +467,20 @@ const ACT = (() => {
     if (H.onKill && hero) H.onKill(m.k, hero.k, true);
     m.mode = 'leave'; m.leaveT = 2.4; m.shy = false;
   }
+  let quietOn = false;   // a quiet place drawing only a catch from the water and the kept walkers
   function step(e) {
-    on = false; lastEnv = e;
+    on = false; quietOn = false; lastEnv = e;
     armed = false;
     if (!enabled() || !e.fol || (e.M.interior && !e.M.duelHall)) { /* the Watch's lobby is the one room a duel runs in */ VFX.clear(); if (duel) abortDuel(''); if (E.length) { E = []; FX = []; PR = []; OFF = []; mapId = ''; VFX.clear(); } if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }
     mkHero(); if (!hero) return; armed = true;
-    if (!wildOk(e) && !duel) { VFX.clear(); if (E.length) { E = []; FX = []; PR = []; OFF = []; } mapId = ''; if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }   // a quiet place (city, cave): nothing roams here
+    if (!wildOk(e) && !duel) {   // a quiet place (city, cave): nothing roams here; only a catch from the water gathers at your feet (menu review 07, item 6)
+      if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; }
+      if (mapId !== e.M.id) { VFX.clear(); E = []; FX = []; PR = []; OFF = []; KW = []; mapId = e.M.id; } else if (E.some((m) => !m.bank)) { E = E.filter((m) => m.bank); FX = []; PR = []; }
+      quietOn = !!(E.length || KW.length); if (!quietOn) return;
+      const dt = e.dt; stillT = (typeof WORLD !== 'undefined' && WORLD.moving && WORLD.moving()) ? 0 : stillT + dt;
+      stepKept(e, dt); E.slice().forEach((m) => stepDown(m, e, dt)); return;
+    }
+    quietOn = false;
     on = true; const dt = e.dt, g = H.game(); stillT = (typeof WORLD !== 'undefined' && WORLD.moving && WORLD.moving()) ? 0 : stillT + dt;
     if (mapId !== e.M.id) { reset(e); KW = []; }
     stepKept(e, dt);
@@ -510,7 +550,7 @@ const ACT = (() => {
     FX = FX.filter((x) => x.t < (x.life || (x.k === 'slash' ? 0.22 : (x.k === 'num' ? 0.8 : (x.k === 'wake' ? 0.7 : 0.5)))));
   }
   function items(e) {
-    if (!on) return [];
+    if (!on && !quietOn) return [];
     const out = E.map((m) => ({ y: m.y, fn: (c) => {
       const x = e.snap(m.x - e.cx), y = e.snap(m.y - e.cy); if (x < -40 || x > e.vw + 40 || y < -40 || y > e.vh + 60) return;
       if (m.mode === 'down' && !(m.gT < KEEP_OUT_S)) return;   // it has become light: drawVerb draws the particles and the glow (during the burst it is still seen, fading as they leave it)
@@ -610,7 +650,18 @@ const ACT = (() => {
     bind, step, items, drawFx, active, attack, swapTo, startDuel, gutter: () => Math.max(0, 1 - (performance.now() - gutterAt) / 1600),   /* 1 just after a light you could not pay for, falling to 0 over 1.6 s: the lantern gutters */ simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
     verbName: (type) => VERB_NAME[type] || '', verbNames: () => Object.assign({}, VERB_NAME),
     nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
-    sendHome, kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
+    sendHome, letGo, kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
+    trailNear, trailSwap, trail: () => KW.filter((w) => w.trail && w.ph !== 'leave' && !w.gone).map((w) => ({ seed: w.k.seed, name: w.k.name, ph: w.ph })),
+    shortGlow: () => { const e = lastEnv; if (!e || duel || !e.FOL) return null; const o = heroPos(); const m = E.find((q) => q.mode === 'down' && q.short && (q.ph === 'ready' || q.ph === 'fade') && Math.hypot(q.x - o.x, q.y - o.y) <= 2 * e.TS); return m ? { name: m.k.name, ph: m.ph } : null; },   /* menu review 07, item 14 */
+    mendGlow: () => { const e = lastEnv; if (!e) return false; const o = heroPos(); const m = E.find((q) => q.mode === 'down' && q.short && (q.ph === 'ready' || q.ph === 'fade') && Math.hypot(q.x - o.x, q.y - o.y) <= 2 * e.TS); if (!m) return false; m.short = false; m.ph = 'ready'; m.fadeT = 0; m.readyT = Math.min(m.readyT, READY_S - 4); m.refusedAt = 0; return true; },
+    bankKeep: (k) => {   // menu review 07, item 6: what the line brings up lands at your feet as a gathering light (no health bar, no blow), kept by staying like any keep
+      const e = lastEnv; if (!e || duel || !e.FOL || !k) return false; const o = heroPos(), f = DIRS[e.FOL.dir] || DIRS.down;
+      const sd = H.game().newBattle(lead(), k, 0).s[1]; sd.hp = 0;
+      const m = { k: k, s: sd, x: o.x + f[0] * 0.9 * e.TS, y: o.y + f[1] * 0.9 * e.TS + 6, mode: 'down', bank: true, t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 9, tick: 1, img: H.img(k), shy: true,
+        ph: 'gather', gT: 0, pulseP: 0, noiseO: rand() * 1000, readyT: 0, fadeT: 0, dash: 0, frozen: 0, rooted: 0, calmT: 0, open: 0, kind: null, aim: null, parts: [] };
+      m.hx = m.x; m.hy = m.y; const NP = keepParts(); for (let i = 0; i < NP; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, sx: (rand() - 0.5) * 22, sy: -16 + rand() * 26, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / Math.max(1, NP - 1) }); }
+      E.push(m); return true;
+    },
     keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
     duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, watch: !!duel.tr.watch, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) if (spawnOne(lastEnv, 7, elem, rare)) E[E.length - 1].shy = !!window.__shy; } /* placed by a test: restless (they fight, as before) unless the test asks for shy ones */, spawnNatural: () => !!lastEnv && spawnOne(lastEnv, 0), shyInfo: () => ({ stillT: stillT, calm: st.calm, down: st.down, moving: typeof WORLD !== 'undefined' && WORLD.moving() }), orbs: () => OFF, get shots() { return PR; }, BEH,
     fighting: () => !!duel || E.some((m) => m.mode === 'chase'), verbReady: () => !!(on && hero && verbOf() && st.vcd <= 0 && hero.hp > 0),

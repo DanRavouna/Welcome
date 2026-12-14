@@ -308,11 +308,12 @@ class Component extends Base {
       { x: bx - 14, y: by + 12, s: 12 }, { x: bx + w + 2, y: by + 26, s: 10 },
       { x: bx + w - 10, y: by - 12, s: 12 }, { x: bx + 4, y: by + h - 34, s: 9 }
     ];
-    let name = pre + suf;
+    // menu review 07, item 7: the name stays through the stages (the one you met is the one who grew); the stage's name is kept as formName, the species line on its page
+    const name = pre + suf; let formName = null;
     if (stage > 1) {
       const er = this.rng(seed * 7 + stage);
       const list = stage === 2 ? ['mane', 'fang', 'horn', 'crest', 'claw', 'wing', 'scale', 'thorn'] : ['lord', 'titan', 'rex', 'monarch', 'sage', 'colossus', 'warden', 'regent'];
-      name = pre + list[Math.floor(er() * list.length)];
+      formName = pre + list[Math.floor(er() * list.length)];
     }
 
     return {
@@ -321,7 +322,7 @@ class Component extends Base {
       no: String(speciesNo).padStart(3, '0'),
       speciesNo: speciesNo,
       speciesName: this.speciesName(typeIdx, shapeIdx),
-      name: name,
+      name: name, formName: formName,
       alt: name + ', a ' + rarity.toLowerCase() + ' ' + element.name + '-type critter, stage ' + stage,
       element: { name: element.name, color: element.color, tint: element.tint },
       strongVs: this.beats()[element.name].join(' + ').toUpperCase(), ability: ABILITIES[element.name],
@@ -834,7 +835,27 @@ class Component extends Base {
       .concat([chip('★ Shiny only', dexShiny, () => this.setState({ dexShiny: !dexShiny }))]);
     const dexCount = 'Showing ' + caughtShown.length + ' of ' + caught.length;
 
-    const releaseGain = detail ? 2 : 0;   // letting go pays 2 essence, silently (UI rework phase 7: the second tap stays, the number goes)
+    // menu review 07, item 3: letting go pays 2 essence only for a critter kept on an earlier day (a keep with no date, from older saves, pays as before);
+    // the last walker and the last critter stay with you, like the secret critters
+    const dayStr = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    const releaseGain = detail && (!entry.d || entry.d < dayStr) ? 2 : 0;
+    const partyNow = (st.party || []).filter((x) => caught.some((c) => c.seed === x)), isWalker = detail && partyNow.indexOf(entry.seed) !== -1;
+    const staysWithYou = detail && (!!SECRETS[entry.seed] || caught.length <= 1 || (isWalker && partyNow.length <= 1));
+    const doRelease = () => {
+        if (!detail || staysWithYou || !st.armed || Date.now() - (this._armAt || 0) < 400) return;   // the confirm counts only after 0.4 s (two quick taps never let go)
+        const walkOff = isWalker && typeof ACT !== 'undefined' && ACT.letGo && c ? c : null;
+        this.update({
+          caught: st.caught.filter((e) => e.seed !== entry.seed),
+          returned: (st.returned || []).filter((x) => x !== entry.seed).concat([entry.seed]).slice(-40),   // it goes back: met again on its own shore, or on a line
+          essence: st.essence + releaseGain,
+          selected: null, armed: false,
+          fighter: st.fighter === entry.seed ? null : st.fighter,
+          battle: st.battle && st.battle.s[0].k.seed === entry.seed ? null : st.battle,   /* (b was never defined here: Let it go and Evolve threw) */
+          party: (st.party || []).filter((x) => x !== entry.seed)
+        }, [{ t: 'release' }]);
+        if (walkOff) { try { ACT.letGo(walkOff); } catch (e) {} }   // a walker let go on the road walks off in the world
+        if (typeof APP !== 'undefined' && APP.pageClosed) APP.pageClosed();
+      };
     const evolveCost = detail ? (entry.stage === 1 ? 15 : 60) : 0;
     const canEvolve = detail && entry.stage < 3 && st.essence >= evolveCost;
 
@@ -1020,12 +1041,13 @@ class Component extends Base {
       showTestTools: tab === 'badges' && testMode,
       seedInput: st.seedInput,
       loadError: st.loadError,
-      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go'),
-      releaseBg: st.armed ? 'rgba(150,40,30,0.85)' : 'rgba(14,26,56,0.78)',
-      cannotEvolve: !canEvolve,
-      evolveLabel: detail && entry.stage === 3 ? 'Fully evolved' : 'Evolve (−' + evolveCost + ')',
-      evolveBg: canEvolve ? primaryBg : offBg,
-      evolveFg: canEvolve ? '#2A1B00' : offFg,
+      releaseLabel: staysWithYou ? 'It stays with you' : (st.armed ? 'Keep it' : 'Let it go'),   /* armed: "Keep it" stays where "Let it go" was, the confirm moves to the other half */
+      releaseBg: 'rgba(14,26,56,0.78)',
+      cannotEvolve: !(canEvolve || (st.armed && !staysWithYou)),
+      evolveShow: canEvolve || (st.armed && !staysWithYou) ? 'block' : 'none',   /* menu review 07, item 7: "Grow" shows only when the essence suffices; no number, no price */
+      evolveLabel: st.armed && !staysWithYou ? 'Let it go?' : 'Grow',
+      evolveBg: st.armed && !staysWithYou ? 'rgba(150,40,30,0.85)' : '#2A1E14',
+      evolveFg: '#FFFFFF',
       badges: badges,
       badgeRows: badgeRows,
       bd: bd,
@@ -1078,19 +1100,15 @@ class Component extends Base {
       },
       release: () => {
         if (!detail) return;
-        if (SECRETS[entry.seed]) { this.sfx('tap'); return; }   // the secret critters stay with you
-        if (!st.armed) { this.setState({ armed: true }); return; }
-        this.update({
-          caught: st.caught.filter((e) => e.seed !== entry.seed),
-          returned: (st.returned || []).filter((x) => x !== entry.seed).concat([entry.seed]).slice(-40),   // it goes back: met again on its own shore, or on a line
-          essence: st.essence + releaseGain,
-          selected: null, armed: false,
-          fighter: st.fighter === entry.seed ? null : st.fighter,
-          battle: st.battle && st.battle.s[0].k.seed === entry.seed ? null : st.battle   /* (b was never defined here: Let it go and Evolve threw) */
-        }, [{ t: 'release' }]);
+        if (staysWithYou) { this.sfx('tap'); return; }   // the secret critters, the last walker and the last critter stay with you
+        if (!st.armed) { this._armAt = Date.now(); this.setState({ armed: true }); return; }
+        this.setState({ armed: false });   // "Keep it"
       },
+      releaseNow: () => doRelease(),
       evolve: () => {
+        if (st.armed && !staysWithYou) { doRelease(); return; }
         if (!canEvolve) return;
+        if (typeof APP !== 'undefined' && APP.growStart) { APP.growStart(entry.seed); return; }   // the page closes; the light settles into it while you stay (spent when the motes land)
         this.update({
           caught: st.caught.map((e) => (e.seed === entry.seed ? Object.assign({}, e, { stage: e.stage + 1 }) : e)),
           essence: st.essence - evolveCost,

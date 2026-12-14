@@ -50,36 +50,76 @@ const APP = (() => {
     const cb = document.getElementById('close-screen'); if (cb) cb.focus();
   }
   let menuOpen = false;
+  // menu review 07, items 8, 14 (pocket half), 22: the pocket is a light and the ones who walk with you, each with how far they can still go
+  const CARRY = [['potion', '#E0483A'], ['super', '#8B6CF0'], ['herb', '#4FB06D'], ['ward', '#8FD8EA'], ['whet', '#A79C90'], ['lure', '#3E8EF7'], ['charm', '#F5C542'], ['ticket', '#FFB347']];
+  let homeArm = null;   // "Go home?" waits 0.4 s before a second tap counts (item 3)
+  function drawLantern(cv, k) {
+    try {
+      const g = cv.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 12, 18);
+      g.fillStyle = '#2A1E14'; g.fillRect(4, 0, 4, 2); g.fillRect(2, 2, 8, 2); g.fillRect(2, 15, 8, 3); g.fillRect(2, 4, 1, 11); g.fillRect(9, 4, 1, 11);
+      g.fillStyle = 'rgba(255,236,190,0.35)'; g.fillRect(3, 4, 6, 11);
+      if (k > 0) { const h = Math.max(2, Math.round(9 * k)); g.fillStyle = '#FFB347'; g.fillRect(4, 14 - h, 4, h); g.fillStyle = '#FFE9A0'; g.fillRect(5, 14 - Math.max(1, h - 2), 2, Math.max(1, h - 2)); }
+      else { g.fillStyle = '#6B5A48'; g.fillRect(5, 12, 2, 2); }
+    } catch (e) {}
+  }
   function renderMenu() {
     const st = game.state, lv = game.levelInfo(st.xp || 0);
-    $('m-title').textContent = 'Level'; $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';   // titles are gone (UI rework)
-    { const en = game.energy(), el = $('m-light'); if (el) el.textContent = game.props.testMode ? 'The day\u2019s light: test' : en.left === 0 ? 'The day\u2019s light is spent' : 'The day\u2019s light: ' + en.left + ' left'; }   // the count of keeps left shows when the portrait is touched (UI rework phase 5)
+    $('m-title').textContent = 'Level'; $('m-lv').textContent = lv.level; $('m-xp').style.width = Math.round(lv.into / lv.need * 100) + '%';   // kept for older hooks; hidden
+    $('m-lvs').textContent = 'Lv ' + lv.level;
+    const en = game.energy(), test = game.props.testMode, bag = bagOf();
+    { const el = $('m-light'); if (el) el.textContent = test ? 'The day’s light: test' : en.left === 0 ? 'The day’s light is spent' : 'The day’s light: ' + en.left + ' left'; }
+    drawLantern($('m-lant'), test ? 1 : en.left / 20);
+    $('m-carry').innerHTML = CARRY.filter(([id]) => bag[id] > 0).map(([id, c]) => '<span class="cm"><i style="background:' + c + '" aria-hidden="true"></i><span aria-hidden="true">' + bag[id] + '</span><span class="sr">' + bag[id] + ' ' + esc(ITEMS[id].name) + '</span></span>').join('');
+    $('m-wick').hidden = !(!test && en.left === 0 && bag.ticket > 0 && ticketCan());
     $('m-sound').setAttribute('aria-pressed', st.settings && st.settings.sound ? 'true' : 'false');
     $('m-sound-off').setAttribute('display', st.settings && st.settings.sound ? 'none' : 'inline');
-    // the pocket (UI rework phase 7): away from home you carry only your walkers (two, three from level 3), save and settings; the rest lives in the house
+    // the pocket (UI rework phase 7): away from home you carry only your walkers (two, three from level 3); Save and Settings sit on the rail
     const party = game.partySeeds();
+    const hero = typeof ACT !== 'undefined' && ACT.hero ? ACT.hero : null, bench = typeof ACT !== 'undefined' && ACT.benchList ? ACT.benchList() : [];
+    const pctOf = (seed) => { if (hero && hero.k && hero.k.seed === seed && hero.max) return Math.max(0, Math.round(100 * hero.hp / hero.max)); const b = bench.find((x) => x.seed === seed); return b ? Math.max(0, b.pct) : 100; };
+    if (homeArm && (Date.now() - homeArm.at > 6000 || party.indexOf(homeArm.seed) === -1)) homeArm = null;
     const walker = (seed, i) => {
       const e = st.caught.find((c) => c.seed === seed); if (!e) return '';
-      const k = game.make(e.seed, e.stage);
-      return '<div class="walker"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="48" height="42"><span class="wn"><b>' + esc(k.name) + '</b><span>' + k.element.name + (i === 0 ? ', walks first' : '') + '</span></span>' +
-        (i > 0 ? '<button class="pbtn" data-first="' + seed + '" aria-label="Let ' + esc(k.name) + ' walk first">First</button>' : '') +
-        (party.length > 1 ? '<button class="pbtn" data-home="' + seed + '" aria-label="Send ' + esc(k.name) + ' home to the Lab">Go home</button>' : '') +
-        '<button class="pbtn" data-page="' + seed + '" aria-label="Read ' + esc(k.name) + '\u2019s page">Page</button></div>';
+      const k = game.make(e.seed, e.stage), pct = pctOf(seed), down = pct <= 0, armed = homeArm && homeArm.seed === seed;
+      return '<div class="walker' + (down ? ' down' : '') + '"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="48" height="42"><span class="wn"><b>' + esc(k.name) + '</b><span class="wl">Lv ' + (e.lv || 1) + (i === 0 ? ', walks first' : '') + (down ? ', resting' : '') + '</span>' +
+        '<span class="hb" role="img" aria-label="' + (down ? 'resting' : pct + '% strength') + '"><i style="width:' + pct + '%;background:' + k.element.color + '"></i></span></span>' +
+        '<span class="wb"><button class="pbtn" data-page="' + seed + '" aria-label="Read ' + esc(k.name) + '’s page">Page</button>' +
+        (i > 0 ? '<button class="pbtn" data-first="' + seed + '" aria-label="Let ' + esc(k.name) + ' walk first">First</button>' : '<span class="gap"></span>') +
+        (party.length > 1 ? '<button class="pbtn' + (armed ? ' armed' : '') + '" data-home="' + seed + '" aria-label="Send ' + esc(k.name) + ' home to the Lab">' + (armed ? 'Go home?' : 'Go home') + '</button>' : '<span class="gap"></span>') + '</span></div>';
     };
     const btn = (id, label, icon) => '<button class="tile" data-tile="' + id + '"><span class="ti"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + icon + '"></path></svg></span><span class="tl">' + label + '</span></button>';
     $('m-grid').innerHTML = '<section class="pocket"><h3 class="ph">Walking with you</h3>' +
       (party.length ? party.map(walker).join('') : '<p class="pmuted pe">No one walks with you yet.</p>') + '</section>' +
-      '<div class="prow3">' + btn('backup', 'Save', 'M12 3v12M7 10l5 5 5-5M5 21h14') + btn('settings', 'Settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2') +
-      (st.dev ? btn('dev', 'Dev tools', 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16') : '') + '</div>';
+      (st.dev ? '<div class="prow3">' + btn('dev', 'Dev tools', 'M8 6l-6 6 6 6M16 6l6 6-6 6M14 4l-4 16') + '</div>' : '');
   }
   function pocketClick(e) {
     const f = e.target.closest('[data-first]'), pg = e.target.closest('[data-page]'), t = e.target.closest('[data-tile]'), gh = e.target.closest('[data-home]');
-    if (gh) { const s = +gh.dataset.home, p = game.partySeeds().filter((x) => x !== s); if (!p.length) return; const ce = game.state.caught.find((c) => c.seed === s), k = ce ? game.make(s, ce.stage, ce.lv || 1) : null; setParty(p); closeMenu(); if (k) ACT.sendHome(k); return; }   // full review 07, item 2: it walks off toward Sproutvale; the Lab basket brings it back
+    if (gh) { const s = +gh.dataset.home, p = game.partySeeds().filter((x) => x !== s); if (!p.length) return; if (!homeArm || homeArm.seed !== s) { homeArm = { seed: s, at: Date.now() }; renderMenu(); const g2 = document.querySelector('#m-grid [data-home="' + s + '"]'); if (g2) g2.focus(); return; } if (Date.now() - homeArm.at < 400) return; homeArm = null; const ce = game.state.caught.find((c) => c.seed === s), k = ce ? game.make(s, ce.stage, ce.lv || 1) : null; setParty(p); closeMenu(); if (k) ACT.sendHome(k); return; }   // full review 07, item 2: it walks off toward Sproutvale; the Lab basket brings it back
     if (f) { const s = +f.dataset.first, p = game.partySeeds().filter((x) => x !== s); p.unshift(s); setParty(p); renderMenu(); const b = document.querySelector('#m-grid [data-page="' + s + '"]'); if (b) b.focus(); return; }
     if (pg) { const s = +pg.dataset.page; closeMenu(true); openScreen('dex'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
     if (t) tile(t.dataset.tile);
   }
+  // menu review 07, item 5 (Meaning: the hand that closes a page does not close the house): while anything is open, one history entry
+  // stands in front of the game, so the phone's Back (and Escape) closes the top overlay, in this order: dialog, page, panel, map, Save, pocket.
+  // With nothing open, Back leaves as it always did.
+  const NAV = { pushed: false, ignore: 0 };
+  function anyOpen() { return !!(dlg || open || panel || mapOpen || !$('bk').hidden || menuOpen); }
+  function navSync() {
+    const o = anyOpen();
+    if (o && !NAV.pushed) { try { history.pushState({ cr: 1 }, ''); NAV.pushed = true; } catch (e) {} }
+    else if (!o && NAV.pushed) { NAV.pushed = false; NAV.ignore++; try { history.back(); } catch (e) { NAV.ignore--; } }
+  }
+  function closeTop() {
+    if (dlg) { if (dlg.choices) endDialog(); else advance(); return true; }
+    if (open) { close(); return true; }
+    if (panel) { closePanel(); return true; }
+    if (mapOpen) { closeMap(); return true; }
+    if (!$('bk').hidden) { closeBackup(); return true; }
+    if (menuOpen) { closeMenu(); return true; }
+    return false;
+  }
   function openMenu() {
+    if (typeof ACT !== 'undefined' && ACT.dueling && ACT.dueling()) return;   /* menu review 07, item 2: in a fight you are with the one who fights for you; the rest waits */
     lastOpener = document.activeElement; menuOpen = true; renderMenu(); cloudStatus();
     try { const fr = PXW.frames().down[0], g = $('m-ava').getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 16, 10); g.drawImage(fr, 0, 0, 16, 10, 0, 0, 16, 10); } catch (e) {}
     $('menu').hidden = false; $('hud').hidden = true; WORLD.setPaused(true); $('m-close').focus();
@@ -409,7 +449,7 @@ const APP = (() => {
     const st = game.state;
     if (!st.intro) return;
     const ac = CLOUD.account;
-    if (st.caught.length >= 2) hint('basket', 'Fern: “It’ll sleep in the basket at the Lab.”');   // once: where a kept critter sleeps, and so where you choose who walks with you
+    { const pty = game.partySeeds(), tr = typeof ACT !== 'undefined' && ACT.trail ? ACT.trail().map((w) => w.seed) : []; if (st.caught.some((c) => pty.indexOf(c.seed) === -1 && tr.indexOf(c.seed) === -1)) hint('basket', 'Fern: “It’ll sleep in the basket at the Lab.”'); }   // once, the first time one really sleeps there (menu review 07, item 10): where a kept critter sleeps, and so where you choose who walks with you
     /* full review 07, item 9: the sign-in tip no longer floats over the world; signing in lives on the Save page and on the shelf */
   }
   async function intro() {
@@ -485,20 +525,40 @@ const APP = (() => {
   function renderPanel() {
     if (panel === 'party') renderParty(); else if (panel === 'bag') renderBag(); else if (panel === 'shop') renderShop();
   }
+  // the Lab basket (menu review 07, item 10; Meaning: who sleeps at home is drawn there, and choosing who walks with you is a swap, never a closed door).
+  // The walkers first, in the pocket's order, then the sleepers by level; empty frames for free slots; one vocabulary with the pocket; each row opens its page.
+  let basketSwap = null;   // a sleeper waiting for a walker to make room: the walkers' buttons read "Sleep here" for one choice
   function renderParty() {
-    const st = game.state, party = game.partySeeds();
-    const power = (k) => k.stats.reduce((x, q) => x + q.value, 0);
-    const rows = st.caught.map((e) => ({ e, k: game.make(e.seed, e.stage) })).sort((p, q) => { const ip = party.indexOf(p.e.seed), iq = party.indexOf(q.e.seed); return (ip === -1 ? 9 : ip) - (iq === -1 ? 9 : iq) || power(q.k) - power(p.k); });
-    $('pt-count').textContent = party.length + '/' + Math.max(game.walkSlots(), party.length) + ' in party';
-    $('pt-list').innerHTML = !rows.length ? '<p class="bk-p">Keep a critter first. Your party is chosen from your Dex.</p>' : rows.map(({ e, k }) => {
-      const pos = party.indexOf(e.seed), inP = pos !== -1;
-      return '<div class="prow' + (inP ? ' inp' : '') + '"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="60" height="52">' +
-        '<span class="pn2"><b>' + esc(k.name) + (pos === 0 ? ' <i class="lead">Lead</i>' : '') + '</b><span>' + k.element.name + ' · St.' + k.stage + ' · Lv ' + k.lv + '</span></span>' +
-        (inP && pos > 0 ? '<button class="pbtn" data-lead="' + e.seed + '" aria-label="Make ' + esc(k.name) + ' the lead">Lead</button>' : '') +
-        '<button class="pbtn' + (inP ? ' on' : '') + '" data-toggle="' + e.seed + '" aria-pressed="' + inP + '"' + (!inP && party.length >= game.walkSlots() ? ' disabled' : '') + '>' + (inP ? 'Remove' : 'Add') + '</button></div>';
-    }).join('');
+    const st = game.state, party = game.partySeeds(), slots = game.walkSlots();
+    if (basketSwap !== null && (party.indexOf(basketSwap) !== -1 || !st.caught.some((c) => c.seed === basketSwap))) basketSwap = null;
+    const rows = st.caught.map((e) => ({ e, k: game.make(e.seed, e.stage) }));
+    const walkers = party.map((sd) => rows.find((r) => r.e.seed === sd)).filter(Boolean), sleepers = rows.filter((r) => party.indexOf(r.e.seed) === -1).sort((a, b) => (b.e.lv || 1) - (a.e.lv || 1));
+    $('pt-count').textContent = '';
+    const free = Math.max(0, slots - walkers.length);
+    const frame = '<div class="prow pfree" aria-hidden="true"><span class="pslot"></span></div>';
+    const row = ({ e, k }, inP, pos) => '<div class="prow' + (inP ? ' inp' : '') + (basketSwap === e.seed ? ' pwait' : '') + '"><button class="prow-open" data-open="' + e.seed + '" aria-label="Read ' + esc(k.name) + '’s page"><img src="' + PIX.sprite(k, 'big') + '" alt="" width="60" height="52">' +
+      '<span class="pn2"><b>' + esc(k.name) + '</b><span>Lv ' + (e.lv || 1) + (pos === 0 ? ', walks first' : '') + '</span></span></button>' +
+      (inP ? (basketSwap !== null ? '<button class="pbtn on" data-sleep="' + e.seed + '">Sleep here</button>' : (pos > 0 ? '<button class="pbtn" data-lead="' + e.seed + '" aria-label="Let ' + esc(k.name) + ' walk first">First</button>' : '') + (party.length > 1 ? '<button class="pbtn" data-sleep="' + e.seed + '">Sleep here</button>' : ''))
+        : '<button class="pbtn' + (basketSwap === e.seed ? ' on' : '') + '" data-walk="' + e.seed + '">Walk with you</button>') + '</div>';
+    $('pt-list').innerHTML = !rows.length ? '<p class="bk-p">The blanket is folded. No one sleeps here yet.</p>' :
+      walkers.map((r, i) => row(r, true, i)).join('') + Array(free).fill(frame).join('') + sleepers.map((r) => row(r, false, -1)).join('');
   }
-  function setParty(p) { game.update({ party: p, fighter: p[0] !== undefined ? p[0] : game.state.fighter }); renderParty(); }
+  function basketClick(ev) {
+    const o = ev.target.closest('[data-open]'), w = ev.target.closest('[data-walk]'), sl = ev.target.closest('[data-sleep]'), l = ev.target.closest('[data-lead]'), p = game.partySeeds();
+    if (o) { const s = +o.dataset.open; closePanel(); openScreen('dex'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
+    if (w) { const s = +w.dataset.walk; if (p.length < game.walkSlots()) { basketSwap = null; setParty(p.concat([s])); game.sfx('tap'); } else { basketSwap = basketSwap === s ? null : s; renderParty(); } return; }
+    if (sl) { const s = +sl.dataset.sleep; if (basketSwap !== null) { const np = p.map((x) => (x === s ? basketSwap : x)); basketSwap = null; setParty(np); game.sfx('tap'); return; } if (p.length > 1) { setParty(p.filter((x) => x !== s)); game.sfx('tap'); } return; }
+    if (l) { const s = +l.dataset.lead; setParty([s].concat(p.filter((x) => x !== s))); }
+  }
+  // menu review 07, item 11: "Walk with <name>" swaps a trailing keep with your last walker (or simply adds it while a slot is free); that walker joins the trail
+  function trailSwap(seed) {
+    const p = game.partySeeds(); if (!game.state.caught.some((c) => c.seed === seed) || p.indexOf(seed) !== -1) return;
+    if (p.length < game.walkSlots()) { setParty(p.concat([seed])); ACT.trailSwap(seed, null); }
+    else { const out = p[p.length - 1], ce = game.state.caught.find((c) => c.seed === out), outK = ce ? game.make(out, ce.stage, ce.lv || 1) : null; setParty(p.slice(0, -1).concat([seed])); ACT.trailSwap(seed, outK); }
+    game.sfx('tap');
+  }
+  function setParty(p) { if (!p || !p.length) return;   /* menu review 07, item 3: the party is never empty */
+    game.update({ party: p, fighter: p[0] !== undefined ? p[0] : game.state.fighter }); renderParty(); }
   function renderBag() {
     const bag = bagOf(), st = game.state;
     $('bg-note').textContent = (st.charm > 0 ? 'Rare Charm set for your next ' + st.charm + ' cast' + (st.charm > 1 ? 's' : '') + '. ' : '') + (st.lure > 0 ? 'Tide Lure set for your next cast.' : '');
@@ -527,7 +587,7 @@ const APP = (() => {
   }
   // help that leaves (item 14): the five battle items cost nothing from two seals (Mira's 'Take what you need' made true); the Roll Ticket is no longer sold (a day holds what it holds; held tickets still work)
   const HELP_ITEMS = ['potion', 'super', 'herb', 'ward', 'whet'];
-  const priceOf = (id) => (HELP_ITEMS.indexOf(id) !== -1 && sealCount() >= 2 ? 0 : ITEMS[id].price);
+  const priceOf = (id) => ITEMS[id].price;   // menu review 07, item 1: the help is one daily choice in the keeper's talk, never a free item per tap
   function renderShop() {
     const bag = bagOf(), ess = game.state.essence || 0;
     $('sh-ess').textContent = ess + ' essence';
@@ -539,24 +599,52 @@ const APP = (() => {
     }).join('');
   }
   function buy(id) {
-    const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket' || id === 'charm') return; const price = priceOf(id); if (ess < price) return;
+    const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket' || id === 'charm') return; const price = it.price; if (ess < price) return;
     const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap'); renderShop();
   }
-  // the shop as a conversation (UI rework phase 8): the keeper speaks; each thing on the shelf is a choice that stays after you take it, until "Nothing today". Essence and what you carry show on the counter.
-  // From two fires the keeper gives instead of selling (priceOf); from four the keeper only talks (the shelf at home holds what you need)
+  // the shop as a conversation (UI rework phase 8): the keeper speaks; each thing on the shelf is a choice that stays after you take it, until "Nothing today". Essence shows on the counter.
+  // menu review 07, items 1, 9, 19. Before two fires the keeper sells, each choice with one sentence in her voice. From two fires the keeper gives, once a day:
+  // "Take what you need" fills the bag up to the need (2 Potions, 1 Super Potion; never above) with her own city item (the Remedy while you carry none; a Ward or a
+  // Whetstone only while you carry neither). From four fires a keeper sells only what was never help (the Tide Lure at Coralbay) and the shelf at home holds the need.
+  const NEED = { potion: 2, super: 1 };
+  const ITEM_SAY = { potion: 'For a match, when one of yours is nearly down.', super: 'All of it back, once, in a match.', herb: 'Takes the sting out, in a match.', ward: 'For when someone you face hits hard.', whet: 'An edge for your next match.', lure: 'For a line, when you want one you have not met.' };
+  function helpGifts(local) {   // what "Take what you need" would give now
+    const bag = bagOf(), g = {};
+    Object.keys(NEED).forEach((id) => { const n = NEED[id] - (bag[id] | 0); if (n > 0) g[id] = n; });
+    if (local === 'herb' && !((bag.herb | 0) > 0)) g.herb = 1;
+    if ((local === 'ward' || local === 'whet') && !((bag.ward | 0) > 0) && !((bag.whet | 0) > 0)) g[local] = 1;
+    return g;
+  }
+  function giveNeed(g) { const bag = bagOf(); Object.keys(g).forEach((id) => { bag[id] = (bag[id] | 0) + g[id]; }); game.update({ bag: bag }); }
+  const choiceLabel = (id, price, have) => ITEMS[id].name + (price ? ' · ' + price + ' ◆' : '') + (have ? ' (have ' + have + ')' : '') + (ITEM_SAY[id] ? '<span class="csub">' + esc(ITEM_SAY[id]) + '</span>' : '');
   function shopTalk(n, again) {
-    if (sealCount() >= 4) { showDialog(n.name, n.lines); return; }
-    const bag = bagOf(), ess = game.state.essence || 0, local = CITY_ITEM[WORLD.map && WORLD.map.id];
+    const seals = sealCount(), bag = bagOf(), ess = game.state.essence || 0, here = WORLD.map && WORLD.map.id, local = CITY_ITEM[here];
+    if (seals >= 2) {
+      const sell = local && HELP_ITEMS.indexOf(local) === -1 ? [local] : [];   // only what was never help is still sold (the Tide Lure)
+      const choices = sell.map((id) => ({ label: choiceLabel(id, ITEMS[id].price, bag[id]), off: ITEMS[id].price > ess, fn: () => { if (ITEMS[id].price > (game.state.essence || 0)) return; buy(id); shopTalk(n, ITEM_SAY[id]); } }));
+      if (seals < 4) {
+        const day = today(), key = 'help:' + n.id, taken = advOf().flags[key] === day, g = helpGifts(local);
+        if (taken || !Object.keys(g).length) { if (!choices.length) { showDialog(n.name, [again || 'You have what you need.']); return; } }
+        else choices.unshift({ label: 'Take what you need', fn: () => { const g2 = helpGifts(local); if (!Object.keys(g2).length) { shopTalk(n, 'You have what you need.'); return; } giveNeed(g2); advSave((a) => { a.flags[key] = today(); }); game.sfx('claim'); if (sell.length) shopTalk(n, 'There.'); else showDialog(n.name, ['There.']); } });
+      } else if (!choices.length) { showDialog(n.name, n.lines); return; }
+      choices.push({ label: 'Nothing today', fn: () => endDialog() });
+      showDialog(n.name, again ? [again] : n.lines, choices); if (sell.length) dlg.note = ess + ' ◆ essence';
+      return;
+    }
     const ids = Object.keys(ITEMS).filter((id) => id !== 'ticket' && id !== 'charm' && (!ITEMS[id].city || id === local));
-    const choices = ids.map((id) => { const it = ITEMS[id], price = priceOf(id); return { label: (price ? it.name + ' \u00b7 ' + price + ' \u25c6' : 'Take a ' + it.name) + (bag[id] ? ' (have ' + bag[id] + ')' : ''), off: price > ess, fn: () => { if (priceOf(id) > (game.state.essence || 0)) return; buy(id); shopTalk(n, priceOf(id) ? 'Here.' : 'Take it.'); } }; });
+    const choices = ids.map((id) => { const price = ITEMS[id].price; return { label: choiceLabel(id, price, bag[id]), off: price > ess, fn: () => { if (price > (game.state.essence || 0)) return; buy(id); shopTalk(n, ITEM_SAY[id]); } }; });
     choices.push({ label: 'Nothing today', fn: () => endDialog() });
-    showDialog(n.name, again ? [again] : n.lines, choices); dlg.note = ess + ' \u25c6 essence';
+    showDialog(n.name, again ? [again] : (n.id === 'mira' ? ['Potions.'] : n.lines), choices); dlg.note = ess + ' ◆ essence';
   }
-  // Home's shelf (item 14): from four seals Mira's stall is bare and the shelf at home holds three Potions each morning (set on the day's first load, never taken away)
-  function shelfTick() {
-    if (!game || sealCount() < 4) return; const today = new Date().toDateString(), f = advOf().flags; if (f.shelfDay === today) return;
-    const bag = bagOf(); bag.potion = Math.max(bag.potion | 0, 3); game.update({ bag: bag }); advSave((a) => { a.flags.shelfDay = today; });
+  // the shelf at home (item 19): from four fires it holds the morning's need as jars; you take it yourself, once a day. Nothing fills on load any more.
+  function shelfReady() { return !!game && sealCount() >= 4 && advOf().flags.shelfDay !== new Date().toDateString(); }
+  function shelfUse() {
+    if (!shelfReady()) { showDialog('', ['The shelf by the door. Tomorrow’s jars are not on it yet.']); return; }
+    const g = {}; Object.keys(NEED).forEach((id) => { const k = NEED[id] - (bagOf()[id] | 0); if (k > 0) g[id] = k; });
+    if (Object.keys(g).length) giveNeed(g);
+    advSave((a) => { a.flags.shelfDay = new Date().toDateString(); }); game.sfx('claim');
   }
+  function shelfTick() {}   // kept for older calls: the shelf no longer fills by itself
   // ---------- people ----------
   // the Arena's rivals: the one whose step is next waits on the sand (facing the gate); the others sit by their tents in ladder order
   const TENTS = [[5, 6], [8, 6], [5, 9], [8, 9], [5, 13]];
@@ -945,6 +1033,7 @@ const APP = (() => {
       }
     }
     succFx(M, P, out);
+    { const gr = growTick(P); if (gr) out.grow = gr; }
     return out;
   }
   // the successor (full review item 13, Dan: go; Meaning: your light is used by someone who has not arrived yet, which is what every keeper did for you): after the lamp, on a day you lit the window,
@@ -955,6 +1044,29 @@ const APP = (() => {
   let succWalk = null, succSeen = {};
   function succAlong(path, d) { for (let i = 1; i < path.length; i++) { const a = path[i - 1], b = path[i], l = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d <= l) { const k = d / l; return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, dir: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 'right' : 'left') : (b[1] > a[1] ? 'down' : 'up'), end: false }; } d -= l; } const e = path[path.length - 1]; return { x: e[0], y: e[1], dir: 'left', end: true }; }
   const succLen = (path) => path.reduce((a, c, i) => (i ? a + Math.hypot(c[0] - path[i - 1][0], c[1] - path[i - 1][1]) : 0), 0);
+  // growing (menu review 07, item 7; Meaning: growing is being tended while you grow). "Grow" closes the page; while you stand still about 30 of the keep's motes
+  // gather into you over GROW_S; moving pauses them. The essence is spent when they land: leaving the map or opening the pocket first spends nothing. Reduce motion: the change only.
+  const GROW_S = 1.5, GROW_N = 30; let growing = null;
+  function growStart(seed) {
+    const e = game.state.caught.find((c) => c.seed === seed); if (!e || (e.stage || 1) >= 3) return false;
+    const cost = (e.stage || 1) === 1 ? 15 : 60; if ((game.state.essence || 0) < cost) return false;
+    if (open) close(); if (menuOpen) closeMenu();
+    if (game.state.settings && game.state.settings.calm) { growLand(seed, e.stage || 1, cost); return true; }
+    const k = game.make(seed, e.stage || 1), parts = []; for (let i = 0; i < GROW_N; i++) parts.push({ a: Math.random() * Math.PI * 2, d: 26 + Math.random() * 30, w: i * (GROW_S - 0.55) / GROW_N });
+    growing = { seed: seed, stage: e.stage || 1, cost: cost, col: k.element.color, t: 0, last: performance.now(), map: WORLD.map.id, parts: parts };
+    return true;
+  }
+  function growLand(seed, stage, cost) {
+    const st = game.state, e = st.caught.find((c) => c.seed === seed); if (!e || (e.stage || 1) !== stage || (st.essence || 0) < cost) return;
+    game.update({ caught: st.caught.map((c) => (c.seed === seed ? Object.assign({}, c, { stage: stage + 1 }) : c)), essence: st.essence - cost }, [{ t: 'evolve' }]); game.sfx('keep');
+  }
+  function growTick(P) {
+    if (!growing) return null; const now = performance.now(), dt = Math.min(0.1, Math.max(0, (now - growing.last) / 1000)); growing.last = now;
+    if (menuOpen || open || WORLD.map.id !== growing.map) { growing = null; return null; }   // cancelled: nothing spent, nothing grown
+    if (!WORLD.moving() && !WORLD.paused) growing.t += dt;
+    if (growing.t >= GROW_S) { const g = growing; growing = null; growLand(g.seed, g.stage, g.cost); return null; }
+    return { x: P.x / 32, y: P.y / 32, t: growing.t, col: growing.col, parts: growing.parts };
+  }
   function succFx(M, P, out) {
     const f = advOf().flags; if (!f.lampLit || f.homeLit !== today() || window.__noSuccessor) return;
     if (M.id === 'town') {
@@ -989,7 +1101,12 @@ const APP = (() => {
     if (wlK >= 1) { wlK = 0; advSave((a) => { a.flags.homeLit = today(); }); game.sfx('light'); musicLoop(); }   // `light` and the lead returning to `town` belong to package S
     return { lit: 0, k: wlK, wick: f.wickWoke && !hasWick() ? wickArt().img : null, sleep: 1 };   // on a dark day it sleeps on the dark sill (you see it when you come home); k 0..1: the glow forming (package W may draw it)
   }
-  function objState(o) { const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') { const fl = APP_FOLLOWER(); return { img: fl ? fl.img : null }; } if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  const BASKET_IMG = {};
+  function basketImg() {   // menu review 07, item 10: the basket draws the most recently kept sleeper, curled; an empty blanket when all walk
+    const st = game.state, p = game.partySeeds(), sl = st.caught.filter((c) => p.indexOf(c.seed) === -1); if (!sl.length) return null;
+    const e = sl[sl.length - 1], key = e.seed + ':' + e.stage; if (!BASKET_IMG[key]) { const im = new Image(); im.src = PIX.sprite(game.make(e.seed, e.stage), 'big'); BASKET_IMG[key] = im; } return BASKET_IMG[key];
+  }
+  function objState(o) { if (o.kind === 'homeshelf') { o.hidden = !game || sealCount() < 4; return { full: shelfReady() }; } const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') return { img: basketImg(), sleep: true }; if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -1218,6 +1335,7 @@ const APP = (() => {
   function giftUse() { if (!giftReady()) return; game.update({ essence: (game.state.essence || 0) + MOM_GIFT }); advSave((a) => { a.flags.giftDay = today(); }); game.sfx('claim'); }
   function objectUse(o) {
     if (o.kind === 'momgift') { giftUse(); return; }
+    if (o.kind === 'homeshelf') { shelfUse(); return; }
     if (o.kind === 'starter') { starterUse(o); return; }
     if (o.kind === 'homemap') { game.sfx('tap'); openMap(); return; }   // the house is the menu (phase 7): the map on the wall, the journal on the table, the Lab basket holds who walks with you
     if (o.kind === 'journal') { game.sfx('tap'); journal(); return; }
@@ -1544,11 +1662,20 @@ const APP = (() => {
     if (o.kind === 'chamberlamp') return lampKept(o.id) ? 'Examine' : 'Stay';
     if (o.kind === 'gbed') return bedStage(o) >= 2 ? 'Examine' : 'Stay';
     if (o.kind === 'seat') return ((game.state.npc && game.state.npc.cleared) || []).indexOf('keeper') !== -1 && !(game.state.caught.some((e) => e.seed === SECRET_SEED) || f.secret) ? 'Stay' : 'Examine';
+    if (o.kind === 'homeshelf') return shelfReady() ? 'Take what you need' : 'Look';
     if (o.kind === 'windowlamp') return f.lampLit ? (f.homeLit === today() ? (hasWick() || f.wickWoke ? 'The lamp' : 'Look') : 'Stay') : null;
     if (o.kind === 'postlamp' && !o.day && f.lampLit && f['own:' + o.id] && !homeLitNow() && !trimLive(o.id)) return 'Stay';   // item 14: a dark post of yours after the lamp is trimmed by staying
     return null;
   }
+  let actSpec = null;
+  function actSpecial() {
+    if (typeof ACT === 'undefined' || open || dlg || menuOpen || mapOpen || panel) return null;
+    if (ACT.shortGlow && ticketCan() && ACT.shortGlow()) return { label: 'Trim the wick', fn: () => { const n0 = bagOf().ticket; useItem('ticket'); if (bagOf().ticket < n0) ACT.mendGlow(); } };
+    if (ACT.trailNear) { const t = ACT.trailNear(); if (t) return { label: 'Walk with ' + t.name, fn: () => trailSwap(t.seed) }; }
+    return null;
+  }
   function setNear(n) {
+    if (actSpec && !n) return;
     const b = $('act');
     if (typeof ACT !== 'undefined' && ACT.dueling && ACT.dueling()) return;   // a duel owns the button (duelAct)
     if (!n) { b.disabled = true; $('act-label').textContent = 'Walk up to a place'; return; }
@@ -1599,12 +1726,31 @@ const APP = (() => {
   function fish(w) {
     if (fishing || open || dlg || menuOpen || mapOpen || panel) return;
     if (!game.state.caught.length) { toast('You need a critter first.'); return; }
-    if (game.sightingsLeft() <= 0 && game.energy().left === 0) { if (!offerTicket(() => fish(w))) toast('The day\u2019s light is spent.'); return; }
     const bag = bagOf(), st = game.state, opts = [], key = (bag.lure || 0) + ':' + (bag.charm || 0);
     if (bag.lure > 0 && !(st.lure > 0)) opts.push({ label: 'Tie on a Tide Lure', fn: () => { endDialog(); useItem('lure'); cast(w); } });
     if (bag.charm > 0 && !(st.charm > 0)) opts.push({ label: 'Use a Rare Charm', fn: () => { endDialog(); useItem('charm'); cast(w); } });
     if (opts.length && castOffer !== key) { opts.push({ label: 'Just cast', fn: () => { castOffer = key; endDialog(); cast(w); } }); showDialog('Your line', ['Something on the line first?'], opts); return; }   // asked again only when what you carry changes
     cast(w);
+  }
+  // menu review 07, item 6 (Meaning: what the sea gives back lands at your feet, and you keep it the way you keep anything: by staying). The odds, the lure, the charm
+  // and the returns are rolled as before; then the critter lands at your feet as a gathering light, at the region's level, and is kept through the same keep as the grass.
+  // A cast spends no sightings and no light; the old roll card has no route left.
+  function waterCatch(info) {
+    if ((game.state.lure || 0) > 0) {
+      const seen = game.state.seen || []; let pick = null;
+      for (let i = 0; i < 400 && pick === null; i++) { const sd = game.pickSeed(info.types, !!info.rare); if (seen.indexOf(game.make(sd, 1).speciesNo) === -1) pick = sd; }
+      if (pick !== null) { info = Object.assign({}, info, { seed: pick }); game.update({ lure: 0 }); }
+    }
+    if ((game.state.charm || 0) > 0 && !info.rare) { info = Object.assign({}, info, { rare: true }); game.update({ charm: game.state.charm - 1 }); }
+    const night = timeOfDay() === 'night' && game.state.settings && game.state.settings.daynight !== false;
+    if (night && !Number.isInteger(info.seed) && Math.random() < 0.25 && info.types.indexOf('Dusk') === -1) info = Object.assign({}, info, { types: ['Dusk'] });
+    else info = WEATHER.tilt(info, weatherAt(WORLD.map.id));
+    const seed = Number.isInteger(info.seed) ? info.seed : game.pickSeed(info.types, !!info.rare);
+    const ps = game.partySeeds(), le = game.state.caught.find((c) => c.seed === ps[0]) || game.state.caught[0] || {}, M = WORLD.map, band = WILD_LV[M.base || M.id] || null;
+    const l0 = Math.max(1, (le.lv || 1) + Math.floor(Math.random() * 3) - 1), lv = band ? Math.max(band[0], Math.min(band[1], l0)) : l0, stg = band ? Math.min(le.stage || 1, band[2]) : (le.stage || 1);
+    const k = game.make(seed, stg, lv);
+    if (typeof ACT !== 'undefined' && ACT.bankKeep && ACT.bankKeep(k)) { game.questTick && game.questTick('see', WORLD.map.id); return; }
+    encounter(Object.assign({}, info, { seed: seed }));   // no critter walks with you (follow is off): the old card is the only way to keep it
   }
   function cast(w) {
     const M = WORLD.map; WORLD.setPaused(true); WORLD.setFish({ x: w.x, y: w.y, bite: false }); game.sfx('tap'); toast('You cast your line...');
@@ -1615,7 +1761,7 @@ const APP = (() => {
         fishing = null; WORLD.setFish(null); WORLD.setPaused(false);
         const local = (M.types || []).filter((t) => t !== 'Tide'), types = Math.random() < 0.7 || !local.length ? ['Tide'] : local;
         const back = (game.state.returned || []).filter((sd) => !game.state.caught.some((c) => c.seed === sd));   // the water gives back what you let go: one cast in three (item 15)
-        encounter(Object.assign({ types: types, zone: M.name, rare: false, fishing: true }, back.length && Math.random() < 1 / 3 ? { seed: back[Math.floor(Math.random() * back.length)] } : {}));
+        waterCatch(Object.assign({ types: types, zone: M.name, rare: false, fishing: true }, back.length && Math.random() < 1 / 3 ? { seed: back[Math.floor(Math.random() * back.length)] } : {}));
       }, 650);
     }, wait);
   }
@@ -1759,10 +1905,17 @@ const APP = (() => {
         }
         if (di) { const h = ACT.hero, li = db.querySelector('.lead i'); if (h && li) { li.style.width = Math.max(0, Math.round(100 * h.hp / h.max)) + '%'; li.style.background = h.k.element.color; } }   // full review 07, item 6 (gameplay C6): your lead's health in one fixed place, in its type colour
         const b = $('act');
+        navSync();
+        { const pm = $('b-menu'), lock = !!di; if (pm.classList.contains('locked') !== lock) { pm.classList.toggle('locked', lock); pm.setAttribute('aria-disabled', lock ? 'true' : 'false'); } }   /* menu review 07, item 2: in a duel the portrait is dimmed and does nothing */
         if (di) {
-          const nb = ACT.nextBench(); actDuel = true;
+          const nb = ACT.nextBench(); actDuel = true; actSpec = null;
           b.disabled = !nb; $('act-label').textContent = nb ? 'Swap in ' + nb.name : 'Walk up to a place';
         } else if (actDuel) { actDuel = false; setNear(WORLD.nearest()); }
+        else {   // menu review 07, items 11 and 14: the action button offers "Trim the wick" at a short glow, and "Walk with <name>" to a trailing keep, when nothing nearer asks for it
+          const sp = WORLD.nearest() ? null : actSpecial(), key = sp ? sp.label : '';
+          if (sp) { if (!actSpec || actSpec.label !== key) { b.disabled = false; $('act-label').textContent = key; } actSpec = sp; }
+          else if (actSpec) { actSpec = null; setNear(WORLD.nearest()); }
+        }
       }, 150);
       setInterval(() => {
         const show = ACT.ready() && !WORLD.paused && !open; if (atk.hidden === show) atk.hidden = !show; if (!show) { if (wheelOn) closeWheel(false); return; }
@@ -1807,15 +1960,11 @@ const APP = (() => {
     });
     setNear(WORLD.nearest());
     drawPortrait();
-    $('act').addEventListener('click', () => { if (ACT.dueling()) { const nb = ACT.nextBench(); if (nb && ACT.swapTo(nb.seed)) game.sfx('tap'); return; } interact(WORLD.nearest()); });   // in a duel the action button swaps in the next critter (UI rework phase 4)
+    $('act').addEventListener('click', () => { if (actSpec && !ACT.dueling()) { const sp = actSpec; actSpec = null; sp.fn(); setNear(WORLD.nearest()); return; } if (ACT.dueling()) { const nb = ACT.nextBench(); if (nb && ACT.swapTo(nb.seed)) game.sfx('tap'); return; } interact(WORLD.nearest()); });   // in a duel the action button swaps in the next critter (UI rework phase 4)
     $('b-menu').addEventListener('click', openMenu);
     $('wm-close').addEventListener('click', closeMap);
     ['party', 'bag', 'shop'].forEach((id) => { $(id + '-close').addEventListener('click', closePanel); });
-    $('pt-list').addEventListener('click', (e) => {
-      const t = e.target.closest('[data-toggle]'), l = e.target.closest('[data-lead]'), p = game.partySeeds();
-      if (t) { const s = +t.dataset.toggle, i = p.indexOf(s); if (i !== -1) p.splice(i, 1); else if (p.length < game.walkSlots()) p.push(s); setParty(p); }
-      if (l) { const s = +l.dataset.lead; setParty([s].concat(p.filter((x) => x !== s))); }
-    });
+    $('pt-list').addEventListener('click', basketClick);
     $('bg-list').addEventListener('click', (e) => { const u = e.target.closest('[data-use]'); if (u) useItem(u.dataset.use); });
     $('sh-list').addEventListener('click', (e) => { const u = e.target.closest('[data-buy]'); if (u) buy(u.dataset.buy); });
     $('bk-close').addEventListener('click', closeBackup);
@@ -1878,6 +2027,8 @@ const APP = (() => {
       $('bk-msg').textContent = 'Found a save with ' + r.summary + '. This replaces your current game. Tap again to confirm.';
     });
     $('m-close').addEventListener('click', () => closeMenu());
+    $('m-save').addEventListener('click', () => tile('backup')); $('m-set').addEventListener('click', () => tile('settings'));
+    $('m-wick').addEventListener('click', () => { if (useItem('ticket') !== false) game.sfx('tap'); renderMenu(); });
     $('dev-close').addEventListener('click', closeDev); $('dev-body').addEventListener('click', (e) => { const t = e.target.closest('[data-dev]'); if (t) devAction(t.dataset.dev); });
     $('m-sound').addEventListener('click', () => { const s = Object.assign({}, game.state.settings); s.sound = !s.sound; game.update({ settings: s }); if (s.sound) game.sfx('tap'); renderMenu(); });
     $('m-grid').addEventListener('click', pocketClick);
@@ -1893,8 +2044,9 @@ const APP = (() => {
 
     window.addEventListener('keydown', (e) => {
       if (dlg && (e.key === 'Enter' || e.key === ' ') && !(e.target && e.target.closest && e.target.closest('#dlg-choices'))) { e.preventDefault(); advance(); return; }
-      if (e.key === 'Escape') { if (panel) closePanel(); else if (!$('bk').hidden) closeBackup(); else if (mapOpen) closeMap(); else if (menuOpen) closeMenu(); else if (open) close(); }
+      if (e.key === 'Escape') closeTop();
     });
+    window.addEventListener('popstate', () => { if (NAV.ignore > 0) { NAV.ignore--; return; } NAV.pushed = false; closeTop(); navSync(); });
     $('dlg-box').addEventListener('click', advance);
     $('dlg-choices').addEventListener('click', (e) => { const b = e.target.closest('[data-c]'); if (b && !b.disabled && dlg && dlg.choices) dlg.choices[+b.dataset.c].fn(); });
     stick();
@@ -1906,6 +2058,6 @@ const APP = (() => {
     if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);
