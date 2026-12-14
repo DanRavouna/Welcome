@@ -390,7 +390,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
     <button id="act" disabled><span class="ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span><span id="act-label">Walk up to a place</span></button>
     <button id="atk" hidden aria-label="Attack. Hold to choose a move"><span class="ring"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L18 6M14 4h6v6M7 17l-3 3"></path></svg></span><span id="atk-label">Slash</span></button>
     <div id="wheel" hidden aria-hidden="true"></div>
-    <button id="pouch" hidden aria-label="Open the catch pouch"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l-1.5 3h-5zM9.5 7C6 9 4.5 12 4.5 15.5 4.5 19 7.5 20.5 12 20.5s7.5-1.5 7.5-5C19.5 12 18 9 14.5 7"></path><circle cx="12" cy="14.5" r="2"></circle></svg><b>0</b></button>
     <div id="duel" hidden></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
@@ -426,20 +425,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
       <div class="wm-head"><h2 id="party-title">The basket</h2><button id="party-close" aria-label="Close the basket"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
       <p class="bk-p" id="pt-count" hidden></p>
       <div id="pt-list" class="plist"></div>
-    </div>
-  </div>
-  <div id="bag" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden class="ovl">
-    <div class="wm-panel">
-      <div class="wm-head"><h2 id="bag-title">Bag</h2><button id="bag-close" aria-label="Close bag"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-      <p class="bk-p" id="bg-note" role="status"></p>
-      <div id="bg-list" class="plist"></div>
-    </div>
-  </div>
-  <div id="shop" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden class="ovl">
-    <div class="wm-panel">
-      <div class="wm-head"><h2 id="shop-title">Mira’s stall</h2><button id="shop-close" aria-label="Close mira’s stall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-      <p class="bk-p">You have <b id="sh-ess"></b>.</p>
-      <div id="sh-list" class="plist"></div>
     </div>
   </div>
   <div id="wmap" role="dialog" aria-modal="true" aria-labelledby="wm-title" hidden>

@@ -390,7 +390,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
     <button id="act" disabled><span class="ring"><svg width="30" height="30" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"></path></svg></span><span id="act-label">Walk up to a place</span></button>
     <button id="atk" hidden aria-label="Attack. Hold to choose a move"><span class="ring"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20L18 6M14 4h6v6M7 17l-3 3"></path></svg></span><span id="atk-label">Slash</span></button>
     <div id="wheel" hidden aria-hidden="true"></div>
-    <button id="pouch" hidden aria-label="Open the catch pouch"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8l-1.5 3h-5zM9.5 7C6 9 4.5 12 4.5 15.5 4.5 19 7.5 20.5 12 20.5s7.5-1.5 7.5-5C19.5 12 18 9 14.5 7"></path><circle cx="12" cy="14.5" r="2"></circle></svg><b>0</b></button>
     <div id="duel" hidden></div>
     <div id="toast" role="status" aria-live="polite" hidden></div>
     <div id="sr-live" class="sr" role="status" aria-live="polite"></div>
@@ -426,20 +425,6 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
       <div class="wm-head"><h2 id="party-title">The basket</h2><button id="party-close" aria-label="Close the basket"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
       <p class="bk-p" id="pt-count" hidden></p>
       <div id="pt-list" class="plist"></div>
-    </div>
-  </div>
-  <div id="bag" role="dialog" aria-modal="true" aria-labelledby="bag-title" hidden class="ovl">
-    <div class="wm-panel">
-      <div class="wm-head"><h2 id="bag-title">Bag</h2><button id="bag-close" aria-label="Close bag"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-      <p class="bk-p" id="bg-note" role="status"></p>
-      <div id="bg-list" class="plist"></div>
-    </div>
-  </div>
-  <div id="shop" role="dialog" aria-modal="true" aria-labelledby="shop-title" hidden class="ovl">
-    <div class="wm-panel">
-      <div class="wm-head"><h2 id="shop-title">Mira’s stall</h2><button id="shop-close" aria-label="Close mira’s stall"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"></path></svg></button></div>
-      <p class="bk-p">You have <b id="sh-ess"></b>.</p>
-      <div id="sh-list" class="plist"></div>
     </div>
   </div>
   <div id="wmap" role="dialog" aria-modal="true" aria-labelledby="wm-title" hidden>
@@ -5379,6 +5364,15 @@ class Component extends Base {
         if (Array.isArray(arr)) d = { caught: arr.filter((n) => Number.isInteger(n)).map((n) => ({ seed: n, stage: 1 })) };
       }
     } catch (e) {}
+    // menu review 07, item 18: the catch pouch is gone. A critter still held in an old pouch goes into the basket once (Lv 1, stage 1, with the "new" mark);
+    // the pouch is then left empty so it is never moved twice (the field itself stays in the save)
+    if (Array.isArray(d.pouch) && d.pouch.some((n) => Number.isInteger(n))) {
+      const have = Array.isArray(d.caught) ? d.caught.filter((e) => e && Number.isInteger(e.seed)) : [];
+      const add = d.pouch.filter((n, i, a) => Number.isInteger(n) && a.indexOf(n) === i && !have.some((e) => e.seed === n));
+      d.caught = add.map((n) => ({ seed: n, stage: 1, lv: 1 })).concat(Array.isArray(d.caught) ? d.caught : []);
+      d.unseen = add.concat(Array.isArray(d.unseen) ? d.unseen : []);
+      d.pouch = [];
+    }
     this.update({
       caught: Array.isArray(d.caught) ? d.caught.filter((e) => e && Number.isInteger(e.seed) && Number.isInteger(e.stage)) : [],
       essence: Number.isInteger(d.essence) ? d.essence : 0,
@@ -6211,70 +6205,9 @@ class Component extends Base {
     const evolveCost = detail ? (entry.stage === 1 ? 15 : 60) : 0;
     const canEvolve = detail && entry.stage < 3 && st.essence >= evolveCost;
 
-    const earned = st.earned || [];
-    const BI = {
-      first: ['M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z', Math.min(st.caught.length, 1), 1],
-      collector: ['M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', Math.min(st.caught.length, 10), 10],
-      spectrum: ['M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8', typesFound, 8],
-      rare: ['M6 3h12l3 6-9 12L3 9zM3 9h18M9 3l3 6 3-6', caught.some((k) => k.rarity === 'Rare' || k.rarity === 'Mythic') ? 1 : 0, 1],
-      legend: ['M3 18h18M4 18l-1-11 5 4 4-7 4 7 5-4-1 11', caught.some((k) => k.rarity === 'Mythic') ? 1 : 0, 1],
-      growth: ['M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 14c0-3-2-5-6-5 0 4 2 5 6 5z', caught.some((k) => k.stage >= 2) ? 1 : 0, 1],
-      apex: ['M3 20l6-10 4 6 3-4 5 8zM16 3l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L13 5.3l2-.3z', caught.some((k) => k.stage === 3) ? 1 : 0, 1],
-      win1: ['M5 21V4M5 4h11l-2 4 2 4H5', Math.min(st.wins, 1), 1],
-      champion: ['M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6', Math.min(st.wins, 25), 25]
-    };
-    const rowDefs = [['I', 'Collect', ['first', 'collector', 'spectrum']], ['II', 'Rarity', ['rare', 'legend']], ['III', 'Growth', ['growth', 'apex']], ['IV', 'Battle', ['win1', 'champion']]];
-    const checks = {};
-    this.badgeChecks(st).forEach((x) => { checks[x.id] = x; });
-    const selId = st.badgeSel && checks[st.badgeSel] ? st.badgeSel : 'first';
-    const badgeInfo = (id, rowName) => {
-      const x = checks[id], got = x.met || earned.indexOf(id) !== -1, bi = BI[id];
-      const progress = (got ? bi[2] : bi[1]) + '/' + bi[2];
-      return {
-        name: x.name, desc: x.desc, earned: got, icon: bi[0], progress: progress, row: rowName,
-        ring: got ? '#F5C542' : (id === selId ? '#8DB4FF' : '#4A5878'),
-        glow: got ? '0 0 12px rgba(245,197,66,0.75)' : 'none',
-        opacity: got ? '1' : '0.55',
-        pressed: id === selId ? 'true' : 'false',
-        underline: id === selId ? 'underline' : 'none',
-        aria: x.name + ', ' + (got ? 'earned' : 'progress ' + progress),
-        select: () => this.setState({ badgeSel: id })
-      };
-    };
-    const badgeRows = rowDefs.map((r) => ({ tier: r[0], name: r[1], items: r[2].map((id) => badgeInfo(id, r[1])) }));
-    const selRow = rowDefs.find((r) => r[2].indexOf(selId) !== -1);
-    const bdx = badgeInfo(selId, selRow[1]);
-    const bd = Object.assign({}, bdx, {
-      status: bdx.earned ? 'Earned' : 'In progress',
-      barBg: bdx.earned ? 'rgba(245,197,66,0.2)' : 'rgba(139,227,106,0.18)',
-      barFg: bdx.earned ? '#FFD86B' : '#9BEA7C'
-    });
-    const badges = this.badgeChecks(st).map((x) => {
-      const got = x.met || earned.indexOf(x.id) !== -1;
-      return { name: x.name, desc: x.desc, earned: got, locked: !got, bg: got ? 'rgba(90,64,8,0.85)' : 'rgba(14,26,56,0.72)', borderStyle: got ? 'solid' : 'dashed', borderColor: got ? '#FFD86B' : 'rgba(255,255,255,0.4)' };
-    });
-
+    // menu review 07, item 18: the badge, quest and title pages are gone (their fields stay in the save); nothing renders them
+    const badges = [], badgeRows = [], bd = {}, quests = [];
     const lv = this.levelInfo(st.xp || 0);
-    const qs = this.questsFor(st), qdefs = this.questDefs();
-    const quests = qs.items.map((it, i) => {
-      const d = qdefs[it.key], done = it.progress >= d.target;
-      return {
-        text: d.text.replace('{T}', it.T || ''), icon: d.icon,
-        progressText: Math.min(it.progress, d.target) + '/' + d.target,
-        pct: Math.round((Math.min(it.progress, d.target) / d.target) * 100),
-        reward: '+' + d.ess + ' essence · +30 XP',
-        canClaim: done && !it.claimed, claimed: it.claimed, open: !done,
-        ring: it.claimed ? '#8FE3A2' : (done ? '#F5C542' : '#4A5878'),
-        claim: () => {
-          const q2 = this.questsFor(this.state);
-          const t = q2.items[i];
-          if (!t || t.claimed || t.progress < qdefs[t.key].target) return;
-          t.claimed = true;
-          this.update({ quests: q2, essence: this.state.essence + qdefs[t.key].ess, xp: (this.state.xp || 0) + 30 });
-          this.sfx('claim');
-        }
-      };
-    });
     const TYPES = ['Ember', 'Tide', 'Moss', 'Volt', 'Frost', 'Dusk', 'Stone', 'Bloom'];
     const TCOL = { Ember: '#FF7A45', Tide: '#3E8EF7', Moss: '#4FB06D', Volt: '#F5C518', Frost: '#8FD8EA', Dusk: '#8B6CF0', Stone: '#A79C90', Bloom: '#F27BB5' };
     const SHAPE_NAMES = ['Blob', 'Round', 'Tall', 'Squat', 'Pear', 'Boxy'];
@@ -7065,7 +6998,7 @@ class Game extends Component {
         v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
         v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'A quick brace, or hold it to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
-        v.c.flavor = keptLine(own, this.state.caught[0] === own);
+        v.c.flavor = keptLine(own, this.state.caught[this.state.caught.length - 1] === own);
         v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
@@ -7088,8 +7021,8 @@ class Game extends Component {
       // the book's order: when kept (newest first), or by kind (the eight marks jump to a kind; inside it, newest first)
       const by = st.dexBy === 'kind' ? 'kind' : 'when', KINDS = ['Ember', 'Tide', 'Moss', 'Volt', 'Frost', 'Dusk', 'Stone', 'Bloom'];
       const all = (v.caught || []).slice(), pos = new Map(st.caught.map((e, i) => [e.seed, i]));
-      all.sort((a, b) => pos.get(b.seed) - pos.get(a.seed));
-      if (by === 'kind') all.sort((a, b) => KINDS.indexOf(a.element.name) - KINDS.indexOf(b.element.name) || pos.get(b.seed) - pos.get(a.seed));
+      all.sort((a, b) => pos.get(a.seed) - pos.get(b.seed));   /* a keep goes to the front of the list: the list's own order is newest first */
+      if (by === 'kind') all.sort((a, b) => KINDS.indexOf(a.element.name) - KINDS.indexOf(b.element.name) || pos.get(a.seed) - pos.get(b.seed));
       let last = null;
       all.forEach((k) => {
         const o = k.open; k.open = () => { if (APP.saveScroll) APP.saveScroll(); o(); };
@@ -7129,12 +7062,6 @@ class Game extends Component {
     if (enc === 'kept') v.showEncounterBar = false;   // kept by staying beside it: the card shows the critter, nothing to explain
     v.leaveLabel = v.kept ? 'Back to exploring' : 'Let it go';
     v.leaveGo = v.closeScreen;
-    if (pouchMode && v.c) {
-      const more = (this.state.pouch || []).filter((x) => x !== v.c.seed).length, kc = this.actKeepCost(v.c);
-      v.leaveLabel = v.kept ? (more ? 'Next critter (' + more + ')' : 'Back to exploring') : (more ? 'Let it go, next (' + more + ')' : 'Let it go');
-      v.leaveGo = () => APP.pouchNext(v.c.seed, !!v.kept);
-      v.encounterNote = '';   // the pouch card without its paragraph (04-P1): the critter and the price
-    }
     v.encKeepBg = v.kept ? 'rgba(40,110,60,0.85)' : (v.keepDisabled ? 'rgba(14,26,56,0.6)' : v.primaryBg);
     v.encKeepFg = v.kept ? '#FFFFFF' : (v.keepDisabled ? '#9FB0D0' : '#2A1B00');
     v.encKeepShadow = v.kept || v.keepDisabled ? 'none' : '0 4px 14px rgba(245,185,58,0.45)';
@@ -7720,7 +7647,7 @@ const APP = (() => {
   function openPanel(id) { closeMenu(true); panel = id; $(id).hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderPanel(); const c = $(id).querySelector('.wm-head button'); if (c) c.focus(); }
   function closePanel() { if (!panel) return; $(panel).hidden = true; panel = null; $('hud').hidden = false; WORLD.setPaused(false); }
   function renderPanel() {
-    if (panel === 'party') renderParty(); else if (panel === 'bag') renderBag(); else if (panel === 'shop') renderShop();
+    if (panel === 'party') renderParty();   /* menu review 07, item 18: the Bag panel and the list-style shop are gone (the keepers talk; the pocket shows what you carry) */
   }
   // the Lab basket (menu review 07, item 10; Meaning: who sleeps at home is drawn there, and choosing who walks with you is a swap, never a closed door).
   // The walkers first, in the pocket's order, then the sleepers by level; empty frames for free slots; one vocabulary with the pocket; each row opens its page.
@@ -7756,21 +7683,10 @@ const APP = (() => {
   }
   function setParty(p) { if (!p || !p.length) return;   /* menu review 07, item 3: the party is never empty */
     game.update({ party: p, fighter: p[0] !== undefined ? p[0] : game.state.fighter }); renderParty(); }
-  function renderBag() {
-    const bag = bagOf(), st = game.state;
-    $('bg-note').textContent = (st.charm > 0 ? 'Rare Charm set for your next ' + st.charm + ' cast' + (st.charm > 1 ? 's' : '') + '. ' : '') + (st.lure > 0 ? 'Tide Lure set for your next cast.' : '');
-    $('bg-list').innerHTML = Object.keys(ITEMS).map((id) => {
-      const it = ITEMS[id], n = bag[id];
-      if (ITEMS[id].city && !n) return '';
-      const usable = (id === 'charm' || id === 'ticket' || id === 'lure') && n > 0;
-      return '<div class="prow"><span class="pn2"><b>' + it.name + ' ×' + n + '</b><span>' + it.desc + '</span></span>' +
-        (usable ? '<button class="pbtn on" data-use="' + id + '">Use</button>' : '<span class="pmuted">' + (n ? 'In battle' : 'None') + '</span>') + '</div>';
-    }).join('');
-  }
   function useItem(id) {
     const bag = bagOf(), st = game.state, today = new Date().toDateString();
     if (!(bag[id] > 0)) return;
-    if (id === 'lure') { if (st.lure > 0) { toast('A Tide Lure is already set.'); return; } bag.lure -= 1; game.update({ bag: bag, lure: 1 }); game.sfx('claim'); toast('Tide Lure set for your next cast.'); renderBag(); return; }
+    if (id === 'lure') { if (st.lure > 0) { toast('A Tide Lure is already set.'); return; } bag.lure -= 1; game.update({ bag: bag, lure: 1 }); game.sfx('claim'); toast('Tide Lure set for your next cast.'); if (menuOpen) renderMenu(); return; }
     if (id === 'charm') { bag.charm -= 1; game.update({ bag: bag, charm: (st.charm || 0) + 3 }); game.sfx('claim'); toast('Rare Charm set for your next three casts.'); }
     if (id === 'ticket') {
       const t = st.tickets && st.tickets.day === today ? st.tickets : { day: today, count: 0 };
@@ -7780,24 +7696,14 @@ const APP = (() => {
       if (en.used <= 0) { toast('Your light is full.'); return; }
       bag.ticket -= 1; game.update({ bag: bag, used: en.used - 1, day: en.today, tickets: { day: today, count: t.count + 1 } }); game.sfx('claim'); toast('One more light today.');
     }
-    renderBag();
+    if (menuOpen) renderMenu();
   }
   // help that leaves (item 14): the five battle items cost nothing from two seals (Mira's 'Take what you need' made true); the Roll Ticket is no longer sold (a day holds what it holds; held tickets still work)
   const HELP_ITEMS = ['potion', 'super', 'herb', 'ward', 'whet'];
   const priceOf = (id) => ITEMS[id].price;   // menu review 07, item 1: the help is one daily choice in the keeper's talk, never a free item per tap
-  function renderShop() {
-    const bag = bagOf(), ess = game.state.essence || 0;
-    $('sh-ess').textContent = ess + ' essence';
-    const here = WORLD.map && WORLD.map.id, local = CITY_ITEM[here];
-    $('sh-list').innerHTML = Object.keys(ITEMS).filter((id) => id !== 'ticket' && id !== 'charm' && (!ITEMS[id].city || id === local)).map((id) => {
-      const it = ITEMS[id], price = priceOf(id), can = ess >= price;
-      return '<div class="prow"><span class="pn2"><b>' + it.name + '</b><span>' + it.desc + ' You have ' + bag[id] + '.</span></span>' +
-        '<button class="pbtn' + (can ? ' on' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + ' aria-label="' + (price ? 'Buy ' + it.name + ' for ' + price + ' essence' : 'Take a ' + it.name) + '">' + (price ? price + ' ◆' : 'Take') + '</button></div>';
-    }).join('');
-  }
   function buy(id) {
     const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket' || id === 'charm') return; const price = it.price; if (ess < price) return;
-    const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap'); renderShop();
+    const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap');
   }
   // the shop as a conversation (UI rework phase 8): the keeper speaks; each thing on the shelf is a choice that stays after you take it, until "Nothing today". Essence shows on the counter.
   // menu review 07, items 1, 9, 19. Before two fires the keeper sells, each choice with one sentence in her voice. From two fires the keeper gives, once a day:
@@ -8375,7 +8281,7 @@ const APP = (() => {
     seed = seed || SECRET_SEED; const S = SECRETS[seed];
     if (!S || game.state.caught.some((e) => e.seed === seed)) return;
     advSave((a) => { a.flags[S.flag] = true; });
-    game.update({ caught: game.state.caught.concat([Object.assign({ seed: seed, stage: 3, lv: S.lv }, keptMemo())]) });
+    game.update({ caught: [Object.assign({ seed: seed, stage: 3, lv: S.lv }, keptMemo())].concat(game.state.caught) });   /* newest first, like every keep */
     if (quiet) return;
     toast(S.name + ' joined you!');
     game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]);
@@ -8777,24 +8683,6 @@ const APP = (() => {
       setTimeout(() => showDialog(KEEPER, ['The lamp went out on night ' + res.floor + '.', SAY.watchLoss]), 60);   // a loss keeps the floor: package M (towerAfter)
     }
   }
-  // ---------- the catch pouch (action mode): critters that dropped an orb wait here until you decide ----------
-  function showPouchCard() {
-    const p = game.state.pouch || []; if (!p.length) return false;
-    game.update({ seed: p[0], previewSeed: null, reveal: (game.state.reveal || 0) + 1 });
-    game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'pouch', pouchCard: true });
-    return true;
-  }
-  function openPouch() {
-    if (open || dlg || menuOpen || mapOpen || panel) return;
-    lastOpener = document.activeElement; if (!showPouchCard()) return;
-    open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderScreen(); game.sfx('tap');
-  }
-  // "Let it go" (drops it from the pouch) or "Next" after keeping: show the next critter, or close
-  function pouchNext(seed, kept) {
-    if (!kept) game.update({ pouch: (game.state.pouch || []).filter((x) => x !== seed) });
-    if ((game.state.pouch || []).length && showPouchCard()) { renderScreen(); return; }
-    close();
-  }
   // an action-mode duel ended: the same follow-ups the battle screen's close() gives
   function duelDone(tr, npc, won, lines) {
     const g = game; if (tr.tower && won) hush(1200); musicLoop();   // dawn: a bar of silence, then the lamp that does not go out
@@ -8873,7 +8761,7 @@ const APP = (() => {
     if (n.place.open === 'notes') { boardUse(); return; }
     if (n.place.open === 'gym') { const L = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.id === n.place.leader); if (L) talk(L); return; }
     if (n.place.open === 'house') { if (n.place.enter && WORLD.MAPS[n.place.enter]) { game.sfx('tap'); WORLD.go(n.place.enter); } else toast(n.place.text || 'Nobody seems to be home.'); return; }
-    if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else openPanel('shop'); return; }
+    if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else toast('Nobody is behind the counter.'); return; }
     openScreen(n.place.open, 'book');
   }
   // the one verb has one label: "Stay" wherever staying is the act (a chamber lamp, a seedling, the ninth seat, the window after the lamp)
@@ -9103,13 +8991,6 @@ const APP = (() => {
       let jHeld = false;
       window.addEventListener('keydown', (e) => { if (e.key !== 'j' || WORLD.paused || jHeld) return; jHeld = true; if (!(ACT.chargeable() && ACT.chargeStart())) ACT.attack(); });
       window.addEventListener('keyup', (e) => { if (e.key !== 'j') return; jHeld = false; ACT.chargeEnd(); });
-      // the catch pouch: a small icon with a count; tapping it opens the critter card (the same one grass sightings use)
-      const pb = $('pouch'); let pbN = -1;
-      pb.addEventListener('click', () => openPouch());
-      setInterval(() => {
-        const n = (game.state.pouch || []).length, show = ACT.enabled() && n > 0 && !WORLD.paused && !open;
-        if (pb.hidden === show) pb.hidden = !show; if (show && n !== pbN) { pbN = n; pb.querySelector('b').textContent = n; pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); }
-      }, 150);
       const db = $('duel'); let dbSig = '', actDuel = false;
       db.addEventListener('click', (ev) => { if (ev.target.closest('button')) ACT.giveUp(); });
       // a duel (UI rework phase 4): the rival's critters as marks in a slip at the top, with Leave; the Watch's dawn as a strip of sky. The action button swaps in the next critter.
@@ -9183,10 +9064,8 @@ const APP = (() => {
     $('act').addEventListener('click', () => { if (actSpec && !ACT.dueling()) { const sp = actSpec; actSpec = null; sp.fn(); setNear(WORLD.nearest()); return; } if (ACT.dueling()) { const nb = ACT.nextBench(); if (nb && ACT.swapTo(nb.seed)) game.sfx('tap'); return; } interact(WORLD.nearest()); });   // in a duel the action button swaps in the next critter (UI rework phase 4)
     $('b-menu').addEventListener('click', openMenu);
     $('wm-close').addEventListener('click', closeMap);
-    ['party', 'bag', 'shop'].forEach((id) => { $(id + '-close').addEventListener('click', closePanel); });
+    $('party-close').addEventListener('click', closePanel);
     $('pt-list').addEventListener('click', basketClick);
-    $('bg-list').addEventListener('click', (e) => { const u = e.target.closest('[data-use]'); if (u) useItem(u.dataset.use); });
-    $('sh-list').addEventListener('click', (e) => { const u = e.target.closest('[data-buy]'); if (u) buy(u.dataset.buy); });
     $('bk-close').addEventListener('click', closeBackup);
     $('bk-sync-now').addEventListener('click', () => { CLOUD.reconcile(); });
     wireAccount();
@@ -9278,7 +9157,7 @@ const APP = (() => {
     if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);
 

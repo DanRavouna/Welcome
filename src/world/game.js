@@ -408,7 +408,7 @@ class Game extends Component {
         v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
         v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'A quick brace, or hold it to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
-        v.c.flavor = keptLine(own, this.state.caught[0] === own);
+        v.c.flavor = keptLine(own, this.state.caught[this.state.caught.length - 1] === own);
         v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
@@ -431,8 +431,8 @@ class Game extends Component {
       // the book's order: when kept (newest first), or by kind (the eight marks jump to a kind; inside it, newest first)
       const by = st.dexBy === 'kind' ? 'kind' : 'when', KINDS = ['Ember', 'Tide', 'Moss', 'Volt', 'Frost', 'Dusk', 'Stone', 'Bloom'];
       const all = (v.caught || []).slice(), pos = new Map(st.caught.map((e, i) => [e.seed, i]));
-      all.sort((a, b) => pos.get(b.seed) - pos.get(a.seed));
-      if (by === 'kind') all.sort((a, b) => KINDS.indexOf(a.element.name) - KINDS.indexOf(b.element.name) || pos.get(b.seed) - pos.get(a.seed));
+      all.sort((a, b) => pos.get(a.seed) - pos.get(b.seed));   /* a keep goes to the front of the list: the list's own order is newest first */
+      if (by === 'kind') all.sort((a, b) => KINDS.indexOf(a.element.name) - KINDS.indexOf(b.element.name) || pos.get(a.seed) - pos.get(b.seed));
       let last = null;
       all.forEach((k) => {
         const o = k.open; k.open = () => { if (APP.saveScroll) APP.saveScroll(); o(); };
@@ -472,12 +472,6 @@ class Game extends Component {
     if (enc === 'kept') v.showEncounterBar = false;   // kept by staying beside it: the card shows the critter, nothing to explain
     v.leaveLabel = v.kept ? 'Back to exploring' : 'Let it go';
     v.leaveGo = v.closeScreen;
-    if (pouchMode && v.c) {
-      const more = (this.state.pouch || []).filter((x) => x !== v.c.seed).length, kc = this.actKeepCost(v.c);
-      v.leaveLabel = v.kept ? (more ? 'Next critter (' + more + ')' : 'Back to exploring') : (more ? 'Let it go, next (' + more + ')' : 'Let it go');
-      v.leaveGo = () => APP.pouchNext(v.c.seed, !!v.kept);
-      v.encounterNote = '';   // the pouch card without its paragraph (04-P1): the critter and the price
-    }
     v.encKeepBg = v.kept ? 'rgba(40,110,60,0.85)' : (v.keepDisabled ? 'rgba(14,26,56,0.6)' : v.primaryBg);
     v.encKeepFg = v.kept ? '#FFFFFF' : (v.keepDisabled ? '#9FB0D0' : '#2A1B00');
     v.encKeepShadow = v.kept || v.keepDisabled ? 'none' : '0 4px 14px rgba(245,185,58,0.45)';

@@ -543,7 +543,7 @@ const APP = (() => {
   function openPanel(id) { closeMenu(true); panel = id; $(id).hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderPanel(); const c = $(id).querySelector('.wm-head button'); if (c) c.focus(); }
   function closePanel() { if (!panel) return; $(panel).hidden = true; panel = null; $('hud').hidden = false; WORLD.setPaused(false); }
   function renderPanel() {
-    if (panel === 'party') renderParty(); else if (panel === 'bag') renderBag(); else if (panel === 'shop') renderShop();
+    if (panel === 'party') renderParty();   /* menu review 07, item 18: the Bag panel and the list-style shop are gone (the keepers talk; the pocket shows what you carry) */
   }
   // the Lab basket (menu review 07, item 10; Meaning: who sleeps at home is drawn there, and choosing who walks with you is a swap, never a closed door).
   // The walkers first, in the pocket's order, then the sleepers by level; empty frames for free slots; one vocabulary with the pocket; each row opens its page.
@@ -579,21 +579,10 @@ const APP = (() => {
   }
   function setParty(p) { if (!p || !p.length) return;   /* menu review 07, item 3: the party is never empty */
     game.update({ party: p, fighter: p[0] !== undefined ? p[0] : game.state.fighter }); renderParty(); }
-  function renderBag() {
-    const bag = bagOf(), st = game.state;
-    $('bg-note').textContent = (st.charm > 0 ? 'Rare Charm set for your next ' + st.charm + ' cast' + (st.charm > 1 ? 's' : '') + '. ' : '') + (st.lure > 0 ? 'Tide Lure set for your next cast.' : '');
-    $('bg-list').innerHTML = Object.keys(ITEMS).map((id) => {
-      const it = ITEMS[id], n = bag[id];
-      if (ITEMS[id].city && !n) return '';
-      const usable = (id === 'charm' || id === 'ticket' || id === 'lure') && n > 0;
-      return '<div class="prow"><span class="pn2"><b>' + it.name + ' ×' + n + '</b><span>' + it.desc + '</span></span>' +
-        (usable ? '<button class="pbtn on" data-use="' + id + '">Use</button>' : '<span class="pmuted">' + (n ? 'In battle' : 'None') + '</span>') + '</div>';
-    }).join('');
-  }
   function useItem(id) {
     const bag = bagOf(), st = game.state, today = new Date().toDateString();
     if (!(bag[id] > 0)) return;
-    if (id === 'lure') { if (st.lure > 0) { toast('A Tide Lure is already set.'); return; } bag.lure -= 1; game.update({ bag: bag, lure: 1 }); game.sfx('claim'); toast('Tide Lure set for your next cast.'); renderBag(); return; }
+    if (id === 'lure') { if (st.lure > 0) { toast('A Tide Lure is already set.'); return; } bag.lure -= 1; game.update({ bag: bag, lure: 1 }); game.sfx('claim'); toast('Tide Lure set for your next cast.'); if (menuOpen) renderMenu(); return; }
     if (id === 'charm') { bag.charm -= 1; game.update({ bag: bag, charm: (st.charm || 0) + 3 }); game.sfx('claim'); toast('Rare Charm set for your next three casts.'); }
     if (id === 'ticket') {
       const t = st.tickets && st.tickets.day === today ? st.tickets : { day: today, count: 0 };
@@ -603,24 +592,14 @@ const APP = (() => {
       if (en.used <= 0) { toast('Your light is full.'); return; }
       bag.ticket -= 1; game.update({ bag: bag, used: en.used - 1, day: en.today, tickets: { day: today, count: t.count + 1 } }); game.sfx('claim'); toast('One more light today.');
     }
-    renderBag();
+    if (menuOpen) renderMenu();
   }
   // help that leaves (item 14): the five battle items cost nothing from two seals (Mira's 'Take what you need' made true); the Roll Ticket is no longer sold (a day holds what it holds; held tickets still work)
   const HELP_ITEMS = ['potion', 'super', 'herb', 'ward', 'whet'];
   const priceOf = (id) => ITEMS[id].price;   // menu review 07, item 1: the help is one daily choice in the keeper's talk, never a free item per tap
-  function renderShop() {
-    const bag = bagOf(), ess = game.state.essence || 0;
-    $('sh-ess').textContent = ess + ' essence';
-    const here = WORLD.map && WORLD.map.id, local = CITY_ITEM[here];
-    $('sh-list').innerHTML = Object.keys(ITEMS).filter((id) => id !== 'ticket' && id !== 'charm' && (!ITEMS[id].city || id === local)).map((id) => {
-      const it = ITEMS[id], price = priceOf(id), can = ess >= price;
-      return '<div class="prow"><span class="pn2"><b>' + it.name + '</b><span>' + it.desc + ' You have ' + bag[id] + '.</span></span>' +
-        '<button class="pbtn' + (can ? ' on' : '') + '" data-buy="' + id + '"' + (can ? '' : ' disabled') + ' aria-label="' + (price ? 'Buy ' + it.name + ' for ' + price + ' essence' : 'Take a ' + it.name) + '">' + (price ? price + ' ◆' : 'Take') + '</button></div>';
-    }).join('');
-  }
   function buy(id) {
     const it = ITEMS[id], ess = game.state.essence || 0; if (!it || id === 'ticket' || id === 'charm') return; const price = it.price; if (ess < price) return;
-    const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap'); renderShop();
+    const bag = bagOf(); bag[id] += 1; game.update({ bag: bag, essence: ess - price }); game.sfx('tap');
   }
   // the shop as a conversation (UI rework phase 8): the keeper speaks; each thing on the shelf is a choice that stays after you take it, until "Nothing today". Essence shows on the counter.
   // menu review 07, items 1, 9, 19. Before two fires the keeper sells, each choice with one sentence in her voice. From two fires the keeper gives, once a day:
@@ -1198,7 +1177,7 @@ const APP = (() => {
     seed = seed || SECRET_SEED; const S = SECRETS[seed];
     if (!S || game.state.caught.some((e) => e.seed === seed)) return;
     advSave((a) => { a.flags[S.flag] = true; });
-    game.update({ caught: game.state.caught.concat([Object.assign({ seed: seed, stage: 3, lv: S.lv }, keptMemo())]) });
+    game.update({ caught: [Object.assign({ seed: seed, stage: 3, lv: S.lv }, keptMemo())].concat(game.state.caught) });   /* newest first, like every keep */
     if (quiet) return;
     toast(S.name + ' joined you!');
     game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]);
@@ -1600,24 +1579,6 @@ const APP = (() => {
       setTimeout(() => showDialog(KEEPER, ['The lamp went out on night ' + res.floor + '.', SAY.watchLoss]), 60);   // a loss keeps the floor: package M (towerAfter)
     }
   }
-  // ---------- the catch pouch (action mode): critters that dropped an orb wait here until you decide ----------
-  function showPouchCard() {
-    const p = game.state.pouch || []; if (!p.length) return false;
-    game.update({ seed: p[0], previewSeed: null, reveal: (game.state.reveal || 0) + 1 });
-    game.setState({ tab: 'roll', selected: null, armed: false, encounter: 'pouch', pouchCard: true });
-    return true;
-  }
-  function openPouch() {
-    if (open || dlg || menuOpen || mapOpen || panel) return;
-    lastOpener = document.activeElement; if (!showPouchCard()) return;
-    open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true); renderScreen(); game.sfx('tap');
-  }
-  // "Let it go" (drops it from the pouch) or "Next" after keeping: show the next critter, or close
-  function pouchNext(seed, kept) {
-    if (!kept) game.update({ pouch: (game.state.pouch || []).filter((x) => x !== seed) });
-    if ((game.state.pouch || []).length && showPouchCard()) { renderScreen(); return; }
-    close();
-  }
   // an action-mode duel ended: the same follow-ups the battle screen's close() gives
   function duelDone(tr, npc, won, lines) {
     const g = game; if (tr.tower && won) hush(1200); musicLoop();   // dawn: a bar of silence, then the lamp that does not go out
@@ -1696,7 +1657,7 @@ const APP = (() => {
     if (n.place.open === 'notes') { boardUse(); return; }
     if (n.place.open === 'gym') { const L = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.id === n.place.leader); if (L) talk(L); return; }
     if (n.place.open === 'house') { if (n.place.enter && WORLD.MAPS[n.place.enter]) { game.sfx('tap'); WORLD.go(n.place.enter); } else toast(n.place.text || 'Nobody seems to be home.'); return; }
-    if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else openPanel('shop'); return; }
+    if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else toast('Nobody is behind the counter.'); return; }
     openScreen(n.place.open, 'book');
   }
   // the one verb has one label: "Stay" wherever staying is the act (a chamber lamp, a seedling, the ninth seat, the window after the lamp)
@@ -1926,13 +1887,6 @@ const APP = (() => {
       let jHeld = false;
       window.addEventListener('keydown', (e) => { if (e.key !== 'j' || WORLD.paused || jHeld) return; jHeld = true; if (!(ACT.chargeable() && ACT.chargeStart())) ACT.attack(); });
       window.addEventListener('keyup', (e) => { if (e.key !== 'j') return; jHeld = false; ACT.chargeEnd(); });
-      // the catch pouch: a small icon with a count; tapping it opens the critter card (the same one grass sightings use)
-      const pb = $('pouch'); let pbN = -1;
-      pb.addEventListener('click', () => openPouch());
-      setInterval(() => {
-        const n = (game.state.pouch || []).length, show = ACT.enabled() && n > 0 && !WORLD.paused && !open;
-        if (pb.hidden === show) pb.hidden = !show; if (show && n !== pbN) { pbN = n; pb.querySelector('b').textContent = n; pb.classList.remove('pop'); void pb.offsetWidth; pb.classList.add('pop'); }
-      }, 150);
       const db = $('duel'); let dbSig = '', actDuel = false;
       db.addEventListener('click', (ev) => { if (ev.target.closest('button')) ACT.giveUp(); });
       // a duel (UI rework phase 4): the rival's critters as marks in a slip at the top, with Leave; the Watch's dawn as a strip of sky. The action button swaps in the next critter.
@@ -2006,10 +1960,8 @@ const APP = (() => {
     $('act').addEventListener('click', () => { if (actSpec && !ACT.dueling()) { const sp = actSpec; actSpec = null; sp.fn(); setNear(WORLD.nearest()); return; } if (ACT.dueling()) { const nb = ACT.nextBench(); if (nb && ACT.swapTo(nb.seed)) game.sfx('tap'); return; } interact(WORLD.nearest()); });   // in a duel the action button swaps in the next critter (UI rework phase 4)
     $('b-menu').addEventListener('click', openMenu);
     $('wm-close').addEventListener('click', closeMap);
-    ['party', 'bag', 'shop'].forEach((id) => { $(id + '-close').addEventListener('click', closePanel); });
+    $('party-close').addEventListener('click', closePanel);
     $('pt-list').addEventListener('click', basketClick);
-    $('bg-list').addEventListener('click', (e) => { const u = e.target.closest('[data-use]'); if (u) useItem(u.dataset.use); });
-    $('sh-list').addEventListener('click', (e) => { const u = e.target.closest('[data-buy]'); if (u) buy(u.dataset.buy); });
     $('bk-close').addEventListener('click', closeBackup);
     $('bk-sync-now').addEventListener('click', () => { CLOUD.reconcile(); });
     wireAccount();
@@ -2101,6 +2053,6 @@ const APP = (() => {
     if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);
