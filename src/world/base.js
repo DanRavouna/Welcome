@@ -987,15 +987,15 @@ class Component extends Base {
       revealClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'reveal-a' : 'reveal-b') : '',
       glowClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'glow-a' : 'glow-b') : '',
       settingRows: [
-        ['music', 'Music', 'Background tunes for each area and battle.'],
-        ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
-        ['vibrate', 'Vibration', 'Buzz on Mythic finds, wins and level-ups (Android).'],
-        ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
-        ['daynight', 'Day and night', 'Tint the world by your local time.'],
-        ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
-        ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
-        ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies that wander the world. Looks only.'],
-        ['weather', 'Weather', 'Rain, snow, fog and sun, changing through the day.'],
+        ['music', 'Music', 'A tune for each place.'],
+        ['sound', 'Sounds', 'Chimes when something happens.'],
+        ['vibrate', 'Vibration', 'The phone buzzes at the big moments (Android).'],
+        ['calm', 'Reduce motion', 'No shakes; things happen at once.'],
+        ['daynight', 'Day and night', 'The world follows your own clock.'],
+        ['bigtext', 'Larger text', 'Words and menus are bigger. The world stays the same size.'],
+        ['contrast', 'High contrast', 'Darker panels and stronger outlines.'],
+        ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies. Only to look at.'],
+        ['weather', 'Weather', 'Rain, snow, fog and sun through the day.'],
         ['test', 'Test mode (developer)', 'Unlimited light and all trails open. Turning it on skips the real progression.']
       ].filter((r) => r[0] !== 'test' || st.dev || (st.settings && st.settings.test)).map((r) => {
         const cfg = st.settings || {}, on = !!cfg[r[0]];

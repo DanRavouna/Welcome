@@ -42,7 +42,27 @@ const APP = (() => {
     setTimeout(() => {
       if (game.encounter(info)) { game.questTick('see', WORLD.map.id); showScreen(); } else WORLD.setPaused(false); }, calm ? 0 : 280);
   }
-  function openScreen(tab) {
+  // menu review 07, item 12: where a page was opened from decides where it closes to (the pocket, the basket, Fern's book); the book's scroll is kept while you read a page
+  let pageFrom = null, bookScroll = 0;
+  function screenMain() { const sc = $('screen'); return sc ? sc.querySelector('main') : null; }
+  function saveScroll() { const m = screenMain(); bookScroll = m ? m.scrollTop : 0; }
+  function restoreScroll() { requestAnimationFrame(() => { const m = screenMain(); if (m) m.scrollTop = bookScroll; }); }
+  function pageBack() {
+    const from = pageFrom;
+    if (from === 'pocket') { close(); openMenu(); return; }
+    if (from === 'basket') { close(); openPanel('party'); return; }
+    if (from === 'book') { game.setState({ selected: null, armed: false }); restoreScroll(); return; }
+    close();
+  }
+  function pageClosed() { if (pageFrom === 'book') restoreScroll(); else pageBack(); }
+  function nextWalker() {
+    const p = game.partySeeds(), i = p.indexOf(game.state.selected);
+    if (p.length < 2) return;
+    game.setState({ selected: p[(i + 1) % p.length], armed: false, reveal: 0 });
+    const m = screenMain(); if (m) m.scrollTop = 0;
+  }
+  function openScreen(tab, from) {
+    pageFrom = from || null; bookScroll = 0;
     lastOpener = document.activeElement;
     game.setState({ tab: tab, selected: null, armed: false, reveal: 0, encounter: null });
     open = true; $('screen').hidden = false; $('hud').hidden = true; WORLD.setPaused(true);
@@ -96,7 +116,7 @@ const APP = (() => {
     const f = e.target.closest('[data-first]'), pg = e.target.closest('[data-page]'), t = e.target.closest('[data-tile]'), gh = e.target.closest('[data-home]');
     if (gh) { const s = +gh.dataset.home, p = game.partySeeds().filter((x) => x !== s); if (!p.length) return; if (!homeArm || homeArm.seed !== s) { homeArm = { seed: s, at: Date.now() }; renderMenu(); const g2 = document.querySelector('#m-grid [data-home="' + s + '"]'); if (g2) g2.focus(); return; } if (Date.now() - homeArm.at < 400) return; homeArm = null; const ce = game.state.caught.find((c) => c.seed === s), k = ce ? game.make(s, ce.stage, ce.lv || 1) : null; setParty(p); closeMenu(); if (k) ACT.sendHome(k); return; }   // full review 07, item 2: it walks off toward Sproutvale; the Lab basket brings it back
     if (f) { const s = +f.dataset.first, p = game.partySeeds().filter((x) => x !== s); p.unshift(s); setParty(p); renderMenu(); const b = document.querySelector('#m-grid [data-page="' + s + '"]'); if (b) b.focus(); return; }
-    if (pg) { const s = +pg.dataset.page; closeMenu(true); openScreen('dex'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
+    if (pg) { const s = +pg.dataset.page; closeMenu(true); openScreen('dex', 'pocket'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
     if (t) tile(t.dataset.tile);
   }
   // menu review 07, item 5 (Meaning: the hand that closes a page does not close the house): while anything is open, one history entry
@@ -111,7 +131,7 @@ const APP = (() => {
   }
   function closeTop() {
     if (dlg) { if (dlg.choices) endDialog(); else advance(); return true; }
-    if (open) { close(); return true; }
+    if (open) { if ((game.state.tab === 'dex' && game.state.selected !== null && !game.state.encounter) || (game.state.tab === 'badges' && pageFrom === 'pocket')) pageBack(); else close(); return true; }
     if (panel) { closePanel(); return true; }
     if (mapOpen) { closeMap(); return true; }
     if (!$('bk').hidden) { closeBackup(); return true; }
@@ -137,7 +157,7 @@ const APP = (() => {
   function tile(id) {
     if (id === 'backup') { openBackup(); return; }
     if (id === 'dev') { closeMenu(true); openDev(); return; }
-    closeMenu(true); openScreen('badges'); scrollToHeading('Settings');   // settings share the page with the four fires
+    closeMenu(true); openScreen('badges', 'pocket');   // menu review 07, item 13: Settings is its own page, and closes back to the pocket
   }
   function plank(name) {
     $('loc-name').textContent = name;
@@ -545,7 +565,7 @@ const APP = (() => {
   }
   function basketClick(ev) {
     const o = ev.target.closest('[data-open]'), w = ev.target.closest('[data-walk]'), sl = ev.target.closest('[data-sleep]'), l = ev.target.closest('[data-lead]'), p = game.partySeeds();
-    if (o) { const s = +o.dataset.open; closePanel(); openScreen('dex'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
+    if (o) { const s = +o.dataset.open; closePanel(); openScreen('dex', 'basket'); game.setState({ selected: s, dexView: 'mine', armed: false }); return; }
     if (w) { const s = +w.dataset.walk; if (p.length < game.walkSlots()) { basketSwap = null; setParty(p.concat([s])); game.sfx('tap'); } else { basketSwap = basketSwap === s ? null : s; renderParty(); } return; }
     if (sl) { const s = +sl.dataset.sleep; if (basketSwap !== null) { const np = p.map((x) => (x === s ? basketSwap : x)); basketSwap = null; setParty(np); game.sfx('tap'); return; } if (p.length > 1) { setParty(p.filter((x) => x !== s)); game.sfx('tap'); } return; }
     if (l) { const s = +l.dataset.lead; setParty([s].concat(p.filter((x) => x !== s))); }
@@ -1172,7 +1192,7 @@ const APP = (() => {
     if (quiet) return;
     toast(S.name + ' joined you!');
     game.sfx('mythic'); game.buzz([30, 40, 30, 40, 30, 40, 160]);
-    setTimeout(() => { openScreen('dex'); game.setState({ selected: seed, dexView: 'mine', armed: false }); }, 900);   // openScreen clears the selection, so select after opening
+    setTimeout(() => { openScreen('dex', 'away'); game.setState({ selected: seed, dexView: 'mine', armed: false }); }, 900);   // openScreen clears the selection, so select after opening
   }
   // ---- the Lamp Tower: levers flip gates (open = an odd number of its levers are ON), the beacon door leads in, the great lamp ends the climb ----
   // the Lamp Tower (Meaning: the way home is lit by you): a gate opens once the lamp of its chamber has been kept; a lamp takes while you stay beside it (about CL_S seconds), and a kept lamp is saved. Lighting the beacon counts every lamp as kept (old saves).
@@ -1654,7 +1674,7 @@ const APP = (() => {
     if (n.place.open === 'gym') { const L = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.id === n.place.leader); if (L) talk(L); return; }
     if (n.place.open === 'house') { if (n.place.enter && WORLD.MAPS[n.place.enter]) { game.sfx('tap'); WORLD.go(n.place.enter); } else toast(n.place.text || 'Nobody seems to be home.'); return; }
     if (n.place.open === 'shop' && n.place.id !== 'shop') { const k = (WORLD.allNpcs()[WORLD.map.id] || []).find((x) => x.kind === 'shop'); if (k) talk(k); else openPanel('shop'); return; }
-    openScreen(n.place.open);
+    openScreen(n.place.open, 'book');
   }
   // the one verb has one label: "Stay" wherever staying is the act (a chamber lamp, a seedling, the ninth seat, the window after the lamp)
   function stayLabel(o) {
@@ -2058,6 +2078,6 @@ const APP = (() => {
     if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, openPouch, pouchNext, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);

@@ -385,11 +385,11 @@ class Game extends Component {
   renderVals() {
     const v = super.renderVals();
     const enc = this.state.encounter;
-    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Records' }[this.state.tab] || '');
+    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Settings' }[this.state.tab] || '');
     v.closeScreen = () => APP.close();
     v.backLabel = WORLD.map ? WORLD.map.name : 'Sproutvale';
     v.showRollTools = v.showRoll && !enc;
-    v.showHeader = this.state.tab !== 'dex';   // full review 07, item 9: the book has no header and no currency chips
+    v.showHeader = this.state.tab !== 'dex' && this.state.tab !== 'badges';   /* menu review 07, item 13: Settings has only its toggles, no light or essence chips */   // full review 07, item 9: the book has no header and no currency chips
     if (v.c) {
       const own = this.state.caught.find((e) => e.seed === v.c.seed);
       v.c.owned = !!own;
@@ -411,6 +411,48 @@ class Game extends Component {
         v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
+    // menu review 07, item 12: the house is the menu. Fern's book at home (the Lab reads the same book), newest first, one "by when / by kind" switch;
+    // a page opened from the pocket or the basket closes back there, with "Next walker" among its actions; no "Collection" away from home
+    if (this.state.tab === 'dex' && !enc) {
+      const st = this.state, from = (typeof APP !== 'undefined' && APP.pageFrom) ? APP.pageFrom() : null, mid = WORLD.map ? WORLD.map.id : '';
+      const inLab = mid === 'in-lab', inBook = from === 'book';
+      v.screenTitle = inLab ? 'Critter Lab' : 'Fern’s book';
+      v.showDexToggle = v.showDexToggle && inLab;
+      if (v.dexToggle) v.dexToggle.forEach((d, i) => { d.label = i === 0 ? 'Kept' : 'Species'; });
+      if (!inLab && st.dexView === 'species') { v.showSpecies = false; v.showDexList = !v.showDetail; }
+      v.showCollection = v.showDetail && inBook;
+      v.closeDetail = () => { if (typeof APP !== 'undefined' && APP.pageBack) APP.pageBack(); else this.setState({ selected: null, armed: false }); };
+      if (v.showDetail && !inBook) v.closeScreen = () => APP.pageBack();
+      const p = (st.party || []).filter((sd) => st.caught.some((e) => e.seed === sd));
+      v.showNextWalker = v.showDetail && from === 'pocket' && p.length > 1 && p.indexOf(st.selected) !== -1;
+      v.nextWalker = () => APP.nextWalker();
+      v.backLabel = v.showDetail && from === 'pocket' ? 'Pocket' : (v.showDetail && from === 'basket' ? 'Basket' : v.backLabel);
+      // the book's order: when kept (newest first), or by kind (the eight marks jump to a kind; inside it, newest first)
+      const by = st.dexBy === 'kind' ? 'kind' : 'when', KINDS = ['Ember', 'Tide', 'Moss', 'Volt', 'Frost', 'Dusk', 'Stone', 'Bloom'];
+      const all = (v.caught || []).slice(), pos = new Map(st.caught.map((e, i) => [e.seed, i]));
+      all.sort((a, b) => pos.get(b.seed) - pos.get(a.seed));
+      if (by === 'kind') all.sort((a, b) => KINDS.indexOf(a.element.name) - KINDS.indexOf(b.element.name) || pos.get(b.seed) - pos.get(a.seed));
+      let last = null;
+      all.forEach((k) => {
+        const o = k.open; k.open = () => { if (APP.saveScroll) APP.saveScroll(); o(); };
+        k.kindHead = by === 'kind' && k.element.name !== last; k.kind = k.element.name; last = k.element.name;
+      });
+      v.caught = all;
+      const have = {}; all.forEach((k) => { have[k.element.name] = k.element.color; });
+      v.showKinds = by === 'kind' && all.length > 0;
+      v.kindMarks = KINDS.map((t) => ({ kind: t, color: have[t] || 'transparent', ring: have[t] ? '#2A1E14' : 'rgba(42,30,20,0.25)', label: t, off: have[t] ? 'false' : 'true',
+        go: () => { const m = document.querySelector('#screen main'), h = document.querySelector('#screen [data-kind="' + t + '"]'); if (m && h) m.scrollTop = h.offsetTop - m.offsetTop - 4; } }));
+      v.dexBy = [['when', 'By when'], ['kind', 'By kind']].map(([id, l]) => ({ label: l, pressed: by === id ? 'true' : 'false', bg: by === id ? '#2A1E14' : 'transparent', fg: by === id ? '#FFF4DC' : '#2A1E14', go: () => this.setState({ dexBy: id }) }));
+      // the page: the lead's bars as a faint outline behind its own (no numbers); the stage's own name as the species line; no height or weight
+      if (v.c && v.showDetail) {
+        const lead = p[0] !== undefined && p[0] !== v.c.seed ? st.caught.find((e) => e.seed === p[0]) : null;
+        const L = lead ? this.make(lead.seed, lead.stage) : null;
+        v.c.stats = (v.c.stats || []).map((q, i) => Object.assign({}, q, { leadPct: L && L.stats && L.stats[i] ? L.stats[i].pct : 0, showLead: !!L }));
+        v.c.subLine = v.c.formName || (v.c.speciesName !== v.c.name ? v.c.speciesName : '');
+        v.c.sizeLine = st.dev ? 'Seed ' + v.c.seedLabel : '';
+      }
+    }
+    if (this.state.tab === 'badges' && typeof APP !== 'undefined' && APP.pageFrom && APP.pageFrom() === 'pocket') { v.closeScreen = () => APP.pageBack(); v.backLabel = 'Pocket'; }
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';
     if (v.showRoll && v.c && !v.kept && !this.state.previewSeed) {
       const cost = pouchMode ? this.actKeepCost(v.c).cost : (v.c.shiny ? 0 : (KEEP_COST[v.c.rarity] || 1)), en = this.energy(), can = en.left >= cost, baseKeep = v.keep;
