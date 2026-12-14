@@ -59,10 +59,13 @@ const MUSIC = (() => {
     'dg-arch@seat': { bpm: 70, wave: 'triangle', chords: 'Dm Dm Bb A Dm Gm Bb A', bass: 'R - - - 5 - - -', drums: 'k . . . . . . h',
       lead: 'D5 - - - F5 - A5 - | D5 - - - F5 - - . | Bb4 - - - D5 - F5 - | E5 - - - C#5 - - . | A5 - - - F5 - D5 - | G5 - - - Bb5 - D6 - | F5 - - - D5 - Bb4 - | E5 - C#5 - A4 - - .' },
     // Home with the window dark (Meaning: after the beacon the window is lit only by you, each day): the village tune without its tune, until you light it
-    'town@dark': { bpm: 104, wave: 'square', duty: 0.25, chords: 'C G Am F C G F G', bass: 'R . R . 5 . R .', drums: 'k . h . s . h .',
-      lead: '. . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . . | . . . . . . . .' }
+    // Home with the window dark (Meaning: after the beacon the window is lit only by you, each day): the village without its tune, only its bass and a held chord, until you light it (item 19)
+    'town@dark': { bpm: 104, wave: 'triangle', vol: 0.5, chords: 'C G Am F C G F G', bass: 'R - - - - - - -', drums: '. . . . . . . .',
+      lead: 'E4 - - - - - - - | D4 - - - - - - - | E4 - - - - - - - | F4 - - - - - - - | E4 - - - - - - - | D4 - - - - - - - | C4 - - - - - - - | B3 - - - - - - .' },
+    // the great lamp lit (item 19): the fourth layer, and its last bar comes home on C, quoting the village's first bar (the lamp and Home are one tune)
+    'dg-lamp@lit': { bpm: 66, wave: 'triangle', chords: 'Em C G D Em C Am C', bass: 'R - - - 5 - - -', drums: 'k . h . s . h .',
+      lead: 'G5 - B5 - D6 - B5 - | E5 - G5 - B5 - - . | C5 - E5 - G5 - E5 - | D5 - F#5 - A5 - - . | G5 - B5 - D6 - G6 - | E6 - D6 - B5 - G5 - | C6 - B5 - A5 - G5 - | E5 - G5 - C6 - - .' }
   };
-  T['dg-lamp@lit'] = T['dg-lamp@3'];
   const SEMI = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
   const midi = (n) => { const m = n.match(/^([A-G])([#b]?)(\d)$/); return 12 * (+m[3] + 1) + SEMI[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); };
   const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
@@ -95,6 +98,8 @@ const MUSIC = (() => {
   Object.keys(NIGHT_LEAD).forEach((id) => { const t = T[id]; T[id + '@night'] = { bpm: Math.round(t.bpm * 0.78), wave: 'triangle', chords: t.chords, bass: 'R - - - - - - -', drums: '. . . . . . . .', lead: NIGHT_LEAD[id], vol: 0.62 }; });
   // dusk and dawn (Meaning: the hour is a hint; the sound shifts with the light, before the night does): the night's tune on the day's wave, a little slower, the day's bass, only the hats of the drums
   Object.keys(NIGHT_LEAD).forEach((id) => { const t = T[id]; T[id + '@dusk'] = { bpm: Math.round(t.bpm * 0.9), wave: t.wave, duty: t.duty, chords: t.chords, bass: t.bass, drums: t.drums.replace(/[ks]/g, '.'), lead: NIGHT_LEAD[id], vol: 0.8 }; });
+  // indoors at Home and in the Lab (item 19; Meaning: inside, the village's tune is kept low, the way a house keeps a lamp): the town's night lead on a triangle wave, no drums
+  T.indoor = { bpm: 86, wave: 'triangle', vol: 0.66, chords: T.town.chords, bass: 'R - - - 5 - - -', drums: '. . . . . . . .', lead: NIGHT_LEAD.town };
   Object.keys(T).forEach((k) => { T[k].steps = compile(T[k]); });
 
   let ac = null, master = null, bus = null, noise = null, cur = null, want = null, step = 0, nextT = 0, timer = null, enabled = true, hidden = false, unlocked = false;

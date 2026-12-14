@@ -5,7 +5,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':760}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.add_init_script("window.__noFollower = true")   # test hook: no follower, so no action mode (these suites test the older flows)
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1200)
-  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online'],caught:[{seed:2,stage:2,lv:9}],party:[2],fighter:2,intro:true,essence:10,bag:{potion:0,super:0,charm:0,ticket:0,herb:0,ward:0,whet:0},settings:Object.assign({},APP.game.state.settings,{follow:false,weather:false,ambient:false})}); document.getElementById('tip')&&(document.getElementById('tip').hidden=true)")
+  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:2,lv:9}],party:[2],fighter:2,intro:true,essence:10,bag:{potion:0,super:0,charm:0,ticket:0,herb:0,ward:0,whet:0},settings:Object.assign({},APP.game.state.settings,{follow:false,weather:false,ambient:false})}); document.getElementById('tip')&&(document.getElementById('tip').hidden=true)")
   def finish():
     for _ in range(60):
       if not pg.evaluate("!!APP.dialog"): break
@@ -32,9 +32,7 @@ with sync_playwright() as p:
     pg.click('#act'); pg.wait_for_timeout(200); finish()
     print(f'  {nid} points ({"talking gives no clue" if "will remember" not in talk else "TALK GAVE A CLUE"}); looking at {oid}: "{(seen or "")[:50]}" | clues now {pg.evaluate("APP.game.state.adv.clues.length")} (looking twice counts once)')
   # Journal
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200)
-  print('journal tile sub:', pg.evaluate("(document.querySelector('[data-tile=journal] .ts')||{}).textContent"))
-  pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200)
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200)   # the journal lies on Home's table (UI rework phase 7)
   print('journal lines:', pg.evaluate("APP.dialog.lines.length"), '|', pg.evaluate("APP.dialog.lines[0]")); finish()
   # the arch opens with all four and leads into the hall
   pg.evaluate("WORLD.enter('route-mf')"); pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='arch');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.6)*WORLD.TS)})()")
@@ -65,8 +63,8 @@ with sync_playwright() as p:
   print('act label by chest:', pg.inner_text('#act-label'))
   if pg.inner_text('#act-label')!='Open the chest': print('   DEBUG', pg.evaluate("({map:WORLD.map.id,paused:WORLD.paused,tr:WORLD.transitioning,dlg:!!APP.dialog,pos:WORLD.pos(),near:(()=>{const n=WORLD.nearest();return n?n.kind:null})(),chest:(()=>{const o=WORLD.objects.find(x=>x.id==='chest1');return o?[o.x,o.y]:null})()})"))
   b0=pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]"); pg.click('#act'); pg.wait_for_timeout(300)
-  b1=pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]"); print('chest: potions/essence', b0,'->',b1, '| toast:', pg.inner_text('#toast')[:60])
-  pg.wait_for_timeout(300); pg.click('#act'); pg.wait_for_timeout(300); print('second try:', pg.inner_text('#toast')[:40], '| unchanged:', pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]")==b1)
+  b1=pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]"); print('chest: potions/essence', b0,'->',b1, '| toast:', pg.evaluate("WORLD.lastSay()")[:60])
+  pg.wait_for_timeout(300); pg.click('#act'); pg.wait_for_timeout(300); print('second try:', pg.evaluate("WORLD.lastSay()")[:40], '| unchanged:', pg.evaluate("[APP.game.state.bag.potion, APP.game.state.essence]")==b1)
   # statues + seat text
   print('statue/seat lines:', pg.evaluate("WORLD.objects.filter(o=>o.kind==='statue'||o.kind==='seat').map(o=>o.text.slice(0,32))"))
   # darkness: lit near the player, dark far away (sample the canvas)
@@ -88,8 +86,8 @@ with sync_playwright() as p:
   def use(oid):
     pg.evaluate(f"(()=>{{const o=WORLD.objects.find(x=>x.id==='{oid}');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.5)*WORLD.TS)}})()")
     for _ in range(4): pg.evaluate("WORLD.step(1/30)")
-    pg.wait_for_timeout(120); pg.click('#act'); pg.wait_for_timeout(250); return pg.inner_text('#toast')[:70]
-  print('rubble touched:', pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='rb1');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.5)*WORLD.TS);return 1})()") and (lambda: (pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"), pg.wait_for_timeout(120), pg.click('#act'), pg.wait_for_timeout(250), pg.inner_text('#toast')[:60])[-1])())
+    pg.wait_for_timeout(120); pg.click('#act'); pg.wait_for_timeout(250); return pg.evaluate("WORLD.lastSay()")[:70]
+  print('rubble touched:', pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='rb1');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+1.5)*WORLD.TS);return 1})()") and (lambda: (pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"), pg.wait_for_timeout(120), pg.click('#act'), pg.wait_for_timeout(250), pg.evaluate("WORLD.lastSay()")[:60])[-1])())
   print('1 lamp first (wrong):', use('rite1'), '| lit:', pg.evaluate("APP.game.state.adv.flags.rite"))
   print('2 fire:', use('rite0'), '| lit:', pg.evaluate("APP.game.state.adv.flags.rite"))
   print('3 hull too early (wrong):', use('rite2'), '| lit:', pg.evaluate("APP.game.state.adv.flags.rite"))
@@ -105,14 +103,14 @@ with sync_playwright() as p:
   # wild moss in the gallery, crown before/after the Keeper
   print('dungeon wild critters:', pg.evaluate("[WORLD.map.types,WORLD.map.rate, WORLD.map.grid.flat().filter(c=>c==='W').length+' moss tiles']"))
   pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='crown');WORLD.setPos((o.x-0.5)*WORLD.TS,(o.y+0.5)*WORLD.TS)})()"); pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"); pg.wait_for_timeout(250)
-  pg.click('#act'); pg.wait_for_timeout(250); print('crown before the Keeper falls:', pg.inner_text('#toast')[:60])
+  pg.click('#act'); pg.wait_for_timeout(250); print('crown before the Keeper falls:', pg.evaluate("WORLD.lastSay()")[:60])
   pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{cleared:(APP.game.state.npc.cleared||[]).concat(['keeper'])})})")
   pg.click('#act'); pg.wait_for_timeout(300); print('crown after:', pg.evaluate("APP.dialog&&APP.dialog.lines[0].slice(0,50)")); finish()
   pg.wait_for_timeout(1400); pg.evaluate("APP.close()")   # the ninth seat answered: the Dex opened on the new critter; close it (details: secrettest.py)
   print('secret critter obtained:', pg.evaluate("APP.game.state.caught.some(e=>e.seed===SECRET_SEED)"))
   # chest 2 and Journal
   print('chest2:', use('chest2'), '| bag charm:', pg.evaluate("APP.game.state.bag.charm"))
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200)
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200)
   print('journal dungeon line:', [l for l in pg.evaluate("APP.dialog.lines") if l.startswith('The Sealed Arch')]); finish()
   pg.evaluate("WORLD.enter('route-mf')")
   # save + reload keeps everything; an old save without adv loads with defaults

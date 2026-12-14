@@ -7,8 +7,8 @@ music: mossbrook
 near gym label: Go in
 the gym door leads inside: gym-wren
 dialog: Elder Wren | I am Wren. This is my garden.
-wren choices: ['Battle!', 'Not now']
+wren choices: ['Spar', 'Not now']
 house label: Go inside
-house toast: <tip>
+house toast:
 herb hut label: Go inside
 errors: none

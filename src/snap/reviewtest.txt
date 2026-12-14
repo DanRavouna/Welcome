@@ -1,0 +1,35 @@
+ok the Glacier Coast and the Reef Causeway wear their own colours, and so do their sub-routes (frost ground, palms) | ['##C#DC', 'palm', '#E#EEF#', '#E#EEF#', 'palm']
+ok a spawned wild critter can be shy (it does not chase)
+ok standing still, it comes to you (closer after # s than at the start) | [[#, #, 'idle', ''], [#, #, 'down', 'gather']]
+ok it reaches you and settles into the gather with no blow (in about # to # s) | [[#, #, 'down', 'gather']]
+ok it never chased you (no fight on the way) | ['down', 'idle']
+ok standing by it, it is kept when the light has gathered | {'lv': #, 'stage': #, 'party': [#...]}
+ok item #: it is kept at the level it came at, at stage # | {'lv': #, 'stage': #, 'party': [#...]}
+ok item #: with fewer than three walking, it walks with you | {'lv': #, 'stage': #, 'party': [#...]}
+ok walking at a shy one, it drifts away and stays shy (it does not chase) | [#, 'idle', True, #]
+ok a shy one you strike first becomes restless and fights | [False, 'chase']
+ok no kept kinds: every wild critter is shy, even in Ember (the first meeting with a kind is a stay) | [#...]
+ok every kind kept: about half of Ember is restless (temperament #: # to # of # shy) | [#...]
+ok wild levels sit inside the region band (Ember # to #, the lead is #) | [#...]
+ok a chaser stuck behind trees gives up after about # s (# to # s) and walks home calm | [[#, 'idle', True, True]]
+ok Orlen and Hale are watches (kept by lasting until dawn) | {'hale': True, 'keeper': True}
+ok the wheel puts the verb nearest the thumb resting below the button, quick farthest | [['quick', #, #], ['heavy', #, #], ['guard', #, #], ['verb', #, #]]
+ok the pocket offers "Go home" for a walker when two or more walk
+ok "Go home": it leaves the walkers, is still kept, and walks off toward Sproutvale | {'party': [#...], 'walk': [#...], 'kept': True}
+ok item #: a glow you cannot pay for is marked short as it gathers | [[#, 'gather', True, #, #]]
+ok item #: standing by it, it fades instead of being kept (no price shown) | [[[#, 'fade', True, #, #]], [#, '-', None, #, #]]
+ok item #: the lantern gutters over real time while the light fades (its flame height changes frame to frame) | [#...]
+ok item #: with a Moss lead the bed grows a stage in about # + #/# s (# to # s; # s with no lead) | #
+ok item #: with an Ember lead a fed fire burns #% longer (about # left after # s; # with no lead) | [#...]
+ok item #: with a Frost lead the ice ring is one tile wider (ice forms two tiles out) | #
+ok item #: with a Tide lead, the first time, the next lamp glows faintly while Coral listens (round # only) | ['listen', #, {'#': #}]
+ok walker slots: two at first, three from trainer level # | [#...]
+ok a party already of three keeps all three below level #
+ok the successor stands by Fern on a lit day after the lamp, small, off every door and road | {'x': #, 'y': #, 'dir': 'right', 'pal': {'cap': True, 'c': '##FB#E#', 'h': '##A#E#', 'y': '#F#C#', 'Y': '#C#A', 'p': '##A#'}, 'small': #}
+ok when you come near, they walk down to the road | {'x': #, 'y': #, 'dir': 'left', 'moving': True, 'pal': {'cap': True, 'c': '##FB#E#', 'h': '##A#E#', 'y': '#F#C#', 'Y': '#C#A', 'p': '##A#'}, 'small': #, 'alpha': #}
+ok and out of the west gate, gone for the day (saved)
+ok nobody stands there on a day the window is dark
+ok on a road whose post you trimmed, they are seen once, walking away beyond it, then gone | [[#...], None]
+ok # rooms have one statement object at their centre, drawn at two tiles | #
+ok no other object shares a statement tile
+ok no page errors | []

@@ -8,7 +8,7 @@ enemy behind and far: unharmed True
 second tap during the cooldown ignored: True | cd fraction >#: True
 hold opens the wheel with the # moves: [True, #] | no attack was fired by the hold: True
 slots on screen: True | none overlap: True
-released on slot #: selected # | label Gloom Wave | wheel closed: True
+released on slot #: selected # | label Heavy | wheel closed: True
 released on nothing keeps the move: True
 heavy move hit: # | cooldown total s: True
 guard shield up: True

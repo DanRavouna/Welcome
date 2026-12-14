@@ -5,7 +5,7 @@ errs=[]
 with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':780}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_function("typeof APP!=='undefined' && APP.game")
-  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,xp:99999,essence:100,pouch:[]}); DEV.safe=true; window.__noTransition=true; window.__tod='day'; window.__weather='clear'; document.getElementById('starter').hidden=true")
+  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,xp:99999,essence:100,pouch:[]}); DEV.safe=true; window.__noTransition=true; window.__tod='day'; window.__weather='clear'; document.getElementById('starter').hidden=true")
   def finish():
     for _ in range(40):
       if not pg.evaluate("!!APP.dialog"): break

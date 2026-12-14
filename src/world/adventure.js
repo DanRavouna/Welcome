@@ -233,6 +233,21 @@ const ADV = (() => {
       // the glass: lit, burning low (the day post ahead, review 03-F14) or unlit in a cold grey that still reads as a lantern at dusk (review 05-F15); the halo is drawn after the tint (GLOW.postlamp)
       R(g, x + 14, y + 11, 8, 11, OL); R(g, x + 15, y + 12, 6, 9, k > 0.5 ? '#FFD27A' : (k > 0.1 ? '#B88A48' : '#6A6478')); if (k > 0.5) R(g, x + 17, y + 14, 2, 5, '#FFF6D0'); else if (k > 0.1) R(g, x + 17, y + 16, 2, 3, '#FFE08A'); R(g, x + 14, y + 10, 8, 2, OL);
     },
+    // a gate lamp (gates review 07): one pane per fire the road needs, filled from the left. A lit pane is the fire's colour with its mark; a cold pane shows the mark
+    // of the fire that usually goes there, dark; st.k (0 to 1) is the stay on the next pane, which warms as you wait. st.burn: the open lamp is burning.
+    gatelamp(g, x, y, st, t, o) {
+      const n = Math.max(1, st.need || 1), lit = st.lit || 0, k = st.k || 0, hw = n * 8 + 2, hx = x + 16 - hw / 2 - 1, cols = st.cols || [], marks = st.marks || [];
+      R(g, x + 9, y + 28, 14, 3, 'rgba(0,0,0,0.22)'); R(g, x + 14, y + 6, 4, 23, '#5A4A38'); R(g, x + 14, y + 6, 2, 23, '#7A664C');   // the post
+      R(g, hx, y + 4, hw + 2, 2, OL); R(g, hx, y + 6, hw + 2, 14, OL); R(g, hx + 2, y + 2, hw - 2, 2, '#5A4A38');   // the head and its little roof
+      for (let i = 0; i < n; i++) {
+        const px = hx + 2 + i * 8, on = i < lit, warm = !on && i === lit ? k : 0, c = cols[i] || '#F5C542';
+        R(g, px, y + 8, 6, 10, on ? c : (warm > 0.05 ? '#8A6A3A' : '#3A3448'));
+        if (warm > 0.05) R(g, px, y + 18 - Math.round(warm * 5) * 2, 6, Math.round(warm * 5) * 2, c);   // the next pane fills from the bottom while you stay
+        if (on) R(g, px, y + 8, 6, 2, 'rgba(255,255,255,0.35)');
+        if (typeof PXW !== 'undefined' && PXW.mark) PXW.mark((gg, a, b, w, h, cc) => R(g, a, b, w, h, cc), marks[i], px, y + 10, on ? '#FFFFFF' : (c + '88'));
+      }
+      if (st.burn) R(g, hx + 2, y + 6, hw - 2, 2, '#FFE08A');
+    },
     // a camp fire on stones with a stack of split logs: nobody here, the stones are warm
     camp(g, x, y, st, t, o) {
       const dark = !!st.dark, f = Math.round(Math.sin(t * 8 + o.x) * 2) * 2;
@@ -357,6 +372,14 @@ const ADV = (() => {
       R(g, x, y + 12, 32, 6, OL); for (let i = 0; i < 4; i++) { R(g, x + i * 8 + 1, y + 13, 6, 4, i % 2 ? '#8E98AD' : '#6A7488'); R(g, x + i * 8 + 3, y + 14, 2, 2, OL); } R(g, x + 6, y + 18, 3, 3, 'rgba(120,170,220,0.5)');
     },
     // an armchair with a worn cushion
+    // Mom's table (UI rework): a cloth bundle, knotted, left on the table each morning until the fourth fire; nothing drawn once taken
+    momgift(g, x, y, st) { if (!st || !st.full) return; R(g, x + 9, y + 18, 16, 3, 'rgba(0,0,0,0.22)'); R(g, x + 9, y + 9, 16, 10, OL); R(g, x + 10, y + 10, 14, 8, '#D8574A'); R(g, x + 10, y + 10, 14, 2, '#E8806E'); R(g, x + 15, y + 6, 4, 5, OL); R(g, x + 16, y + 7, 2, 3, '#A8382E'); R(g, x + 12, y + 14, 2, 2, '#F4D9C0'); R(g, x + 20, y + 13, 2, 2, '#F4D9C0'); },
+    // the map on Home's wall (UI rework phase 7): a pinned paper with the road drawn on it; the one place besides a signpost where the map opens
+    homemap(g, x, y) { R(g, x + 3, y - 10, 26, 22, OL); R(g, x + 4, y - 9, 24, 20, '#F2E7CD'); R(g, x + 4, y - 9, 24, 2, '#FFF4DC'); R(g, x + 6, y + 3, 7, 5, '#8FC46A'); R(g, x + 18, y - 6, 8, 6, '#9CD3F5'); R(g, x + 7, y - 4, 2, 2, '#6A4A2E'); for (let i = 0; i < 6; i++) R(g, x + 8 + i * 3, y - 3 + (i % 2) * 2, 2, 2, '#6A4A2E'); R(g, x + 23, y + 4, 3, 3, '#D8574A'); R(g, x + 15, y - 12, 2, 3, '#A8382E'); },
+    // the journal on Home's table: the table drawn whole under it (the object takes the tile), then an open book
+    journal(g, x, y) { R(g, x + 2, y + 6, 28, 18, OL); R(g, x + 4, y + 8, 24, 12, '#B07A46'); R(g, x + 4, y + 8, 24, 2, '#D9A066'); R(g, x + 6, y + 22, 4, 8, OL); R(g, x + 22, y + 22, 4, 8, OL); R(g, x + 7, y + 4, 18, 9, OL); R(g, x + 8, y + 5, 7, 7, '#FFF4DC'); R(g, x + 17, y + 5, 7, 7, '#F2E7CD'); R(g, x + 15, y + 5, 2, 7, '#8A5A34'); R(g, x + 9, y + 7, 5, 1, '#8A7A60'); R(g, x + 9, y + 9, 4, 1, '#8A7A60'); R(g, x + 18, y + 7, 5, 1, '#8A7A60'); },
+    // a starter waiting by Home's door (phase 7): the critter itself, breathing a little
+    starter(g, x, y, st, t) { const im = st && st.img; R(g, x + 6, y + 27, 20, 4, 'rgba(0,0,0,0.25)'); if (!im || !im.complete || !im.width) return; const b = Math.round(Math.sin((t || 0) * 2.4) * 1), w = 30, h = Math.round(30 * im.height / Math.max(1, im.width)); g.drawImage(im, Math.round(x + 16 - w / 2), Math.round(y + 29 - h + b), w, h); },   // the follower's size (world.js draws it 30 px wide)
     armchair(g, x, y) {
       R(g, x + 3, y + 27, 26, 3, 'rgba(0,0,0,0.22)'); R(g, x + 4, y + 6, 24, 22, OL); R(g, x + 5, y + 7, 22, 20, '#8E5BC8'); R(g, x + 5, y + 7, 22, 2, '#A97AE0'); R(g, x + 5, y + 16, 4, 11, '#7A4AB0'); R(g, x + 23, y + 16, 4, 11, '#7A4AB0');
       R(g, x + 9, y + 17, 14, 8, '#B08AE0'); R(g, x + 12, y + 19, 8, 4, '#9A74CC');   // the cushion, worn in the middle
@@ -419,11 +442,13 @@ const ADV = (() => {
     // --- the shrine, the arena, the Watch ---
     offerings(g, x, y) { R(g, x + 6, y + 27, 20, 3, 'rgba(0,0,0,0.22)'); R(g, x + 5, y + 16, 22, 10, OL); R(g, x + 6, y + 17, 20, 8, '#8E98AD'); R(g, x + 6, y + 17, 20, 2, '#B7BFCF'); [[8, 15, '#F5A3D0'], [12, 14, '#F59ACB'], [16, 15, '#FFFFFF'], [20, 14, '#3C95DC'], [10, 12, '#C8A24A'], [18, 12, '#8E98AD'], [14, 11, '#F5A3D0']].forEach(([px, py, c]) => R(g, x + px, y + py, 3, 2, c)); },
     candles(g, x, y, st, t, o) { R(g, x + 2, y + 24, 28, 3, OL); R(g, x + 3, y + 25, 26, 1, '#8E98AD'); [4, 10, 16, 22].forEach((cx, i) => { const h = 8 + (i % 3) * 3; R(g, x + cx, y + 24 - h, 4, h, '#F4EAD6'); R(g, x + cx + 1, y + 20 - h, 2, 2, Math.sin(t * 7 + i + o.x) > 0 ? '#FFB03A' : '#FFD86B'); R(g, x + cx, y + 18 - h, 4, 2, 'rgba(255,200,100,0.35)'); }); },
-    namewall(g, x, y) { R(g, x + 2, y + 2, 28, 24, '#B8955A'); for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) { const nx = x + 4 + c * 9, ny = y + 4 + r * 4; R(g, nx, ny, 5 + ((r + c) % 3), 1, '#5E3C22'); R(g, nx, ny + 1, 2, 1, '#5E3C22'); } },
+    namewall(g, x, y, st) { R(g, x + 2, y + 2, 28, 24, '#B8955A'); for (let r = 0; r < 5; r++) for (let c = 0; c < 3; c++) { const nx = x + 4 + c * 9, ny = y + 4 + r * 4; if (r === 4 && c === 2) continue; R(g, nx, ny, 5 + ((r + c) % 3), 1, '#5E3C22'); R(g, nx, ny + 1, 2, 1, '#5E3C22'); }
+      const fx = x + 22, fy = y + 20; R(g, fx - 1, fy - 1, 9, 4, '#CFAE72'); if (st && st.n >= 5) { R(g, fx, fy, 6, 1, '#7A4E2A'); R(g, fx, fy + 1, 2, 1, '#7A4E2A'); R(g, fx + 4, fy + 1, 1, 1, '#7A4E2A'); R(g, fx, fy - 1, 6, 1, '#F2DCA8'); } },   /* item 18: one smooth place left on the rail (the empty seat, met first here); the top step cuts your mark into it, fresh and pale */
     blanketbench(g, x, y) { R(g, x + 3, y + 27, 26, 3, 'rgba(0,0,0,0.22)'); R(g, x + 4, y + 16, 24, 5, OL); R(g, x + 5, y + 17, 22, 3, '#8F8BB4'); R(g, x + 6, y + 21, 3, 6, OL); R(g, x + 23, y + 21, 3, 6, OL); R(g, x + 8, y + 9, 14, 8, OL); R(g, x + 9, y + 10, 12, 6, '#C0503A'); R(g, x + 9, y + 12, 12, 1, '#F08070'); R(g, x + 9, y + 14, 12, 1, '#F08070'); },
     walllamp(g, x, y, st, t, o) { const k = 0.85 + 0.15 * Math.sin(t * 2 + o.x), gl = g.createRadialGradient(x + 16, y + 10, 1, x + 16, y + 10, 26); gl.addColorStop(0, 'rgba(255,220,130,' + (0.5 * k).toFixed(2) + ')'); gl.addColorStop(1, 'rgba(255,220,130,0)'); g.fillStyle = gl; g.fillRect(x - 12, y - 18, 56, 56); R(g, x + 10, y + 4, 12, 13, OL); R(g, x + 11, y + 5, 10, 11, '#FFD27A'); R(g, x + 14, y + 8, 4, 5, '#FFF6D0'); R(g, x + 13, y + 17, 6, 3, '#4A5878'); },
     // --- home and the Lab ---
-    windowlamp(g, x, y, st, t, o) { const lit = !!st.lit; R(g, x + 4, y + 18, 24, 4, OL); R(g, x + 5, y + 19, 22, 2, '#B07A46'); R(g, x + 12, y + 8, 8, 10, OL); R(g, x + 13, y + 9, 6, 8, lit ? '#FFD27A' : '#5A5468'); R(g, x + 10, y + 5, 12, 4, OL); R(g, x + 11, y + 6, 10, 2, '#C0503A'); if (lit) { const gl = g.createRadialGradient(x + 16, y + 12, 1, x + 16, y + 12, 24); gl.addColorStop(0, 'rgba(255,214,120,0.55)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(x - 10, y - 14, 52, 52); R(g, x + 15, y + 11, 2, 3, '#FFF6D0'); } },
+    windowlamp(g, x, y, st, t, o) { const lit = !!st.lit; R(g, x + 4, y + 18, 24, 4, OL); R(g, x + 5, y + 19, 22, 2, '#B07A46'); R(g, x + 12, y + 8, 8, 10, OL); R(g, x + 13, y + 9, 6, 8, lit ? '#FFD27A' : '#5A5468'); R(g, x + 10, y + 5, 12, 4, OL); R(g, x + 11, y + 6, 10, 2, '#C0503A'); if (lit) { const gl = g.createRadialGradient(x + 16, y + 12, 1, x + 16, y + 12, 24); gl.addColorStop(0, 'rgba(255,214,120,0.55)'); gl.addColorStop(1, 'rgba(255,214,120,0)'); g.fillStyle = gl; g.fillRect(x - 10, y - 14, 52, 52); R(g, x + 15, y + 11, 2, 3, '#FFF6D0'); }
+      const wk = st.wick; if (wk && wk.complete && wk.naturalWidth) { const w = 14, h = Math.round(14 * wk.naturalHeight / wk.naturalWidth), a0 = g.globalAlpha; g.globalAlpha = a0 * (st.sleep ? 0.7 : 1); g.drawImage(wk, x - 1, y + 19 - h, w, h); g.globalAlpha = a0; } },   /* item 13: Wickling curled on the sill, left of the lamp (dimmer on a dark day: asleep) */
     twochairs(g, x, y) { [[3, 8], [19, 8]].forEach(([cx, cy]) => { R(g, x + cx, y + cy, 10, 16, OL); R(g, x + cx + 1, y + cy + 1, 8, 6, '#8A5A34'); R(g, x + cx + 1, y + cy + 8, 8, 4, '#A87A48'); R(g, x + cx + 1, y + cy + 12, 2, 3, '#5E3C22'); R(g, x + cx + 7, y + cy + 12, 2, 3, '#5E3C22'); }); R(g, x + 20, y + 10, 8, 3, '#D8574A'); },   // two chairs; one has a cushion
     photo(g, x, y) { R(g, x + 6, y + 4, 20, 18, OL); R(g, x + 7, y + 5, 18, 16, '#F4EAD6'); R(g, x + 8, y + 6, 16, 14, '#9CD3F5'); R(g, x + 8, y + 14, 16, 6, '#74C25C'); R(g, x + 12, y + 8, 8, 6, '#D8574A'); R(g, x + 11, y + 11, 3, 6, '#2B2F45'); R(g, x + 11, y + 9, 3, 2, '#F2C9A0'); R(g, x + 17, y + 14, 2, 4, '#2B2F45'); R(g, x + 17, y + 13, 2, 1, '#F2C9A0'); },
     notes(g, x, y) { R(g, x + 2, y + 2, 28, 24, '#5E3C22'); [[4, 4], [13, 4], [22, 4], [6, 14], [16, 14]].forEach(([nx, ny], i) => { R(g, x + nx, y + ny, 7, 9, '#F4EAD6'); R(g, x + nx + 1, y + ny + 2, 5, 1, '#5A4A38'); R(g, x + nx + 1, y + ny + 4, 4, 1, '#5A4A38'); R(g, x + nx + 1, y + ny + 6, 5, 1, i > 2 ? '#C0503A' : '#5A4A38'); R(g, x + nx + 3, y + ny - 1, 1, 1, '#C0503A'); }); },
@@ -585,6 +610,7 @@ const ADV = (() => {
     camp(g, x, y, st) { const dark = !!st.dark; halo(g, x + 14, y + 18, dark ? 30 : 16, '255,150,60', dark ? 0.5 : 0.22); },
     moored(g, x, y, st) { if (st.lit) halo(g, x + 5, y + 10, 24, '255,214,120', 0.6); },
     harborlamp(g, x, y, st) { if (st.lit) halo(g, x + 16, y + 11, 26, '255,214,120', 0.6); },
+    gatelamp(g, x, y, st, t, o) { const lit = st.lit || 0, n = st.need || 1; if (st.burn) { const f = 0.5 + 0.5 * Math.sin(t * 6 + o.x); halo(g, x + 17, y + 13, 24 + f * 3, '255,214,120', 0.6); } else if (lit > 0 || st.k > 0.05) halo(g, x + 17, y + 13, 14 + 8 * (lit + (st.k || 0)) / n, '255,214,120', 0.35); },
     tidelight(g, x, y, st, t, o) { const f = 0.5 + 0.5 * Math.sin(t * 2 + o.x); halo(g, x + 16, y + 21, 22, '160,240,255', 0.55 + 0.2 * f); }
   };
   const LIGHT = { chamberlamp: (o, st) => (st && st.lit > 0.02 ? 1.4 + 2.8 * st.lit : 0.5), gbrazier: (o, st) => (st && st.burn > 0 ? 1.6 + 2.4 * st.burn : 0.6), callamp: (o, st) => (st && st.lit > 0.02 ? 1.2 + 2.6 * st.lit : 0.5), furnace: (o, st) => (st && st.lit ? 4.5 : 2), core: (o, st) => 2.6, socket: (o, st) => (st && st.on ? 2.6 : 0), greatlamp: (o, st) => (st && st.lit ? 4 : 0), fire: () => 3.8, brazier: (o, st) => (st && st.cold ? 0.8 : 2.4), seat: () => 1.4, pyre: (o, st) => (st && st.lit ? 3.2 : 0), lamp: (o, st) => (st && st.lit ? 3.2 : 0), hull: (o, st) => (st && st.lit ? 3.0 : 0), crown: () => 1.6 };   // radius in tiles lit around an object

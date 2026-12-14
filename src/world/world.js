@@ -55,7 +55,7 @@ const WORLD = (() => {
     const places = [
       { id: 'home', name: 'Your home', x: 5, y: 4, w: 7, h: 5, roof: '#D8574A', door: [8, 8], open: 'badges' },
       { id: 'lab', name: 'Critter Lab', x: 31, y: 4, w: 8, h: 6, roof: '#3C6FE0', door: [34, 9], open: 'dex' },
-      { id: 'board', name: 'Quest board', x: 19, y: 12, w: 4, h: 1, kind: 'board', door: [20, 12], open: 'badges' },
+      { id: 'board', name: 'Quest board', x: 19, y: 12, w: 4, h: 1, kind: 'board', door: [20, 12], open: 'notes' },
       // Meaning (Sproutvale: where you are kept): Pip's house keeps what a child brings home; Mira's keeps the shelf full for whoever comes.
       { id: 'house-pip', name: "Pip's House", x: 11, y: 22, w: 5, h: 4, kind: 'house', door: [13, 25], open: 'house', roof: '#4FB06D', wall: '#F4EAD6' },
       { id: 'house-mira', name: "Mira's House", x: 27, y: 22, w: 5, h: 4, kind: 'house', door: [29, 25], open: 'house', roof: '#D9A03A', wall: '#F4EAD6' }
@@ -319,14 +319,14 @@ const WORLD = (() => {
         paths: [[17, 8, 18, 27], [5, 10, 30, 11], [5, 19, 30, 20], [14, 21, 21, 24]],
         shop: { x: 4, y: 6, door: [6, 9] }, houses: [{ x: 25, y: 6, door: [27, 9] }, { x: 5, y: 15, door: [7, 18] }, { x: 26, y: 15, door: [28, 18] }],
         rocks: [[3, 12, 14, 12], [21, 12, 32, 12]] }, leader: 'glacia', color: '#8FD8EA', gymName: "Glacia's Pool", gymRoof: '#5E97AE', shopName: 'Quartermaster', shopRoof: '#4A6A9A', wall: '#DCE2EE', palisade: true, trees: 0.07, rocks: 0.04,
-      houses: [{ id: 'fh-a', name: 'Watch House', roof: '#3E6E8E', text: 'A stool scrapes inside. Somebody is awake after all.' }, { id: 'fh-b', name: 'Fur Trader', roof: '#7A5A8E', text: 'A sign says: "Closed for the blizzard season."' }, { id: 'fh-c', name: 'Stone Cottage', roof: '#4E7E9A', text: 'Warm light and the smell of soup. Someone hums inside.' }],
+      houses: [{ id: 'fh-a', name: 'Watch House', roof: '#3E6E8E', text: 'A stool scrapes inside. Somebody is awake after all.' }, { id: 'fh-b', name: 'Fur Trader', roof: '#7A5A8E', text: 'A sign says: "Closed for the blizzard season."' }, { id: 'fh-c', name: 'Stone Cottage', roof: '#4E7E9A', text: 'Warm light and the smell of soup. A tune hums inside.' }],
       signs: [{ x: 20, y: 24, text: 'Frosthold: the fort at the edge of the peaks.' }] },
     cinderport: { id: 'cinderport', name: 'Cinderport', from: 'ember', entry: 'n', seed: 7373,
       layout: { // market square in front of the forge gym; lava pool to the west
         paths: [[10, 9, 25, 19], [17, 8, 18, 8], [26, 13, 33, 14]], northRoadTo: 14,
         shop: { x: 4, y: 9, door: [6, 12] }, houses: [{ x: 24, y: 3, door: [26, 6] }, { x: 5, y: 20, door: [7, 23] }, { x: 27, y: 20, door: [29, 23] }],
         after: [[6, 13, 9, 14], [26, 7, 27, 12], [10, 20, 11, 25], [7, 24, 11, 25], [25, 20, 26, 25], [26, 24, 30, 25]] }, leader: 'blaze', color: '#FF7A45', gymName: "Blaze's Hearth", gymRoof: '#6A3A2A', shopName: 'Forge Market', shopRoof: '#8A4A2A', wall: '#D9C2A8', pool: [5, 16, 2.6, 1.4], trees: 0.05, rocks: 0.06,
-      houses: [{ id: 'cp-a', name: 'Smithy', roof: '#5A4A4A', text: 'Clang! Clang! Someone is hammering hot metal inside.' }, { id: 'cp-b', name: 'Ash House', roof: '#9A5A3A', text: 'The door is warm to the touch.' }, { id: 'cp-c', name: 'Miner Lodge', roof: '#6A6A6A', text: 'Muddy boots line the step. The miners are still underground.' }],
+      houses: [{ id: 'cp-a', name: 'Smithy', roof: '#5A4A4A', text: 'Clang! Clang! Hot metal rings inside.' }, { id: 'cp-b', name: 'Ash House', roof: '#9A5A3A', text: 'The door is warm to the touch.' }, { id: 'cp-c', name: 'Miner Lodge', roof: '#6A6A6A', text: 'Muddy boots line the step. The miners are still underground.' }],
       signs: [{ x: 30, y: 3, text: 'Cinderport: forge town of the south.' }] },
     coralbay: { id: 'coralbay', name: 'Coralbay', from: 'tide', entry: 'w', seed: 8484,
       layout: { // a boardwalk runs along the shore with two piers; houses face it
@@ -553,7 +553,7 @@ const WORLD = (() => {
         objects: [{ id: 'hp-door', kind: 'doorframe', x: 9, y: 6, text: 'A door with nothing behind it. It does not open.' }] },
       { id: 'route-mf-fork', base: 'route-mf', name: 'Frost Fork', seed: 5504, types: ['Frost', 'Moss'], hub: [17, 13], grass: 5, doors: [{ edge: 'w', a: 13 }, { edge: 'n', a: 24 }, { edge: 'e', a: 13 }] },
       { id: 'route-mf-cliff', base: 'route-mf', name: 'Hermit\u2019s Cliff', seed: 5505, types: ['Frost', 'Dusk'], hub: [20, 14], grass: 3, doors: [{ edge: 'e', a: 20 }], nooks: [{ x: 8, y: 13, r: 3 }, { x: 10, y: 22, r: 2 }], rare: 0,
-        objects: [{ id: 'hp-chest2', kind: 'chest', x: 8, y: 16, reward: { charm: 1, essence: 8 }, text: 'A small chest under the overhang.' }, { id: 'hp-cups', kind: 'cups', x: 6, y: 12, text: 'Two cups.' }, { id: 'hp-postlamp', kind: 'postlamp', always: true, x: 28, y: 17, text: 'A lantern on a post.' }] }
+        objects: [{ id: 'hp-chest2', kind: 'chest', x: 8, y: 16, reward: { potion: 2, essence: 8 }, text: 'A small chest under the overhang.' }, { id: 'hp-cups', kind: 'cups', x: 6, y: 12, text: 'Two cups.' }, { id: 'hp-postlamp', kind: 'postlamp', always: true, x: 28, y: 17, text: 'A lantern on a post.' }] }
     ],
     links: [['mossbrook', 'n', 32, 'route-mf-gate', 's', 16, [32.9, 1.4]], ['route-mf-gate', 'n', 16, 'route-mf', 's', 17], ['route-mf-gate', 'e', 12, 'route-mf-hollow', 'w', 12], ['route-mf-hollow', 'n', 14, 'route-mf-lookout', 's', 8],
       ['route-mf-lookout', 's', 24, 'route-mf-fork', 'n', 24], ['route-mf', 'e', 13, 'route-mf-fork', 'w', 13], ['route-mf', 'w', 20, 'route-mf-cliff', 'e', 20], ['route-mf-fork', 'e', 13, 'frosthold', 'w', 13, null, [1.4, 14.2]]],
@@ -587,21 +587,21 @@ const WORLD = (() => {
     ],
     links: [['frosthold', 'e', 13, 'route-fc-shelf', 'w', 13, [34.6, 14.2]], ['route-fc-shelf', 'e', 13, 'route-fc', 'w', 14], ['route-fc-shelf', 's', 12, 'route-fc-strand', 'n', 12], ['route-fc-strand', 'e', 12, 'route-fc-landing', 'w', 12],
       ['route-fc', 's', 16, 'route-fc-landing', 'n', 16], ['route-fc', 'e', 12, 'route-fc-skerry', 'w', 12], ['route-fc-landing', 's', 28, 'coralbay', 'n', 28, null, [28.9, 1.4]]],
-    props: [['route-fc-shelf', 'cairn', [24, 8], 'Frost on the south face. Dry on the north.'], ['route-fc-shelf', 'wreck', [10, 17], 'A hull, turned over and whole. Someone dragged it clear of the ice.'], ['route-fc-strand', 'cairn', [20, 9], 'Shells set in a line, smallest to largest. The last place is empty.'], ['route-fc-landing', 'campfire', [20, 18], 'A ring of stones, the ash raked flat.'], ['route-fc-skerry', 'cairn', [12, 8], 'Something was weighed against these stones and taken away.']],
+    props: [['route-fc-shelf', 'cairn', [24, 8], 'Frost on the south face. Dry on the north.'], ['route-fc-shelf', 'wreck', [10, 17], 'A hull, turned over and whole, dragged clear of the ice.'], ['route-fc-strand', 'cairn', [20, 9], 'Shells set in a line, smallest to largest. The last place is empty.'], ['route-fc-landing', 'campfire', [20, 18], 'A ring of stones, the ash raked flat.'], ['route-fc-skerry', 'cairn', [12, 8], 'Something was weighed against these stones and taken away.']],
     posts: [['frosthold', 'e', 13, 'East: Glacier Coast, to Coralbay.'], ['coralbay', 'n', 28, 'North: Glacier Coast, to Frosthold.']] });
   // ---- Reef Causeway: Coralbay -> Pier Road -> the causeway proper (Mako, the wreck) -> Steamvent Flats -> Cinderport; a bypass over the Low Shoals; the Drowned Orchard is a dead end south of the causeway
   NETS.push({ base: 'route-cc', main: 'route-cc', cityA: 'coralbay', cityB: 'cinderport', spawnFrom: 'route-cc-pier', causeway: [['route-cc', 11, 2, 15, 5], ['route-cc', 3, 7, 6, 12], ['route-cc-pier', 5, 9, 9, 11], ['route-cc-pier', 14, 7, 18, 12], ['route-cc-steam', 19, 7, 23, 11], ['route-cc-steam', 7, 15, 21, 18]], trail: [['route-cc-pier', 'n', 's', { wave: true, step: 6, start: 5 }], ['route-cc', 'n', 'w', { wave: true, step: 6, start: 5 }], ['route-cc-steam', 'e', 'w', { wave: true, step: 6, start: 5 }]],
     maps: [
       { id: 'route-cc-pier', base: 'route-cc', name: 'Pier Road', seed: 8801, types: ['Tide', 'Ember'], hub: [16, 13], grass: 4, doors: [{ edge: 'n', a: 16 }, { edge: 's', a: 16 }, { edge: 'e', a: 12 }] },
       { id: 'route-cc-shoals', base: 'route-cc', name: 'Low Shoals', seed: 8802, types: ['Tide', 'Ember'], hub: [15, 14], grass: 5, doors: [{ edge: 'w', a: 12 }, { edge: 's', a: 20 }], nooks: [{ x: 26, y: 8, r: 3 }], rare: 0,
-        objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. Someone has oiled the hinges.' }] },
+        objects: [{ id: 'cc-chest1', kind: 'chest', x: 26, y: 9, reward: { potion: 1, essence: 5 }, text: 'A chest, crusted with salt. The hinges are oiled.' }] },
       { id: 'route-cc-steam', base: 'route-cc', name: 'Steamvent Flats', seed: 8803, types: ['Ember', 'Tide'], hub: [17, 13], grass: 4, doors: [{ edge: 'e', a: 13 }, { edge: 'n', a: 20 }, { edge: 'w', a: 13 }] },
       { id: 'route-cc-drowned', base: 'route-cc', name: 'Drowned Orchard', seed: 8804, types: ['Tide', 'Dusk'], hub: [17, 11], grass: 2, doors: [{ edge: 'n', a: 17 }], nooks: [{ x: 9, y: 17, r: 3 }, { x: 25, y: 20, r: 2 }], rare: 0,
-        objects: [{ id: 'cc-glow', kind: 'tidelight', gate: 'night', x: 9, y: 17, text: 'The water is lit from below.' }, { id: 'cc-chest2', kind: 'chest', x: 25, y: 21, reward: { charm: 1, essence: 7 }, text: 'A chest, wet inside and out.' }] }
+        objects: [{ id: 'cc-glow', kind: 'tidelight', gate: 'night', x: 9, y: 17, text: 'The water is lit from below.' }, { id: 'cc-chest2', kind: 'chest', x: 25, y: 21, reward: { lure: 1, essence: 7 }, text: 'A chest, wet inside and out.' }] }
     ],
     links: [['coralbay', 's', 28, 'route-cc-pier', 'n', 16, [28.9, 26.6]], ['route-cc-pier', 's', 16, 'route-cc', 'n', 17], ['route-cc-pier', 'e', 12, 'route-cc-shoals', 'w', 12], ['route-cc-shoals', 's', 20, 'route-cc-steam', 'n', 20],
       ['route-cc', 'w', 13, 'route-cc-steam', 'e', 13], ['route-cc', 's', 17, 'route-cc-drowned', 'n', 17], ['route-cc-steam', 'w', 13, 'cinderport', 'e', 13, null, [34.6, 14.2]]],
-    props: [['route-cc-pier', 'cairn', [24, 9], 'Shells in a spiral. Someone counted.'], ['route-cc-shoals', 'cairn', [10, 9], 'The tide line is higher on this side than it should be.'], ['route-cc-steam', 'cairn', [10, 20], 'Warm to the touch, in the middle of a cold hour.'], ['route-cc-drowned', 'cairn', [22, 9], 'Fruit trees, standing in the water. They are in blossom.']],
+    props: [['route-cc-pier', 'cairn', [24, 9], 'Shells in a spiral, each one counted.'], ['route-cc-shoals', 'cairn', [10, 9], 'The tide line is higher on this side than it should be.'], ['route-cc-steam', 'cairn', [10, 20], 'Warm to the touch, in the middle of a cold hour.'], ['route-cc-drowned', 'cairn', [22, 9], 'Fruit trees, standing in the water. They are in blossom.']],
     posts: [['coralbay', 's', 28, 'South: Reef Causeway, to Cinderport.'], ['cinderport', 'e', 13, 'East: Reef Causeway, to Coralbay.']] });
   NETS.forEach(buildNet);
   addProp(MAPS.town, 'well', [33, 25], 'A well. The bucket is up, and full.');
@@ -626,7 +626,7 @@ const WORLD = (() => {
   addSpot(MAPS.moss, { id: 'z-sprouts', kind: 'sprouts', text: 'Rows of young plants. The soil is turned.' }, 9, 6, false);
   addSpot(MAPS.frost, { id: 'z-icelamp', kind: 'icelamp', text: 'A flame, held in the ice.' }, 19, 6, false);
   addSpot(MAPS.ember, { id: 'z-hearth', kind: 'hearth', text: 'Fresh logs.' }, 19, 22, false);
-  addRow(MAPS.tide, { id: 'z-returned', kind: 'returned', v: 'sandal', text: 'A cup, a sandal, a toy boat, set in a row above the tide line. Someone straightened them.' }, [{ id: 'z-returned-a', kind: 'returned', v: 'cup', text: 'A cup, the right way up.' }, { id: 'z-returned-b', kind: 'returned', v: 'boat', text: 'A toy boat, dry.' }], 26, 15);   // Meaning: what the sea gives back, met on the shore before Coral asks you to answer; three things in a row by the boardwalk (review 03-F10)
+  addRow(MAPS.tide, { id: 'z-returned', kind: 'returned', v: 'sandal', text: 'A cup, a sandal, a toy boat, set straight in a row above the tide line.' }, [{ id: 'z-returned-a', kind: 'returned', v: 'cup', text: 'A cup, the right way up.' }, { id: 'z-returned-b', kind: 'returned', v: 'boat', text: 'A toy boat, dry.' }], 26, 15);   // Meaning: what the sea gives back, met on the shore before Coral asks you to answer; three things in a row by the boardwalk (review 03-F10)
   addSpot(MAPS.tide, { id: 'z-moored', kind: 'moored', text: 'The knot is a good one.' }, 26, 6, true);   // placed after the returned row (the zone's thing, nearest the road), at least 6 tiles from it
   // ---------- the Cold Ascent: five switchback ledges up the peaks above Frosthold, ending under the beacon tower ----------
   // Ledges are rectangles joined by 4-wide ramps through the cliff rows between them; a packed-snow trail zig-zags up, so trainers beside it
@@ -722,20 +722,24 @@ const WORLD = (() => {
   // Every exit that can be shut (the town's gates, the cities' roads out to the routes and the climbs) gets a lamp post beside its gap. Its `day` is a live value:
   // lit when the way is open; after the great lamp is lit, only on a day the window at Home is lit (you keep the gates as you keep the window; review 05-F16).
   // The app's lampState reads `day` as before; `opts.gateKept()` (optional) replaces the window rule when the app wants its own (the night of darkness, item 20).
-  function gateLamp(M, e, o) {
+  function gateLamp(M, e, o, key, far) {
+    key = key || e.to;
     const W = M.W, H = M.H, g = M.grid;
     const spots = e.edge === 'n' ? [[e.a - 1, 3], [e.b + 1, 3], [e.a - 1, 2], [e.b + 1, 2], [e.a - 2, 3], [e.b + 2, 3]] : e.edge === 's' ? [[e.a - 1, H - 4], [e.b + 1, H - 4], [e.a - 1, H - 3], [e.b + 1, H - 3], [e.a - 2, H - 4], [e.b + 2, H - 4]]
       : e.edge === 'w' ? [[3, e.a - 1], [3, e.b + 1], [2, e.a - 1], [2, e.b + 1], [3, e.a - 2], [3, e.b + 2]] : [[W - 4, e.a - 1], [W - 4, e.b + 1], [W - 3, e.a - 1], [W - 3, e.b + 1], [W - 4, e.a - 2], [W - 4, e.b + 2]];
     if (!o) {
       const put = spots.find(([x, y]) => g[y] && ['.', ',', 'T', 'R'].indexOf(g[y][x]) !== -1 && !(M.signs || []).some((s) => Math.abs(s.x - x) + Math.abs(s.y - y) <= 1) && !(M.objects || []).some((q) => Math.abs(q.x - x) <= 1 && Math.abs(q.y - y) <= 1));
-      if (!put) return null; g[put[1]][put[0]] = 'O'; o = { id: 'gate-lamp-' + e.to, kind: 'postlamp', x: put[0], y: put[1], reach: 1.7, text: 'A lamp on a post by the gate.' }; (M.objects = M.objects || []).push(o);
+      if (!put) return null; g[put[1]][put[0]] = 'O'; o = { id: (far ? 'gate-lamp-far-' : 'gate-lamp-') + key, kind: 'gatelamp', gatekey: key, far: !!far, x: put[0], y: put[1], reach: 1.7, text: 'A lamp on a post by the gate.' }; (M.objects = M.objects || []).push(o);
+      return o;   // a gate lamp with panes: the app's gateLampState draws it and the stay lights it (gates review 07)
     }
     Object.defineProperty(o, 'day', { enumerable: true, configurable: true, get: () => !locked(e) && (opts.gateKept ? !!opts.gateKept() : (!(opts.relit && opts.relit()) || !!(opts.homeLit && opts.homeLit()))) });
     return o;
   }
   ['town', 'mossbrook', 'frosthold', 'cinderport', 'coralbay'].forEach((mid) => { const Mm = MAPS[mid]; Mm.exits.forEach((e) => {
     if (mid !== 'town' && ['frost', 'ember', 'moss', 'tide'].indexOf(e.to) !== -1) return;   // the road back to the zone is never shut
-    gateLamp(Mm, e, mid === 'town' && e.to === 'moss' ? Mm.objects.find((q) => q.id === 'gate-lamp') : null); }); });
+    const near = gateLamp(Mm, e, mid === 'town' && e.to === 'moss' ? Mm.objects.find((q) => q.id === 'gate-lamp') : null);
+    // the same lamp drawn on the far side of the gap, with the same state (gates review 07, point 6): the north gate's lamp is seen from Frost Peaks too
+    const B = MAPS[e.to], back = near && near.kind === 'gatelamp' && B && !B.interior ? (B.exits || []).find((x) => x.to === mid) : null; if (back) gateLamp(B, back, null, e.to, true); }); });
   // ---------- house interiors: every city house gets a room (door on the outside, exit through the bottom) ----------
   const ROOM_STYLE = { town: { floor: '#B07A46', wall: '#F4EAD6', rug: '#D8574A', bed: '#D8574A', mat: 'timber' }, lab: { floor: '#C9CFDA', wall: '#E8EEF8', rug: '#3C6FE0', bed: '#3C6FE0', mat: 'timber' }, mossbrook: { floor: '#B07A46', wall: '#D9B98A', rug: '#4E8A3A', bed: '#4FB06D', mat: 'log' }, frosthold: { floor: '#9AA3B5', wall: '#C9D3E6', rug: '#3C6FE0', bed: '#8FD8EA', mat: 'stone' }, cinderport: { floor: '#4A3A38', wall: '#8A4A3A', rug: '#FF7A45', bed: '#C0503A', mat: 'brick' }, coralbay: { floor: '#D9C29A', wall: '#F4F0E6', rug: '#3C95DC', bed: '#3C95DC', mat: 'shell' }, arena: { floor: '#E8D3A2', wall: '#C2A06A', rug: '#D8574A', bed: '#D8574A', mat: 'timber' }, watch: { floor: '#6E6A94', wall: '#8F8BB4', rug: '#F5C542', bed: '#F5C542', mat: 'stone' } };
   const ROOM_LAYOUTS = [
@@ -746,16 +750,25 @@ const WORLD = (() => {
   function buildInterior(id, place, cityId, i, opt) {
     opt = opt || {}; const W = opt.W || 12, H = opt.H || 9, m = [], LY = opt.layout || ROOM_LAYOUTS[i % ROOM_LAYOUTS.length], dx = Math.floor(W / 2) - 1;
     for (let y = 0; y < H; y++) { const row = []; for (let x = 0; x < W; x++) row.push(y <= 1 || x === 0 || x === W - 1 || y === H - 1 ? 'w' : 'f'); m.push(row); }
-    if (LY.r) for (let y = LY.r[1]; y <= LY.r[3]; y++) for (let x = LY.r[0]; x <= LY.r[2]; x++) m[y][x] = 'r';
-    ['b', 's', 't', 'p', 'k', 'h', 'm', 'a', 'x', 'n'].forEach((k) => (LY[k] || []).forEach(([x, y]) => { m[y][x] = k; }));
+    // full review 07, item 12: the room template drops the rug and the twin beds (every room was the same room); what is left is each room's own things
+    ['s', 't', 'p', 'k', 'h', 'm', 'a', 'x', 'n'].forEach((k) => (LY[k] || []).forEach(([x, y]) => { m[y][x] = k; }));
     m[H - 1][dx] = 'd'; m[H - 1][dx + 1] = 'd';
-    const objects = (opt.objects || []).map((o) => { m[o.y][o.x] = 'O'; return Object.assign({ reach: 1.7 }, o); });   // things to look at, drawn with the adventure art
-    return { id: id, name: place.name, interior: true, duelHall: !!opt.duelHall, objects: objects, rug: LY.r || null, parent: cityId, style: ROOM_STYLE[opt.style || cityId], theme: { bg: '#1A1424' }, grid: m, W: W, H: H, places: opt.places || [], signs: [], types: [], rate: 0,
+    // full review item 12 (Dan: go): each room's statement object stands at its centre, drawn at two tiles (a wall thing on the middle of the north wall, a floor thing in the middle of the floor);
+    // whatever stood there takes its old place, and the layout tiles under it are cleared. housetest checks a path from the door to every object.
+    const objs = (opt.objects || []).map((o) => Object.assign({}, o)), SM = ROOM_STMT[place.id], so = SM && objs.find((o) => o.id === SM[0]);
+    if (so) { const wall = SM[2] === 2, cells = wall ? [[SM[1], 2], [SM[1] + 1, 2]] : [[SM[1], SM[2]], [SM[1] + 1, SM[2]], [SM[1], SM[2] + 1], [SM[1] + 1, SM[2] + 1]];
+      objs.forEach((o) => { if (o !== so && cells.some(([x, y]) => o.x === x && o.y === y)) { o.x = so.x; o.y = so.y; } });
+      cells.forEach(([x, y]) => { m[y][x] = 'f'; }); so.x = SM[1]; so.y = SM[2]; so.big = wall ? 'wall' : 'floor'; so.cells = cells; so.reach = 2.3; }
+    const objects = objs.map((o) => { (o.cells || [[o.x, o.y]]).forEach(([x, y]) => { m[y][x] = 'O'; }); return Object.assign({ reach: 1.7 }, o); });   // things to look at, drawn with the adventure art
+    return { id: id, name: place.name, interior: true, duelHall: !!opt.duelHall, objects: objects, rug: null, parent: cityId, style: ROOM_STYLE[opt.style || cityId], theme: { bg: '#1A1424' }, grid: m, W: W, H: H, places: opt.places || [], signs: [], types: [], rate: 0,
       exits: [{ edge: 's', a: dx, b: dx + 1, to: cityId }], arrive: { s: [dx + 0.9, H - 1.6] }, spawn: [dx + 0.9, H - 1.6] };
   }
   // Mossbrook's three houses are built by hand (Meaning, Mossbrook: being tended while you grow). Each room is a statement, made of things to look at, never a line that explains it:
   // Clover's house (Fennel is out): someone who keeps the kettle on for a person who is not back yet. Mosscap Cottage: what the forest gives to someone who goes back every day (Wil is home only after dusk, like the note on the door says).
   // Bryn's house: being believed in while you are still looking (every drawing is a shiny critter; the jar is for when, not if).
+  // the statement object of each room (full review item 12): [object id, x, y]; y 2 = on the north wall (two tiles wide), otherwise the floor's centre (two by two). Home, the Lab and the Watch keep their own.
+  const ROOM_STMT = { 'ar-a': ['list', 5, 4], 'ar-b': ['slate', 5, 2], 'ar-c': ['drawing', 5, 2], 'house-pip': ['finds', 5, 2], 'house-mira': ['ledger', 5, 2], 'house-fennel': ['kettle', 5, 4], 'house-moss': ['herbs', 5, 2],
+    'house-bryn': ['jar', 5, 2], 'fh-a': ['tally', 5, 2], 'fh-b': ['furs', 5, 2], 'fh-c': ['pot', 5, 2], 'cp-a': ['anvil', 5, 4], 'cp-b': ['ashjar', 4, 2], 'cp-c': ['rock', 5, 4], 'cb-a': ['log', 5, 2], 'cb-b': ['nets', 5, 2], 'cb-c': ['shells', 5, 2] };
   const CITY_ROOMS = {
     // The Arena (a road of its own). Vesna's house: the old champion, who keeps the ring in sight (a chair at the window facing the ring, a belt on the wall, a list of names that ends in hers).
     // The Chalk House: the ladder kept by someone who never fights (a slate of five names with marks beside them, a kettle, a stool by the door). Kit's house: a child who wants in (a wooden sword, a drawing of the ring, a small bed).
@@ -798,11 +811,11 @@ const WORLD = (() => {
     const id = 'in-' + p.id; MAPS[id] = buildInterior(id, p, cid, i, CITY_ROOMS[p.id] || {}); p.enter = id;
     MAPS[cid].arriveFrom = Object.assign({}, MAPS[cid].arriveFrom, { [id]: [p.door[0] + 0.9, p.door[1] + 1.5] });
   }));
-  // Sproutvale: your home (trainer records desk) and the Lab (Dex terminal); Fern stays outside for the intro
+  // Sproutvale: your home (Fern's book on the shelf, the map, the journal) and the Lab (the Dex terminal reads the same book); Fern stays outside for the intro
   // Home (Meaning: where you are kept): the lamp in the window that Mom did not light, a picture of two people one much smaller, your coat on its peg, still fitting. The Lab (being studied, and believed in): Fern's pages about a trainer with your name, a basket where small things slept and will again.
-  [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], m: [[8, 2]], s: [[9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
-      places: [{ id: 'desk', name: 'Trainer records', x: 8, y: 2, w: 1, h: 1, kind: 'device', door: [8, 2], open: 'badges' }],
-      objects: [{ id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }] }],
+  [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], s: [[8, 2], [9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
+      places: [{ id: 'book', name: 'Fern\u2019s book', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],   // the house is the menu (UI rework phase 7): the shelf holds Fern's book of the kept, the map hangs on the wall, the journal lies on the table
+      objects: [{ id: 'gift', kind: 'momgift', x: 4, y: 5, reach: 1.4 }, { id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }, { id: 'wallmap', kind: 'homemap', x: 3, y: 2, label: 'Look at the map' }, { id: 'journal', kind: 'journal', x: 5, y: 5, label: 'Read the journal' }] }],
    ['lab', { W: 14, H: 10, style: 'lab', layout: { s: [[1, 2], [2, 2], [3, 2], [4, 2]], m: [[8, 2], [9, 2], [10, 2], [11, 2]], t: [[5, 6], [6, 6], [7, 6]], p: [[1, 8], [12, 8]], h: [[12, 5]], r: [4, 4, 9, 7] },
       places: [{ id: 'dexpc', name: 'Dex terminal', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],
       objects: [{ id: 'notes', kind: 'notes', x: 6, y: 2, text: 'Pages in Fern\u2019s hand, pinned in order. The newest ones are about a trainer with your name.' }, { id: 'basket', kind: 'critterbasket', x: 10, y: 8, text: 'A basket with a folded blanket. Something small slept here, and will again.' }] }]].forEach(([pid, opt], i) => {
@@ -813,7 +826,7 @@ const WORLD = (() => {
   // the Long Watch has a room too (Meaning: the Watch's lobby is the watch itself: a bench, a blanket, lamps that stay lit, the stair)
   // the lobby is long (16x11): the door south, the stair at the far north end, the two lamps on the long walls, so each visitor crosses the whole room to you (03-F19)
   [['peak', 'tower', 'in-tower', { W: 16, H: 11, style: 'watch', duelHall: true, layout: { x: [[7, 2], [8, 2]], r: [5, 4, 10, 8] }, places: [{ id: 'stair', name: 'The stair', x: 7, y: 2, w: 2, h: 1, kind: 'device', door: [7, 2], open: 'tower' }],
-      objects: [{ id: 'wl1', kind: 'walllamp', x: 1, y: 5, text: 'A lamp on the wall. Somebody trims it.' }, { id: 'wl2', kind: 'walllamp', x: 14, y: 5, text: 'A lamp on the wall. Somebody trims it.' }, { id: 'bb', kind: 'blanketbench', x: 1, y: 8, text: 'A bench with a folded blanket. Somebody sleeps here between watches.' }, { id: 'wlog', kind: 'logbook', x: 14, y: 8, text: 'A book of names and floors, one line a night. The last line is from last night.' }] }]].forEach(([pm, pid, id, opt], i) => {
+      objects: [{ id: 'wl1', kind: 'walllamp', x: 6, y: 2, text: 'A lamp on the wall, its wick trimmed short.' }, { id: 'wl2', kind: 'walllamp', x: 9, y: 2, text: 'A lamp on the wall, its wick trimmed short.' },   /* full review 07, item 12: the lamps on the north wall either side of the stair, in view as you come in */ { id: 'bb', kind: 'blanketbench', x: 1, y: 8, text: 'A bench with a folded blanket. Somebody sleeps here between watches.' }, { id: 'wlog', kind: 'logbook', x: 14, y: 8, text: 'A book of names and nights, one line a night. The last line is from last night.' }] }]].forEach(([pm, pid, id, opt], i) => {
     const P0 = MAPS[pm].places.find((p) => p.id === pid); MAPS[id] = buildInterior(id, P0, pm, i, opt); P0.enter = id;
     MAPS[pm].arriveFrom = Object.assign({}, MAPS[pm].arriveFrom, { [id]: [P0.door[0] + 0.9, P0.door[1] + (P0.door[1] === P0.y ? -0.5 : 1.5)] });   // out of a north-facing door you stand above it
   });
@@ -944,7 +957,7 @@ const WORLD = (() => {
     return M.exits.find((e) => (e.edge === 'n' && ty < 0 && tx >= e.a && tx <= e.b) || (e.edge === 's' && ty >= M.H && tx >= e.a && tx <= e.b) || (e.edge === 'w' && tx < 0 && ty >= e.a && ty <= e.b) || (e.edge === 'e' && tx >= M.W && ty >= e.a && ty <= e.b));
   }
   function enter(mapId, edgeFrom) {
-    lastNear = null; fishAt = null; trail = []; FOL = null;
+    lastNear = null; fishAt = null; trail = []; FOL = null; leafSeen = {};
     const prev = M.id;
     M = MAPS[mapId];
     const spot = (M.arriveFrom && M.arriveFrom[prev]) || (mapId === 'town' && M.arrive[{ frost: 'n', ember: 's', moss: 'w', tide: 'e' }[prev]]) || M.spawn;
@@ -988,7 +1001,8 @@ const WORLD = (() => {
     if (best) return best;
     M.places.forEach((p) => { if (p.inert) return; const [dx, dy] = p.door; const d = Math.hypot(tx - (dx + 1), ty - (dy + (dy === p.y && p.h > 1 ? -0.1 : 1.1))); if (d < bd) { bd = d; best = { kind: 'place', place: p }; } });   // a door on the top row of a building is stood at from above (the Arena's gate)
     M.signs.forEach((s) => { const d = Math.hypot(tx - (s.x + 0.5), ty - (s.y + 0.5)); if (d < Math.min(bd, 1.6)) { bd = d; best = { kind: 'sign', sign: s }; } });
-    (M.objects || []).forEach((o) => { if (o.hidden) return; const d = Math.hypot(tx - (o.x + 0.5), ty - (o.y + 0.5)); if (d < Math.min(bd, o.reach || 1.7)) { bd = d; best = { kind: 'object', obj: o }; } });
+    (M.objects || []).forEach((o) => { if (o.hidden) return; const d = Math.hypot(tx - (o.x + (o.big ? 1 : 0.5)), ty - (o.y + (o.big === 'floor' ? 1 : 0.5))); if (d < Math.min(bd, o.reach || 1.7)) { bd = d; best = { kind: 'object', obj: o }; } });
+    if (postsOn()) M.exits.forEach((e) => { const at = postAt(e), d = Math.hypot(tx - at[0], ty - (at[1] + 0.6)); if (d < Math.min(bd, 1.8)) { bd = d; best = { kind: 'post', exit: e, x: at[0], y: at[1] }; } });   // a road signpost: the map opens there
     if (!best && !(M.theme && M.theme.lava) && !M.interior) { // fishing: water next to you
       const fx = Math.floor(tx), fy = Math.floor(ty - 0.3), dirs = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] }, f = dirs[P.dir] || [0, 1];
       const cand = [[fx + f[0], fy + f[1]], [fx, fy - 1], [fx, fy + 1], [fx - 1, fy], [fx + 1, fy]];
@@ -999,7 +1013,17 @@ const WORLD = (() => {
   }
   let lastNear = null;
   let trail = [], FOL = null, fishAt = null; // follower critter (visual only) + fishing bobber
-  function followerReset() { trail = []; FOL = { x: P.x, y: P.y + 2, moving: false }; }
+  let FOL2 = null;   /* item 13: the companion (Wickling on a lit day), a step further back along the same trail */
+  function followerReset() { trail = []; FOL = { x: P.x, y: P.y + 2, moving: false }; FOL2 = null; }
+  function companionStep() {
+    const c = opts.companion ? opts.companion() : null; if (!c) { FOL2 = null; return; }
+    if (!FOL2) FOL2 = { x: P.x, y: P.y + 4, moving: false };
+    const back = (opts.follower && opts.follower()) ? TS * 2.15 : TS * 1.05; let dist = 0, tgt = null;
+    for (let i = trail.length - 1; i > 0; i--) { dist += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (dist >= back) { tgt = trail[i - 1]; break; } }
+    if (!tgt) { FOL2.moving = false; return; }
+    const ox = FOL2.x, oy = FOL2.y; FOL2.moving = Math.hypot(tgt.x - FOL2.x, tgt.y - FOL2.y) > 0.5; FOL2.x += (tgt.x - FOL2.x) * 0.3; FOL2.y += (tgt.y - FOL2.y) * 0.3;
+    const mx = FOL2.x - ox, my = FOL2.y - oy; if (Math.hypot(mx, my) > 0.15) FOL2.dir = dir8(mx, my);
+  }
   function followerStep() {
     if (!FOL) followerReset();
     if (Math.hypot(P.x - FOL.x, P.y - FOL.y) > TS * 6) { followerReset(); return; }   // the player was moved far (a teleport): the follower catches up at once
@@ -1009,6 +1033,7 @@ const WORLD = (() => {
     for (let i = trail.length - 1; i > 0; i--) { dist += Math.hypot(trail[i].x - trail[i - 1].x, trail[i].y - trail[i - 1].y); if (dist >= TS * 1.05) { tgt = trail[i - 1]; break; } }
     if (tgt) { const ox = FOL.x, oy = FOL.y; FOL.moving = Math.hypot(tgt.x - FOL.x, tgt.y - FOL.y) > 0.5; FOL.x += (tgt.x - FOL.x) * 0.35; FOL.y += (tgt.y - FOL.y) * 0.35;
       const mx = FOL.x - ox, my = FOL.y - oy; if (Math.hypot(mx, my) > 0.15) { FOL.dir = dir8(mx, my); } if (FOL.moving) FOL.step = (FOL.step || 0) + 0.15; } else FOL.moving = false;
+    companionStep();
   }
   // critter-lead mode (Settings, with action mode): you steer the critter; the human walks behind it. P stays "the controlled body" for collisions, interactions, exits and the camera.
   let LEAD = false;
@@ -1055,7 +1080,7 @@ const WORLD = (() => {
           n.declined = true; // one sighting per visit: resets when you re-enter the map
           n.alert = 0.8; paused = true; input.jx = 0; input.jy = 0; if (opts.onAlert) opts.onAlert(n);
           setTimeout(() => { n.alert = 0; if (opts.onSpotted) opts.onSpotted(n); }, 750);
-        }
+        } else if (opts.canGlance && Math.hypot(P.x / TS - (n.x + 0.5), P.y / TS - (n.y + 0.9)) < 3 && opts.canGlance(n)) facePlayer(n);   // full review 07, item 8: a trainer at work glances up as you pass; no "!", no music, you choose when to talk
       } else if (!n.leader) { n.turnT -= dt; if (n.turnT <= 0) { n.turnT = 2.5 + Math.random() * 4; n.dir = ['down', 'left', 'right', 'down'][Math.floor(Math.random() * 4)]; } }
     });
     const n = nearest(); const nk = n ? (n.place ? n.place.id : (n.obj ? 'obj' + n.obj.id : n.npc ? 'npc' + n.npc.id : (n.sign ? 'sign' + n.sign.x + ',' + n.sign.y : n.kind + n.x + ',' + n.y))) : null;
@@ -1068,13 +1093,50 @@ const WORLD = (() => {
     const B = body || P, x = Math.round(sx * dpr) / dpr, y = Math.round(sy * dpr) / dpr;
     if (!body) lastPlayerScreen = { x: x, y: y };
     ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10, y - 2, 20, 4); ctx.fillRect(x - 8, y - 4, 16, 8);
-    const f = B.moving ? (Math.floor((B.step || 0) / 1.6) % 2 ? 1 : 2) : 0;
-    ctx.drawImage(FR[B.dir || 'down'][f], x - 16, y - 38, 32, 40);
+    const f = B.moving ? (Math.floor((B.step || 0) / 1.6) % 2 ? 1 : 2) : 0, dirN = B.dir || 'down', lBehind = dirN.indexOf('up') === 0;
+    if (lBehind) drawLantern(x, y, dirN, f);   // facing away, the lantern hangs on the far side of the body (a sliver shows beside it)
+    ctx.drawImage(FR[dirN][f], x - 16, y - 38, 32, 40);
+    if (!lBehind) lanternPend = [x, y, dirN, f];   // in front: drawn after every sprite, so the critter walking beside you never covers it
     const t = M.grid[Math.floor(B.y / TS)] && M.grid[Math.floor(B.y / TS)][Math.floor(B.x / TS)];
     if (t === 'W' || t === 'Z') {
       const pal = PXW.PAL[M.id] || PXW.PAL.town, sway = rustle > 0 ? (Math.floor(tAnim * 20) % 2) * 2 : 0;
       for (let i = -3; i <= 3; i++) { const bx = x + i * 5 + sway; ctx.fillStyle = pal.tb; ctx.fillRect(bx - 2, y - 8, 4, 10); ctx.fillStyle = t === 'Z' ? '#FFF7D6' : pal.th; ctx.fillRect(bx - 2, y - 10, 2, 4); }
     }
+  }
+  // the lantern (UI rework phase 5; Meaning: the day's light is something you carry, not a number you watch): the trainer holds it in the near hand; its flame is the day's light and shrinks with each keep.
+  // Placeholder pixel art in the sprite's style (ink outline, 2x pixels) until Dan's; it sways a pixel with the walk; at dusk and night it throws a little light.
+  let lanternLast = null, lanternPend = null;
+  // object lines (UI rework phase 6; Meaning: the world speaks where things are): a line floats over the thing that said it, in pixel lettering, one at a time; it fades in, holds, fades out,
+  // and fades early if you walk away from it. lastSay() is the last thing said by a line or a slip (the tests read it where they once read the toast).
+  let sayLine = null, said = '';
+  function line(text, wx, wy) { said = text || ''; if (!text) { sayLine = null; return; } sayLine = { text: String(text), x: wx, y: wy, t0: performance.now(), dur: Math.min(6000, 2400 + 45 * String(text).length), map: M ? M.id : '' }; }
+  function drawLine(cx, cy) {
+    const L = sayLine; if (!L) return; if (!M || L.map !== M.id) { sayLine = null; return; }
+    const now = performance.now(), t = now - L.t0, far = Math.hypot(P.x - L.x, P.y - L.y) > 7 * TS;
+    if (far && !L.farT) L.farT = now;
+    const end = L.farT ? Math.min(L.dur, L.farT - L.t0 + 400) : L.dur;
+    if (t >= end + 500) { sayLine = null; return; }
+    const a = t < 200 ? t / 200 : t > end ? Math.max(0, 1 - (t - end) / 500) : 1, still = opts.still && opts.still(), rise = still ? 0 : Math.round(6 * Math.min(1, t / 400));
+    ctx.save(); ctx.font = '700 14px "Pixelify Sans", monospace'; ctx.textAlign = 'center'; ctx.textBaseline = 'alphabetic';
+    const words = L.text.split(' '), rows = []; let cur = '';
+    words.forEach((w) => { const tryS = cur ? cur + ' ' + w : w; if (ctx.measureText(tryS).width > 200 && cur) { rows.push(cur); cur = w; } else cur = tryS; }); if (cur) rows.push(cur);
+    const wMax = Math.max.apply(null, rows.map((r) => ctx.measureText(r).width)), vwN = vw;
+    let x = Math.round(L.x - cx), y = Math.round(L.y - cy - 18 - rise - (rows.length - 1) * 17);
+    x = Math.max(8 + wMax / 2, Math.min(vwN - 8 - wMax / 2, x)); y = Math.max(24, y);
+    ctx.globalAlpha = a; ctx.lineJoin = 'round'; ctx.lineWidth = 4; ctx.strokeStyle = '#2B1E12'; ctx.fillStyle = '#FFF4DC';
+    rows.forEach((r, i) => { ctx.strokeText(r, x, y + i * 17); ctx.fillText(r, x, y + i * 17); });
+    ctx.restore();
+  }
+  function drawLantern(x, y, dir, f) {
+    const L = opts.lantern ? opts.lantern() : null; if (!L) { lanternLast = null; return; }
+    const k = Math.max(0, Math.min(1, L.k)), side = (dir.indexOf('left') !== -1 ? -1 : 1) * (dir.indexOf('up') === 0 ? 11 : 7), sway = f === 1 ? -1 : f === 2 ? 1 : 0;
+    const lx = Math.round(x + side + sway), ly = Math.round(y - 14 + (f ? 1 : 0)); let hF = k > 0 ? Math.max(1, Math.round(4 * k)) : 0;
+    const tint = opts.tint ? opts.tint() : 'day';
+    const gut = typeof ACT !== 'undefined' && ACT.gutter ? ACT.gutter() : 0; if (gut > 0 && hF) hF = Math.max(0, hF - (Math.sin(performance.now() / 45 + Math.sin(performance.now() / 130) * 2) > 0 ? 1 : 0));   // guttering: the flame ducks and flickers (full review 07, item 7)
+    ctx.fillStyle = '#2B1E12'; ctx.fillRect(lx - 1, ly - 2, 2, 2); ctx.fillRect(lx - 3, ly, 6, 2); ctx.fillRect(lx - 3, ly + 2, 6, 6); ctx.fillRect(lx - 3, ly + 8, 6, 1);
+    ctx.fillStyle = '#3A2E22'; ctx.fillRect(lx - 2, ly + 3, 4, 4);
+    if (hF) { ctx.fillStyle = '#FFD27A'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, hF); ctx.fillStyle = '#FFF3C4'; ctx.fillRect(lx - 1, ly + 7 - hF, 2, 1); }
+    lanternLast = { k: k, h: hF, x: lx, y: ly, gx: x, gy: y, behind: dir.indexOf('up') === 0, t: performance.now() };
   }
   function drawCritterAt(fol, wx, wy, moving, cx, cy, snap, isBody, dir) {
     const x = snap(wx - cx), y = snap(wy - cy), hop = moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
@@ -1084,6 +1146,62 @@ const WORLD = (() => {
     ctx.imageSmoothingEnabled = false; const va = isBody && typeof ACT !== 'undefined' && ACT.veilAlpha ? ACT.veilAlpha() : 1; if (va < 1) ctx.globalAlpha = va; ctx.drawImage(im, Math.round(x - w / 2), Math.round(y - h - hop), w, h); if (va < 1) ctx.globalAlpha = 1;   // veiled (Dusk's verb): drawn faint
     if (fol.shiny && Math.floor(tAnim * 1.5) % 3 === 0) { const sx = x + 10 - (Math.floor(tAnim * 6) % 3) * 6, sy = y - h - 2 - hop; ctx.fillStyle = '#FFF3B0'; ctx.fillRect(sx - 1, sy - 4, 2, 8); ctx.fillRect(sx - 4, sy - 1, 8, 2); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(sx - 1, sy - 1, 2, 2); }
     if (isBody) { const t = M.grid[Math.floor(wy / TS)] && M.grid[Math.floor(wy / TS)][Math.floor(wx / TS)]; if (t === 'W' || t === 'Z') { const pal = PXW.PAL[M.id] || PXW.PAL.town, sway = rustle > 0 ? (Math.floor(tAnim * 20) % 2) * 2 : 0; for (let i = -3; i <= 3; i++) { const bx = x + i * 5 + sway; ctx.fillStyle = pal.tb; ctx.fillRect(bx - 2, y - 8, 4, 10); ctx.fillStyle = t === 'Z' ? '#FFF7D6' : pal.th; ctx.fillRect(bx - 2, y - 10, 2, 4); } } }
+  }
+  // where an exit's tag (or signpost) stands, in tiles; outside (roads, towns, the open places) it is a wooden signpost the action button reaches
+  function tagAt(e) { const mid = (e.a + e.b + 1) / 2; return e.edge === 'n' ? [mid, 0.7] : e.edge === 's' ? [mid, M.H - 0.7] : e.edge === 'w' ? [1.8, mid - 18 / TS] : [M.W - 1.8, mid - 18 / TS]; }
+  // a signpost stands at the roadside, never on the road: beside the opening on a north or south edge (the side away from water), above the road on a west or east edge.
+  // Returns [stake x, board centre y, side]: side 1 = the board leans away to the right of the stake, -1 = to the left, 0 = centred on it.
+  const postMemo = new WeakMap();
+  function postAt(e) {   // the first roadside spot that crowds no sign and no lamp (a town's own sign keeps its place; the gate lamp stays in view)
+    if (postMemo.has(e)) return postMemo.get(e);
+    let cands;
+    if (e.edge === 'w' || e.edge === 'e') { const x1 = e.edge === 'w' ? 2.8 : M.W - 2.8, x2 = e.edge === 'w' ? 4.8 : M.W - 4.8, below = e.b + 1 + 12 / TS, above = e.a - 22 / TS; cands = [[x1, below, 0], [x1, above, 0], [x2, below, 0], [x2, above, 0]]; }
+    else { const y = e.edge === 'n' ? 0.7 : M.H - 1.2, row = M.grid[e.edge === 'n' ? 1 : M.H - 2] || [], wet = (x0, x1) => { for (let x = x0; x <= x1; x++) if (x < 0 || x >= M.W || row[x] === '~' || row[x] === 'W') return true; return false; };
+      const R = [e.b + 1.25, y, 1], L = [e.a - 0.25, y, -1]; cands = wet(e.b + 1, e.b + 3) && !wet(e.a - 3, e.a - 1) ? [L, R] : [R, L]; }
+    const crowds = (c) => { const bx = c[2] > 0 ? c[0] + 1.4 : c[2] < 0 ? c[0] - 1.4 : c[0], by = c[1] + 0.5;
+      return (M.signs || []).some((sg) => Math.abs(sg.x + 0.5 - bx) < 2 && Math.abs(sg.y + 0.5 - by) < 1.6) || (M.objects || []).some((o) => o.kind === 'gatelamp' && Math.abs(o.x + 0.5 - bx) < 2 && Math.abs(o.y + 0.5 - by) < 1.4); };
+    const at = cands.find((c) => !crowds(c)) || cands[0]; postMemo.set(e, at); return at;
+  }
+  function postsOn() { return !M.interior && !M.dark && !(opts.noPosts && opts.noPosts(M.id)); }
+  let leafSeen = {}, riseFx = null; const figCache = {}, snp = (v) => Math.round(v * dpr) / dpr;
+  function drawLeaf(e, p, cx, cy) {
+    const OLc = '#14101E', wood = '#8A5A34', woodL = '#B07A46', woodD = '#5A3A20', rope = M.id === 'town' && e.to === 'peak', R = (x, y, w, h, c) => { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); };
+    const post = (px, yb) => { R(px - 1, yb - 31, 8, 33, OLc); R(px, yb - 30, 6, 31, woodD); R(px, yb - 30, 2, 31, woodL); R(px - 1, yb - 33, 8, 3, OLc); };
+    if (e.edge === 'n' || e.edge === 's') {
+      const x0 = snp(e.a * TS - cx), x1 = snp((e.b + 1) * TS - cx), yb = snp((e.edge === 'n' ? 2 * TS : (M.H - 2) * TS + 8) - cy), w = x1 - x0;
+      post(x0 - 3, yb); post(x1 - 3, yb);
+      if (rope) { if (p >= 1) return; const sag = (i, a) => Math.round(Math.sin(Math.PI * i / w) * a); for (let i = 4; i < w - 2; i += 2) { const k = 1 - p; R(x0 + i, yb - 24 + sag(i, 6) * k, 2, 3, '#5A4A38'); R(x0 + i, yb - 24 + sag(i, 6) * k, 2, 2, '#C9A26A'); R(x0 + i, yb - 13 + sag(i, 4) * k, 2, 3, '#5A4A38'); R(x0 + i, yb - 13 + sag(i, 4) * k, 2, 2, '#C9A26A'); }
+        [[x0 + 2, yb - 26], [x1 - 6, yb - 26]].forEach(([a, b]) => { R(a, b, 6, 4, '#C9A26A'); R(a, b + 3, 6, 1, '#5A4A38'); }); return; }   // the Peak is lashed: two ropes and their knots
+      const half = Math.round(((w - 6) / 2) * (1 - p) / 2) * 2; if (half < 2) return;
+      [[x0 + 3, 1], [x1 - 3, -1]].forEach(([ax, dir]) => { const lx = dir > 0 ? ax : ax - half; R(lx, yb - 25, half, 23, OLc); R(lx + 1, yb - 24, half - 2, 21, wood);
+        for (let i = lx + 5; i < lx + half - 2; i += 6) R(i, yb - 24, 1, 21, woodD); R(lx + 1, yb - 21, half - 2, 3, woodL); R(lx + 1, yb - 10, half - 2, 3, woodL); R(lx + 1, yb - 4, half - 2, 1, woodD); });
+    } else {
+      const xc = snp((e.edge === 'w' ? 2 * TS - 6 : (M.W - 2) * TS + 2) - cx), y0 = snp(e.a * TS - cy), y1 = snp((e.b + 1) * TS - cy), h = y1 - y0;
+      post(xc, y0 + 8); post(xc, y1 + 4);
+      const half = Math.round(((h - 12) / 2) * (1 - p) / 2) * 2; if (half < 2) return;
+      [[y0 + 8, 1], [y1, -1]].forEach(([ay, dir]) => { for (let j = 0; j < half; j += 6) { const py = dir > 0 ? ay + j + 6 : ay - j; R(xc - 4, py - 25, 14, 26, OLc); R(xc - 3, py - 24, 12, 24, wood); R(xc - 3, py - 24, 12, 3, woodL); R(xc - 3, py - 13, 12, 2, woodD); R(xc + 7, py - 21, 2, 21, woodD); } });   // seen end on: a row of boards, their tops catching the light
+    }
+  }
+  function drawFigure(f, cx, cy) {
+    const k = JSON.stringify(f.pal || {}); if (!figCache[k]) figCache[k] = PXW.frames(f.pal); const fr = figCache[k][f.dir || 'down'] || figCache[k].down, x = snp(f.x * TS - cx), y = snp(f.y * TS - cy);
+    const im = fr[f.moving && fr.length > 2 ? 1 + (Math.floor(tAnim * 6) % 2) : 0] || fr[0]; ctx.save(); ctx.globalAlpha = f.alpha === undefined ? 1 : Math.max(0, Math.min(1, f.alpha));
+    const sc = f.small ? 0.78 : 1, w = Math.round(32 * sc / 2) * 2, h = Math.round(40 * sc / 2) * 2; ctx.fillStyle = 'rgba(10,30,10,0.32)'; ctx.fillRect(x - 10 * sc, y - 2, 20 * sc, 4); ctx.drawImage(im, x - w / 2, y - h + 2, w, h); ctx.restore();
+  }
+  function flame(x, y, c, s) { const f = Math.floor(tAnim * 9 + x) % 2, R = (a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); };
+    R(x - s, y - 3 * s - f, 2 * s, 3 * s + f, '#14101E'); R(x - s + 1, y - 3 * s - f + 1, 2 * s - 2, 3 * s + f - 2, c); R(x - 1, y - s - 1, 2, s, '#FFF6D0'); }
+  function drawFires(fl, H, cx, cy) {
+    const hx = snp(H.x - cx), hy = snp(H.y - cy);
+    if (fl && fl.cols && fl.cols.length) fl.cols.forEach((c, i) => { const give = i === fl.lit ? (fl.give || 0) : 0, lean = Math.round((fl.dir ? fl.dir[0] : 0) * 2), x = hx + 8 + i * 9 + Math.round((fl.dir ? fl.dir[0] : 0) * give * 18), y = hy - 32 + Math.round((fl.dir ? fl.dir[1] : 0) * give * 18); flame(x + lean, y, c, 3); });
+    if (riseFx) { const q = (tAnim - riseFx.t0) / 1.6; if (q >= 1 || q < 0) { riseFx = null; return; } ctx.save(); ctx.globalAlpha = q > 0.7 ? (1 - q) / 0.3 : 1; flame(hx, hy - 30 - Math.round(Math.sin(q * Math.PI / 2) * 36), riseFx.col, 3); ctx.restore(); }
+  }
+  function drawPost(text, sx, sy, side) {
+    ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
+    const w = Math.round((ctx.measureText(text).width + 16) / 2) * 2, bx = side > 0 ? sx - 6 : side < 0 ? sx + 6 - w : sx - w / 2, x = Math.round(bx * dpr) / dpr, y = Math.round((sy - 11) * dpr) / dpr, px = Math.round(sx) - 3;
+    ctx.fillStyle = '#2A1E14'; ctx.fillRect(px, y + 18, 6, 18); ctx.fillStyle = '#7A5230'; ctx.fillRect(px + 1, y + 18, 4, 17);   // the stake
+    ctx.fillStyle = 'rgba(0,0,0,0.25)'; ctx.fillRect(px - 3, y + 34, 12, 3);
+    ctx.fillStyle = '#2A1E14'; ctx.fillRect(x, y + 2, w, 18); ctx.fillRect(x + 2, y, w - 4, 22);
+    ctx.fillStyle = '#A87A48'; ctx.fillRect(x + 2, y + 2, w - 4, 18); ctx.fillStyle = '#C9986A'; ctx.fillRect(x + 2, y + 2, w - 4, 2); ctx.fillStyle = '#7A5230'; ctx.fillRect(x + 2, y + 18, w - 4, 2);
+    ctx.fillStyle = '#FFF4DC'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + w / 2, y + 11);
   }
   function drawTag(text, sx, sy, gold) {
     ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
@@ -1229,17 +1347,26 @@ const WORLD = (() => {
     if (wk === 'snow') snowCaps(cx, cy);
     const fol = opts.follower ? opts.follower() : null;
     if (!FOL) followerReset();
-    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + 0.95) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).sort((a, b) => a.y - b.y);
+    const list = (NPCS[M.id] || []).filter((n) => !n.hidden).map((n) => ({ y: (n.y + 0.9) * TS, n: n })).concat((M.objects || []).filter((o) => !o.hidden).map((o) => ({ y: (o.y + (o.big === 'floor' ? 1.95 : 0.95)) * TS, o: o }))).concat([{ y: P.y, p: true }]).concat(fol && fol.img && fol.img.complete ? [{ y: FOL.y, f: true }] : []).concat((() => { const c = FOL2 && opts.companion ? opts.companion() : null; return c && c.img && c.img.complete ? [{ y: FOL2.y, c: c }] : []; })()).sort((a, b) => a.y - b.y);
     LEAD = critterLead(fol); if (!LEAD) { P.ox = 0; P.oy = 0; }
     const actEnv = { M: M, TS: TS, P: LEAD ? FOL : P, FOL: LEAD ? P : FOL, lead: LEAD, fol: fol, ctx: ctx, cx: cx, cy: cy, vw: vw, vh: vh, t: tAnim, snap: snap };
     if (typeof ACT !== 'undefined') ACT.items(actEnv).forEach((a) => list.push(a));
+    // the shut gate is drawn (gates review 07, point 7): a closed leaf across the gap, a rope at the Peak; it swings open on the last pane, and is simply open when you arrive from the far side
+    (M.exits || []).forEach((e) => { const key = M.id + '>' + e.to, sh = locked(e); if (sh) leafSeen[key] = 1; else if (leafSeen[key] === 1) leafSeen[key] = tAnim + 0.001;
+      const opening = !sh && leafSeen[key] > 1 && tAnim - leafSeen[key] < 0.7; if (!sh && !opening) return; const p = sh ? 0 : Math.min(1, (tAnim - leafSeen[key]) / 0.7);
+      list.push({ y: e.edge === 'n' ? 2 * TS - 1 : e.edge === 's' ? (M.H - 2) * TS + 8 : (e.b + 1) * TS, fn: () => drawLeaf(e, p, cx, cy) }); });
+    { const H = LEAD ? FOL : P, fx = opts.gateFx ? opts.gateFx() : null;   // the fires at your shoulder near a lamp that can take one, the flame rising from a trial, Wren at the first lamp
+      if (fx && fx.wren) list.push({ y: fx.wren.y * TS, fn: () => drawFigure(fx.wren, cx, cy) });
+      if (fx && fx.succ) list.push({ y: fx.succ.y * TS, fn: () => drawFigure(fx.succ, cx, cy) });   /* full review item 13: the successor */
+      if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
     list.sort((a, b) => a.y - b.y);
     list.forEach((it) => {
       if (it.fn) { it.fn(ctx); return; }
       if (it.p) { if (LEAD) drawCritterAt(fol, P.x + (P.ox || 0), P.y + (P.oy || 0), P.moving, cx, cy, snap, true, P.dir); else drawPlayer(pxs - cx, pys - cy); return; }
-      if (it.o) { const o = it.o, ox = snap(o.x * TS - cx), oy = snap(o.y * TS - cy), far = ox < -40 || ox > vw + 40 || oy < -50 || oy > vh + 50; if (far && o.kind !== 'postlamp') return; const st = Object.assign({}, opts.objState ? (opts.objState(o) || {}) : {}, { hour: todNow, relit: relitNow }), art = ADV.ART[o.kind]; if (far) return; /* a post lamp's state eases over time, so it is stepped even off screen (otherwise the lamps ahead light only once they are in view) */ if (art) { ctx.save(); ctx.translate(ox, oy); art(ctx, 0, 0, st, tAnim, o); ctx.restore(); } if (ADV.GLOW && ADV.GLOW[o.kind]) glows.push([o, ox, oy, st]); return; }   // drawn from its own origin: the art snaps to a 2 px grid, which must be relative to the object, not the screen, or it jitters against the ground while the camera moves
+      if (it.o) { const o = it.o, ox = snap(o.x * TS - cx), oy = snap(o.y * TS - cy), far = ox < -40 || ox > vw + 40 || oy < -50 || oy > vh + 50; if (far && o.kind !== 'postlamp') return; const st = Object.assign({}, opts.objState ? (opts.objState(o) || {}) : {}, { hour: todNow, relit: relitNow }), art = ADV.ART[o.kind]; if (far) return; /* a post lamp's state eases over time, so it is stepped even off screen (otherwise the lamps ahead light only once they are in view) */ if (art) { ctx.save(); ctx.translate(ox, oy); if (o.big) { if (o.big === 'wall') ctx.translate(0, -TS); ctx.scale(2, 2); } art(ctx, 0, 0, st, tAnim, o); ctx.restore(); } if (ADV.GLOW && ADV.GLOW[o.kind]) glows.push([o, ox, oy, st]); return; }   // drawn from its own origin: the art snaps to a 2 px grid, which must be relative to the object, not the screen, or it jitters against the ground while the camera moves
 
       if (it.f && LEAD) { drawPlayer(snap(FOL.x - cx), snap(FOL.y - cy), { x: FOL.x, y: FOL.y, dir: FOL.dir || P.dir, moving: FOL.moving, step: FOL.step || 0 }); return; }
+      if (it.c) { drawCritterAt(it.c, FOL2.x, FOL2.y, FOL2.moving, cx, cy, snap, false, FOL2.dir); return; }
       if (it.f) {
         const x = snap(FOL.x + (FOL.ox || 0) - cx), y = snap(FOL.y + (FOL.oy || 0) - cy), hop = FOL.moving ? Math.abs(Math.sin(tAnim * 12)) * 3 : Math.abs(Math.sin(tAnim * 2)) * 1;
         const fim = fol.imgFor ? fol.imgFor(FOL.dir || 'down') : fol.img, w = 30, h = Math.round(30 * fim.height / Math.max(1, fim.width));
@@ -1254,8 +1381,10 @@ const WORLD = (() => {
       ctx.drawImage(n.frames[n.dir][0], x - 16, y - 38, 32, 40);
       if (n.alert > 0) { ctx.fillStyle = '#1E2A4A'; ctx.fillRect(x - 8, y - 66, 16, 22); ctx.fillStyle = '#FFFFFF'; ctx.fillRect(x - 6, y - 64, 12, 18); ctx.fillStyle = '#D8574A'; ctx.fillRect(x - 2, y - 61, 4, 9); ctx.fillRect(x - 2, y - 50, 4, 3); }
     });
+    if (lanternPend) { drawLantern(lanternPend[0], lanternPend[1], lanternPend[2], lanternPend[3]); lanternPend = null; }
     if (typeof ACT !== 'undefined') ACT.drawFx(actEnv);
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'air', ambEnv);
+    drawLine(cx, cy);
     if (fishAt) { // bobber
       const bx = snap((fishAt.x + 0.5) * TS - cx), by = snap((fishAt.y + 0.55) * TS - cy + Math.sin(tAnim * (fishAt.bite ? 22 : 4)) * (fishAt.bite ? 3 : 1.5));
       ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(bx - 8, by + 3, 16, 2);
@@ -1278,6 +1407,10 @@ const WORLD = (() => {
     };
     const lights = () => {   // everything that glows, drawn after the tint (review 05-F7): halos, the beacon's beam, the lighthouses, the kept window
       glows.forEach(([o, ox, oy, st]) => { ctx.save(); ctx.translate(ox, oy); ADV.GLOW[o.kind](ctx, 0, 0, st, tAnim, o); ctx.restore(); });
+      // the hand lantern's light (full review 07, item 7), over the tint so it is the light you carry at night; its reach is the light left. By day, a soft pool on the ground under it, so the day's keeps can be planned
+      { const LL = lanternLast; if (LL && LL.h > 0 && performance.now() - LL.t < 250 && !M.interior) { const nt = todNow === 'night' || todNow === 'dusk';
+        if (nt) { const r = 14 + 34 * LL.k, gr = ctx.createRadialGradient(LL.x, LL.y + 5, 1, LL.x, LL.y + 5, r); gr.addColorStop(0, 'rgba(255,210,122,' + (0.34 * (0.45 + 0.55 * LL.k)).toFixed(3) + ')'); gr.addColorStop(1, 'rgba(255,210,122,0)'); ctx.fillStyle = gr; ctx.fillRect(LL.x - r, LL.y + 5 - r, 2 * r, 2 * r); }
+        else { const rx = 6 + 18 * LL.k; ctx.save(); ctx.translate(LL.gx, LL.gy); ctx.scale(1, 0.38); const gr = ctx.createRadialGradient(0, 0, 1, 0, 0, rx); gr.addColorStop(0, 'rgba(255,226,150,0.30)'); gr.addColorStop(1, 'rgba(255,226,150,0)'); ctx.fillStyle = gr; ctx.fillRect(-rx, -rx, 2 * rx, 2 * rx); ctx.restore(); } } }
       (M.objects || []).forEach((o) => { if (!o.beam || !(opts.objState && (opts.objState(o) || {}).lit)) return; drawBeam(snap(o.beam.x * TS - cx), snap(o.beam.y * TS - cy), 0.6 + 0.4 * Math.sin(tAnim * 3)); });
       // once the great lamp is lit the land answers at night, and only on a day the window at Home is lit: the lighthouses follow the keeper (review 11 item 19; the beacon's own beam stays)
       if (relitNow && opts.homeLit && opts.homeLit() && (todNow === 'night' || todNow === 'dusk')) (M.props || []).forEach((pr) => { if (pr.id === 'lighthouse') drawBeam(snap((pr.x + pr.w / 2) * TS - cx), snap((pr.y + 0.6) * TS - cy), 0.5 + 0.35 * Math.sin(tAnim * 2.2 + pr.x)); });
@@ -1307,21 +1440,26 @@ const WORLD = (() => {
       ctx.fillStyle = { night: 'rgba(14,24,70,0.42)', dusk: 'rgba(255,120,60,0.24)', dawn: 'rgba(255,205,160,0.2)' }[tod];   // dusk and dawn strong enough to be seen (review 05-F6): the hour is a hint only if seen
       ctx.fillRect(0, 0, vw, vh);
       if (tod !== 'night') { const gr = ctx.createLinearGradient(0, 0, 0, vh); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, tod === 'dusk' ? 'rgba(30,30,90,0.22)' : 'rgba(120,140,200,0.16)'); ctx.fillStyle = gr; ctx.fillRect(0, 0, vw, vh); }   // the ground cools first at dusk, and is still blue at dawn
-      // windows after dark: the Lab's right window; never Home's (its one window obeys the kept state, drawn in lights(); review 05-F1)
-      if (tod === 'night' || tod === 'dusk') M.places.forEach((p) => { if (p.kind || p.id === 'home') return; const roofH = Math.round(p.h * 32 * 0.5);
-        [[p.x * TS + p.w * TS - 44, p.y * TS + roofH + 8]].forEach(([wx, wy]) => { const x = snap(wx - cx), y = snap(wy - cy);
-          const gr = ctx.createRadialGradient(x + 14, y + 10, 2, x + 14, y + 10, 34); gr.addColorStop(0, 'rgba(255,214,120,0.55)'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 24, y - 26, 76, 72);
-          ctx.fillStyle = '#FFD86B'; ctx.fillRect(x, y, 28, 20); }); });
+      // windows after dark (full review 07, item 7; 05-art F5): every house window and the Lab's are redrawn after the tint in a dim warm colour, so the town is lived in at night;
+      // Home's one window is drawn bright in lights() when it is lit, and stays dark when it is not: of all the windows, it is the one you keep
+      if (tod === 'night' || tod === 'dusk') { const arch = (PXW.PAL[M.id] || {}).arch || 'cottage', WIN = { cottage: [[8, 4, 14, 10], [-22, 4, 14, 10]], grove: [[8, 4, 12, 9], [-20, 4, 12, 9]], longhouse: [[10, 6, 8, 8], [-18, 6, 8, 8]], forge: [[8, 5, 12, 9], [-20, 5, 12, 9]], shell: [[6, 6, 8, 8], [-14, 6, 8, 8]] }[arch] || [[8, 4, 14, 10], [-22, 4, 14, 10]];
+        M.places.forEach((p) => { if (p.id === 'home' || p.inert || (p.kind && p.kind !== 'house')) return; const roofH = Math.round(p.h * 32 * 0.5), X = p.x * TS, Y = p.y * TS + roofH, Wd = p.w * TS;
+          const wins = p.id === 'lab' ? [[Wd - 44, 8, 28, 20]] : WIN; wins.forEach(([dx, dy, w, h]) => { const x = snap(X + (dx < 0 ? Wd + dx : dx) - cx), y = snap(Y + dy - cy); if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return;
+            const gr = ctx.createRadialGradient(x + w / 2, y + h / 2, 1, x + w / 2, y + h / 2, w + 6); gr.addColorStop(0, 'rgba(255,190,110,0.16)'); gr.addColorStop(1, 'rgba(255,190,110,0)'); ctx.fillStyle = gr; ctx.fillRect(x - w, y - h, w * 3, h * 3);
+            ctx.fillStyle = 'rgba(232,160,88,0.62)'; ctx.fillRect(x, y, w, h); }); });
+        if (arch === 'longhouse' || arch === 'shell') M.places.forEach((p) => {   /* full review item 7: the lantern kept by the door is drawn over the tint, a small halo (Frosthold and Coralbay hang one by every door) */
+          if (!p.door || p.id === 'lab' || p.inert || (p.kind && p.kind !== 'house' && p.kind !== 'gym')) return; const lx = p.door[0] * 16 + 10 + 18, gy = p.y * 16 + p.h * 16 - (arch === 'shell' ? 20 : 18);
+          const x = snap(lx * 2 - 2 - cx), y = snap(gy * 2 - cy); if (x < -40 || x > vw + 40 || y < -40 || y > vh + 40) return; const k = 0.9 + 0.1 * Math.sin(tAnim * 2.3 + p.x);
+          const gr = ctx.createRadialGradient(x + 3, y + 4, 1, x + 3, y + 4, 18); gr.addColorStop(0, 'rgba(255,214,120,' + (0.5 * k).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 16, y - 15, 38, 38);
+          ctx.fillStyle = '#FFD27A'; ctx.fillRect(x, y, 6, 8); }); }
     }
     lights();
     if (typeof AMBIENT !== 'undefined') AMBIENT.draw(ctx, 'glow', ambEnv); // lights (fireflies) shine over the night tint
     if (M.dark) drawDark(cx, cy, pxs, pys);
     // no words over the places or the rare grass (Dan, Nov 2026): a place reads from its shape and its mark, the rare grass from its sparkle; the name comes at the door (the action button)
     M.exits.forEach((e) => {
-      const name = MAPS[e.to] ? MAPS[e.to].name : e.to;
-      let tx, ty; const mid = (e.a + e.b + 1) / 2;
-      if (e.edge === 'n') { tx = mid * TS - cx; ty = 0.7 * TS - cy; } else if (e.edge === 's') { tx = mid * TS - cx; ty = (M.H - 0.7) * TS - cy; } else if (e.edge === 'w') { tx = 1.8 * TS - cx; ty = mid * TS - cy - 18; } else { tx = (M.W - 1.8) * TS - cx; ty = mid * TS - cy - 18; }
-      if (tx > -80 && tx < vw + 80 && ty > -20 && ty < vh + 20) drawTag('To ' + name, tx, ty, false);   // just the place name; the level requirement is told when you touch the gate
+      const name = MAPS[e.to] ? MAPS[e.to].name : e.to, post = postsOn(), at = post ? postAt(e) : tagAt(e), tx = at[0] * TS - cx, ty = at[1] * TS - cy;
+      if (tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) { if (post) drawPost(name, tx, ty, at[2]); else drawTag('To ' + name, tx, ty, false); }   // just the place name; the level requirement is told when you touch the gate. Outside, the tag is a signpost: the map opens there (UI rework phase 7)
     });
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, flash * 3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (TR) transitionFx();
@@ -1338,7 +1476,7 @@ const WORLD = (() => {
     if (collides(P.x, P.y)) { P.x = M.spawn[0] * TS; P.y = M.spawn[1] * TS; } // a saved spot that became solid (layout change): back to the entrance
     if (collides(P.x, P.y) || P.x < 0 || P.y < 0 || P.x > M.W * TS || P.y > M.H * TS) { P.x = M.spawn[0] * TS; P.y = M.spawn[1] * TS; }
     resize(); window.addEventListener('resize', resize);
-    window.addEventListener('keydown', (e) => { if (paused) return; input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (e.key === 'Enter' || e.key === ' ' || e.key === 'e') { const n = nearest(); if (n && opts.onInteract) { e.preventDefault(); opts.onInteract(n); } } if (e.key.startsWith('Arrow')) e.preventDefault(); });
+    window.addEventListener('keydown', (e) => { if (paused || e.defaultPrevented) return; input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = true; if (e.key === 'Enter' || e.key === ' ' || e.key === 'e') { const n = nearest(); if (n && opts.onInteract) { e.preventDefault(); opts.onInteract(n); } } if (e.key.startsWith('Arrow')) e.preventDefault(); });
     window.addEventListener('keyup', (e) => { input.keys[e.key.length === 1 ? e.key.toLowerCase() : e.key] = false; });
     if (opts.onMap) opts.onMap(M);
     requestAnimationFrame(frame);
@@ -1360,9 +1498,10 @@ const WORLD = (() => {
     try { const h = /[#&]mapedits=([^&]+)/.exec(location.hash); if (h) applyMapEdits(JSON.parse(decodeURIComponent(escape(atob(h[1].replace(/-/g, '+').replace(/_/g, '/')))))); } catch (e) { /* bad draft in the URL */ }
   }
   return {
-    init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
+    lantern: () => lanternLast, line, lastSay: () => said, noteSay: (t) => { said = t || ''; }, lineNow: () => (sayLine ? { text: sayLine.text, x: sayLine.x, y: sayLine.y, t: performance.now() - sayLine.t0 } : null), init, input, nearest, MAPS, ZONES, TS, SOLID, EDIT_TILES, applyMapEdits, collides, enter, go, nextHop, NETS: NET_META, get objects() { return M.objects || []; },
     // clear tiles (and the objects standing on them) of a map, e.g. rubble after the rite; redraws the ground if it is the current map
     // open or close a gate (all objects with `gate: id`): hidden + walkable when open, solid when closed
+    rise: (col) => { riseFx = { t0: tAnim, col: col || '#F5C542' }; },   // a fire rising from you at the end of a trial (gates review 07, point 4)
     setGate: (mapId, gateId, open) => { const m = MAPS[mapId]; if (!m) return; (m.objects || []).forEach((o) => { if (o.gate !== gateId) return; o.hidden = !!open; m.grid[o.y][o.x] = open ? '.' : 'O'; }); },
     setTiles: (mapId, cells, ch) => { const m = MAPS[mapId]; if (!m) return; cells.forEach(([x, y]) => { if (m.grid[y] && x >= 0 && x < m.W) m.grid[y][x] = ch; }); if (M === m && canvas) prerender(); }, moving: () => !!P.moving,
     openTiles: (mapId, cells, objIds) => { const m = MAPS[mapId]; if (!m) return; cells.forEach(([x, y]) => { if (m.grid[y]) m.grid[y][x] = '.'; }); m.objects = (m.objects || []).filter((o) => objIds.indexOf(o.id) === -1); if (M === m && canvas) prerender(); }, setFish: (f) => { fishAt = f; }, follower: () => FOL,

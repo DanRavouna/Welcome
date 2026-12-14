@@ -9,7 +9,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':780}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.add_init_script("window.__noFollower = true")   # test hook: no follower, so no action mode (these suites test the older flows)
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1200)
-  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online'],caught:[{seed:2,stage:3,lv:16}],party:[2],fighter:2,intro:true,xp:99999,essence:10,adv:{clues:[],open:{},flags:{}},settings:Object.assign({},APP.game.state.settings,{follow:false,weather:false,ambient:false})}); document.getElementById('tip')&&(document.getElementById('tip').hidden=true); DEV.safe=true")
+  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:16}],party:[2],fighter:2,intro:true,xp:99999,essence:10,adv:{clues:[],open:{},flags:{}},settings:Object.assign({},APP.game.state.settings,{follow:false,weather:false,ambient:false})}); document.getElementById('tip')&&(document.getElementById('tip').hidden=true); DEV.safe=true")
   walk=lambda **t: pg.evaluate(WALK, t)
   def finish():
     for _ in range(60):
@@ -17,7 +17,7 @@ with sync_playwright() as p:
       pg.evaluate("APP.advance()"); pg.wait_for_timeout(40)
   def enter():
     pg.evaluate("APP.close&&APP.close(); WORLD.enter('dg-forge'); WORLD.npcs.forEach(n=>n.declined=true); WORLD.map.rate=0; WORLD.setPaused(false)")
-  def act(): pg.wait_for_timeout(250); pg.click('#act'); pg.wait_for_timeout(300); return pg.inner_text('#toast')[:85]
+  def act(): pg.wait_for_timeout(250); pg.click('#act'); pg.wait_for_timeout(300); return pg.evaluate("WORLD.lastSay()")[:85]
   flags=lambda: pg.evaluate("JSON.stringify(APP.game.state.adv.flags)")
   gate=lambda: pg.evaluate("WORLD.objects.filter(x=>x.gate==='gb').every(x=>x.hidden)?'open':'shut'")
   # 1) the door on the Descent, then the hub
@@ -55,7 +55,7 @@ with sync_playwright() as p:
   e1=pg.evaluate("APP.game.state.essence"); print('again:', furnace()[:50], '| unchanged:', pg.evaluate("APP.game.state.essence")==e1)
   print('chest2:', (lambda: (walk(adj='chest2'), act())[1])())
   # 6) journal, music, reload
-  pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(200); pg.evaluate("document.querySelector('[data-tile=journal]').click()"); pg.wait_for_timeout(200); print('journal:', [l[:70] for l in pg.evaluate("APP.dialog.lines") if 'Forge Below' in l]); finish()
+  pg.evaluate("APP.journal()"); pg.wait_for_timeout(200); print('journal:', [l[:70] for l in pg.evaluate("APP.dialog.lines") if 'Forge Below' in l]); finish()
   enter(); pg.wait_for_timeout(900); print('music in the forge:', pg.evaluate("MUSIC.state.want"), '| own track:', pg.evaluate("MUSIC.tracks.indexOf('dg-forge')!==-1"))
   pg.reload(); pg.wait_for_timeout(1300); pg.evaluate("WORLD.enter('dg-forge')"); pg.wait_for_timeout(400)
   print('after reload: gate', gate(), '| cores hidden:', pg.evaluate("WORLD.objects.filter(x=>x.kind==='core').every(x=>x.hidden)"), '| sockets lit:', pg.evaluate("JSON.stringify(APP.game.state.adv.flags)"))

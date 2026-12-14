@@ -17,7 +17,7 @@ with sync_playwright() as p:
     pg.get_by_role('button', name='Keep').first.click(); pg.wait_for_timeout(200)
     kept=pg.evaluate("APP.game.state.caught.length"); print('kept after Keep:', kept)
     pg.click('#close-screen'); pg.wait_for_timeout(200)
-    pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('[data-tile="dex"]'); pg.wait_for_timeout(300); print('dex shows kept critter:', pg.locator('#screen button:has-text("St.1")').count())
+    pg.evaluate("APP.open('dex')"); pg.wait_for_timeout(300); print('dex shows kept critter:', pg.locator('#screen button:has-text("St.1")').count())
     pg.screenshot(path='/tmp/p_dex.png')
     pg.click('#close-screen'); pg.wait_for_timeout(1300)
     pos=pg.evaluate("WORLD.pos()")

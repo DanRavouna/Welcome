@@ -1,8 +1,8 @@
 title screen first: shown True | the light is a button: Touch the light in the window | HUD hidden: True
 new player: test mode False | rolls chip: 20 | intro dialog: Professor Fern
-starter screen open: True | cards: ['Mornub | Choose Mornub', 'Nibbris | Choose Nibbris', 'Elmtuft | Choose Elmtuft']
+starter screen open: False | by the door: ['Go to Mornub', 'Go to Nibbris', 'Go to Elmtuft']
 starter types: ['Ember', 'Tide', 'Moss'] | same on reload: [32171, 82444, 132619]
-after choosing: {'caught': [{'seed': 82444, 'stage': 1}], 'party': [82444], 'intro': True, 'seen': 1, 'xp': 28} | Fern says: Go on, then.
+after choosing: {'caught': [{'seed': 82444, 'stage': 1, 'at': 'town', 'on': 'dawn', 'd': '<date>'}], 'party': [82444], 'intro': True, 'seen': 1, 'xp': 28} | Fern says: Go on, then.
 no goal pill, no arrow: True
 grass hint first time:  | shown again? no | hints saved: []
 zone hint: False

@@ -12,9 +12,10 @@ with sync_playwright() as p:
   def menu_has_dev(): pg.click('#b-menu'); pg.wait_for_timeout(200); r=pg.evaluate("!!document.querySelector('[data-tile=dev]')"); pg.click('#m-close'); pg.wait_for_timeout(150); return r
   print('fresh player: dev state', pg.evaluate("APP.game.state.dev"), '| Dev tools tile shown:', menu_has_dev(), '| overlay hidden (display none):', pg.evaluate("getComputedStyle(document.getElementById('dev')).display==='none'"))
   # the real unlock gesture: tap the ID five times
-  pg.click('#b-menu'); pg.wait_for_timeout(200)
+  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('[data-tile=backup]'); pg.wait_for_timeout(200)   # the ID lives on the save page (UI rework phase 7)
   for _ in range(5): pg.click('#m-id'); pg.wait_for_timeout(60)
-  pg.wait_for_timeout(300); print('after 5 taps on the ID: dev', pg.evaluate("APP.game.state.dev"), '| tile shown:', pg.evaluate("!!document.querySelector('[data-tile=dev]')"))
+  pg.wait_for_timeout(300); pg.click('#bk-close'); pg.wait_for_timeout(150); pg.click('#b-menu'); pg.wait_for_timeout(200)
+  print('after 5 taps on the ID: dev', pg.evaluate("APP.game.state.dev"), '| tile shown:', pg.evaluate("!!document.querySelector('[data-tile=dev]')"))
   pg.click('[data-tile=dev]'); pg.wait_for_timeout(300)
   print('panel open:', pg.evaluate("!document.getElementById('dev').hidden"), '| sections:', [t for t in pg.inner_text('#dev-body').split('\n') if t.isupper() or t in ('REQUIREMENTS','TELEPORT','PLAYER','ADVENTURE','DEVELOPER MODE')][:6])
   btn=lambda a: pg.click(f"[data-dev='{a}']"); pressed=lambda a: pg.evaluate(f"document.querySelector(\"[data-dev='{a}']\").getAttribute('aria-pressed')")
@@ -31,9 +32,10 @@ with sync_playwright() as p:
   print('override is browser-only (not in the save):', pg.evaluate("JSON.stringify(JSON.parse(localStorage.getItem('critter-roll:v2'))).indexOf('levels')===-1"), '| stored:', pg.evaluate("localStorage.getItem('critter-roll:dev')"))
   # 2) no trainer challenges
   def alerted():
-    pg.evaluate("WORLD.enter('route-mf'); WORLD.npcs.forEach(n=>{n.declined=false;n.alert=0}); const n=WORLD.npcs.find(x=>x.id==='kai'); WORLD.setPaused(false); WORLD.setPos((n.x+0.5)*WORLD.TS,(n.y-2+0.5)*WORLD.TS)")
+    # only the Arena ladder spots you (full review 07, item 8): the day's rival, walked into from the front
+    pg.evaluate("WORLD.enter('arena'); WORLD.npcs.forEach(n=>{n.declined=false;n.alert=0}); const n=WORLD.npcs.find(x=>x.ladder&&APP.game.ladderReady(x)); window.__rv=n.id; const d={up:[0,-2],down:[0,2],left:[-2,0],right:[2,0]}[n.dir]; WORLD.setPaused(false); WORLD.setPos((n.x+d[0]+0.5)*WORLD.TS,(n.y+d[1]+0.5)*WORLD.TS)")
     for _ in range(6): pg.evaluate("WORLD.step(1/30)")
-    r=pg.evaluate("WORLD.npcs.find(x=>x.id==='kai').declined"); pg.evaluate("APP.dialog&&APP.advance&&0"); return r
+    r=pg.evaluate("WORLD.npcs.find(x=>x.id===window.__rv).declined"); pg.evaluate("APP.dialog&&APP.advance&&0"); return r
   print('trainer sees you, challenges ON:', alerted()); pg.wait_for_timeout(1500)
   # decline the challenge so the test can go on
   for _ in range(40):

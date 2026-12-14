@@ -7,12 +7,12 @@ ok beating Juno: step #, +# essence, cleared | [#, #, True]
 ok after the win the day is spent: Bastian waits until tomorrow
 ok review copy: the win stamped the day by itself (nothing stamped at the start of a fight)
 ok Bastian the same day: one a day (review copy: he sits by the fire and says nothing; no fight) | [None, [#...]]
-ok the Challenger title is earned on the first step
+ok no title is earned on the first step (UI rework: titles are gone)
 ok next day: Bastian ready, Juno ready for a rematch, Sable still waits | [['juno', True], ['bastian', True], ['sable', False], ['halvard', False], ['ash', False]]
 ok four steps climbed
 ok beating Ash: step # and Kindlemane joins (a secret, level #, one form) | [[#, #, True], [#...]]
 ok Kindlemane: Ember, Mythic, Standfast, no. # | ['Kindlemane', 'Ember', 'Mythic', 'Standfast', #]
-ok Ring Champion earned
+ok no Ring Champion title either (UI rework)
 ok Kindlemane is listed with the secrets in the Dex once the ladder is climbed
 ok after the climb every rival sits by a tent (placed again on entering the Arena) | [['juno', #, #, #], ['bastian', #, #, #], ['sable', #, #, #], ['halvard', #, #, #], ['ash', #, #, #]]
 ok Standfast: below half HP Kindlemane takes less

@@ -18,13 +18,13 @@ with sync_playwright() as p:
   pg.evaluate("""()=>{const g=APP.game; const seeds=[]; for(let s=5000;seeds.length<3;s++){const k=g.make(s,1); if(k.rarity!=='Mythic') seeds.push(s);} g.update({caught:seeds.map(x=>({seed:x,stage:3,lv:16})), party:seeds, fighter:seeds[0], essence:0, npc:Object.assign({},g.state.npc,{seals:['wren','glacia'],cleared:['rowan','ivy','bram','kiki','marlo'],done:['fern']}), seen:[...Array(20).keys()].map(i=>i+1)});}""")
   pg.evaluate("WORLD.enter('peak'); WORLD.setPos(12.9*WORLD.TS, 9.4*WORLD.TS); WORLD.step(1/60)")
   print('near:', pg.inner_text('#act-label'))
-  pg.click('#act'); print('locked toast:', pg.inner_text('#toast'))
+  pg.click('#act'); print('locked toast:', pg.evaluate("WORLD.lastSay()"))
   pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{seals:['wren','glacia','blaze','coral']})})")
   pg.click('#act'); pg.wait_for_timeout(200); print('with seals the door leads into:', pg.evaluate("WORLD.map.id"))
   pg.evaluate("(()=>{const p=WORLD.map.places.find(q=>q.id==='stair');WORLD.setPos((p.door[0]+0.9)*WORLD.TS,(p.door[1]+1.4)*WORLD.TS);WORLD.step(1/60)})()"); pg.wait_for_timeout(100)
   pg.click('#act'); pg.wait_for_timeout(50); print('lobby:', pg.evaluate("APP.dialog.lines.join(' / ')"))
   adv(pg); pg.click('#dlg-choices button >> nth=0'); pg.wait_for_timeout(200)
-  print('no screen opens for the night (the Watch is fought on the map; without a follower the lobby says so):', pg.evaluate("document.getElementById('screen').hidden"), '|', pg.inner_text('#toast')[:50])
+  print('no screen opens for the night (the Watch is fought on the map; without a follower the lobby says so):', pg.evaluate("document.getElementById('screen').hidden"), '|', pg.evaluate("WORLD.lastSay()")[:50])
   print('runs left after start:', pg.evaluate("APP.game.towerRunsLeft()"))
   # the floor through the settle path (the live night is nighttest and acttest5): the run advances, the HP carries
   r=pg.evaluate("""()=>{const g=APP.game; const t=g.towerState(); if(!t.run) return 'no run'; const tr=g.towerFloor(t.run.floor), team=g.teamFor(tr); const me=g.state.caught[0];

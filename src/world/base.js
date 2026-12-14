@@ -58,6 +58,8 @@ class Component extends Base {
       act: { day: d.act && typeof d.act.day === 'string' ? d.act.day : '', n: d.act ? Math.max(0, d.act.n | 0) : 0, tx: d.act ? Math.max(0, d.act.tx | 0) : 0 },
       arena: d.arena && typeof d.arena === 'object' ? { step: Math.max(0, Math.min(5, d.arena.step | 0)), day: typeof d.arena.day === 'string' ? d.arena.day : '' } : { step: 0, day: '' },   // the Arena ladder (was never written: a reload lost the climb); default step 0
       returned: Array.isArray(d.returned) ? d.returned.filter((n) => Number.isInteger(n)).slice(-40) : [],   // critters you let go: met again on their own shore (item 15); default empty
+      unseen: Array.isArray(d.unseen) ? d.unseen.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: kept critters whose page has not been looked at yet ("new" mark); default empty
+      ring: Array.isArray(d.ring) ? d.ring.filter((n) => Number.isInteger(n)).slice(0, 60) : [],   // UI rework: first-ever species kept, ringed in their type colour until looked at; default empty
       lvGates: d.lvGates === true || (d.lvGates === undefined && Array.isArray(d.caught) && d.caught.length > 0),   // a save older than the gates-by-fires build keeps the trainer-level gates as an alternative
       tower: (() => {
         const t = d.tower && typeof d.tower === 'object' ? d.tower : {};
@@ -94,7 +96,7 @@ class Component extends Base {
     try {
       // keep fields this build does not know (written by a newer build or another device): merge them under our own fields instead of dropping them
       let keep = {}; try { const old = JSON.parse(window.localStorage.getItem('critter-roll:v2') || '{}'); if (old && typeof old === 'object') keep = old; } catch (e2) {}
-      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena })));
+      window.localStorage.setItem('critter-roll:v2', JSON.stringify(Object.assign({}, keep, { caught: s.caught, essence: s.essence, wins: s.wins, day: s.day, used: s.used, earned: earned, seed: s.seed, xp: s.xp, quests: s.quests, seen: s.seen, settings: s.settings, npc: s.npc, party: s.party, bag: s.bag, charm: s.charm, lure: s.lure, cq: s.cq, tickets: s.tickets, intro: s.intro, hints: s.hints, dev: s.dev, sight: s.sight, tower: s.tower, act: s.act, pouch: s.pouch, titles: s.titles, title: s.title, shinies: s.shinies, stats: s.stats, visited: s.visited, adv: s.adv, returned: s.returned, lvGates: s.lvGates, arena: s.arena, unseen: s.unseen, ring: s.ring })));
     } catch (e) {}
   }
 
@@ -158,7 +160,7 @@ class Component extends Base {
       { name: 'Volt', color: '#F5C518', tint: '#FFF4C7', heads: ['antenna', 'ears', 'horns'], moves: ['Static Nip', 'Arc Dash', 'Buzz Slap', 'Jolt Spin'] },
       { name: 'Frost', color: '#8FD8EA', tint: '#E2F6FA', heads: ['ears', 'horns', 'none'], moves: ['Rime Bite', 'Flurry', 'Chill Gust', 'Ice Skate'] },
       { name: 'Dusk', color: '#8B6CF0', tint: '#EAE3FF', heads: ['ears', 'horns', 'antenna'], moves: ['Shade Step', 'Hex Gaze', 'Night Nibble', 'Gloom Wave'] },
-      { name: 'Stone', color: '#A79C90', tint: '#EEEAE5', heads: ['nubs', 'horns', 'none'], moves: ['Pebble Toss', 'Rock Roll', 'Grit Guard', 'Quake Stomp'] },
+      { name: 'Stone', color: '#A79C90', tint: '#EEEAE5', heads: ['nubs', 'horns', 'none'], moves: ['Pebble Toss', 'Rock Tumble', 'Grit Guard', 'Quake Stomp'] },
       { name: 'Bloom', color: '#F27BB5', tint: '#FDE3F0', heads: ['leaf', 'ears', 'antenna'], moves: ['Petal Flick', 'Pollen Puff', 'Thorn Prick', 'Bloom Burst'] }
     ]);
     r(); r(); // name slots: kept so every seed keeps its body, stats and moves
@@ -301,7 +303,7 @@ class Component extends Base {
     const pre = vpick(['Fen', 'Mor', 'Quil', 'Zib', 'Tor', 'Lum', 'Bram', 'Kip', 'Vex', 'Oro', 'Pim', 'Grub', 'Sol', 'Nib', 'Wisp', 'Cad', 'Ash', 'Bix', 'Cor', 'Dax', 'Elm', 'Fizz', 'Gor', 'Hap', 'Isk', 'Jub', 'Kel', 'Lox', 'Mim', 'Nox', 'Pip', 'Quo', 'Rux', 'Saff', 'Tib', 'Umb', 'Vel', 'Wob', 'Yar', 'Zuk']);
     const suf = vpick(['lit', 'wick', 'doo', 'mire', 'ix', 'ble', 'pod', 'squall', 'nook', 'ling', 'bo', 'zor', 'ette', 'grim', 'fluff', 'tusk', 'bun', 'dle', 'kin', 'mop', 'paw', 'quill', 'rift', 'shard', 'snout', 'sprout', 'tuft', 'wump', 'zap', 'glim', 'bris', 'let', 'loo', 'mew', 'nub', 'ral', 'sly', 'tock', 'vy', 'wix']);
     const habitat = vpick(['in abandoned mailboxes', 'under mossy bridges', 'inside thunderclouds', 'at the bottom of tide pools', 'between old library shelves', 'on frozen rooftops', 'in hollow streetlamps', 'under porch steps', 'in the gaps of old stone walls', 'under warm laundromat vents', 'on the roofs of moving trains', 'inside forgotten teapots', 'along foggy riverbanks', 'in abandoned greenhouses', 'between subway rails', 'at the edge of frozen lakes', 'inside hollow logs', 'under lighthouse stairs', 'on windy hilltops', 'in overgrown playgrounds']);
-    const habit = vpick(['Hums when it is happy.', 'Hoards shiny bottle caps.', 'Sneezes sparks when startled.', 'Follows travellers for days, then forgets why.', 'Naps curled in perfect circles.', 'Turns a shade darker when it fibs.', 'Mimics doorbells to get attention.', 'Leaves tiny footprints that glow until dawn.', 'Collects lost buttons and refuses to share.', 'Glows faintly when someone nearby is sad.', 'Hiccups tiny bubbles after eating.', 'Can copy any whistle after hearing it once.', 'Stores snacks in its cheeks for winter.', 'Rolls into a ball when it hears thunder.', 'Keeps a single pebble as a lucky charm.', 'Hums lullabies that put birds to sleep.', 'Chases its own shadow at noon.', 'Leaves neat little piles of leaves behind.', 'Gets grumpy if it misses a nap.', 'Trades shiny things for snacks.', 'Follows the smell of fresh bread for miles.', 'Draws squiggles in the dirt that look almost like words.', 'Only drinks from puddles that reflect the moon.', 'Sneaks into backpacks to go on trips.']);
+    const habit = vpick(['Hums when it is happy.', 'Hoards shiny bottle caps.', 'Sneezes sparks when startled.', 'Follows travellers for days, then forgets why.', 'Naps curled in perfect circles.', 'Turns a shade darker when it fibs.', 'Mimics doorbells to get attention.', 'Leaves tiny footprints that glow until dawn.', 'Collects lost buttons and refuses to share.', 'Glows faintly when someone nearby is sad.', 'Hiccups tiny bubbles after eating.', 'Can copy any whistle after hearing it once.', 'Stores snacks in its cheeks for winter.', 'Curls into a ball when it hears thunder.', 'Keeps a single pebble as a lucky charm.', 'Hums lullabies that put birds to sleep.', 'Chases its own shadow at noon.', 'Leaves neat little piles of leaves behind.', 'Gets grumpy if it misses a nap.', 'Trades shiny things for snacks.', 'Follows the smell of fresh bread for miles.', 'Draws squiggles in the dirt that look almost like words.', 'Only drinks from puddles that reflect the moon.', 'Sneaks into backpacks to go on trips.']);
     const fx = rarity !== 'Mythic' ? [] : [
       { x: bx - 14, y: by + 12, s: 12 }, { x: bx + w + 2, y: by + 26, s: 10 },
       { x: bx + w - 10, y: by - 12, s: 12 }, { x: bx + 4, y: by + h - 34, s: 9 }
@@ -597,7 +599,7 @@ class Component extends Base {
   }
 
   applyEvents(s, events) {
-    const XP = { keep: 3, species: 25, evolve: 40, win: 10, loss: 3, leader: 100, quest: 30 };
+    const XP = { keep: 3, species: 25, evolve: 40, win: 10, loss: 3, leader: 100, quest: 40 };
     let xp = s.xp || 0;
     const q = this.questsFor(s), defs = this.questDefs();
     events.forEach((ev) => {
@@ -807,10 +809,12 @@ class Component extends Base {
 
     const caught = st.caught.map((e) => {
       const k = this.make(e.seed, e.stage);
-      k.open = () => this.setState({ selected: e.seed, armed: false, reveal: 0 });
+      const uns = st.unseen || [], rng = st.ring || [];
+      k.isNew = uns.indexOf(e.seed) !== -1; k.ringed = rng.indexOf(e.seed) !== -1;   // UI rework phase 3: its page waits with a "new" mark; a first-ever species is ringed in its type colour until looked at
+      k.open = () => { this.setState({ selected: e.seed, armed: false, reveal: 0 }); if (k.isNew || k.ringed) this.update({ unseen: uns.filter((x) => x !== e.seed), ring: rng.filter((x) => x !== e.seed) }); };
       k.isMythic = k.rarity === 'Mythic';
-      k.medalRing = k.isMythic ? '#F5C542' : '#1E2A4A';
-      k.medalGlow = k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none';
+      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#F5C542' : '#1E2A4A');
+      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : (k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none');
       k.medalScale = e.stage === 1 ? 0.44 : 0.38; // evolved forms are wider (wings), so the round card shows them a little smaller
       return k;
     });
@@ -830,8 +834,7 @@ class Component extends Base {
       .concat([chip('★ Shiny only', dexShiny, () => this.setState({ dexShiny: !dexShiny }))]);
     const dexCount = 'Showing ' + caughtShown.length + ' of ' + caught.length;
 
-    const rel = { Common: 1, Uncommon: 1, Rare: 2, Mythic: 4 };
-    const releaseGain = detail ? rel[c.rarity] * entry.stage : 0;
+    const releaseGain = detail ? 2 : 0;   // letting go pays 2 essence, silently (UI rework phase 7: the second tap stays, the number goes)
     const evolveCost = detail ? (entry.stage === 1 ? 15 : 60) : 0;
     const canEvolve = detail && entry.stage < 3 && st.essence >= evolveCost;
 
@@ -941,7 +944,7 @@ class Component extends Base {
       bg: dexView === d[0] ? '#1E2A4A' : 'transparent', fg: dexView === d[0] ? '#FFFFFF' : '#1E2A4A',
       go: () => this.setState({ dexView: d[0] })
     }));
-    const tabDefs = [['roll', 'Roll'], ['dex', 'Dex (' + st.caught.length + ')'], ['badges', 'Trainer']];
+    const tabDefs = [['roll', 'Roll'], ['dex', 'Dex (' + st.caught.length + ')'], ['badges', 'Records']];
     const tabs = tabDefs.map((t) => ({
       label: t[1],
       pressed: tab === t[0] ? 'true' : 'false',
@@ -964,15 +967,15 @@ class Component extends Base {
       glowClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'glow-a' : 'glow-b') : '',
       settingRows: [
         ['music', 'Music', 'Background tunes for each area and battle.'],
-        ['sound', 'Sound effects', 'Chimes for rolls, battles and level-ups.'],
-        ['vibrate', 'Vibration', 'Buzz on Mythic rolls, wins and level-ups (Android).'],
-        ['calm', 'Reduce motion', 'Skip the roll reveal and hit shakes.'],
+        ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
+        ['vibrate', 'Vibration', 'Buzz on Mythic finds, wins and level-ups (Android).'],
+        ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
         ['daynight', 'Day and night', 'Tint the world by your local time.'],
         ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
         ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
         ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies that wander the world. Looks only.'],
         ['weather', 'Weather', 'Rain, snow, fog and sun, changing through the day.'],
-        ['test', 'Test mode (developer)', 'Unlimited rolls and all trails open. Turning it on skips the real progression.']
+        ['test', 'Test mode (developer)', 'Unlimited light and all trails open. Turning it on skips the real progression.']
       ].filter((r) => r[0] !== 'test' || st.dev || (st.settings && st.settings.test)).map((r) => {
         const cfg = st.settings || {}, on = !!cfg[r[0]];
         return {
@@ -988,7 +991,7 @@ class Component extends Base {
         };
       }),
       energyText: testMode ? 'Test' : en.left + '/20',
-      energyAria: testMode ? 'Test mode: unlimited rolls' : en.left + ' of 20 rolls left today',
+      energyAria: testMode ? 'Test mode: unlimited light' : en.left + ' of 20 lights left today',
       essence: st.essence,
       essenceAria: st.essence + ' essence',
       wins: st.wins,
@@ -1000,7 +1003,7 @@ class Component extends Base {
       keepBg: kept ? 'rgba(40,110,60,0.85)' : (isPreview ? offBg : 'rgba(14,26,56,0.78)'),
       keepFg: isPreview && !kept ? offFg : '#FFFFFF',
       noEnergy: noEnergy,
-      rollLabel: noEnergy ? 'Out of rolls today' : 'Roll a critter',
+      rollLabel: noEnergy ? 'The day\u2019s light is spent' : 'Look for a critter',
       rollBg: noEnergy ? offBg : primaryBg,
       rollFg: noEnergy ? offFg : '#2A1B00',
       rollShadow: noEnergy ? 'none' : glowShadow,
@@ -1017,7 +1020,7 @@ class Component extends Base {
       showTestTools: tab === 'badges' && testMode,
       seedInput: st.seedInput,
       loadError: st.loadError,
-      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go' + (releaseGain ? ' (+' + releaseGain + ')' : '')),
+      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go'),
       releaseBg: st.armed ? 'rgba(150,40,30,0.85)' : 'rgba(14,26,56,0.78)',
       cannotEvolve: !canEvolve,
       evolveLabel: detail && entry.stage === 3 ? 'Fully evolved' : 'Evolve (−' + evolveCost + ')',
@@ -1039,7 +1042,7 @@ class Component extends Base {
       dexToggle: dexToggle,
       showDexToggle: tab === 'dex' && !detail,
       showSpecies: tab === 'dex' && !detail && dexView === 'species', speciesChips: speciesChips, showBonus: bonusList.length > 0, bonusList: bonusList, bonusCount: bonusDefs.filter(([sd]) => bonusFound(sd)).length + '/' + bonusDefs.length, dexNoMissing: dexMissing && speciesRows.length === 0,
-      showLevelUp: !!st.levelUp,
+      showLevelUp: false,   // UI rework: no level banner
       levelUpText: st.levelUp ? 'Trainer level ' + st.levelUp + '! +2 essence' : '',
       badgeCount: badges.filter((x) => x.earned).length,
       toRoll: () => this.setState({ tab: 'roll', selected: null, armed: false }),
@@ -1070,7 +1073,7 @@ class Component extends Base {
         const seen = (st.seen || []).slice();
         const events = [{ t: 'keep' }];
         if (seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-        this.update({ caught: [{ seed: shownSeed, stage: 1 }].concat(st.caught), seen: seen, returned: (st.returned || []).filter((x) => x !== shownSeed) }, events);   // a critter met again on its shore or on a line leaves the returned pool when kept
+        this.update({ caught: [Object.assign({ seed: shownSeed, stage: 1 }, typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, returned: (st.returned || []).filter((x) => x !== shownSeed) }, events);   // a critter met again on its shore or on a line leaves the returned pool when kept
         this.sfx('tap');
       },
       release: () => {

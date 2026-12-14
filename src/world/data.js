@@ -77,7 +77,7 @@ const SECRETS = {
     moves: [{ name: 'Magma Nudge', power: 66 }, { name: 'Caldera Slam', power: 96 }] },
   [SECRET4_SEED]: { key: 'kindlemane', flag: 'kindlemane', lv: 16, name: 'Kindlemane', speciesNo: 52, type: 'Ember', kit3: 'Roar of the Ring', height: '1.3 m', weight: '64 kg', nature: 'Proud nature: holds its ground',
     ability: { name: 'Standfast', text: 'Below half HP it takes 20% less damage.' },
-    hint: 'The top of the ladder keeps something for whoever climbs it.', flavor: 'Raised on the sand of the Arena, it has heard every crowd there is. It does not run.',
+    hint: 'The top of the ladder keeps something for whoever climbs it.', flavor: 'Raised on the sand of the Arena, it sleeps under the rail and knows every name cut into it. It does not run.',
     stats: [['HP', 118], ['ATK', 116], ['DEF', 110], ['SPD', 96]],
     moves: [{ name: 'Mane Flare', power: 68 }, { name: 'Standing Roar', power: 94 }] }
 };
@@ -98,13 +98,13 @@ const npcHome = (id) => { if (typeof WORLD === 'undefined') return null; const a
 const mapName = (id) => (typeof WORLD !== 'undefined' && WORLD.MAPS[id] ? WORLD.MAPS[id].name : (ZONE_NAMES[id] || id));
 // routes open at the higher gate of the two places they join, so no route skips a gate
 // daily city side quests: one per city per day, rotating among three kinds (reward kept small: XP is the point)
-const CITY_QUESTS = {
-  mossbrook: { giver: 'bryn', list: [{ k: 'see', map: 'moss', n: 5, txt: 'spot 5 wild critters in Moss Forest' }, { k: 'keep', types: ['Moss', 'Bloom'], n: 1, txt: 'keep a Moss or Bloom critter' }, { k: 'beat', id: 'sorrel', n: 1, txt: 'beat Forager Sorrel' }] },
-  frosthold: { giver: 'olaf', list: [{ k: 'see', map: 'route-mf', n: 5, txt: 'spot 5 wild critters on Highland Pass' }, { k: 'keep', types: ['Frost', 'Stone'], n: 1, txt: 'keep a Frost or Stone critter' }, { k: 'beat', id: 'kai', n: 1, txt: 'beat Mountaineer Kai on Highland Pass' }] },
-  cinderport: { giver: 'ruby', list: [{ k: 'see', map: 'route-cm', n: 5, txt: 'spot 5 wild critters on Ashwood Trail' }, { k: 'keep', types: ['Ember', 'Volt'], n: 1, txt: 'keep an Ember or Volt critter' }, { k: 'beat', id: 'elm', n: 1, txt: 'beat Woodcutter Elm on Ashwood Trail' }] },
-  coralbay: { giver: 'pearl', list: [{ k: 'see', map: 'route-cc', n: 5, txt: 'spot 5 wild critters on Reef Causeway' }, { k: 'keep', types: ['Tide', 'Dusk'], n: 1, txt: 'keep a Tide or Dusk critter' }, { k: 'beat', id: 'mako', n: 1, txt: 'beat Diver Mako on Reef Causeway' }] }
+const CITY_QUESTS = {   // full review 07, item 9: every favour is a single act (no tallies)
+  mossbrook: { giver: 'bryn', list: [{ k: 'see', map: 'moss', n: 1, txt: 'find the critter I saw by the pond in Moss Forest' }, { k: 'keep', types: ['Moss', 'Bloom'], n: 1, txt: 'keep a Moss or Bloom critter' }, { k: 'beat', id: 'sorrel', n: 1, txt: 'beat Forager Sorrel' }] },
+  frosthold: { giver: 'olaf', list: [{ k: 'see', map: 'route-mf', n: 1, txt: 'find the critter that watched me cross Highland Pass' }, { k: 'keep', types: ['Frost', 'Stone'], n: 1, txt: 'keep a Frost or Stone critter' }, { k: 'beat', id: 'kai', n: 1, txt: 'beat Mountaineer Kai on Highland Pass' }] },
+  cinderport: { giver: 'ruby', list: [{ k: 'see', map: 'route-cm', n: 1, txt: 'find the critter that followed my cart down Ashwood Trail' }, { k: 'keep', types: ['Ember', 'Volt'], n: 1, txt: 'keep an Ember or Volt critter' }, { k: 'beat', id: 'elm', n: 1, txt: 'beat Woodcutter Elm on Ashwood Trail' }] },
+  coralbay: { giver: 'pearl', list: [{ k: 'see', map: 'route-cc', n: 1, txt: 'find the critter sunning itself on Reef Causeway' }, { k: 'keep', types: ['Tide', 'Dusk'], n: 1, txt: 'keep a Tide or Dusk critter' }, { k: 'beat', id: 'mako', n: 1, txt: 'beat Diver Mako on Reef Causeway' }] }
 };
-const CQ_REWARD = 4;
+const CQ_REWARD = 6;   // UI rework (06-income): the favours carry the daily essence the removed daily quests paid
 const ROUTE_GATES = { 'route-mf': 1, 'route-mf-gate': 1, 'route-mf-fork': 1, 'route-cm': 2, 'route-cm-edge': 2, 'route-cm-crossing': 2, 'route-fc': 3, 'route-fc-shelf': 3, 'route-fc-landing': 3, 'route-cc': 3, 'route-cc-pier': 3, 'route-cc-steam': 3, ascent: 4, descent: 3 };
 const LEADERS = [
   { id: 'wren', zone: 'moss', name: 'Elder Wren', color: '#4FB06D' },
@@ -117,7 +117,7 @@ const SHINY_ODDS = 200;
 const ITEM_FX = { herb: { heal: 0.4 }, ward: { hits: 5, mult: 0.35 }, whet: { mult: 1.7 } };
 const BAG0 = { potion: 0, super: 0, charm: 0, ticket: 0, herb: 0, ward: 0, whet: 0, lure: 0 };
 const CITY_ITEM = { mossbrook: 'herb', frosthold: 'ward', cinderport: 'whet', coralbay: 'lure' };
-// titles stay earned once met; species milestones also pay essence (sized by milesim.py)
+// titles are no longer shown or earned (UI rework, Dec 2026); the list stays for old saves and for Fern, who pays the four species milestones in person and writes their id into `titles` (already paid)
 const TITLES = [
   { id: 'explorer', name: 'Explorer', desc: 'Discover 12 species', essence: 10, goal: 12, of: (s) => (s.seen || []).length },
   { id: 'collector', name: 'Collector', desc: 'Discover 24 species', essence: 15, goal: 24, of: (s) => (s.seen || []).length },
@@ -129,8 +129,8 @@ const TITLES = [
   { id: 'climber', name: 'Ten Nights', desc: 'Keep ten nights of the Long Watch', essence: 0, goal: 10, of: (s) => (s.tower && s.tower.best) || 0 },
   { id: 'summit', name: 'Watchkeeper', desc: 'Keep all 20 nights of the Long Watch', essence: 0, goal: 20, of: (s) => (s.tower && s.tower.best) || 0 },
   { id: 'lamp', name: 'Lamplighter', desc: 'The lamp was lit', essence: 0, goal: 1, hidden: true, of: (s) => { const f = (s.adv && s.adv.flags) || {}; return f.lampLit && f.litOn !== new Date().toDateString() ? 1 : 0; } },   // hidden until earned; earned the morning after (litOn); nothing is paid for it (essence 0: package M owns the numbers)
-  { id: 'forge', name: 'Forge Keeper', desc: 'Relight the buried forge', essence: 20, goal: 1, of: (s) => (s.adv && s.adv.flags && s.adv.flags.forgeLit ? 1 : 0) },
-  { id: 'secret', name: 'The Ninth Seat', desc: 'Uncover a secret', essence: 20, goal: 1, of: (s) => ((s.caught || []).some((e) => e.seed === SECRET_SEED) ? 1 : 0) },
+  { id: 'forge', name: 'Forge Keeper', desc: 'Relight the buried forge', essence: 0, goal: 1, of: (s) => (s.adv && s.adv.flags && s.adv.flags.forgeLit ? 1 : 0) },
+  { id: 'secret', name: 'The Ninth Seat', desc: 'Uncover a secret', essence: 0, goal: 1, of: (s) => ((s.caught || []).some((e) => e.seed === SECRET_SEED) ? 1 : 0) },
   { id: 'shiny', name: 'Three Sparks', desc: 'Keep 3 shiny critters', essence: 0, goal: 3, of: (s) => (s.shinies || []).length }
 ];
 const TOWER = { floors: 20, runsPerDay: 2, heal: 0.3 };
@@ -151,7 +151,13 @@ const lvNeed = (lv) => 20 + 10 * (lv - 1);
 
 
 // action mode rewards: XP per kill is half of a battle KO (the old formula 8 + 2 x level + 5 x stage), scaled by how the foe's level compares with yours; essence for the first kills each day only
-const ACT_XP = 0.5, ACT_ESS_CAP = 15, ACT_TXP_CAP = 15;   // ACT_TXP_CAP: once the day's rolls are spent, the first 15 kills of the day pay 1 trainer XP each (the second half of a session still moves something)
+// Full review 07, item 1 (Meaning: the rare thing comes to the one who stays; most of what you keep came to you). Each region's temperament: the share of wild critters that
+// are restless (they charge, as all of them did before). Only kinds you already keep can be restless, so the first meeting with any kind is a stay. Starting values from the review.
+const TEMPER = { town: 0, moss: 0, 'route-mf': 0.1, frost: 0.2, tide: 0.3, 'route-fc': 0.3, 'route-cc': 0.3, ascent: 0.3, descent: 0.3, peak: 0.3, ember: 0.5, 'route-cm': 0.5 };
+// Full review 07, items 1-2 (gameplay C3): each region's level band for wild critters [floor, ceiling, stage]; the rolled level is clamp(lead +-1, floor, ceiling)
+const WILD_LV = { town: [1, 6, 1], moss: [1, 6, 1], 'route-mf': [4, 10, 2], frost: [4, 10, 2], ember: [6, 12, 2], 'route-cm': [6, 12, 2], tide: [9, 15, 2], 'route-fc': [9, 15, 2], 'route-cc': [9, 15, 2], ascent: [14, 20, 3], descent: [14, 20, 3], peak: [14, 20, 3] };
+const SHY_STILL_S = 0.6, SHY_R = 4, SHY_COME = 1.0, SHY_DRIFT = 1.3;   // still for 0.6 s within 4 tiles and a shy critter comes, 1 tile a second; walking near it, it drifts away at 1.3 (you walk 4.2)
+const ACT_XP = 0.5, ACT_ESS_CAP = 18, ACT_TXP_CAP = 15;   // ACT_TXP_CAP: once the day's rolls are spent, the first 15 kills of the day pay 1 trainer XP each (the second half of a session still moves something)
 
 // action-mode duels: multipliers on the trainer's critters (HP, damage, and how often they attack: <1 = more often). Tuned with duelsim.py against the turn-based win rates.
 const DUEL_HP = 2.65, DUEL_DMG = 1.48, DUEL_PACE = 0.73;

@@ -1,5 +1,5 @@
 Cinderport exits: n->ember w->route-cm-edge e->route-cc-steam s->descent | gate sign: True
-level # at the south gate -> still on cinderport | toast: <tip>
+level # at the south gate -> still on cinderport | toast:
 high level -> on cinderport at [#...]
 descent: {'door': True, 'wild': #, 'rare': #, 'lava': #, 'types': ['Ember', 'Stone'], 'rate': #, 'size': [#...], 'lavaTheme': True}
 kolb {'at': [#...], 'dir': 'up', 'reach': True, 'trailAt': #, 'lv': #, 'size': #, 'reward': #}

@@ -7,7 +7,7 @@ const ACT = (() => {
   const dir8 = (vx, vy) => ['right', 'downright', 'down', 'downleft', 'left', 'upleft', 'up', 'upright'][((Math.round(Math.atan2(vy, vx) / (Math.PI / 4)) % 8) + 8) % 8];
   const D7 = Math.SQRT1_2, DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0], upright: [D7, -D7], upleft: [-D7, -D7], downright: [D7, D7], downleft: [-D7, D7] };
   const CD = [0.45, 1.1, 1.4, 3.0];            // seconds: quick slash, heavy slash, guard, special
-  let GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
+  let gutterAt = 0, KW = [], GH = [], H = null, hero = null, team = {}, OFF = [], orbId = 1, duel = null, armed = false, E = [], FX = [], mapId = '', spawnT = 0, lastEnv = null, on = false;
   const st = { sel: 0, cd: 0, cdTot: 1, vcd: 0, vcdTot: 1, atk: null, down: 0, calm: 0, guard: 0, quiet: 0, swapIn: null, veil: 0, stanceOn: false, stance: 0 };
   // the verbs have their own cooldown (st.vcd): playing the metaphor never takes the quick slash away (st.cd is set only by the slashes and the guard)
   const vset = (s) => { st.vcd = st.vcdTot = s; };
@@ -17,6 +17,7 @@ const ACT = (() => {
   // ---- type verbs (Meaning: each type's special is the thing its place plays). Frost: stand still and a ring of ice forms and widens; the first step shatters it. Ember: hold to feed the flame, release a cone that burns. ----
   let verb = null;   // { kind: 'frost', t, r, tick } or { kind: 'ember', t }
   const VERBS = { Frost: 'frost', Ember: 'ember', Tide: 'tide', Moss: 'moss', Volt: 'volt', Dusk: 'dusk', Stone: 'stone', Bloom: 'bloom' };
+  const VERB_NAME = { Frost: 'Deep Freeze', Ember: 'Scorch', Tide: 'Undertow', Moss: 'Root Bind', Volt: 'Arc Dash', Dusk: 'Veil', Stone: 'Bulwark', Bloom: 'Soothing Scent' };   // the verb as the wheel and the critter's page name it (UI rework phase 4)
   let walls = [];   // Stone's walls: { tx, ty, hp, t, life }
   const wallAt = (x, y) => walls.find((w) => w.tx === Math.floor(x / 32) && w.ty === Math.floor(y / 32)) || null;
   const verbOf = () => (hero ? VERBS[hero.k.element.name] || null : null);
@@ -29,7 +30,7 @@ const ACT = (() => {
     live().forEach((m) => { const vx = m.x - o.x, vy = m.y - o.y, along = vx * dir[0] + vy * dir[1], across = Math.abs(vx * dir[1] - vy * dir[0]); if (along < 0.3 * e.TS || along > len || across > 0.8 * e.TS) return;
       const before = m.s.hp; g.hit(hero, m.s, Math.max(1, Math.round(hero.k.kit[0].power * 0.5)), rand); delete m.s.fxHits; m.s.weak = 3; hit++;
       const d = Math.hypot(vx, vy) || 1, pull = Math.max(0, d - 1.0 * e.TS); m.kx = -vx / d * pull * 11; m.ky = -vy / d * pull * 11; m.pull = 0.45; m.open = OPEN_S; m.tele = 0; m.dash = 0; m.mode = 'chase';   // dragged back to a tile from you, no further, and open
-      const dmg = before - m.s.hp; if (dmg > 0) { num(m.x, m.y - 26, String(dmg), '#DCEBFF'); VFX.impact('Tide', HEX, m.x, m.y - 14, false); } if (m.s.hp <= 0) kill(m, e); });
+      const dmg = before - m.s.hp; if (dmg > 0) { num(m.x, m.y - 26, String(dmg), '#DCEBFF'); VFX.impact('Tide', HEX, m.x, m.y - 14, false, m); } if (m.s.hp <= 0) kill(m, e); });
     VFX.burst('Tide', HEX, o.x + dir[0] * len * 0.6, o.y - 10 + dir[1] * len * 0.6, 10, -dir[0], -dir[1], 1.1); if (H.sfx) H.sfx(hit ? 'hit' : 'slash'); vset(hit ? 2.0 : 1.2);
   }
   // Moss, Root Bind (Meaning: tending): roots take the nearest critter where it stands; it cannot step while they hold, it is drained, and while you stay beside it the roots feed you back
@@ -38,7 +39,7 @@ const ACT = (() => {
     live().forEach((m) => { const d = Math.hypot(m.x - o.x, m.y - o.y); if (d < bd) { bd = d; best = m; } });
     if (!best) { const dir = faceVec(e); FX.push({ k: 'roots', x: o.x + dir[0] * 1.3 * e.TS, y: o.y + dir[1] * 1.3 * e.TS, t: 0, life: 0.5 }); vset(1.2); if (H.sfx) H.sfx('tap'); return; }
     const before = best.s.hp; g.hit(hero, best.s, Math.max(1, Math.round(hero.k.kit[0].power * 0.5)), rand); delete best.s.fxHits; best.s.sap = 3; best.rooted = 2.4; best.open = OPEN_S; best.kx = 0; best.ky = 0; best.dash = 0;
-    const dmg = before - best.s.hp; if (dmg > 0) num(best.x, best.y - 26, String(dmg), '#A7F04A'); VFX.impact('Moss', hero.k.element.color, best.x, best.y - 8, false); if (H.sfx) H.sfx('hit'); if (best.s.hp <= 0) kill(best, e);
+    const dmg = before - best.s.hp; if (dmg > 0) num(best.x, best.y - 26, String(dmg), '#A7F04A'); VFX.impact('Moss', hero.k.element.color, best.x, best.y - 8, false, best); if (H.sfx) H.sfx('hit'); if (best.s.hp <= 0) kill(best, e);
     vset(2.0);
   }
   // Volt, Arc Dash (Meaning: the wind that passes through): a line of light across three tiles through whatever stands there, dazing it
@@ -50,7 +51,7 @@ const ACT = (() => {
     const p2 = heroPos(); GH.push({ x: p2.x, y: p2.y, t: 0 }); VFX.trail('Volt', hero.k.element.color, p2.x, p2.y - 12);
     live().forEach((m) => { if (v.hit.indexOf(m) !== -1 || Math.hypot(m.x - p2.x, m.y - p2.y) > 0.95 * e.TS) return; v.hit.push(m); const before = m.s.hp; g.hit(hero, m.s, Math.max(1, Math.round(hero.k.kit[0].power * 0.6)), rand); delete m.s.fxHits; m.s.daze = 2; m.open = OPEN_S;
       const sx = -v.dir[1], sy = v.dir[0], side = ((m.x - p2.x) * sx + (m.y - p2.y) * sy) >= 0 ? 1 : -1; m.kx = sx * side * 5 * e.TS; m.ky = sy * side * 5 * e.TS; m.tele = 0; m.dash = 0;
-      const dmg = before - m.s.hp; num(m.x, m.y - 26, String(dmg), '#FFF4C7'); if (dmg > 0) { VFX.impact('Volt', hero.k.element.color, m.x, m.y - 14, false); if (H.sfx) H.sfx('hit'); } if (m.s.hp <= 0) kill(m, e); });
+      const dmg = before - m.s.hp; num(m.x, m.y - 26, String(dmg), '#FFF4C7'); if (dmg > 0) { VFX.impact('Volt', hero.k.element.color, m.x, m.y - 14, false, m); if (H.sfx) H.sfx('hit'); } if (m.s.hp <= 0) kill(m, e); });
     if (!free || v.t >= 0.3) { verb = null; vset(1.4); }
   }
   // Dusk, Veil (Meaning: the dark you step into): the critter fades, what hunts it loses it, and the first blow out of the dark lands hard and ends the veil
@@ -76,7 +77,7 @@ const ACT = (() => {
   function chargeCancel() { if (verb && (verb.kind === 'ember' || verb.kind === 'heavy')) verb = null; if (st.stanceOn) { st.stanceOn = false; hero.guard = false; st.guard = 0; } }
   function chargeEnd() {
     if (st.stanceOn) { st.stanceOn = false; if (st.stance < 0.25) { st.guard = 1.3; st.cd = st.cdTot = CD[2]; } else { hero.guard = false; st.guard = 0; st.cd = st.cdTot = 0.4; } st.stance = 0; return true; }   // let go: a quick tap leaves the short guard up, a held stance drops
-    if (!verb || (verb.kind !== 'ember' && verb.kind !== 'heavy')) return false; const kind = verb.kind, ch = Math.max(0, Math.min(1, (verb.t - 0.12) / (kind === 'heavy' ? 0.8 : 1.2))); verb = null;   // the heavy gathers in 0.8 s, the flame in 1.2
+    if (!verb || (verb.kind !== 'ember' && verb.kind !== 'heavy')) return false; const kind = verb.kind, ch = Math.max(0, Math.min(1, (verb.t - 0.12) / (kind === 'heavy' ? 0.8 : 1.2))); verb = null; if (kind === 'ember') st.sel = 0;   // the heavy gathers in 0.8 s, the flame in 1.2; the flame let go returns the button to the quick slash
     if (kind === 'ember') { fireCone(ch); return true; }
     swing(1, 0.6 + 1.4 * ch); return true;   // the heavy: 0.6x when tapped, 2x when fed 1.3 s, and it never misses
   }
@@ -85,7 +86,7 @@ const ACT = (() => {
     FX.push({ k: 'cone', x: o.x, y: o.y - 8, dx: dir[0], dy: dir[1], len: len, t: 0, ch: ch });
     live().forEach((m) => { const vx = m.x - o.x, vy = m.y - o.y, d = Math.hypot(vx, vy) || 1; if (d > len + 10) return; const ang = Math.acos(Math.max(-1, Math.min(1, (vx * dir[0] + vy * dir[1]) / d))); if (ang > half && d > 0.6 * e.TS) return;
       const before = m.s.hp; g.hit(hero, m.s, Math.max(1, Math.round(hero.k.kit[0].power * (0.5 + 1.3 * ch))), rand); delete m.s.fxHits; m.s.burn = 3;
-      const dmg = before - m.s.hp; num(m.x, m.y - 26, String(dmg), ch > 0.6 ? '#FFD86B' : '#FFFFFF'); if (dmg > 0) { VFX.impact(EL, HEX, m.x, m.y - 14, ch > 0.6); VFX.burst(EL, HEX, m.x, m.y - 14, 6 + Math.round(10 * ch), dir[0], dir[1], 1); m.flash = 0.16; m.mode = 'chase'; m.kx = dir[0] * (0.4 + ch) * e.TS * 6; m.ky = dir[1] * (0.4 + ch) * e.TS * 6; if (H.sfx) H.sfx('hit'); }
+      const dmg = before - m.s.hp; num(m.x, m.y - 26, String(dmg), ch > 0.6 ? '#FFD86B' : '#FFFFFF'); if (dmg > 0) { VFX.impact(EL, HEX, m.x, m.y - 14, ch > 0.6, m); VFX.burst(EL, HEX, m.x, m.y - 14, 6 + Math.round(10 * ch), dir[0], dir[1], 1, m); m.flash = 0.16; m.mode = 'chase'; m.kx = dir[0] * (0.4 + ch) * e.TS * 6; m.ky = dir[1] * (0.4 + ch) * e.TS * 6; if (H.sfx) H.sfx('hit'); }
       if (m.s.hp <= 0) kill(m, e); });
     VFX.shake(dir[0], dir[1], 2 + 5 * ch); if (H.sfx) H.sfx('slash'); vset(0.8 + 0.8 * ch);
   }
@@ -100,7 +101,7 @@ const ACT = (() => {
     const hp = heroBase(); if (Math.hypot(hp.x - verb.ox, hp.y - verb.oy) > 3 || hero.hp <= 0) { FX.push({ k: 'shatter', x: heroPos().x, y: heroPos().y - 8, r: verb.r * e.TS, t: 0 }); verb = null; vset(1.2); if (H.sfx) H.sfx('tap'); return; }   // the first step shatters it (a slash from inside it does not)
     verb.t += dt; verb.r = Math.min(2.6, 0.6 + verb.t * 1.0); verb.tick -= dt;
     if (verb.tick <= 0) { verb.tick = 0.5; const o = heroBase(); live().forEach((m) => { if (Math.hypot(m.x - o.x, m.y - o.y) > verb.r * e.TS + 8) return; const before = m.s.hp; g.hit(hero, m.s, Math.max(1, Math.round(hero.k.kit[0].power * 0.55)), rand); delete m.s.fxHits; m.frozen = 1.1; m.open = OPEN_S; m.kx = 0; m.ky = 0; m.tele = 0; m.dash = 0;
-      const dmg = before - m.s.hp; if (dmg > 0) { num(m.x, m.y - 26, String(dmg), '#DCEFF8'); VFX.impact('Frost', '#9CC8FF', m.x, m.y - 14, false); } if (m.s.hp <= 0) kill(m, e); }); }
+      const dmg = before - m.s.hp; if (dmg > 0) { num(m.x, m.y - 26, String(dmg), '#DCEFF8'); VFX.impact('Frost', '#9CC8FF', m.x, m.y - 14, false, m); } if (m.s.hp <= 0) kill(m, e); }); }
     if (verb.t >= 3.2) { FX.push({ k: 'shatter', x: heroPos().x, y: heroPos().y - 8, r: verb.r * e.TS, t: 0 }); verb = null; vset(1.5); }
   }
   const rand = Math.random;
@@ -125,20 +126,23 @@ const ACT = (() => {
   }
   function dummy() { return { k: hero.k, hp: 9999, max: 9999, burn: 0, weak: 0, daze: 0, sap: 0, fort: 0, guard: false, uses: 9, abUsed: false }; }
   function tileFree(e, x, y) { if (wallAt(x, y)) return false; return !e.solidAt(Math.floor((x - 7) / e.TS), Math.floor(y / e.TS)) && !e.solidAt(Math.floor((x + 7) / e.TS), Math.floor(y / e.TS)) && !e.solidAt(Math.floor(x / e.TS), Math.floor((y - 5) / e.TS)); }
-  function spawnOne(e, far, elem, rare, at) {
+  const regionOf = (M) => M.base || M.id;
+  // full review 07, item 1: restless by exception (the night's Dusk visitors; a share by the region's temperament, drawn only from kinds you already keep; never one you let go)
+  function restlessRoll(e, k) { if (H.night && H.night() && k.element.name === 'Dusk') return true; if (H.wasReturned && H.wasReturned(k)) return false; if (!(H.keptKind && H.keptKind(k))) return false; return rand() < (TEMPER[regionOf(e.M)] || 0); }
+  function spawnOne(e, far, elem, rare, at, door) {
     const cells = [], M = e.M, px = e.P.x / e.TS, py = e.P.y / e.TS;
     if (at) cells.push(at); else for (let y = 0; y < M.H; y++) for (let x = 0; x < M.W; x++) { const t = M.grid[y][x]; if ((t === 'W' || t === 'Z') && Math.hypot(x - px, y - py) >= far) cells.push([x, y]); }
     if (!cells.length) return false;
-    const c = cells[Math.floor(rand() * cells.length)], isRare = rare !== undefined ? rare : M.grid[c[1]][c[0]] === 'Z', k = H.foe(elem ? [elem] : (M.types || []), lead(), isRare);
+    const c = cells[Math.floor(rand() * cells.length)], isRare = rare !== undefined ? rare : M.grid[c[1]][c[0]] === 'Z', k = H.foe(elem ? [elem] : (M.types || []), lead(), isRare, regionOf(M), door);
     if (!k) return false;
     const s = H.game().newBattle(lead(), k, 0).s[1]; s.label = 'Wild ' + k.name;
-    E.push({ k: k, s: s, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: rand() * 2, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 1 + rand(), tick: 1, img: H.img(k) });
+    E.push({ k: k, s: s, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: rand() * 2, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 1 + rand(), tick: 1, img: H.img(k), shy: !restlessRoll(e, k), door: !!door });
     if (H.see) H.see(M.id, k.speciesNo);   // a sighting: the first of a species on this map today counts for a city favour
     return true;
   }
   let stir = 0, stirSpent = false, stirTick = 0;   // rare grass: stand in a sparkling patch and something stirs; it comes out once per visit
   function reset(e) { if (duel) abortDuel('You left the duel.'); VFX.clear(); GH = []; E = []; FX = []; PR = []; OFF = []; mapId = e.M.id; spawnT = 3; stir = 0; stirSpent = false; st.atk = null; st.cd = 0; st.vcd = 0; verb = null; st.veil = 0; walls = []; if (wildOk(e)) for (let i = 0; i < 4; i++) spawnOne(e, 7);
-    if (wildOk(e) && e.M.id === 'town' && (H.game().state.caught.length <= 1 || (H.doorCritter && H.doorCritter()))) spawnOne(e, 0, null, false, [6, 10]); }   // a new game, or a day you lit the window: one wild critter waits in the grass by your door (Meaning: the first thing kept is at home; what comes to the one who keeps)
+    if (wildOk(e) && e.M.id === 'town' && (H.game().state.caught.length <= 1 || (H.doorCritter && H.doorCritter()))) spawnOne(e, 0, null, false, [6, 10], H.game().state.caught.length <= 1); }   // a new game, or a day you lit the window: one wild critter waits in the grass by your door (Meaning: the first thing kept is at home; what comes to the one who keeps)
   const wildOk = (e) => e.M.rate > 0 && !e.M.cave && !e.M.interior;
   const num = (x, y, text, col) => FX.push({ k: 'num', x: x, y: y, text: text, col: col, t: 0 });
   function heroPos() { const f = lastEnv.FOL; return { x: f.x + (f.ox || 0), y: f.y + (f.oy || 0) }; }
@@ -149,7 +153,9 @@ const ACT = (() => {
     return best;
   }
   // tap: use the chosen move. Returns false when it is not ready.
-  function attack() {
+  // full review 07, item 5 (Dan: go with the directors): after the type's verb fires, the button goes back to the quick slash (the smart2 bot's play)
+  function attack() { const was = st.sel, r = attack0(); if (r && was === 3 && verbOf() !== 'ember') st.sel = 0; return r; }
+  function attack0() {
     if (!on || !lastEnv || !hero || hero.hp <= 0 || st.down > 0 || st.swapIn || st.atk) return false;
     const mi = st.sel, mv = hero.k.kit[mi], e = lastEnv; if (!mv) return false;
     if (mi === 3 && verbOf()) { if (st.vcd > 0 || verb) return false; }   // the verb waits only for its own cooldown, and for its own last act to end
@@ -182,7 +188,7 @@ const ACT = (() => {
     const ex = o.x + a.dir[0] * a.dash * 0.9, ey = o.y + a.dir[1] * a.dash * 0.9;   // the critter lunges to its target first: the blow lands where the lunge ends
     const cx = ex + a.dir[0] * 0.85 * e.TS, cy = ey + a.dir[1] * 0.85 * e.TS, g = H.game();
     const EL = hero.k.element.name, HEX = hero.k.element.color, bigFx = heavy || a.kind === 'status', Rs = bigFx ? 60 : 44;
-    VFX.slash(EL, HEX, cx - a.dir[0] * Rs, cy - a.dir[1] * Rs - 8, Math.atan2(a.dir[1], a.dir[0]), bigFx);   // the crescent sits where the blow lands
+    VFX.slash(EL, HEX, cx - a.dir[0] * Rs, cy - a.dir[1] * Rs - 8, Math.atan2(a.dir[1], a.dir[0]), bigFx, heroBase);   // the crescent sits where the blow lands, and moves on with the critter that made it
     if (a.kind === 'guard') return;
     live().forEach((m) => {
       if (Math.hypot(m.x - cx, m.y - cy) > rad + 8) return;
@@ -193,48 +199,114 @@ const ACT = (() => {
       g.hit(hero, m.s, power, rand); const mult = ((m.s.fxHits || [])[0] || {}).m || 1; delete m.s.fxHits;
       if (a.kind === 'status') { const key = { burn: 'burn', weaken: 'weak', daze: 'daze', sap: 'sap' }[mv.effect]; if (key) { m.s[key] = mv.effect === 'daze' ? 2 : 3; if (key === 'daze') m.open = OPEN_S; } else if (mv.effect === 'heal') { hero.hp = Math.min(hero.max, hero.hp + Math.round(hero.max * 0.28)); } else if (mv.effect === 'fortify') hero.fort = 4; }
       const dmg = before - m.s.hp; num(m.x, m.y - 26, String(dmg), dmg >= 40 ? '#FFD86B' : '#FFFFFF'); if (H.sfx && dmg > 0) H.sfx('hit');
-      if (dmg > 0) { const big = heavy || mult > 1; VFX.impact(EL, HEX, m.x, m.y - 14, big); VFX.burst(EL, HEX, m.x, m.y - 14, big ? 14 : 8, a.dir[0], a.dir[1], big ? 1.3 : 1); VFX.shake(a.dir[0], a.dir[1], heavy ? 7 : (mult > 1 ? 5 : 3)); VFX.hitStop(heavy ? 0.09 : 0.05); if (mult > 1) num(m.x, m.y - 42, 'Strong!', '#FFD86B'); else if (mult < 1) num(m.x, m.y - 42, 'Weak', '#9FB0D0'); }
-      m.flash = 0.16; m.mode = 'chase'; m.t = 0; const d = Math.hypot(m.x - o.x, m.y - o.y) || 1, kb = (heavy ? 1.3 : 0.7) * e.TS * ((BEH[m.k.element.name] || BDEF).kb || 1); m.kx = (m.x - o.x) / d * kb * 6; m.ky = (m.y - o.y) / d * kb * 6;
+      if (dmg > 0) { const big = heavy || mult > 1; VFX.impact(EL, HEX, m.x, m.y - 14, big, m); VFX.burst(EL, HEX, m.x, m.y - 14, big ? 14 : 8, a.dir[0], a.dir[1], big ? 1.3 : 1, m); VFX.shake(a.dir[0], a.dir[1], heavy ? 7 : (mult > 1 ? 5 : 3)); VFX.hitStop(heavy ? 0.09 : 0.05); if (mult > 1) num(m.x, m.y - 42, 'Strong!', '#FFD86B'); else if (mult < 1) num(m.x, m.y - 42, 'Weak', '#9FB0D0'); }
+      m.flash = 0.16; m.mode = 'chase'; m.t = 0; m.shy = false; m.bestD = 1e9; m.progT = 0;   /* struck first, it fights */ const d = Math.hypot(m.x - o.x, m.y - o.y) || 1, kb = (heavy ? 1.3 : 0.7) * e.TS * ((BEH[m.k.element.name] || BDEF).kb || 1); m.kx = (m.x - o.x) / d * kb * 6; m.ky = (m.y - o.y) / d * kb * 6;
       if (m.s.hp <= 0) kill(m, e);
     });
   }
   function kill(m, e) {
-    const stays = !m.duel && !!(H.worthy && H.worthy(m.k));   // a wild critter you do not keep yet sits down instead of bursting
-    VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 14, !stays); if (!stays) VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 14, 16, 0, 0, 1.2);
+    const stays = !m.duel && (!!m.forceKeep || !!(H.worthy && H.worthy(m.k)));   // a wild critter you do not keep yet sits down instead of bursting
+    if (stays && m.settled && H.sfx) H.sfx('stir', 659);   // it came to you: no blow, it settles into light
+    if (!stays) VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 14, true);   /* a critter that turns to light has no hit effect: its own white burst is the impact */ if (!stays) VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 14, 16, 0, 0, 1.2);
     if (!stays) { E.splice(E.indexOf(m), 1); for (let i = 0; i < 8; i++) FX.push({ k: 'puff', x: m.x, y: m.y - 10, vx: (rand() - 0.5) * 80, vy: -20 - rand() * 50, t: 0, col: m.k.element.color }); }
     if (m.duel) {   // a trainer's critter: its XP is paid when the duel ends, there is nothing to keep
-      duel.down += 1; duel.koXp[hero.k.seed] = (duel.koXp[hero.k.seed] || 0) + 8 + 2 * (m.k.lv || 1) + 5 * (m.k.stage || 1);
+      duel.down += 1; duel.koXp[hero.k.seed] = (duel.koXp[hero.k.seed] || 0) + 8 + 2 * (duel.tr.xpLv || m.k.lv || 1) + 5 * (m.k.stage || 1);   /* full review 07, item 3: a retuned duel pays at its old level */
       if (duel.down >= duel.queue.length) endDuel(true); else duel.next = 1.3;
       return;
     }
     spawnT = Math.min(spawnT, 8); if (H.see) H.see(mapId, null);   // a kill counts as a sighting for a city favour
-    // Keep by staying (Meaning: the loop's verb is the trials' verb): a wild critter you do not keep yet is not removed at 0 HP. It sits down where it is for DOWN_S;
-    // stay beside it and a ring fills over KEEP_S, and it is kept (the same price as any keep). Walk away and it gets up and wanders off. No orb, no pouch for it.
-    if (stays) { m.mode = 'down'; m.downT = DOWN_S; m.ring = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null; }
+    // The keep (Dan, Dec 2026): a wild critter you do not keep yet bursts at 0 HP into many particles, which come back one by one to a pulsing glow where it fell.
+    // After GATHER_S every particle has joined: the glow pulses faster and brighter, it is ready, and walking over it keeps it (the same price as any keep).
+    // Not picked within READY_S, it fades back into the grass. mode stays 'down' for the whole time (out of the fight); m.ph is 'gather', 'ready' or 'fade'.
+    if (stays) { m.mode = 'down'; m.ph = 'gather'; m.gT = 0; m.pulseP = 0; m.noiseO = rand() * 1000; m.readyT = 0; m.fadeT = 0; m.tele = 0; m.dash = 0; m.kx = 0; m.ky = 0; m.frozen = 0; m.rooted = 0; m.calmT = 0; m.open = 0; m.kind = null; m.aim = null;
+      m.parts = []; const NP = keepParts(); for (let i = 0; i < NP; i++) { const a = rand() * Math.PI * 2; m.parts.push({ a: a, d: 22 + rand() * 34, up: 6 + rand() * 10, sx: (rand() - 0.5) * 22, sy: -16 + rand() * 26, back: KEEP_OUT_S + 0.1 + i * (GATHER_S - KEEP_OUT_S - 0.1 - KEEP_BACK_S) / Math.max(1, NP - 1) }); } }
     const r = H.onKill ? H.onKill(m.k, hero.k) : null;
-    if (r) { const o = heroPos(); num(m.x, m.y - 34, '+' + r.xp + ' XP', '#A7F04A'); if (r.ess) num(o.x, o.y - 34, '+' + r.ess + ' essence', '#C9A8FF'); else if (r.txp) num(o.x, o.y - 34, '+' + r.txp + ' trainer XP', '#C9A8FF'); if (r.lv) { num(o.x, o.y - 48, 'Level ' + r.lv + '!', '#FFD86B'); if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); } }   // a foe down is heard as the blow; only a level grown adds a sound
+    if (r && r.lv) { if (H.toast) H.toast(hero.k.name + ' grew to level ' + r.lv + '!'); if (H.sfx) H.sfx('level'); }   // a foe down is heard as the blow; no floating rewards (UI rework phase 6); only a level grown adds a slip and a sound
   }
-  const DOWN_S = 8, KEEP_S = 1.5, KEEP_REACH = 1.2, KEEP_CALM_R = 5;   // a down critter waits DOWN_S; a ring fills over KEEP_S while you or your critter stand within KEEP_REACH tiles; the others within KEEP_CALM_R tiles let you be
+  const GATHER_S = 5, READY_S = 10, FADE_S = 0.8, KEEP_PARTS = 200, KEEP_OUT_S = 0.35, KEEP_BACK_S = 0.35, PICK_R = 1.2, KEEP_CALM_R = 5;   // 5 s to gather; ready for 10 s; picked within 1.2 tiles (the old orb's reach); while you are near it the others within 5 tiles let you be
   let spentAt = 0;
+  // where particle p is at time t after the burst ({x, y} offset in px from the glow's centre), or null once it has joined
+  function partAt(p, t) {
+    if (t >= p.back + KEEP_BACK_S) return null;
+    if (t < KEEP_OUT_S) { const k = 1 - Math.pow(1 - t / KEEP_OUT_S, 3), ox = Math.cos(p.a) * p.d, oy = Math.sin(p.a) * p.d * 0.7 - p.up; return { x: p.sx + (ox - p.sx) * k, y: p.sy + (oy - p.sy) * k }; }   // one burst, out of the critter's body
+    const hx = Math.cos(p.a) * p.d + Math.sin(t * 2.1 + p.a * 3) * 1.5, hy = Math.sin(p.a) * p.d * 0.7 - p.up + Math.cos(t * 1.7 + p.a * 5) * 1.5;   // hovering where it flew
+    if (t < p.back) return { x: hx, y: hy };
+    const k = Math.pow((t - p.back) / KEEP_BACK_S, 2); return { x: hx * (1 - k), y: hy * (1 - k) };   // back to the middle, one by one
+  }
+  const KT = () => (typeof window !== 'undefined' && window.__keepTune) || {};   // the tuner page's sliders; empty in play
+  const keepParts = () => Math.max(1, Math.min(400, KT().parts | 0 || KEEP_PARTS)), glow0 = () => (+KT().glow0 > 0 ? +KT().glow0 : 3), glowEnd = () => (+KT().glowEnd > 0 ? +KT().glowEnd : 10);   // glow radii in px: at the start, and when ready (Dan's values from the keep tuner, Dec 2026)
+  const glowInner = () => (+KT().inner > 0 ? Math.min(0.9, +KT().inner) : 0.45), glowOuter = () => (+KT().outer > 0 ? +KT().outer : 2.2);   // the white centre's share of the glow, and how far the type-coloured halo reaches (times the radius)
+  const joinedOf = (m) => m.parts ? m.parts.filter((p) => m.gT >= p.back + KEEP_BACK_S).length : 0;
+  // the glow's brightness 0..1 at this moment: a slow pulse while it gathers, a faster and stronger one when it is ready
+  // the glow's radius without its pulse: from the start radius to the final one, eased over the gathering, then the final one
+  function glowSize(m) { const g0 = glow0(), gE = glowEnd(); if (m.ph !== 'gather') return gE; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return g0 + (gE - g0) * k * k * (3 - 2 * k); }
+  const keepK = (m) => { const cap = m.short ? 0.5 : 1; if (m.ph !== 'gather') return cap; const k = Math.max(0, Math.min(1, m.gT / GATHER_S)); return cap * k * k * (3 - 2 * k); };   // a glow you cannot pay for gathers only to half (full review 07, item 7)   // 0 at the burst, 1 when ready, eased
+  const pulseHz = (k) => 1.1 + 1.9 * k;   // 1.1 pulses a second at the burst, 3 when ready
+  // pulse noise: 1D gradient noise (a noise map sampled along time), two octaves, smooth, -1..1; each glow reads its own stretch of it (m.noiseO)
+  const nHash = (i) => { let h = (i | 0) * 374761393; h = (h ^ (h >>> 13)) * 1274126177; h = h ^ (h >>> 16); return ((h >>> 0) / 4294967296) * 2 - 1; };
+  const nOct = (x) => { const i = Math.floor(x), f = x - i, u = f * f * f * (f * (f * 6 - 15) + 10); return (nHash(i) * f * (1 - u) + nHash(i + 1) * (f - 1) * u) * 2; };
+  const noise1 = (x) => Math.max(-1, Math.min(1, (nOct(x) + 0.5 * nOct(x * 2.03 + 17.1)) / 1.1));
+  const pulseNoise = () => Math.max(0, Math.min(1, KT().noise !== undefined ? +KT().noise || 0 : 0.85));   // how much the noise map disturbs the pulse (Dan's 0.85; the tuner's slider overrides it)
+  const pulseSig = (m) => { const a = pulseNoise(), base = Math.sin(m.pulseP || 0); return a > 0 ? base * (1 - 0.5 * a) + 1.3 * a * noise1((m.pulseP || 0) / (Math.PI * 2) * 1.3 + (m.noiseO || 0)) : base; };   // the pulse, disturbed by the noise as much as the slider says
+  function glowOf(m) { if (m.ph === 'fade') return Math.max(0, 0.6 * (1 - m.fadeT / FADE_S)); const k = keepK(m); return Math.max(0, (0.35 + 0.4 * k) + (0.07 + 0.18 * k) * pulseSig(m)); }   // brightness: from dim and gentle to bright and strong, gradually
   function stepDown(m, e, dt) {
-    m.downT -= dt; const o = heroPos(), near = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y)) <= KEEP_REACH * e.TS;
-    if (near) { m.ring = Math.min(1, (m.ring || 0) + dt / KEEP_S); E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } }); }
-    else m.ring = Math.max(0, (m.ring || 0) - dt / KEEP_S);
-    if (m.ring >= 1) {
-      const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
-      if (r && r.ok) { E.splice(E.indexOf(m), 1); VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 10, 12, 0, 0, 0.9); num(m.x, m.y - 26, '+ ' + m.k.name, '#FFE9A0'); return; }   // the keep sound is played by game.actKeep
-      // refused: the day's light is spent (one line, not every time), or the price is more than what is left
-      if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else num(m.x, m.y - 26, 'Needs ' + r.cost + (r.cost === 1 ? ' roll' : ' rolls'), '#FF9A8A'); }
-      m.mode = 'leave'; m.leaveT = 1.5; m.ring = 0; return;
+    m.gT += dt; m.pulseP = (m.pulseP || 0) + dt * Math.PI * 2 * pulseHz(keepK(m)); const o = heroPos(), dist = Math.min(Math.hypot(m.x - o.x, m.y - o.y), Math.hypot(m.x - e.P.x, m.y - e.P.y));
+    if (m.ph !== 'fade' && dist <= 2 * e.TS) E.forEach((f) => { if (f !== m && !f.duel && f.mode !== 'down' && f.mode !== 'leave' && Math.hypot(f.x - o.x, f.y - o.y) <= KEEP_CALM_R * e.TS) { f.calmT = Math.max(f.calmT || 0, 2); f.mode = 'idle'; f.tele = 0; f.dash = 0; f.kind = null; } });
+    if (m.short === undefined) m.short = !!(H.canPay && !H.canPay(m.k));   // what the day's light can pay for is decided once, when the light gathers
+    if (m.short && m.ph === 'ready' && dist < PICK_R * e.TS) { m.ph = 'fade'; m.fadeT = 0; gutterAt = performance.now(); }   // ...and fades as you come to it, while your lantern gutters; no price is shown
+    if (m.ph === 'gather' && m.gT >= GATHER_S) { m.ph = 'ready'; m.readyT = 0; }
+    if (m.ph === 'ready') {
+      m.readyT += dt;
+      if (dist < PICK_R * e.TS && performance.now() - (m.refusedAt || 0) > 2000) {
+        const r = H.keep ? H.keep(m.k, !!m.woke) : { ok: false };
+        if (r && r.ok) { E.splice(E.indexOf(m), 1); keptWalker(m, e, r.joined); return; }   // the keep sound is played by game.actKeep; the light takes the critter's shape (keptWalker)
+        // refused: the day's light is spent (one line, not every time), or the price is more than what is left; it stays until it fades
+        m.refusedAt = performance.now();
+        if (r && r.why === 'rolls') { if (!(r.left > 0)) { if (Date.now() - spentAt > 20000) { spentAt = Date.now(); if (!(H.spent && H.spent()) && H.toast) H.toast('The grass rustles. The day\u2019s light is spent.'); } } else gutterAt = performance.now(); }   /* full review 07, item 7: no "Needs N rolls"; the lantern gutters */
+      }
+      if (m.readyT >= READY_S) { m.ph = 'fade'; m.fadeT = 0; }
     }
-    if (m.downT <= 0) { m.mode = 'leave'; m.leaveT = 1.5; m.ring = 0; }   // nobody stayed: it gets up and wanders off
+    if (m.ph === 'fade') { m.fadeT += dt; if (m.fadeT >= FADE_S) E.splice(E.indexOf(m), 1); }   // not picked: back into the grass
   }
   // help that works, then leaves (item 14): in a duel a Potion (Super first) is used for you under 30% HP, a Remedy when burn / sap / weak sits on you; a number, no toast, no button
+  // The keep comes with you, and goes home (UI rework phase 3, Dan Dec 2026). Meaning: a kept critter is not a card you dismiss; it comes along a little, then goes home ahead of you.
+  // The ready light takes the critter's shape where it fell (KW_FORM_S), its name rises in its type colour (KW_NAME_S), it trots to your side and walks with you
+  // about KW_WITH_S, then walks off toward home (H.homeward: the exit on the road to Sproutvale) and fades. The world never pauses and nothing is tapped. Reduce motion: the name only.
+  const KW_FORM_S = 0.4, KW_NAME_S = 1.5, KW_WITH_S = 3, KW_LEAVE_S = 2.4, KW_SPD = 96;
+  function keptWalker(m, e, joined) {
+    const calm = !!(H.still && H.still());
+    KW.push({ k: m.k, x: m.x, y: m.y, t: 0, ph: calm ? 'name' : 'form', withT: 0, leaveT: 0, fdir: 'down', side: KW.length % 2 ? 1 : -1, calm: calm, joined: !!joined });
+  }
+  // "Go home" from the pocket (full review 07, item 2): the critter walks off the map toward Sproutvale, as a kept critter does
+  function sendHome(k) { const e = lastEnv; if (!e || !k || !e.FOL) return false; const o = heroPos(); KW.push({ k: k, x: o.x + 18, y: o.y + 4, t: KW_FORM_S, ph: 'with', withT: KW_WITH_S, leaveT: 0, fdir: 'down', side: 1, calm: false }); return true; }
+  function stepKept(e, dt) {
+    if (!KW.length) return;
+    const o = heroPos(), TS = e.TS;
+    KW.forEach((w) => {
+      w.t += dt;
+      if (w.ph === 'name') { if (w.t >= KW_NAME_S) w.gone = true; return; }
+      if (w.ph === 'form') { if (w.t >= KW_FORM_S) w.ph = 'with'; return; }
+      let tx, ty, spd = KW_SPD;
+      if (w.ph === 'with') {   // a step behind and beside the one you walk with
+        const f = DIRS[e.FOL.dir] || DIRS.down; tx = o.x - f[0] * TS * 0.9 + (-f[1]) * TS * 0.8 * w.side; ty = o.y - f[1] * TS * 0.9 + f[0] * TS * 0.8 * w.side;
+        w.withT += dt; if (w.withT >= KW_WITH_S && w.joined) { w.gone = true; return; }   // it walks with you now (one of your walkers): it joins them
+        if (w.withT >= KW_WITH_S) { w.ph = 'leave'; const h = H.homeward ? H.homeward() : null; w.hx = h ? h.x : w.x; w.hy = h ? h.y : w.y + 10 * TS; return; }   // it turns for home on the next frame
+      } else { tx = w.hx; ty = w.hy; spd = KW_SPD * 0.8; w.leaveT += dt; if (w.leaveT >= KW_LEAVE_S) w.gone = true; }
+      const dx = tx - w.x, dy = ty - w.y, d = Math.hypot(dx, dy);
+      if (d > 3) { const s = Math.min(d, spd * dt); w.x += dx / d * s; w.y += dy / d * s; w.fdir = dir8(dx, dy); w.moving = true; } else { w.moving = false; if (w.ph === 'with') w.fdir = e.FOL.dir || w.fdir; else w.gone = true; }   // leaving: at the exit it has gone through (a tile past the edge, out of sight)
+    });
+    KW = KW.filter((w) => !w.gone);
+  }
+  function drawKeptName(c, w, x, y) {
+    const k = Math.min(1, w.t / KW_NAME_S); if (k >= 1) return;
+    const a = k < 0.15 ? k / 0.15 : k > 0.7 ? (1 - k) / 0.3 : 1, yy = y - 46 - 14 * k;
+    c.save(); c.globalAlpha = Math.max(0, a); c.font = '700 15px "Pixelify Sans", monospace'; c.textAlign = 'center'; c.lineWidth = 4; c.strokeStyle = '#2B1E12'; c.strokeText(w.k.name, x, yy); c.fillStyle = w.k.element.color; c.fillText(w.k.name, x, yy); c.restore();
+  }
   function lookAfter(o) {
     if (!H.bag || !H.useBag) return; const b = H.bag() || {}; let healed = 0;
     if (hero.hp < hero.max * 0.3) { if (b.super > 0 && H.useBag('super')) healed = hero.max - hero.hp; else if (b.potion > 0 && H.useBag('potion')) healed = Math.round(hero.max * 0.4); }
     else if ((hero.burn > 0 || hero.sap > 0 || hero.weak > 0) && b.herb > 0 && H.useBag('herb')) { hero.burn = 0; hero.sap = 0; hero.weak = 0; healed = Math.round(hero.max * ITEM_FX.herb.heal); }
-    if (healed > 0) { hero.hp = Math.min(hero.max, hero.hp + healed); num(o.x, o.y - 46, '+' + healed, '#A7F04A'); VFX.impact('Bloom', '#F9A8D4', o.x, o.y - 14, false); if (H.sfx) H.sfx('claim'); }
+    if (healed > 0) { hero.hp = Math.min(hero.max, hero.hp + healed); num(o.x, o.y - 46, '+' + healed, '#A7F04A'); VFX.impact('Bloom', '#F9A8D4', o.x, o.y - 14, false, heroBase); if (H.sfx) H.sfx('claim'); }
   }
   function unward() { Object.keys(team).forEach((k) => { const sd = team[k].side; sd.ward = 0; sd.boost = 1; }); }   // a Ward or a Whetstone lasts the one duel
   function walk(m, e, vx, vy, dt) { if (m.rooted > 0) return; { const w = wallAt(m.x + vx * dt, m.y + vy * dt); if (w && m.dash > 0) { w.hp -= 1; m.dash = 0; m.kx = -vx * 0.6; m.ky = -vy * 0.6; VFX.impact('Stone', '#A8A29E', w.tx * 32 + 16, w.ty * 32 + 8, true); if (H.sfx) H.sfx('hit'); } } const nx = m.x + vx * dt, ny = m.y + vy * dt; if (tileFree(e, nx, m.y)) m.x = nx; if (tileFree(e, m.x, ny)) m.y = ny; }
@@ -264,7 +336,7 @@ const ACT = (() => {
     const before = hero.hp, guarded = hero.guard; H.game().hit(m.s, hero, Math.max(1, Math.round(m.k.kit[0].power * mul)), rand); delete hero.fxHits;
     const o = heroPos(), me = m.k.element, bx = o.x - m.x, by = o.y - m.y;
     if (duel && hero.hp > 0) lookAfter(o);   // help that works, then leaves: a Potion in the bag is used for you under 30% HP in a duel; a Remedy when a status lands
-    if (guarded) { VFX.impact('Frost', '#9CC8FF', o.x, o.y - 14, false); VFX.burst('Frost', '#9CC8FF', o.x, o.y - 14, 8, bx, by, 1); VFX.shake(bx, by, 2); } else { VFX.impact(me.name, me.color, o.x, o.y - 14, false); VFX.burst(me.name, me.color, o.x, o.y - 14, 7, bx, by, 0.9); VFX.shake(bx, by, 3.5); } num(o.x, o.y - 30, String(Math.round(before - hero.hp)), '#FF8A7A'); st.quiet = 0; hero.__hurt = 0.2; if (H.sfx) H.sfx('hit'); if (hero.hp <= 0) koHero();
+    if (guarded) { VFX.impact('Frost', '#9CC8FF', o.x, o.y - 14, false, heroBase); VFX.burst('Frost', '#9CC8FF', o.x, o.y - 14, 8, bx, by, 1, heroBase); VFX.shake(bx, by, 2); } else { VFX.impact(me.name, me.color, o.x, o.y - 14, false, heroBase); VFX.burst(me.name, me.color, o.x, o.y - 14, 7, bx, by, 0.9, heroBase); VFX.shake(bx, by, 3.5); } num(o.x, o.y - 30, String(Math.round(before - hero.hp)), '#FF8A7A'); st.quiet = 0; hero.__hurt = 0.2; if (H.sfx) H.sfx('hit'); if (hero.hp <= 0) koHero();
   }
   const closest = (m, p, h) => Math.min(Math.hypot(p.x - m.x, p.y - m.y), Math.hypot(h.x - m.x, h.y - m.y));
   function allyToHeal(m, e) { let best = null, br = 0.9; E.forEach((o) => { if (o === m || o.s.hp <= 0) return; const r = o.s.hp / o.s.max; if (r < br && Math.hypot(o.x - m.x, o.y - m.y) < 6 * e.TS) { br = r; best = o; } }); return best; }
@@ -275,7 +347,7 @@ const ACT = (() => {
       m.tele -= dt; if (m.tele > 0) return;
       const hpos = heroPos(), aim = m.aim || { x: hpos.x, y: hpos.y }, ax = aim.x, ay = aim.y; if (!m.kind) m.kind = 'melee';
       if (m.s.daze > 0 && rand() < 0.45) return;
-      if (m.kind === 'melee') { { const q = Math.hypot(hpos.x - m.x, hpos.y - m.y) || 1, ux = (hpos.x - m.x) / q, uy = (hpos.y - m.y) / q, me = m.k.element; VFX.slash(me.name, me.color, m.x + ux * 0.9 * TS - ux * 44, m.y + uy * 0.9 * TS - uy * 44 - 8, Math.atan2(uy, ux), false); } if (closest(m, p, hpos) < 1.35 * TS) { hurtHero(m, B.mul); if (B.runAway) m.retreat = B.runAway; } }
+      if (m.kind === 'melee') { { const q = Math.hypot(hpos.x - m.x, hpos.y - m.y) || 1, ux = (hpos.x - m.x) / q, uy = (hpos.y - m.y) / q, me = m.k.element; VFX.slash(me.name, me.color, m.x + ux * 0.9 * TS - ux * 44, m.y + uy * 0.9 * TS - uy * 44 - 8, Math.atan2(uy, ux), false, m); } if (closest(m, p, hpos) < 1.35 * TS) { hurtHero(m, B.mul); if (B.runAway) m.retreat = B.runAway; } }
       else if (m.kind === 'dash') { const L = Math.hypot(ax - m.x, ay - m.y) || 1; m.dvx = (ax - m.x) / L * 300; m.dvy = (ay - m.y) / L * 300; m.dash = 0.3; m.dashHit = false; }
       else if (m.kind === 'shoot') { const L = Math.hypot(ax - m.x, ay - m.y) || 1; PR.push({ x: m.x, y: m.y - 12, vx: (ax - m.x) / L * (B.ps || 100), vy: (ay - m.y) / L * (B.ps || 100), t: 0, m: m, mul: B.mul, col: m.k.element.color }); }
       else if (m.kind === 'aoe') { FX.push({ k: 'ring', x: m.x, y: m.y - 4, r: B.rad * TS, t: 0, col: m.k.element.color }); VFX.impact(m.k.element.name, m.k.element.color, m.x, m.y - 6, true); VFX.burst(m.k.element.name, m.k.element.color, m.x, m.y - 6, 14, 0, 0, 1.2); if (closest(m, p, hpos) < B.rad * TS) hurtHero(m, B.mul); if (B.cold) { m.coldT = B.cold; m.coldTick = 0.7; FX.push({ k: 'cold', x: m.x, y: m.y - 4, r: B.rad * TS, t: 0, life: B.cold }); } }
@@ -315,7 +387,7 @@ const ACT = (() => {
     const s = g.newBattle(lead(), k, 0).s[1]; s.label = d.tr.name + "'s " + k.name; d.lastFoe = s; s.max = Math.round(s.max * duelK().hp); s.hp = s.max;
     const p = e.P, n = d.npc, ex = d.tr.tower && e.M.exits && e.M.exits[0], door = ex && (ex.edge === 's' || ex.edge === 'n') ? { x: ((ex.a + ex.b) / 2 + 0.5) * e.TS, y: (ex.edge === 's' ? e.M.H - 1.6 : 1.6) * e.TS } : null;   // a visitor comes in at the door
     const bx = door ? door.x : (n ? (n.x + 0.5) * e.TS : p.x), by = door ? door.y : (n ? (n.y + 0.9) * e.TS : p.y), a0 = Math.atan2(p.y - by, p.x - bx); let best = null;
-    for (const r of [2.2, 1.6, 3, 1]) for (let i = 0; i < 8 && !best; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = bx + Math.cos(a) * r * e.TS, y = by + Math.sin(a) * r * e.TS; if (tileFree(e, x, y)) best = { x: x, y: y }; }
+    for (const r of (d.tr.leader ? [3, 2.2, 1.6, 1] : [2.2, 1.6, 3, 1])) for (let i = 0;   /* a keeper's critters come out 3 tiles in front of her (full review 07, item 6) */ i < 8 && !best; i++) { const a = a0 + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.5, x = bx + Math.cos(a) * r * e.TS, y = by + Math.sin(a) * r * e.TS; if (tileFree(e, x, y)) best = { x: x, y: y }; }
     if (!best) best = { x: bx, y: by };
     E.push({ k: k, s: s, x: best.x, y: best.y, hx: best.x, hy: best.y, mode: 'chase', t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0, tele: 0, cd: 1.2, tick: 1, img: H.img(k), duel: true });
     num(best.x, best.y - 36, d.tr.name + ' sent out ' + k.name + '!', '#FFFFFF'); if (H.sfx) { if (!d.tr.tower) H.sfx('claim'); else if (d.idx > 1) H.sfx('knock'); }   // the Watch: a knock at the door, not a trainer's call
@@ -324,8 +396,9 @@ const ACT = (() => {
   function startDuel(o) {
     if (!armed || !hero || duel || !lastEnv) return false;
     const e = lastEnv; duel = { tr: o.tr, npc: o.npc || null, queue: o.tr.team.slice(), idx: 0, down: 0, part: {}, koXp: {}, next: 0.9, party: o.party || null, surge: o.surge || null, lastFoe: null,
-      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : null };   // a night of the Watch is kept by lasting it: at dawn the visitors go
+      night: o.tr.tower ? { len: window.__nightS || (28 + 1.6 * (o.tr.floor || 1) + (o.tr.warden ? 10 : 0)), t: 0 } : (o.tr.watch ? { len: window.__nightS || o.tr.watchS || 30, t: 0 } : null) };   // the keeper's watch (Orlen, Hale): about 30 s, from full HP; still standing at dawn, they step aside   // a night of the Watch is kept by lasting it: at dawn the visitors go
     mapId = e.M.id; E = []; PR = []; OFF = []; FX = []; st.calm = 0; st.swapIn = null;
+    if (o.tr.watch) Object.keys(team).forEach((sd) => { const c = team[sd]; if (c && c.side) c.side.hp = c.side.max; });   // the keeper's watch starts at full HP
     if (o.tr.tower && H.sfx) H.sfx('knock');   // the visitor comes in with a knock, before the night's track
     if (H.bag) { const b = H.bag() || {}; if (b.ward > 0 && H.useBag && H.useBag('ward')) { hero.ward = ITEM_FX.ward.hits; num(heroPos().x, heroPos().y - 34, 'Warded', '#DCEFF8'); } if (b.whet > 0 && H.useBag && H.useBag('whet')) { hero.boost = ITEM_FX.whet.mult; num(heroPos().x, heroPos().y - 48, 'Sharpened', '#FFD86B'); } }   // a Frost Ward or a Whetstone in the bag is used for you at the start (no button)
     if (o.party) {
@@ -344,14 +417,33 @@ const ACT = (() => {
     if (d.tr.tower && hero) H.game().actTowerHold([hero].concat(benchSides()));
     if (why && H.toast) H.toast(why + (d.tr.tower ? ' Your HP is kept; the night starts over.' : ' No reward.'));
   }
+  // ---- shy critters (full review 07, item 1; Meaning: the rare thing comes to the one who stays) ----
+  let stillT = 0;
+  function clearLine(e, a, b) { const d = Math.hypot(b.x - a.x, b.y - a.y), n = Math.ceil(d / 8); for (let i = 1; i < n; i++) { const x = a.x + (b.x - a.x) * i / n, y = a.y + (b.y - a.y) * i / n; if (e.solidAt(Math.floor(x / e.TS), Math.floor(y / e.TS))) return false; } return true; }
+  // returns true when it handled this frame. Stand still within SHY_R tiles and it comes to you (no blow); walk near it and it drifts away, slower than you walk.
+  function shyStep(m, e, dt, near, o, p) {
+    const TS = e.TS, still = stillT >= SHY_STILL_S && st.calm <= 0 && st.down <= 0 && !duel, dO = Math.hypot(o.x - m.x, o.y - m.y), dP = Math.hypot(p.x - m.x, p.y - m.y), tg = dO <= dP ? o : p, d = Math.min(dO, dP) || 1, ux = (tg.x - m.x) / d, uy = (tg.y - m.y) / d;
+    if (still && near < SHY_R * TS) { m.come = true; if (d > 0.85 * TS) { walk(m, e, ux * SHY_COME * TS, uy * SHY_COME * TS, dt); m.dx = ux; m.dy = uy; } else settle(m, e); return true; }
+    m.come = false;
+    if (stillT < SHY_STILL_S && near < 3 * TS) { walk(m, e, -ux * SHY_DRIFT * TS, -uy * SHY_DRIFT * TS, dt); m.dx = -ux; m.dy = -uy; return true; }
+    return false;   // too far to notice you: it wanders as before
+  }
+  // it reached you: if the day's light can pay for it and it is not kept yet, it settles into the gather (paid like a knock-out); otherwise it visits (half XP) and goes back into the grass
+  function settle(m, e) {
+    m.come = false; const worthy = !!(H.worthy && H.worthy(m.k)), pay = !H.canPay || H.canPay(m.k);
+    if (worthy && pay) { m.forceKeep = true; m.settled = true; kill(m, e); return; }
+    if (H.onKill && hero) H.onKill(m.k, hero.k, true);
+    m.mode = 'leave'; m.leaveT = 2.4; m.shy = false;
+  }
   function step(e) {
     on = false; lastEnv = e;
     armed = false;
     if (!enabled() || !e.fol || (e.M.interior && !e.M.duelHall)) { /* the Watch's lobby is the one room a duel runs in */ VFX.clear(); if (duel) abortDuel(''); if (E.length) { E = []; FX = []; PR = []; OFF = []; mapId = ''; VFX.clear(); } if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }
     mkHero(); if (!hero) return; armed = true;
     if (!wildOk(e) && !duel) { VFX.clear(); if (E.length) { E = []; FX = []; PR = []; OFF = []; } mapId = ''; if (e.FOL) { e.FOL.ox = 0; e.FOL.oy = 0; } return; }   // a quiet place (city, cave): nothing roams here
-    on = true; const dt = e.dt, g = H.game();
-    if (mapId !== e.M.id) reset(e);
+    on = true; const dt = e.dt, g = H.game(); stillT = (typeof WORLD !== 'undefined' && WORLD.moving && WORLD.moving()) ? 0 : stillT + dt;
+    if (mapId !== e.M.id) { reset(e); KW = []; }
+    stepKept(e, dt);
     if (VFX.freeze(dt)) return;   // hit-stop: a blow freezes the fight for a few frames
     VFX.step(dt); GH.forEach((q) => { q.t += dt; }); GH = GH.filter((q) => q.t < 0.2);
     st.cd = Math.max(0, st.cd - dt); st.vcd = Math.max(0, st.vcd - dt); st.calm = Math.max(0, st.calm - dt); st.quiet += dt;
@@ -382,14 +474,18 @@ const ACT = (() => {
       if (m.mode === 'down') { stepDown(m, e, dt); return; }   // sitting where it fell: kept if you stay, gone if you do not
       if (m.mode === 'leave') { m.leaveT -= dt; const o = heroPos(), d = Math.hypot(m.x - o.x, m.y - o.y) || 1; m.dx = (m.x - o.x) / d; m.dy = (m.y - o.y) / d; walk(m, e, m.dx * 46, m.dy * 46, dt); if (m.leaveT <= 0) { E.splice(E.indexOf(m), 1); for (let i = 0; i < 5; i++) FX.push({ k: 'puff', x: m.x, y: m.y - 10, vx: (rand() - 0.5) * 50, vy: -10 - rand() * 30, t: 0, col: m.k.element.color }); } return; }   // it got up and wandered off
       if (m.frozen > 0) { m.frozen -= dt; return; }   // held in the ice: no step, no attack
-      if (m.calmT > 0) { m.calmT -= dt; m.mode = 'idle'; return; }   // in the petals: it has forgotten the fight for a moment
+      if (m.calmT > 0) { m.calmT -= dt; m.mode = 'idle'; if (m.homing) { const hd = Math.hypot(m.hx - m.x, m.hy - m.y); if (hd > 6) walk(m, e, (m.hx - m.x) / hd * 40, (m.hy - m.y) / hd * 40, dt); else m.homing = false; } return; }   // in the petals: it has forgotten the fight for a moment
       if (m.pull > 0) m.pull -= dt;
       if (m.rooted > 0) { m.rooted -= dt; const o0 = heroPos(); if (hero.hp > 0 && hero.hp < hero.max && Math.hypot(m.x - o0.x, m.y - o0.y) < 1.6 * e.TS) { m.feed = (m.feed || 0) + dt; if (m.feed >= 0.5) { m.feed = 0; const h = Math.max(1, Math.round(hero.max * 0.02)); hero.hp = Math.min(hero.max, hero.hp + h); num(o0.x, o0.y - 34, '+' + h, '#A7F04A'); } } }   // the roots feed you back while you stay beside what they hold
       if (Math.abs(m.kx) + Math.abs(m.ky) > 1) { walk(m, e, m.kx, m.ky, dt); m.kx *= 0.82; m.ky *= 0.82; } else { m.kx = 0; m.ky = 0; }
       m.tick -= dt; if (m.tick <= 0) { m.tick = 1; if (m.s.burn || m.s.sap || m.s.weak || m.s.daze) { const b = { s: [m.s, dummy()], log: [], round: 1, over: false }, h = m.s.hp; g.endRound(b); if (m.s.hp < h) num(m.x, m.y - 26, String(h - m.s.hp), '#FF9A5A'); if (m.s.hp <= 0) { kill(m, e); return; } } }
       const dp = Math.hypot(p.x - m.x, p.y - m.y), dh = Math.hypot(hp0.x - m.x, hp0.y - m.y), near = Math.min(dp, dh);
-      if (m.mode === 'idle') { if ((near < 5 * e.TS || m.duel) && st.calm <= 0 && st.down <= 0) { m.mode = 'chase'; m.t = 0; m.s.__alert = 0.5; } else { if (m.t > 1.5) { m.t = 0; const r = rand(); m.dx = r < 0.4 ? 0 : (rand() - 0.5) * 2; m.dy = r < 0.4 ? 0 : (rand() - 0.5) * 2; } if (Math.hypot(m.x - m.hx, m.y - m.hy) > 4 * e.TS) { m.dx = Math.sign(m.hx - m.x); m.dy = Math.sign(m.hy - m.y); } walk(m, e, m.dx * 26, m.dy * 26, dt); } }
-      else { if ((!m.duel && near > 9 * e.TS) || st.calm > 0 || st.down > 0) { m.mode = 'idle'; m.tele = 0; m.dash = 0; return; } think(m, e, dt, p, hp0, dp, dh); }
+      if (m.mode === 'idle' && m.shy && !m.duel) { if (shyStep(m, e, dt, near, hp0, p)) return; }
+      else if (m.mode === 'idle') { if ((near < 5 * e.TS || m.duel) && st.calm <= 0 && st.down <= 0) { m.mode = 'chase'; m.t = 0; m.s.__alert = 0.5; m.bestD = near; m.progT = 0; } else { if (m.t > 1.5) { m.t = 0; const r = rand(); m.dx = r < 0.4 ? 0 : (rand() - 0.5) * 2; m.dy = r < 0.4 ? 0 : (rand() - 0.5) * 2; } if (Math.hypot(m.x - m.hx, m.y - m.hy) > 4 * e.TS) { m.dx = Math.sign(m.hx - m.x); m.dy = Math.sign(m.hy - m.y); } walk(m, e, m.dx * 26, m.dy * 26, dt); } }
+      else { if ((!m.duel && near > 9 * e.TS) || st.calm > 0 || st.down > 0) { m.mode = 'idle'; m.tele = 0; m.dash = 0; return; }
+        // full review 07, item 15: a chaser that has not closed in for 2 s (a tree between you) gives up and walks home, calm for 6 s
+        if (!m.duel) { const B0 = BEH[m.k.element.name] || BDEF; if (near < (m.bestD || 1e9) - 0.3 * e.TS || m.tele > 0 || m.dash > 0 || near < 3 * e.TS || B0.keep || B0.still || B0.leash) { m.bestD = Math.min(m.bestD || 1e9, near); m.progT = 0; } else { m.progT = (m.progT || 0) + dt; if (m.progT >= 2) { m.mode = 'idle'; m.calmT = 6; m.homing = true; m.tele = 0; m.dash = 0; m.progT = 0; m.bestD = 1e9; return; } } }
+        think(m, e, dt, p, hp0, dp, dh); }
     });
     if (hero.__hurt) hero.__hurt = Math.max(0, hero.__hurt - dt);
     { const hp2 = heroPos(); OFF.slice().forEach((o) => { o.t += dt;
@@ -403,10 +499,10 @@ const ACT = (() => {
       if (q.t > 2.4 || !tileFree(e, q.x, q.y + 12)) { const w = wallAt(q.x, q.y + 12); if (w) { w.hp -= 1; VFX.impact('Stone', '#A8A29E', q.x, q.y, false); } PR.splice(PR.indexOf(q), 1); return; }   // a wall takes the shot
       if (Math.min(Math.hypot(hp1.x - q.x, hp1.y - 12 - q.y), Math.hypot(e.P.x - q.x, e.P.y - 12 - q.y)) < 0.6 * e.TS && hero.hp > 0 && st.down <= 0) { PR.splice(PR.indexOf(q), 1); if (q.m && q.m.s.hp > 0) hurtHero(q.m, q.mul); } });
     // rare grass (Meaning: the rare thing comes to the one who stays): while your critter stands in sparkling grass and no wild critter is near, the patch stirs for about 2.2 s, then a rare one comes out of it; once per visit
-    if (!duel && wildOk(e) && !stirSpent) { const o = heroPos(), inZ = (q) => { const x = Math.floor(q.x / e.TS), y = Math.floor(q.y / e.TS), rr = e.M.rare; return (e.M.grid[y] && e.M.grid[y][x] === 'Z') || !!(rr && x >= rr.x && x < rr.x + rr.w && y >= rr.y && y < rr.y + rr.h); }, hz = inZ(o), pz = inZ(e.P), src = hz ? o : e.P, tx = Math.floor(src.x / e.TS), ty = Math.floor(src.y / e.TS), onZ = hz || pz, near = live().some((m) => Math.hypot(m.x - src.x, m.y - src.y) < 4 * e.TS);   // you or your critter in the patch
+    if (!duel && wildOk(e) && !stirSpent) { const o = heroPos(), inZ = (q) => { const x = Math.floor(q.x / e.TS), y = Math.floor(q.y / e.TS), rr = e.M.rare; return (e.M.grid[y] && e.M.grid[y][x] === 'Z') || !!(rr && x >= rr.x && x < rr.x + rr.w && y >= rr.y && y < rr.y + rr.h); }, hz = inZ(o), pz = inZ(e.P), src = hz ? o : e.P, tx = Math.floor(src.x / e.TS), ty = Math.floor(src.y / e.TS), onZ = hz || pz, near = live().some((m) => !m.shy && Math.hypot(m.x - src.x, m.y - src.y) < 4 * e.TS && clearLine(e, m, src));   // a shy one does not stop the stir, nor one with no straight line to you (full review 07, item 15)   // you or your critter in the patch
       if (onZ && !near) { stir = Math.min(1, stir + dt / 2.2); stirTick += dt; if (stirTick >= 0.45 && stir < 1) { stirTick = 0; if (H.sfx) H.sfx('stir', 523 * (1 + 0.5 * stir)); } if (stir >= 1) { stirTick = 0; stir = 0; stirSpent = true; const cells = []; for (let y = ty - 2; y <= ty + 2; y++) for (let x = tx - 2; x <= tx + 2; x++) if (e.M.grid[y] && e.M.grid[y][x] === 'Z' && (x !== tx || y !== ty)) cells.push([x, y]);
-          const c = cells.length ? cells[Math.floor(rand() * cells.length)] : [tx, ty], k = H.foe(e.M.types || [], lead(), true);
-          if (k) { const sd = H.game().newBattle(lead(), k, 0).s[1]; sd.label = 'Wild ' + k.name; E.push({ k: k, s: sd, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0.6, tele: 0, cd: 1.5, tick: 1, img: H.img ? H.img(k) : null, id: Date.now() % 100000, rare: true, woke: true }); FX.push({ k: 'wake', x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.5) * e.TS, t: 0 }); if (H.sfx) H.sfx('rare'); } } }
+          const c = cells.length ? cells[Math.floor(rand() * cells.length)] : [tx, ty], k = H.foe(e.M.types || [], lead(), true, regionOf(e.M));
+          if (k) { const sd = H.game().newBattle(lead(), k, 0).s[1]; sd.label = 'Wild ' + k.name; E.push({ k: k, s: sd, x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.8) * e.TS, hx: (c[0] + 0.5) * e.TS, hy: (c[1] + 0.8) * e.TS, mode: 'idle', t: 0, dx: 0, dy: 0, kx: 0, ky: 0, flash: 0.6, tele: 0, cd: 1.5, tick: 1, img: H.img ? H.img(k) : null, id: Date.now() % 100000, rare: true, woke: true, shy: true }); FX.push({ k: 'wake', x: (c[0] + 0.5) * e.TS, y: (c[1] + 0.5) * e.TS, t: 0 }); if (H.sfx) H.sfx('rare'); } } }
       else stir = Math.max(0, stir - dt * 1.5); }
     // respawns
     spawnT -= dt; if (spawnT <= 0) { spawnT = 6; if (!duel && live().length < 4 && wildOk(e)) spawnOne(e, 8); }
@@ -417,16 +513,31 @@ const ACT = (() => {
     if (!on) return [];
     const out = E.map((m) => ({ y: m.y, fn: (c) => {
       const x = e.snap(m.x - e.cx), y = e.snap(m.y - e.cy); if (x < -40 || x > e.vw + 40 || y < -40 || y > e.vh + 60) return;
+      if (m.mode === 'down' && !(m.gT < KEEP_OUT_S)) return;   // it has become light: drawVerb draws the particles and the glow (during the burst it is still seen, fading as they leave it)
       c.fillStyle = 'rgba(10,30,10,0.28)'; c.fillRect(x - 8, y - 2, 16, 3); c.fillRect(x - 6, y - 3, 12, 5);
       const sh = m.tele > 0 ? Math.round(Math.sin(e.t * 60) * 1.5) : 0;
       if (Math.hypot(m.dx || 0, m.dy || 0) > 0.05) m.fdir = dir8(m.dx, m.dy); const fim = H.img(m.k, m.fdir || 'down'), mim = fim && fim.complete && fim.naturalWidth ? fim : m.img;   // it faces where it moves
-      const down = m.mode === 'down';
-      if (!(m.flash > 0 && Math.floor(m.flash * 40) % 2) && mim && mim.complete) { const w = 30, h = Math.round(30 * mim.height / Math.max(1, mim.width)) - (down ? 6 : 0); c.imageSmoothingEnabled = false; if (down) c.globalAlpha = 0.85; c.drawImage(mim, Math.round(x - w / 2 + sh), Math.round(y - h), w, h); c.globalAlpha = 1; }
+      const down = m.mode === 'down', burst = down ? Math.max(0, 1 - m.gT / KEEP_OUT_S) : 1;
+      if (!(m.flash > 0 && Math.floor(m.flash * 40) % 2) && mim && mim.complete) { const w = 30, h = Math.round(30 * mim.height / Math.max(1, mim.width)); c.imageSmoothingEnabled = false; if (down) c.globalAlpha = burst; c.drawImage(mim, Math.round(x - w / 2 + sh), Math.round(y - h), w, h); c.globalAlpha = 1; }
       if (down) return;   // sitting where it fell: no type mark, no bar; the ring in drawFx says what is happening
       c.fillStyle = m.k.element.color; c.fillRect(x - 13, y - 44, 5, 5);
       if (m.s.hp < m.s.max) { c.fillStyle = '#1E2A4A'; c.fillRect(x - 13, y - 38, 26, 5); c.fillStyle = '#FF6B6B'; c.fillRect(x - 12, y - 37, Math.max(0, Math.round(24 * m.s.hp / m.s.max)), 3); }
       if (m.tele > 0) { c.fillStyle = '#D8574A'; c.fillRect(x - 2, y - 52, 4, 9); c.fillRect(x - 2, y - 41, 4, 3); }
       VFX.status(c, x + 16, y - 44, m.s, e.t);
+    } }));
+    KW.forEach((w) => out.push({ y: w.y, fn: (c) => {
+      const x = e.snap(w.x - e.cx), y = e.snap(w.y - e.cy); if (x < -60 || x > e.vw + 60 || y < -80 || y > e.vh + 60) return;
+      if (w.ph !== 'name') {
+        const fim = H.img(w.k, w.fdir || 'down'), im = fim && fim.complete && fim.naturalWidth ? fim : null;
+        const form = Math.min(1, w.t / KW_FORM_S), fade = w.ph === 'leave' ? Math.max(0, 1 - Math.max(0, w.leaveT - (KW_LEAVE_S - 1.2)) / 1.2) : 1;
+        const bob = w.moving ? Math.round(Math.abs(Math.sin(w.t * 12)) * -2) : 0;
+        if (im) { const W = 30, Hh = Math.round(30 * im.height / Math.max(1, im.width)), s = 0.55 + 0.45 * form; c.save(); c.imageSmoothingEnabled = false; c.globalAlpha = fade;
+          c.fillStyle = 'rgba(10,30,10,0.28)'; c.fillRect(x - 8, y - 2, 16, 3);
+          c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s + bob), Math.round(W * s), Math.round(Hh * s));
+          if (form < 1) { c.globalAlpha = fade * (1 - form); c.globalCompositeOperation = 'lighter'; c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s), Math.round(W * s), Math.round(Hh * s)); c.drawImage(im, Math.round(x - W * s / 2), Math.round(y - Hh * s), Math.round(W * s), Math.round(Hh * s)); }   // still light as it takes shape
+          c.restore(); }
+      }
+      drawKeptName(c, w, x, y);
     } }));
     return out;
   }
@@ -447,9 +558,12 @@ const ACT = (() => {
     E.forEach((m) => { if (m.rooted > 0) { const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy), k = Math.min(1, (2.4 - m.rooted) * 4); c.fillStyle = '#5E3C22'; [[-10, 0], [8, -2], [-4, 3], [3, 2], [-7, -4], [10, 3]].forEach(([a, b2], i) => { if (i / 6 < k) { c.fillRect(mx + a, my + b2, 3, 2); c.fillRect(mx + a + 1, my + b2 - 2, 1, 2); } }); c.fillStyle = '#4FB06D'; [[-9, -6], [9, -5], [0, -3]].forEach(([a, b2], i) => { if (i / 3 < k) c.fillRect(mx + a, my + b2, 2, 2); }); }
       if (m.pull > 0) { VFX.trail('Tide', '#3E8EF7', m.x, m.y - 10); } });
     E.forEach((m) => { if (!(m.frozen > 0)) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy); c.fillStyle = 'rgba(190,225,255,0.45)'; c.fillRect(mx - 13, my - 30, 26, 28); c.fillStyle = '#FFFFFF'; [[-9, -24], [6, -12], [-2, -4]].forEach(([a, b]) => c.fillRect(mx + a, my + b, 2, 2)); });
-    // keep by staying: a ring fills around the one sitting down while you stay beside it (the rare grass's sparkles, gathered)
-    E.forEach((m) => { if (m.mode !== 'down') return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy), k = m.ring || 0; c.save(); c.strokeStyle = 'rgba(255,255,255,0.35)'; c.lineWidth = 2; c.beginPath(); c.ellipse(mx, my + 2, 17, 9, 0, 0, 6.3); c.stroke();
-      if (k > 0) { c.strokeStyle = '#FFE9A0'; c.lineWidth = 3; c.beginPath(); c.ellipse(mx, my + 2, 17, 9, 0, -Math.PI / 2, -Math.PI / 2 + k * Math.PI * 2); c.stroke(); for (let i = 0; i < 6; i++) { const ph = (e.t * 0.9 + i * 0.37) % 1, a = i * 1.05 + e.t * 0.6, r = 12 + k * 8; c.fillStyle = 'rgba(255,248,200,' + (0.9 * k * (1 - ph)).toFixed(2) + ')'; c.fillRect(e.snap(mx + Math.cos(a) * r) - 1, e.snap(my - 4 - ph * (12 + k * 16)) - 1, 2, 2); } }
+    // the keep: the particles of the burst and the glow they gather into (white-hot at the centre, the critter's colour around it)
+    E.forEach((m) => { if (m.mode !== 'down' || !m.parts) return; const mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy) - 12, col = m.k.element.color, g = glowOf(m), ready = m.ph === 'ready', fade = m.ph === 'fade';
+      const R = (fade ? 1 - m.fadeT / FADE_S : 1) * glowSize(m) * (1 + (0.06 + 0.06 * keepK(m)) * pulseSig(m));   // the size grows smoothly to its final radius over the 5 s; the pulse rides on it (faster and wider when ready)
+      c.save();
+      if (R > 0.5) { const gi = glowInner(), go = glowOuter(), gr = c.createRadialGradient(mx, my, 0, mx, my, R * go); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(gi, 'rgba(255,255,255,' + Math.min(1, 0.7 + 0.3 * g).toFixed(2) + ')'); gr.addColorStop(gi + (1 - gi) * 0.49, col); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.globalAlpha = Math.min(1, 0.4 + 0.25 * keepK(m) + 0.4 * g); c.fillStyle = gr; c.beginPath(); c.arc(mx, my, R * go, 0, 6.3); c.fill(); c.globalAlpha = 1; }
+      if (!fade) m.parts.forEach((p) => { const q = partAt(p, m.gT); if (!q) return; c.fillStyle = '#FFFFFF'; c.fillRect(e.snap(mx + q.x) - 1, e.snap(my + q.y) - 1, 3, 3); });
       c.restore(); });
     FX.forEach((f) => { if (f.k !== 'cold') return; const k = f.t / f.life, fx = e.snap(f.x - e.cx), fy = e.snap(f.y - e.cy); c.save(); c.globalAlpha = 0.5 * (1 - k); c.fillStyle = '#DCEFF8'; c.beginPath(); c.ellipse(fx, fy, f.r, f.r * 0.75, 0, 0, 6.3); c.fill(); c.globalAlpha = 0.8 * (1 - k); for (let i = 0; i < 16; i++) { const a = i * 0.39 + 0.2; c.fillStyle = i % 2 ? '#FFFFFF' : '#9CC8FF'; c.fillRect(e.snap(fx + Math.cos(a) * f.r) - 1, e.snap(fy + Math.sin(a) * f.r * 0.75) - 1, 2, 2); } c.restore(); });   // the cold that stays after a Frost critter's slam
   }
@@ -459,8 +573,9 @@ const ACT = (() => {
     drawVerb(e);
     // your critter: health bar and guard bubble
     const o = heroPos(), x = e.snap(o.x - e.cx), y = e.snap(o.y - e.cy);
-    c.fillStyle = '#1E2A4A'; c.fillRect(x - 15, y - 44, 30, 6); c.fillStyle = st.down > 0 ? '#9FB0D0' : (hero.hp / hero.max > 0.5 ? '#A7F04A' : (hero.hp / hero.max > 0.25 ? '#FFD86B' : '#FF6B6B')); c.fillRect(x - 14, y - 43, Math.max(0, Math.round(28 * hero.hp / hero.max)), 4);
+    if (!duel) { c.fillStyle = '#1E2A4A'; c.fillRect(x - 15, y - 44, 30, 6); c.fillStyle = st.down > 0 ? '#9FB0D0' : (hero.hp / hero.max > 0.5 ? '#A7F04A' : (hero.hp / hero.max > 0.25 ? '#FFD86B' : '#FF6B6B')); c.fillRect(x - 14, y - 43, Math.max(0, Math.round(28 * hero.hp / hero.max)), 4); }   // in a duel your lead's bar sits in the duel box instead (full review 07, item 6)
     if (e.fol && e.fol.img && e.fol.img.complete && GH.length) { const hh = Math.round(30 * e.fol.img.height / Math.max(1, e.fol.img.width)); GH.forEach((q) => { c.globalAlpha = 0.4 * (1 - q.t / 0.2); c.drawImage(e.fol.img, e.snap(q.x - e.cx - 15), e.snap(q.y - e.cy - hh), 30, hh); }); c.globalAlpha = 1; }
+    if (duel) { const bs = benchSides(); if (bs.length) { const w = bs.length * 8 + 3, sx = x - Math.round(w / 2); c.fillStyle = '#2B1E12'; c.fillRect(sx, y - 39, w, 10); c.fillStyle = '#F2E7CD'; c.fillRect(sx + 1, y - 38, w - 2, 8); bs.forEach((b, i) => { const mx = sx + 2 + i * 8; if (b.hp > 0) { c.fillStyle = b.k.element.color; c.fillRect(mx, y - 37, 6, 6); } else { c.fillStyle = '#2B1E12'; c.fillRect(mx, y - 37, 6, 6); c.fillStyle = '#F2E7CD'; c.fillRect(mx + 1, y - 36, 4, 4); } }); } }   // the bench as marks under the lead's bar (UI rework phase 4): a type colour each, grey when it cannot fight
     if (hero.guard) VFX.shield(c, x, y, e.t, hero.k.element.color);
     if (st.down > 0) { c.fillStyle = '#FFFFFF'; c.font = '800 11px system-ui,sans-serif'; c.textAlign = 'center'; c.fillText('KO', x, y - 50); }
     E.forEach((m) => { if (!(m.tele > 0) || !m.aim) return; const B = BEH[m.k.element.name] || BDEF, mx = e.snap(m.x - e.cx), my = e.snap(m.y - e.cy), u = 1 - m.tele / B.tele; c.save(); c.strokeStyle = 'rgba(255,80,60,' + (0.35 + 0.4 * u) + ')'; c.lineWidth = 3;
@@ -492,10 +607,15 @@ const ACT = (() => {
     });
   }
   return {
-    bind, step, items, drawFx, active, attack, swapTo, startDuel, giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
-    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ring: m.ring || 0, downT: m.downT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) spawnOne(lastEnv, 7, elem, rare); }, orbs: () => OFF, get shots() { return PR; }, BEH,
+    bind, step, items, drawFx, active, attack, swapTo, startDuel, gutter: () => Math.max(0, 1 - (performance.now() - gutterAt) / 1600),   /* 1 just after a light you could not pay for, falling to 0 over 1.6 s: the lantern gutters */ simReset: () => { team = {}; st.down = 0; st.swapIn = null; st.calm = 0; },   /* the duel simulator: a fresh party each trial (a starter's seed is the same every trial) */ giveUp: () => abortDuel('You gave up.'), dueling: () => !!duel, canDuel: () => armed && !duel, walls: () => walls.map((w) => ({ tx: w.tx, ty: w.ty, hp: w.hp, t: w.t })), veiled: () => st.veil > 0, veilAlpha: () => (st.veil > 0 ? 0.35 : 1), verb: () => (verb ? { kind: verb.kind, t: verb.t, r: verb.r || 0, charge: verb.kind === 'ember' || verb.kind === 'heavy' ? Math.max(0, Math.min(1, (verb.t - 0.12) / (verb.kind === 'heavy' ? 0.8 : 1.2))) : 0 } : null), chargeable: () => canFeed(), stance: () => !!st.stanceOn, chargeStart, chargeEnd, chargeCancel, dawn: () => (duel && duel.night ? Math.min(1, duel.night.t / duel.night.len) : null),
+    verbName: (type) => VERB_NAME[type] || '', verbNames: () => Object.assign({}, VERB_NAME),
+    nextBench: () => { if (!on || !hero) return null; const b = benchSides().find((x) => x.hp > 0 && x.k.seed !== hero.k.seed); return b ? { seed: b.k.seed, name: b.k.name } : null; },   // who the action button swaps in during a duel
+    sendHome, kept: () => KW.map((w) => ({ name: w.k.name, seed: w.k.seed, ph: w.ph, t: w.t, x: w.x, y: w.y, hx: w.hx, hy: w.hy })),
+    keepDemo: (dx, dy) => { const e = lastEnv; if (!e || duel) return false; if (!spawnOne(e, 7)) return false; const m = E[E.length - 1]; if (!m) return false; const o = heroPos(); m.x = o.x + (dx || 0); m.y = o.y + (dy || 64); m.hx = m.x; m.hy = m.y; m.mode = 'idle'; m.forceKeep = true; m.s.hp = 0; kill(m, e); return true; },   // the tuner page: one critter turns to light in front of you
+    duelParty: () => (duel ? duel.party : null), duelInfo: () => (duel ? { name: duel.tr.name, total: duel.queue.length, defeated: duel.down, marks: duel.marks || (duel.marks = duel.queue.map((sd) => H.game().make(sd, duel.tr.stage, duel.tr.lv || 1).element.color)), dawn: duel.night ? Math.min(1, duel.night.t / duel.night.len) : null, boss: !!(duel.tr.boss || duel.tr.leader || duel.tr.warden), tower: !!duel.tr.tower, watch: !!duel.tr.watch, floor: duel.tr.floor } : null), clear: () => { E = []; }, foes: () => E.map((m) => ({ x: m.x, y: m.y, rare: !!m.rare, woke: !!m.woke, name: m.k.name, rarity: m.k.rarity, hp: m.s.hp, max: m.s.max, frozen: m.frozen > 0, burn: m.s.burn || 0, weak: m.s.weak || 0, sap: m.s.sap || 0, daze: m.s.daze || 0, calm: m.calmT > 0, mode: m.mode, rooted: m.rooted > 0, pull: m.pull > 0, open: m.open > 0, ph: m.ph || null, joined: m.mode === 'down' ? joinedOf(m) : 0, parts: m.parts ? m.parts.length : 0, glow: m.mode === 'down' ? Math.round(glowOf(m) * 1000) / 1000 : 0, pulse: m.mode === 'down' ? Math.round(pulseHz(keepK(m)) * 100) / 100 : 0, size: m.mode === 'down' ? Math.round(glowSize(m) * 100) / 100 : 0, gT: m.gT || 0, home: { x: m.hx, y: m.hy } })), stir: () => stir, stirSpent: () => stirSpent, spawn: (n, elem, rare) => { for (let i = 0; i < (n || 1) && lastEnv; i++) if (spawnOne(lastEnv, 7, elem, rare)) E[E.length - 1].shy = !!window.__shy; } /* placed by a test: restless (they fight, as before) unless the test asks for shy ones */, spawnNatural: () => !!lastEnv && spawnOne(lastEnv, 0), shyInfo: () => ({ stillT: stillT, calm: st.calm, down: st.down, moving: typeof WORLD !== 'undefined' && WORLD.moving() }), orbs: () => OFF, get shots() { return PR; }, BEH,
+    fighting: () => !!duel || E.some((m) => m.mode === 'chase'), verbReady: () => !!(on && hero && verbOf() && st.vcd <= 0 && hero.hp > 0),
     get sel() { return st.sel; }, setSel: (i) => { st.sel = Math.max(0, Math.min(3, i)); },
-    cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, get down() { return st.down > 0; },
+    cdFrac: () => (st.sel === 3 && verbOf() ? (st.vcdTot ? st.vcd / st.vcdTot : 0) : (st.cdTot ? st.cd / st.cdTot : 0)), vcd: () => st.vcd, cd: () => st.cd, get hero() { return hero; }, heroAt: () => (lastEnv && lastEnv.FOL ? heroBase() : null), get down() { return st.down > 0; },
     get enemies() { return E; }, moves: () => (hero ? hero.k.kit.map((m, i) => ({ name: m.name, kind: m.kind, sub: m.sub, i: i })) : []),
     ready: () => on, enabled, benchList: () => (on ? benchSides().map((b) => ({ seed: b.k.seed, name: b.k.name, pct: Math.round(100 * b.hp / b.max), ok: b.hp > 0 })) : []),
   };

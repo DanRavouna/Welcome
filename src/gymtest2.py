@@ -1,3 +1,4 @@
+# The trials are timed here without a lead (party empty); reviewtest times them with one (full review 07, item 11).
 # The three other gym trials, each the act that carries its meaning, timed over real time: Glacia (stillness: ice forms around you only while you stand still, melts behind you when you move, the plate under you never melts; the far shore freezes the pool for good), Blaze (the fire that has to be fed: carry one log at a time, braziers burn down in about 14 s, all three alight at once opens the way), Coral (answering across the dark: lamps call in an order, you touch them in that order, three rounds, a wrong touch replays and loses nothing). Leaders wait inside; old saves find the way open; nothing explains the rule.
 from playwright.sync_api import sync_playwright
 from chk import check, done
@@ -6,7 +7,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':844}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_function("typeof APP!=='undefined' && APP.game")
   REV=pg.evaluate("APP.build")=='review'   # the review copy (11's item 12): STILL_S 1.2 (the frost drawn forming), BURN_S 18 (feeding is not hurrying)
-  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true,xp:99999,npc:{done:[],beaten:{},cleared:[],seals:[]},adv:{clues:[],open:{},flags:{}}}); DEV.safe=true; window.__noTransition=true; window.__noFollower=true; window.__tod='day'; document.getElementById('starter').hidden=true")
+  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[],fighter:2,intro:true,xp:99999,npc:{done:[],beaten:{},cleared:[],seals:[]},adv:{clues:[],open:{},flags:{}}}); DEV.safe=true; window.__noTransition=true; window.__noFollower=true; window.__tod='day'; document.getElementById('starter').hidden=true")
   reach=lambda: pg.evaluate("""()=>{const M=WORLD.map,walk=(x,y)=>x>=0&&y>=0&&x<M.W&&y<M.H&&'.,=WZG'.includes(M.grid[y][x]);const seen=new Set(),q=[[10,M.H-2]];seen.add(q[0].join());while(q.length){const [x,y]=q.shift();[[1,0],[-1,0],[0,1],[0,-1]].forEach(([dx,dy])=>{const k=(x+dx)+','+(y+dy);if(!seen.has(k)&&walk(x+dx,y+dy)){seen.add(k);q.push([x+dx,y+dy])}})}return seen.has('10,4')}""")
   def at(x,y): pg.evaluate("([x,y])=>WORLD.setPos((x+0.5)*32,(y+0.5)*32)",[x,y]); pg.wait_for_timeout(150)
   def press(): pg.evaluate("document.getElementById('act').click()"); pg.wait_for_timeout(120)
@@ -51,9 +52,9 @@ with sync_playwright() as p:
   check('Blaze: no object text tells the rule', not any(w in texts() for w in ['feed','carry','three','at once','must','keep it']), texts())
   check('Blaze unreachable: cold slag across the way', not reach())
   fires=pg.evaluate("WORLD.map.objects.filter(o=>o.kind==='gbrazier').map(o=>[o.id,o.x,o.y])"); wood=pg.evaluate("(()=>{const o=WORLD.map.objects.find(q=>q.kind==='woodpile');return [o.x,o.y]})()")
-  at(fires[0][1], fires[0][2]+1); press(); check('feeding without a log does nothing but tell you it is cold', 'cold' in pg.inner_text('#toast') and pg.evaluate("APP.burn()")=={} , pg.inner_text('#toast'))
+  at(fires[0][1], fires[0][2]+1); press(); check('feeding without a log does nothing but tell you it is cold', 'cold' in pg.evaluate("WORLD.lastSay()") and pg.evaluate("APP.burn()")=={} , pg.evaluate("WORLD.lastSay()"))
   at(wood[0], wood[1]-1); check('by the woodpile the action is Take a log', pg.inner_text('#act-label')=='Take a log'); press(); check('you carry a log', pg.evaluate("APP.carry()"))
-  press(); check('only one at a time', 'already' in pg.inner_text('#toast'))
+  press(); check('only one at a time', 'already' in pg.evaluate("WORLD.lastSay()"))
   at(fires[0][1], fires[0][2]+1); check('by a brazier the action is Feed the fire', pg.inner_text('#act-label')=='Feed the fire'); press()
   check('the fire takes the log and you carry none', pg.evaluate("APP.carry()")==False and pg.evaluate("APP.burn()")[fires[0][0]]>0.9)
   log=pg.evaluate("""([id])=>new Promise(res=>{const t0=performance.now(),out=[];const tick=()=>{out.push([Math.round(performance.now()-t0),Math.round(APP.burn()[id]*100)/100]);if(performance.now()-t0<3000)setTimeout(tick,100);else res(out)};tick()})""",[fires[0][0]])

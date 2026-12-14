@@ -1,4 +1,4 @@
-fresh adv state: {'clues': [], 'open': {}, 'flags': {}}
+fresh adv state: {'clues': [], 'open': {}, 'flags': {'gates': #}}
 route-mf arch object / ruin sign left: [['post-route-mf#:postlamp@#,#', 'post-route-mf#:postlamp@#,#', 'post-route-mf#:postlamp@#,#', 'arch:plaque@#,#'], False, 'O']
 act label by the arch (# clues): Examine the arch
 sealed dialogue: Eight critters sit around one fire. A ninth seat is carved empty. | The stone stays cold.
@@ -7,8 +7,7 @@ looking at the arch gave the first clue: ['ruin']
 dell points (talking gives no clue); looking at clue-camp: "Scratched into the hearthstone, old and shallow: t" | clues now # (looking twice counts once)
 joss points (talking gives no clue); looking at clue-lighthouse: "A brass plate set in the step, an arrow worn by ma" | clues now # (looking twice counts once)
 neri points (talking gives no clue); looking at clue-wreck: "A carved stone, salt-white: eight critters at a fi" | clues now # (looking twice counts once)
-journal tile sub: #/# clues
-journal lines: # | Clues about the Sealed Arch: # of #.
+journal lines: # | Clues about the Sealed Arch.
 after the #th clue: map dg-arch | open flag True | saved: {'arch': True}
 wanted track in the dungeon: dg-arch | has a track of its own: True
 wanted track on Highland Pass: peak
@@ -39,7 +38,7 @@ crown after: None
 secret critter obtained: False
 chest#: You open the chest: # Rare Charm and # essence! | bag charm: #
 journal dungeon line: ['The Sealed Arch: the way north is clear. You have beaten the Keeper.']
-after reload adv: {"clues":["ruin","camp","lighthouse","wreck"],"open":{"arch":true},"flags":{"chest:chest#":true,"rite":[#,#,#],"rubble":true,"chest:chest#":true}}
+after reload adv: {"clues":["ruin","camp","lighthouse","wreck"],"open":{"arch":true},"flags":{"gates":#,"chest:chest#":true,"rite":[#,#,#],"rubble":true,"chest:chest#":true}}
 after reload the rubble is still gone: [#, '.']
-old save (no adv) loads with: {"clues":[],"open":{},"flags":{}} | caught kept: #
+old save (no adv) loads with: {"clues":[],"open":{},"flags":{"gate:route-mf":#,"gate:route-cm":#,"gate:route-fc":#,"gate:route-cc":#,"gates":#}} | caught kept: #
 errors: none

@@ -2,15 +2,20 @@ ok review copy: a new save keeps no level gates | {'lvGates': False, 'lv#': [Fal
 ok review copy: level # and no seal opens neither the Pass nor Frost Peaks | {'lvGates': False, 'lv#': [False, False], 'one': [True, False, False], 'two': [True, True, False]}
 ok review copy: one seal opens the Highland Pass, not the town's north gate | {'lvGates': False, 'lv#': [False, False], 'one': [True, False, False], 'two': [True, True, False]}
 ok review copy: two seals open Frost Peaks and Ember Fields, not Tide Shore | {'lvGates': False, 'lv#': [False, False], 'one': [True, False, False], 'two': [True, True, False]}
+ok gates review: two fires and the north lamp unlit: Frost Peaks is not reached by map | Frost Peaks
+#/# species found
+Glacia’s fire: kept
+<weather>
+The gate is shut
 map cards:
 Sproutvale | Home and the Lab | <weather> | You are here
 Moss Forest | #/# species found | Elder Wren’s fire: kept | <weather> | Travel here
 Frost Peaks | #/# species found | Glacia’s fire: kept | <weather> | Travel here
-Ember Fields | #/# species found | Blaze’s fire: not yet kept | <weather> | Travel here
+Ember Fields | #/# species found | Blaze’s fire: not yet kept | <weather> | The gate is shut
 Tide Shore | #/# species found | Admiral Coral’s fire: not yet kept | <weather> | The gate is shut
 ok review copy: a shut gate names no level on the map
 travel button in card: ['frost']
-after travel: frost | Frost Peaks | toast: You travel to Frost Peaks.
+after travel: frost | Frost Peaks | toast:
 here marker on frost: True | moss travel from frost -> moss
 gates: see map texts
 time of day by hour: {'#': 'night', '#': 'dawn', '#': 'day', '#': 'dusk', '#': 'night'}

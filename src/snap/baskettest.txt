@@ -1,0 +1,6 @@
+ok with only the starter, Fern says nothing about the basket | [None]
+ok a second critter kept: Fern says where it sleeps | [None, '<tip>']
+ok the kept critter does not join on its own (the basket is where you choose) | [#...]
+ok said once only | [None, '<tip>']
+ok an older save with a fire kept still hears it once (the basket is new to it too) | [None, '<tip>', '<tip>']
+ok no page errors | []

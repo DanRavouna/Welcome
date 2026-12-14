@@ -1,0 +1,33 @@
+ok Fern pays the first milestone (# species) in person: # essence | [#...]
+ok her line names the page, not the reward | ["The page has twelve on it now."]
+ok the milestone is written into titles (already paid)
+ok talking again pays nothing more | ["The pages are filling up."]
+ok # reached pays # | [#, #, '["The page has twenty-four on it now."]']
+ok a save paid by the old titles is not paid again | [#...]
+ok all # pays the last # once | [#, '["Every name is on the page now."]']
+ok past #: the first shine pays # once, in person | [#, '["One of them shines. I wrote it down twice."]']
+ok past #: not paid twice
+ok no title is earned by keeping any more
+ok Mom's table holds something this morning | {'st': {'full': True}, 'hidden': False}
+ok it can be reached from the floor | momgift
+ok taking it gives # essence, with no line | [#...]
+ok then the table is empty for the day | {'st': {'full': False}, 'hidden': True}
+ok from the fourth fire the table stays empty | {'st': {'full': False}, 'hidden': True}
+ok the board opens the notes, not a quests page | notes
+ok the board lists Mossbrook's favour | ["Bryn, Mossbrook: beat Forager Sorrel."]
+ok the Rare Charm is not sold | Potion
+Heals #% HP in battle. You have #.
+# ◆
+Super Potion
+Fully heals in battle. You have #.
+ok buying a charm by hook does nothing
+ok the Highland Pass chest holds two Potions and # essence | {'potion': #, 'essence': #}
+ok the coast chest holds a Tide Lure | {'lure': #, 'essence': #}
+ok the menu has no Quests, Badges, Trainer or title | Level The day’s light: test Not signed in. Saved on this device only. # Walking with you Velcolossus ★ Dusk, walks first Page Save Settings Dev tools
+ok no red dot and no "?" button
+ok the records page keeps the fires and settings, without quests, titles or badges | Critter Roll Test # Sproutvale Records The four fires #/# kept Elder Wren Waiting in Wren’s Garden Glacia Waiting in Glacia’s Pool Blaze Waiting in Blaze’s Hearth Admiral Coral Waiting in Coral’s Lam
+ok panels and buttons have square corners | {'panel': '#px', 'btn': '#px', 'blur': 'none', 'act': 'rgb(#, #, #)', 'dname': 'rgb(#, #, #)', 'font': '"Pixelify Sans", "Trebuchet MS", monospace'}
+ok no glass blur behind the panels | none
+ok the action button is paper, not gold | rgb(#, #, #)
+ok the dialog's name tab is not gold | rgb(#, #, #)
+ok no page errors | []

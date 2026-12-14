@@ -6,7 +6,7 @@ with sync_playwright() as p:
   b=p.chromium.launch(); pg=b.new_page(viewport={'width':390,'height':780}); pg.on('pageerror',lambda e:errs.append(str(e)))
   pg.add_init_script("window.__noTransition=true")
   pg.goto('file:///mnt/user-data/outputs/critter-roll-world.html'); pg.wait_for_timeout(1100)
-  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true}); document.getElementById('title').hidden=true; document.getElementById('starter').hidden=true; document.getElementById('hud').hidden=false")
+  pg.evaluate("APP.game.update({hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket'],caught:[{seed:2,stage:3,lv:15}],party:[2],fighter:2,intro:true}); document.getElementById('title').hidden=true; document.getElementById('starter').hidden=true; document.getElementById('hud').hidden=false")
   for _ in range(6):
     if not pg.evaluate("!!APP.dialog"): break
     pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)

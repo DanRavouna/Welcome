@@ -1,0 +1,14 @@
+ok the trainer carries a lantern, its flame full at the start of the day (# px)
+ok the flame shrinks with the light: # px at # left, # at #, # at #, still # at the last, none when spent
+ok four keeps went through (each spends light)
+ok the flame never grows back during the day
+ok it changes only right after a keep (within # s), never between
+ok the flame always matches the light left (# px per # of #, at least # until spent)
+ok drawn every frame (about # a second, no stalls over # s)
+ok walking away from you, the lantern is drawn behind the body
+ok walking, it sways a pixel each way with the steps
+ok the HUD lamp chip is gone from sight
+ok its words stay for screen readers ("The day’s lamp: N left")
+ok touching the portrait shows the light left
+ok in the Watch the lantern is still carried
+ok no page errors

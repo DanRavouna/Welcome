@@ -22,34 +22,48 @@ with sync_playwright() as p:
   def kill(kind):
     foe(kind); tap(); pg.wait_for_timeout(600)
   if REV:
-    def log_foes(ms):   # [t, mode, ring, still on the map (1/0), kept count] of the critter just knocked out, every frame, against the clock
-      return pg.evaluate("""(ms)=>new Promise(res=>{const out=[];const t0=performance.now();const tick=()=>{const f=ACT.enemies.find(m=>m.k.seed===window.__k);out.push([Math.round(performance.now()-t0), f?f.mode:null, f?Math.round((f.ring||0)*100)/100:0, f?1:0, APP.game.state.caught.length]);if(performance.now()-t0<ms)requestAnimationFrame(tick);else res(out)};tick()})""", ms)
-    # 1. a wild critter at 0 HP sits down where it fell (no orb), the others near you let you be
+    def log_foes(ms):   # [t, ph, joined, glow, still on the map (1/0), kept count] of the critter just knocked out, every frame, against the clock
+      return pg.evaluate("""(ms)=>new Promise(res=>{const out=[];const t0=performance.now();const tick=()=>{const f=ACT.foes().find(m=>m.mode==='down');out.push([Math.round(performance.now()-t0), f?f.ph:null, f?f.joined:0, f?f.glow:0, f?1:0, APP.game.state.caught.length, f?f.size:0, f?f.pulse:0]); if(performance.now()-t0<ms) requestAnimationFrame(tick); else res(out);}; requestAnimationFrame(tick);})""", ms)
+    def landed():
+      for _ in range(40):
+        if pg.evaluate("ACT.foes().some(f=>f.mode==='down')"): return True
+        pg.wait_for_timeout(20)
+      return False
+    def hz(rows):   # pulses per second of the glow: half the crossings of its mean
+      gs=[r[3] for r in rows]; m=sum(gs)/max(1,len(gs)); c=sum(1 for i in range(1,len(gs)) if (gs[i-1]-m)*(gs[i]-m)<0); span=(rows[-1][0]-rows[0][0])/1000 if len(rows)>1 else 1; return c/2/span
+    # 1. a wild critter at 0 HP becomes light: a burst of particles where it fell (no orb, no pouch, no sprite)
     foe('new'); pg.evaluate("ACT.spawn(1); const p=WORLD.pos(), o=ACT.enemies[1]; o.x=p.x+3*32; o.y=p.y; o.hx=o.x; o.hy=o.y; o.mode='chase'; o.cd=99; o.s.hp=o.s.max=999")
     a=pg.evaluate("({n:APP.game.state.caught.length, used:APP.game.state.used|0, cost:APP.game.actKeepCost(APP.game.make(window.__k,1)).cost})")
-    tap(); pg.wait_for_timeout(120)
-    f=pg.evaluate("ACT.foes()")
-    ck('review copy: a wild critter at 0 HP stays on the map, sitting down (mode down)', len(f)==2 and f[0]['mode']=='down' and f[0]['hp']<=0, f)
-    ck('review copy: no orb drops and nothing goes into the pouch', pg.evaluate("ACT.orbs().length")==0 and pg.evaluate("APP.game.state.pouch.length")==0)
-    # 2. stand on it: kept after about KEEP_S (1.5 s), logged over real time
-    pg.evaluate("(()=>{const m=ACT.enemies[0]; WORLD.setPos(m.x, m.y+4)})()"); pg.wait_for_timeout(300)
-    ck('review copy: while one is down, a critter within 5 tiles of you lets you be (calm, idle)', pg.evaluate("(()=>{const o=ACT.enemies.find(m=>m.mode!=='down'); return !!o && o.calmT>0 && o.mode==='idle';})()"), pg.evaluate("ACT.foes().map(f=>[f.mode,f.calm])"))
-    L=log_foes(2600); kept=[t for t,mode,ring,nf,n in L if n>a['n']]
-    ck('review copy: standing within reach, it is kept after about 1.5 s (1.0 to 2.4 s from the knock-out)', kept and 1000<=kept[0]+420<=2400, [kept[:1], [x for x in L if x[0]%300<20][:9]])
+    tap(); ck('the knock-out lands', landed())
+    f=[x for x in pg.evaluate("ACT.foes()") if x['mode']=='down']
+    ck('at 0 HP it bursts into particles that will gather (mode down, gathering, 200 particles, none joined yet)', len(f)==1 and f[0]['ph']=='gather' and f[0]['parts']==200 and f[0]['joined']<=1, f)
+    ck('no orb drops and nothing goes into the pouch', pg.evaluate("ACT.orbs().length")==0 and pg.evaluate("APP.game.state.pouch.length")==0)
+    # 2. stand on it from the start: not picked while it gathers, picked the moment it is ready (5 s), logged over real time
+    pg.evaluate("(()=>{const m=ACT.enemies.find(x=>x.mode==='down'); WORLD.setPos(m.x, m.y+4)})()"); pg.wait_for_timeout(200)
+    ck('while you are near it, a critter within 5 tiles of you lets you be (calm, idle)', pg.evaluate("(()=>{const o=ACT.enemies.find(m=>m.mode!=='down'); return !!o && o.calmT>0 && o.mode==='idle';})()"), pg.evaluate("ACT.foes().map(f=>[f.mode,f.calm])"))
+    L=log_foes(6000); kept=[r[0] for r in L if r[5]>a['n']]
+    ck('standing on it, it is not kept while it gathers, and is kept when it is ready (4.5 to 5.6 s after the knock-out)', kept and 4300<=kept[0]+250<=5600, [kept[:1], [x for x in L if x[0]%1000<20]])
     b2=pg.evaluate("({n:APP.game.state.caught.length, used:APP.game.state.used|0, has:APP.game.state.caught.some(e=>e.seed===window.__k)})")
-    ck('review copy: kept at the price of any keep, and it is the one that sat down', b2['n']==a['n']+1 and b2['used']-a['used']==a['cost'] and b2['has'], [a,b2])
-    ck('review copy: the kept one is off the map', pg.evaluate("ACT.foes().every(f=>f.mode!=='down')"), pg.evaluate("ACT.foes().map(f=>f.mode)"))
+    ck('kept at the price of any keep, and it is the one that was knocked out', b2['n']==a['n']+1 and b2['used']-a['used']==a['cost'] and b2['has'], [a,b2])
+    ck('the kept one is off the map', pg.evaluate("ACT.foes().every(f=>f.mode!=='down')"), pg.evaluate("ACT.foes().map(f=>f.mode)"))
     pg.evaluate("APP.close&&APP.close(); WORLD.setPaused(false)"); pg.wait_for_timeout(900)
-    # 3. nobody stays: it gets up and goes after DOWN_S (8 s)
-    foe('new'); n0=pg.evaluate("APP.game.state.caught.length")
-    for _ in range(4):
-      tap(); pg.wait_for_timeout(60)
-      if pg.evaluate("ACT.foes().some(f=>f.mode==='down')"): break
-      pg.wait_for_timeout(500)
+    # 3. nobody picks it: the particles join one by one over 5 s, the glow pulses faster and brighter when ready, it waits 10 s, then fades back into the grass
+    foe('new'); n0=pg.evaluate("APP.game.state.caught.length"); tap(); ck('the second knock-out lands', landed())
     pg.evaluate("(()=>{const p=WORLD.pos(); const q={x:p.x-9*32, y:p.y}; WORLD.setPos(q.x,q.y); const h=ACT.hero; if(h){h.x=q.x; h.y=q.y;}})()")
-    L=log_foes(9600); down=[t for t,mode,ring,nf,n in L if mode=='down']; gone=[t for t,mode,ring,nf,n in L if nf==0]
-    ck('review copy: left alone, it stays down for about 8 s', down and down[-1]>=7000, [down[-1:] , [x for x in L if x[0]%1000<20]])
-    ck('review copy: then it gets up and is gone, not kept (by 9.6 s)', gone and gone[0]<=9600 and pg.evaluate("APP.game.state.caught.length")==n0, [gone[:1], pg.evaluate("ACT.foes()")])
+    L=log_foes(16600)
+    js=[r[2] for r in L if r[4]]; full=[r[0] for r in L if r[2]==200]; ready=[r[0] for r in L if r[1]=='ready']; gone=[r[0] for r in L if not r[4]]
+    ck('the particles come back one by one: the joined count only grows, through at least 30 distinct steps', all(js[i]>=js[i-1] for i in range(1,len(js))) and len(set(js))>=30, sorted(set(js)))
+    ck('all of them have joined at about 5 s (4.6 to 5.4 s), and that is when it is ready', full and ready and 4600<=full[0]<=5400 and abs(full[0]-ready[0])<80, [full[:1], ready[:1]])
+    # everything eases from the burst to ready together (Dan, Dec 2026): the pulse speeds up and the glow brightens gradually, no jump at ready
+    pr=[(r[0], r[7]) for r in L if r[4] and r[1] in ('gather','ready')]
+    ck('the pulse speeds up gradually: about 1 a second at the burst, 3 when ready, never slowing, no step over 0.1 between frames', abs(pr[0][1]-1.1)<0.15 and abs([v for t,v in pr if t>=5600][0]-3.0)<0.01 and all(pr[i][1]>=pr[i-1][1]-1e-6 and pr[i][1]-pr[i-1][1]<=0.1 for i in range(1,len(pr))), [pr[0], [x for x in pr if x[0]%1000<20]])
+    e0=[r[3] for r in L if 0<=r[0]<=1000 and r[4]]; e2=[r[3] for r in L if 6000<=r[0]<=14000 and r[1]=='ready']; steps=[abs(L[i][3]-L[i-1][3]) for i in range(1,len(L)) if L[i][4] and L[i-1][4] and L[i][1] in ('gather','ready')]
+    m0, m2 = sum(e0)/max(1,len(e0)), sum(e2)/max(1,len(e2))
+    ck('the glow brightens gradually: ready it is at least 1.6 times as bright as in the first second, and no frame jumps more than 0.15', m2>=1.6*m0 and max(steps)<=0.15, [round(m0,2), round(m2,2), round(max(steps),3)])
+    sz=[(r[0], r[6]) for r in L if r[4] and r[1] in ('gather','ready')]
+    jumps=[round(sz[i][1]-sz[i-1][1],2) for i in range(1,len(sz)) if abs(sz[i][1]-sz[i-1][1])>1.0]
+    ck('the glow grows gradually to its final size: never shrinks, no step over 1 px between frames, final size (10) reached when ready', all(sz[i][1]>=sz[i-1][1]-1e-6 for i in range(1,len(sz))) and not jumps and abs([v for t,v in sz if t>=5600][0]-10)<0.01, [sz[0], [x for x in sz if x[0]%1000<20], jumps[:3]])
+    ck('not picked, it fades back into the grass at about 15.8 s (15.2 to 16.5), not kept', gone and 15200<=gone[0]<=16500 and pg.evaluate("APP.game.state.caught.length")==n0, [gone[:1], pg.evaluate("ACT.foes()")])
     # 4. seeds already in the pouch from before still open the card
     pg.evaluate("APP.game.update({pouch:[57]})"); pg.wait_for_timeout(200); pg.click('#pouch'); pg.wait_for_timeout(600); t=pg.inner_text('#screen')
     ck('review copy: a pouch held from before still opens the card with Keep and Let it go', 'Keep (' in t and 'Let it go' in t, t[:120])

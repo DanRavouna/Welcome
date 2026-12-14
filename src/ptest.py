@@ -1,3 +1,4 @@
+import re
 # Progression: level gates on zones, level-up, leader and seal flow, the Fire-keeper banner, reload.
 from playwright.sync_api import sync_playwright
 errors=[]
@@ -12,19 +13,19 @@ with sync_playwright() as p:
     # gates: real mode, level 1
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false}), xp:0})")
     pg.evaluate("WORLD.enter('town'); WORLD.setPos(21.9*WORLD.TS, 3.6*WORLD.TS)"); pg.wait_for_timeout(100)
-    m=pg.evaluate(push,[0,-1]); t=pg.inner_text('#toast')
+    m=pg.evaluate(push,[0,-1]); t=pg.evaluate("WORLD.lastSay()")
     print('north at Lv1 ->', m, '| toast:', t)
     pg.wait_for_timeout(300); pg.screenshot(path='/tmp/p_gate.png')
     pg.evaluate("WORLD.enter('town'); WORLD.setPos(1.6*WORLD.TS, 17.2*WORLD.TS)")
     print('west at Lv1 ->', pg.evaluate(push,[-1,0]))
     pg.evaluate("WORLD.enter('town')")
-    pg.evaluate("APP.game.update({xp:200})"); pg.wait_for_timeout(200); print('level-up toast:', pg.inner_text('#toast'), '| level', pg.evaluate("APP.game.levelInfo(APP.game.state.xp).level"))
+    pg.evaluate("APP.game.update({xp:200})"); pg.wait_for_timeout(200); print('level-up toast:', pg.evaluate("WORLD.lastSay()"), '| level', pg.evaluate("APP.game.levelInfo(APP.game.state.xp).level"))
     pg.evaluate("WORLD.setPos(21.9*WORLD.TS, 1.6*WORLD.TS)"); print('north at Lv3 ->', pg.evaluate(push,[0,-1]))
     pg.evaluate("WORLD.enter('town'); WORLD.setPos(21.9*WORLD.TS, 32.4*WORLD.TS)"); print('south (Ember) at Lv3 ->', pg.evaluate(push,[0,1]))
     # sign text
     pg.evaluate("WORLD.enter('town')"); pg.evaluate("APP.toast('')")
     sign=pg.evaluate("""() => { const s=WORLD.SIGNS.find(s=>s.to==='tide'); WORLD.setPos((s.x-0.5)*WORLD.TS,(s.y+0.6)*WORLD.TS); WORLD.step(1/60); return WORLD.nearest() && WORLD.nearest().kind; }""")
-    pg.click('#act'); print('tide sign:', sign, '|', pg.inner_text('#toast'))
+    pg.click('#act'); print('tide sign:', sign, '|', pg.evaluate("WORLD.lastSay()"))
     # leader requires zone trainer
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:true})})")
     pg.evaluate("WORLD.enter('gym-wren')")   # Wren waits inside her gym hall now
@@ -40,7 +41,7 @@ with sync_playwright() as p:
           const reward=n.leader?(seals.indexOf(n.id)===-1?n.firstReward:n.reward):(cleared.indexOf(n.id)===-1?n.reward+(n.bonus||0):Math.ceil(n.reward/2));
           const me=g.state.caught[0]; const nb=g.newBattle(g.make(me.seed,me.stage,me.lv||1), g.make(team[0],n.stage,n.lv||1), 0); if(won) nb.s[1].hp=0; else nb.s[0].hp=0;
           return g.actDuelEnd({id:n.id,name:n.name,team:team,stage:n.stage,lv:n.lv||1,reward:reward,winLine:n.winLine,leader:!!n.leader,boss:!!n.boss}, won, {lead:nb.s[0],foe:nb.s[1],bench:[],part:{[me.seed]:true},koXp:{}});}""", [nid, won])
-    pg.wait_for_timeout(100); pg.locator('#dlg-choices button', has_text='Battle!').click(); pg.wait_for_timeout(250)
+    pg.wait_for_timeout(100); pg.locator('#dlg-choices button', has_text=re.compile('^(Spar|Yes)$')).click(); pg.wait_for_timeout(250)
     x0=pg.evaluate("APP.game.state.xp"); e0=pg.evaluate("APP.game.state.essence")
     lines=settle('wren')
     print('wren win (settle):', '| essence +', pg.evaluate("APP.game.state.essence")-e0, '| xp +', pg.evaluate("APP.game.state.xp")-x0, '| seals', pg.evaluate("APP.game.state.npc.seals"), '| sealed flag:', pg.evaluate("APP.game.state.justSealed"))
@@ -56,7 +57,7 @@ with sync_playwright() as p:
     rev=pg.evaluate("APP.build||''")=='review'   # the review copy names the card "The four fires", the banner "Fire-keeper" (docs/review/02-words.md F7)
     txt=pg.locator('#screen').inner_text(); print('title shown:', ('Fire-keeper\n' if rev else 'Keeper of Four Fires') in txt, '| seals 4/4:', ('4/4 kept' if rev else '4/4 earned') in txt)
     pg.evaluate("""() => { const el=[...document.querySelectorAll('#screen span')].find(s=>['Leader seals','The four fires'].includes(s.textContent.trim())); el.scrollIntoView(); }"""); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/p_seals.png')
-    pg.click('#close-screen'); pg.click('#b-menu'); pg.wait_for_timeout(200); print('menu seals tile:', pg.locator('[data-tile="seals"]').inner_text().replace('\n',' '))
+    pg.click('#close-screen'); pg.evaluate("APP.journal()"); pg.wait_for_timeout(200); print('journal fires line:', pg.evaluate("APP.dialog.lines.slice(-1)[0]")); pg.evaluate("for(let i=0;i<30&&APP.dialog;i++)APP.advance()")
     pg.wait_for_timeout(1200); pg.reload(); pg.wait_for_timeout(1100)
     print('after reload seals:', pg.evaluate("APP.game.state.npc.seals.length"), '| cleared:', pg.evaluate("APP.game.state.npc.cleared"))
     b.close()

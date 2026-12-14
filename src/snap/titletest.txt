@@ -1,11 +1,11 @@
-retro titles: ['explorer', 'collector', 'champion', 'climber'] | essence 5 -> 30 (expect 30)
-toast: New titles: Explorer (+10 essence), Collector (+15 essence), Fire-keeper, Ten Nights. Wear one from your Trainer card.
-no double award after reload: essence 30
-at 35: 4 35
-36th species -> naturalist: True | essence + 20
-shiny hunter: True [2, 172, 239]
-kept after release: True
-wearing: Three Sparks | locked button disabled: True
-menu title: Three Sparks
-after reload wearing: Three Sparks
-errors: none
+ok   nothing is paid on load | 5
+ok   the old titles and the worn title keep loading
+ok   Fern pays both milestones reached (10 + 15) at once | [30, 'The page has twenty-four on it now.']
+ok   she names the page at its highest mark | The page has twenty-four on it now.
+ok   no double payment after a reload | 30
+ok   a keep that reaches 36 species pays nothing by itself | [30, 36]
+ok   then Fern pays the third milestone: 20 | [50, 'The page has thirty-six on it now.']
+ok   the shiny list is kept | [2, 172, 239]
+ok   no title for it
+ok   the menu shows no title | Level
+ok   no page errors | []

@@ -18,14 +18,18 @@ with sync_playwright() as p:
         check('review copy: level 3 and no seal opens neither the Pass nor Frost Peaks', g['lv3']==[False,False], g)
         check('review copy: one seal opens the Highland Pass, not the town\'s north gate', g['one']==[True,False,False], g)
         check('review copy: two seals open Frost Peaks and Ember Fields, not Tide Shore', g['two']==[True,True,False], g)
-    pg.click('#b-menu'); pg.wait_for_timeout(150); pg.click('[data-tile="map"]'); pg.wait_for_timeout(200)
+    if REV:   # gates review 07: the fires are the key, the lamp is where the key is turned: two fires and an unlit north lamp still leave Frost Peaks shut on the map
+        shut=pg.evaluate("(()=>{APP.openMap();APP.mapSelect('frost');const t=document.getElementById('wm-info').innerText;APP.closeMap();return t})()")
+        check('gates review: two fires and the north lamp unlit: Frost Peaks is not reached by map', 'The gate is shut' in shut, shut)
+        pg.evaluate("(()=>{const a=APP.game.state.adv||{};APP.game.update({adv:{clues:a.clues||[],open:a.open||{},flags:Object.assign({},a.flags||{},{'gate:frost':2})}})})()")
+    pg.evaluate("APP.openMap()"); pg.wait_for_timeout(200)
     cards=[pg.evaluate("(id)=>{APP.mapSelect(id);return document.getElementById('wm-info').innerText.replace(/\\n/g,' | ')}", i) for i in ['town','moss','frost','ember','tide']]
     print('map cards:'); [print('  ', c) for c in cards]
     if REV: ck('review copy: a shut gate names no level on the map', 'level' not in ' '.join(cards).lower() and 'The gate is shut' in cards[4], cards[4])
     pg.screenshot(path='/tmp/m_map.png')
     pg.evaluate("APP.mapSelect('frost')"); print('travel button in card:', pg.locator('#wm-info [data-travel]').evaluate_all("els=>els.map(e=>e.dataset.travel)"))
-    pg.click('[data-travel="frost"]'); pg.wait_for_timeout(200); print('after travel:', pg.evaluate("WORLD.map.id"), '|', pg.inner_text('#loc-name'), '| toast:', pg.inner_text('#toast'))
-    pg.click('#b-menu'); pg.click('[data-tile="map"]'); pg.wait_for_timeout(150)
+    pg.click('[data-travel="frost"]'); pg.wait_for_timeout(200); print('after travel:', pg.evaluate("WORLD.map.id"), '|', pg.inner_text('#loc-name'), '| toast:', pg.evaluate("WORLD.lastSay()"))
+    pg.evaluate("APP.openMap()"); pg.wait_for_timeout(150)
     print('here marker on frost:', 'You are here' in pg.evaluate("document.getElementById('wm-info').innerText"), '| moss travel from frost ->', end=' ')
     pg.evaluate("APP.mapSelect('moss')"); pg.click('[data-travel="moss"]'); pg.wait_for_timeout(150); print(pg.evaluate("WORLD.map.id"))
     # gates now 3/6/9

@@ -1,3 +1,19 @@
+// the type verbs in one plain line each, as the critter's page shows them (UI rework phase 7; what each verb does is action.js)
+const PAGE_VERB = {
+  Frost: 'Stand still: ice forms around you and widens. Your first step breaks it.', Ember: 'Hold to feed the flame, let go to burn what is ahead.',
+  Tide: 'A wave goes out and drags what it touches back to you, soaked.', Moss: 'Roots hold the nearest critter where it stands, and feed you while you stay beside it.',
+  Volt: 'A line of light across three tiles, through whatever stands there.', Dusk: 'Fade from sight. The first blow out of the dark lands hard.',
+  Stone: 'A wall of stone where you face, that takes the blows meant for you.', Bloom: 'Petals open around you. You and yours heal while you stand in them.'
+};
+// the memory line: where and when a critter was kept; none for critters kept before the memory existed
+function keptLine(e) {
+  if (!e || !e.at) return '';
+  const M = typeof WORLD !== 'undefined' && WORLD.MAPS && WORLD.MAPS[e.at], where = M ? M.name : '';
+  const hour = { dawn: 'at dawn', day: 'in the daytime', dusk: 'at dusk', night: 'at night' }[e.on] || '';
+  const sky = { sun: 'in the sun', rain: 'in the rain', storm: 'in a storm', snow: 'in the snow', fog: 'in the fog', ash: 'under falling ash' }[e.w] || '';
+  if (!where) return '';
+  return 'Kept in ' + where + (hour || sky ? ', ' + [hour, sky].filter(Boolean).join(' ') : '') + '.';
+}
 class Game extends Component {
   make(seed, stage, lv) {
     const k = super.make(seed, stage);
@@ -46,21 +62,14 @@ class Game extends Component {
     keys.forEach((k) => { const r = st.days[k], e = r.end || {}, ev = r.ev || {}; lines.push([k, r.min, '+' + r.earn + '/-' + r.spend, e.rolls, e.sight, (ev.keep || 0) + '/' + (ev.species || 0), (ev.win || 0) + '/' + (ev.loss || 0), ev.evolve || 0, r.tower.runs + '/' + r.tower.best, e.lv, e.species, e.party].join(' | ')); });
     return lines.join('\n') + '\n\nRAW ' + JSON.stringify(st.days);
   }
-  titleGains(patch) {
+  titleGains(patch) {   // UI rework (Dec 2026): titles are not earned any more; Fern pays the four species milestones in person (fernMilestones in app.js). Old saves keep their `titles`. The shiny list is still kept here.
     if (!patch) return [];
     const s = Object.assign({}, this.state || {}, patch);
-    if (!Array.isArray(s.caught) || s.seen === undefined) return [];
+    if (!Array.isArray(s.caught)) return [];
     const sh = (s.shinies || []).slice();
     s.caught.forEach((e) => { if (this.isShiny(e.seed) && sh.indexOf(e.seed) === -1) sh.push(e.seed); });
-    if (sh.length !== (s.shinies || []).length) { patch.shinies = sh; s.shinies = sh; }
-    // species count as the base update will compute it, so milestones fire on the same keep
-    const seen = (s.seen || []).slice(); s.caught.forEach((e) => { const no = this.make(e.seed, 1).speciesNo; if (no <= 48 && seen.indexOf(no) === -1) seen.push(no); }); s.seen = seen;   // the bonus species (#49) never counts toward the 48
-    const have = s.titles || [], got = TITLES.filter((t) => have.indexOf(t.id) === -1 && t.of(s) >= t.goal);
-    if (!got.length) return [];
-    patch.titles = have.concat(got.map((t) => t.id));
-    const bonus = got.reduce((a, t) => a + t.essence, 0);
-    if (bonus) patch.essence = (patch.essence !== undefined ? patch.essence : (s.essence || 0)) + bonus;
-    return got;
+    if (sh.length !== (s.shinies || []).length) patch.shinies = sh;
+    return [];
   }
   titleName(s) { s = s || this.state; const t = TITLES.find((x) => x.id === s.title && (s.titles || []).indexOf(x.id) !== -1); return t ? t.name : 'Rookie'; }
   isShiny(seed) { return !!this.shinyHash(seed); }
@@ -238,7 +247,7 @@ class Game extends Component {
     const gained = this.titleGains(patch);
     this.recordStats(patch, events);
     super.update(patch, events);
-    if (gained.length && typeof APP !== 'undefined' && APP.toast) setTimeout(() => { APP.toast('New title' + (gained.length > 1 ? 's' : '') + ': ' + gained.map((t) => t.name + (t.essence ? ' (+' + t.essence + ' essence)' : '')).join(', ') + '. Wear ' + (gained.length > 1 ? 'one' : 'it') + ' from your Trainer card.'); this.sfx('level'); }, 700); if (typeof CLOUD !== 'undefined') CLOUD.changed();
+    if (typeof CLOUD !== 'undefined') CLOUD.changed();
     if (shinyReveal) { const calm = this.state.settings && this.state.settings.calm; setTimeout(() => { this.sfx('mythic'); this.buzz([30, 40, 30, 40, 30, 40, 160]); }, calm ? 50 : 900); }
   }
   starters() {
@@ -256,6 +265,8 @@ class Game extends Component {
     });
     return this._starters;
   }
+  // walker slots (full review, Dan's call taken: go): two walk with you at first, three from trainer level 3 (Meaning: more walk with you as you grow). Only adding is capped; a party already larger keeps everyone
+  walkSlots() { return this.levelInfo(this.state.xp || 0).level >= 3 ? 3 : 2; }
   partySeeds() {
     const own = new Set(this.state.caught.map((e) => e.seed));
     return (this.state.party || []).filter((s) => own.has(s)).slice(0, 3);
@@ -280,21 +291,23 @@ class Game extends Component {
     if (e2.left < c.cost) return { ok: false, why: 'rolls', cost: c.cost, left: e2.left };
     const no = this.make(k.seed, 1).speciesNo, seen = (st.seen || []).slice(), events = [{ t: 'keep' }];
     if (no <= 48 && seen.indexOf(no) === -1) { seen.push(no); events.push({ t: 'species' }); }
-    this.update({ caught: [{ seed: k.seed, stage: 1 }].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
-    this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1 };
+    const party0 = this.partySeeds(), joins = party0.length < this.walkSlots();   // full review 07, item 2: it walks with you while a walker slot is free
+    this.update({ party: joins ? party0.concat([k.seed]) : (st.party || []), caught: [Object.assign({ seed: k.seed, stage: 1, lv: Math.max(1, Math.min(MAX_LV, k.lv || 1)), xp: 0 },   // full review 07, item 2: what you keep is what came to you, at the level it came at
+       typeof APP !== 'undefined' && APP.memo ? APP.memo() : {})].concat(st.caught), seen: seen, day: e2.today, used: e2.used + c.cost, unseen: [k.seed].concat((st.unseen || []).filter((x) => x !== k.seed)).slice(0, 60), ring: events.length > 1 ? [k.seed].concat(st.ring || []).slice(0, 60) : (st.ring || []), pouch: (st.pouch || []).filter((x) => x !== k.seed), returned: (st.returned || []).filter((x) => x !== k.seed) }, events);
+    this.sfx('keep'); return { ok: true, cost: c.cost, species: events.length > 1, joined: joins };
   }
   // action mode: a defeated wild critter pays the lead critter XP (it can level up) and, for the first ACT_ESS_CAP kills each day, essence like a won wild battle
-  actKill(foeK, leadK) {
+  actKill(foeK, leadK, visit) {   // visit: a shy critter that came to you after the day's light was spent (half XP, no essence, not counted)
     const st = this.state, today = new Date().toDateString(), a = st.act && st.act.day === today ? st.act : { day: today, n: 0, tx: 0 };
     const caught = st.caught.map((e) => Object.assign({}, e)), e = caught.find((x) => x.seed === leadK.seed);
     const tx = a.tx | 0, txp = this.energy().left <= 0 && tx < ACT_TXP_CAP ? 1 : 0;   // the day's lamp spent: the first ACT_TXP_CAP kills still move the trainer, by one
     const ratio = Math.max(0.5, Math.min(1.5, (foeK.lv || 1) / Math.max(1, leadK.lv || 1)));
-    const xpGain = Math.max(1, Math.round((8 + 2 * (foeK.lv || 1) + 5 * (foeK.stage || 1)) * ACT_XP * ratio));
+    const xpGain = Math.max(1, Math.round((8 + 2 * (foeK.lv || 1) + 5 * (foeK.stage || 1)) * ACT_XP * ratio * (visit ? 0.5 : 1)));
     let lv0 = 0, lv1 = 0;
     if (e) { lv0 = lv1 = e.lv || 1; let xp = (e.xp || 0) + xpGain; while (lv1 < MAX_LV && xp >= lvNeed(lv1)) { xp -= lvNeed(lv1); lv1 += 1; } if (lv1 >= MAX_LV) xp = 0; e.lv = lv1; e.xp = xp; }
     let ess = 0;
-    if (a.n < ACT_ESS_CAP) { ess = 1 + (foeK.rarity === 'Rare' ? 1 : 0) + (foeK.rarity === 'Mythic' ? 2 : 0) + (this.beats()[leadK.element.name].indexOf(foeK.element.name) !== -1 ? 1 : 0); }
-    const patch = { caught: caught, essence: st.essence + ess, act: { day: today, n: a.n + 1, tx: tx + txp } }; if (txp) patch.xp = (st.xp || 0) + txp;
+    if (!visit && a.n < ACT_ESS_CAP) { ess = 1 + (foeK.rarity === 'Rare' ? 1 : 0) + (foeK.rarity === 'Mythic' ? 2 : 0) + (this.beats()[leadK.element.name].indexOf(foeK.element.name) !== -1 ? 1 : 0); }
+    const patch = { caught: caught, essence: st.essence + ess, act: { day: today, n: a.n + (visit ? 0 : 1), tx: tx + txp } }; if (txp) patch.xp = (st.xp || 0) + txp;
     this.update(patch);
     if (lv1 > lv0) setTimeout(() => this.sfx('level'), 150);
     return { xp: xpGain, ess: ess, txp: txp, lv: lv1 > lv0 ? lv1 : 0, capped: a.n + 1 >= ACT_ESS_CAP };
@@ -372,21 +385,36 @@ class Game extends Component {
   renderVals() {
     const v = super.renderVals();
     const enc = this.state.encounter;
-    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Trainer' }[this.state.tab] || '');
+    v.screenTitle = enc ? 'Wild critter' : ({ roll: 'Critter', dex: 'Critter Lab', badges: 'Records' }[this.state.tab] || '');
     v.closeScreen = () => APP.close();
     v.backLabel = WORLD.map ? WORLD.map.name : 'Sproutvale';
     v.showRollTools = v.showRoll && !enc;
+    v.showHeader = this.state.tab !== 'dex';   // full review 07, item 9: the book has no header and no currency chips
     if (v.c) {
       const own = this.state.caught.find((e) => e.seed === v.c.seed);
       v.c.owned = !!own;
       const lv = own ? (own.lv || 1) : 1, xp = own ? (own.xp || 0) : 0;
       v.c.lvLine = lv >= MAX_LV ? 'Level ' + lv + ' (max)' : 'Level ' + lv + ' · ' + xp + '/' + lvNeed(lv) + ' XP to level ' + (lv + 1);
-      v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100);
+      v.c.xpPct = lv >= MAX_LV ? 100 : Math.round(xp / lvNeed(lv) * 100); v.c.xpBar = true;
+      v.c.subLine = '#' + v.c.no + ' ' + v.c.speciesName + ' \u00b7 St.' + v.c.stage + ' \u00b7 Lv ' + v.c.lv;
+      v.c.sizeLine = 'Seed ' + v.c.seedLabel + ' \u00b7 ' + v.c.height + ' \u00b7 ' + v.c.weight;
+      v.c.movesHead = 'Moves \u00b7 strong vs ' + v.c.strongVs; v.c.showAbility = true;
+      // a kept critter's page in the book (UI rework phase 7): one name (the species small under it), the four moves as the wheel names them, type verb first, no turn-based numbers, and where and when it was kept
+      if (own && this.state.tab === 'dex' && !enc) {
+        const T = v.c.element.name, PAGE = (typeof PAGE_VERB !== 'undefined' && PAGE_VERB[T]) || '';
+        v.c.subLine = v.c.speciesName !== v.c.name ? v.c.speciesName : '';
+        v.c.sizeLine = v.c.height + ' \u00b7 ' + v.c.weight + (this.state.dev ? ' \u00b7 Seed ' + v.c.seedLabel : '');
+        v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
+        v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'Tap to brace for a moment, or hold to stand your ground.' }];
+        v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
+        v.c.flavor = keptLine(own);
+        v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
+      }
     }
     const pouchMode = !!this.state.pouchCard && enc === 'pouch';
     if (v.showRoll && v.c && !v.kept && !this.state.previewSeed) {
       const cost = pouchMode ? this.actKeepCost(v.c).cost : (v.c.shiny ? 0 : (KEEP_COST[v.c.rarity] || 1)), en = this.energy(), can = en.left >= cost, baseKeep = v.keep;
-      v.keepLabel = cost === 0 ? 'Keep (free, shiny!)' : (can ? 'Keep (' + cost + (cost === 1 ? ' roll)' : ' rolls)') : 'Needs ' + cost + (cost === 1 ? ' roll' : ' rolls'));
+      v.keepLabel = cost === 0 ? 'Keep (free, shiny!)' : (can ? 'Keep (' + cost + (cost === 1 ? ' light)' : ' lights)') : 'Needs ' + cost + (cost === 1 ? ' light' : ' lights'));
       v.keepDisabled = !can;
       v.keep = () => {
         if (pouchMode) { const r = this.actKeep(v.c); if (r.ok) this.setState({ reveal: 0 }); return; }
@@ -397,7 +425,7 @@ class Game extends Component {
     }
     v.showEncounterBar = v.showRoll && !!enc;
     const sl = this.sightingsLeft();
-    v.encounterNote = enc && enc !== 'kept' ? 'Found in the tall grass of ' + enc + '. ' + (this.state.encounterPaid ? 'Your free sightings are used up, so this one cost a roll.' : 'Free sighting: ' + Math.max(0, sl) + ' left today.') : '';
+    v.encounterNote = enc && enc !== 'kept' ? 'Found in the tall grass of ' + enc + '. ' + (this.state.encounterPaid ? 'Your free sightings are used up, so this one cost a light.' : 'Free sighting: ' + Math.max(0, sl) + ' left today.') : '';
     if (enc === 'kept') v.showEncounterBar = false;   // kept by staying beside it: the card shows the critter, nothing to explain
     v.leaveLabel = v.kept ? 'Back to exploring' : 'Let it go';
     v.leaveGo = v.closeScreen;

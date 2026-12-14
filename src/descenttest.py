@@ -10,7 +10,7 @@ with sync_playwright() as p:
   # the level gate in real mode, then with enough level
   pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false}), xp:0}); WORLD.enter('cinderport'); WORLD.setPos(19.9*WORLD.TS,26.4*WORLD.TS); WORLD.input.jy=1")
   for _ in range(12): pg.evaluate("WORLD.step(1/30)")
-  pg.evaluate("WORLD.input.jy=0"); pg.wait_for_timeout(300); print('level 1 at the south gate -> still on', pg.evaluate("WORLD.map.id"), '| toast:', pg.inner_text('#toast')[:90])
+  pg.evaluate("WORLD.input.jy=0"); pg.wait_for_timeout(300); print('level 1 at the south gate -> still on', pg.evaluate("WORLD.map.id"), '| toast:', pg.evaluate("WORLD.lastSay()")[:90])
   pg.evaluate("APP.game.update({xp:99999}); WORLD.enter('cinderport'); WORLD.setPos(19.9*WORLD.TS,26.4*WORLD.TS); WORLD.input.jy=1")
   for _ in range(12): pg.evaluate("WORLD.step(1/30)")
   pg.evaluate("WORLD.input.jy=0"); pg.wait_for_timeout(300); print('high level -> on', pg.evaluate("WORLD.map.id"), 'at', pg.evaluate("(()=>{const p=WORLD.pos();return [Math.round(p.x/32*10)/10,Math.round(p.y/32*10)/10]})()"))

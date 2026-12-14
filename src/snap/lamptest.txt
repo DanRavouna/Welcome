@@ -27,6 +27,6 @@ ok review copy: nothing given: essence unchanged, no title shown today, no essen
 lit: True | essence + #
 brightness above the beacon lantern: lit # vs unlit # | brighter when lit: True
 journal: ['The Lamp Tower: the great lamp is lit.']
-music in the tower: dg-lamp@# | own track: True
-after reload: gates g#:open g#:open g#:open | flags: {"cl:L#":true,"cl:L#":true,"cl:L#":true,"lampLit":true,"cl:GL":true,"litOn":"<date>","dayAt":"<date>","lv:L#":true}
+music in the tower: dg-lamp@lit | own track: True
+after reload: gates g#:open g#:open g#:open | flags: {"gates":#,"cl:L#":true,"cl:L#":true,"cl:L#":true,"lampLit":true,"cl:GL":true,"litOn":"<date>","dayAt":"<date>","lv:L#":true}
 errors: none

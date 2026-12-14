@@ -32,6 +32,10 @@ with sync_playwright() as p:
   pg.evaluate("(()=>{const p=WORLD.pos(),m=ACT.enemies[0];m.x=p.x+2;m.y=p.y+38;m.hx=m.x;m.hy=m.y;m.mode='idle';m.cd=99;m.tele=0;m.s.hp=m.s.max;m.s.burn=3;ACT.enemies.slice(1).forEach(o=>{o.x=p.x+900;o.hx=o.x})})()"); pg.wait_for_timeout(80)
   box=pg.locator('#atk').bounding_box(); pg.mouse.click(box['x']+box['width']/2, box['y']+box['height']/2-8); pg.wait_for_timeout(200)
   print('attack spawned effects:', pg.evaluate("VFX.count")>3, '| enemy was hit:', pg.evaluate("ACT.enemies[0].s.hp<ACT.enemies[0].s.max"))
+  print('the slash and the hit follow their critters:', pg.evaluate("VFX.list.filter(q=>q.k==='s'||q.k==='i').every(q=>q.anchored)"))
+  # an anchored effect keeps its offset from what made it (Dan: the slash stayed behind when the critter walked on)
+  print('anchored effects move with their anchor:', pg.evaluate("""(()=>{const a={x:100,y:100};VFX.slash('Ember','#FF7A45',110,90,0,false,a);VFX.impact('Ember','#FF7A45',120,80,false,()=>a);VFX.slash('Ember','#FF7A45',50,50,0,false);
+    a.x+=40;a.y-=8;const L=VFX.list,s=L.filter(q=>q.k==='s'),i=L.filter(q=>q.k==='i').pop();return s.some(q=>q.x===150&&q.y===82&&q.anchored)&&s.some(q=>q.x===50&&q.y===50&&!q.anchored)&&i.x===160&&i.y===72})()"""))
   pg.wait_for_timeout(1500); print('effects drain after the blow:', pg.evaluate("VFX.count")<5)
   # a blow's shake must fade even where no combat runs (a city after a duel): it once kept shaking the whole screen
   pg.evaluate("WORLD.enter('mossbrook'); WORLD.setPaused(false); VFX.shake(1,0,9)"); pg.wait_for_timeout(1200)

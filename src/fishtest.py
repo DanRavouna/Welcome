@@ -18,7 +18,7 @@ with sync_playwright() as p:
   pg.evaluate("WORLD.enter('mossbrook'); WORLD.setPos(16.5*WORLD.TS, 22.4*WORLD.TS); WORLD.step(1/60)"); pg.wait_for_timeout(60)
   print('label by pond:', pg.inner_text('#act-label'))
   s0=pg.evaluate("(APP.game.state.sight||{n:0}).n"); pg.click('#act'); pg.wait_for_timeout(300)
-  print('cast toast:', pg.inner_text('#toast'))
+  print('cast toast:', pg.evaluate("WORLD.lastSay()"))
   pg.screenshot(path='/tmp/bobber.png', clip={'x':95,'y':380,'width':200,'height':170})
   pg.wait_for_timeout(3600)
   print('encounter opened:', pg.evaluate("!document.getElementById('screen').hidden && APP.game.state.tab==='roll'"), '| caught type:', pg.evaluate("APP.game.make(APP.game.state.seed,1).element.name"), '| sightings used:', pg.evaluate("(APP.game.state.sight||{n:0}).n")-s0)

@@ -9,13 +9,13 @@ with sync_playwright() as p:
   pg.evaluate("(()=>{const o=WORLD.setPaused; WORLD.setPaused=(v)=>{ if(v) window.__pauseStack=new Error().stack.split('\\n').slice(1,4).join(' | '); return o(v); }})()")
   seeds=pg.evaluate("(()=>{const g=APP.game,o={};for(let s=1;s<400000&&!(o.Frost&&o.Ember&&o.Tide&&o.Moss&&o.Volt&&o.Dusk&&o.Stone&&o.Bloom);s+=13){const k=g.make(s,3);if(!o[k.element.name]&&k.rarity!=='Mythic')o[k.element.name]=s;}return o})()")
   def lead(seed):
-    pg.evaluate("(s)=>{APP.game.update({caught:[{seed:s,stage:3,lv:20}],party:[s],fighter:s,intro:true,hints:['party','shop','evolve','weather','zone','grass','keep','battle','online']}); WORLD.enter('moss'); WORLD.setPaused(false)}", seed); pg.wait_for_timeout(500)
+    pg.evaluate("(s)=>{APP.game.update({caught:[{seed:s,stage:3,lv:20}],party:[s],fighter:s,intro:true,hints:['party','shop','evolve','weather','zone','grass','keep','battle','online','basket']}); WORLD.enter('moss'); WORLD.setPaused(false)}", seed); pg.wait_for_timeout(500)
     for _ in range(8):
       if not pg.evaluate("!!APP.dialog"): break
       pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
     pg.evaluate("document.getElementById('starter').hidden=true; document.getElementById('title').hidden=true; WORLD.setPaused(false)"); pg.wait_for_timeout(1000)
     pg.evaluate("WORLD.npcs.forEach(n=>{n.declined=true}); ACT.clear(); WORLD.setPos(16*32,14*32); WORLD.input.jx=0; WORLD.input.jy=0; WORLD.setPaused(false)"); pg.wait_for_timeout(300)   # trainers look away: a challenge would pause the world
-    check('the world runs (nothing left it paused)', not pg.evaluate("WORLD.paused"), pg.evaluate("({dlg:!!APP.dialog, tr:WORLD.transitioning, open:['screen','menu','wmap','bk','dev','cf','dlg','starter','title','party','bag','shop','hud'].filter(id=>document.getElementById(id)&&!document.getElementById(id).hidden), toast:document.getElementById('toast').textContent.slice(0,50), stack:window.__pauseStack})"))
+    check('the world runs (nothing left it paused)', not pg.evaluate("WORLD.paused"), pg.evaluate("({dlg:!!APP.dialog, tr:WORLD.transitioning, open:['screen','menu','wmap','bk','dev','cf','dlg','starter','title','party','bag','shop','hud'].filter(id=>document.getElementById(id)&&!document.getElementById(id).hidden), toast:WORLD.lastSay().slice(0,50), stack:window.__pauseStack})"))
   def foes_at(dx, elem='Moss'):   # two wild critters placed beside the hero, standing still (Tide where a first hit must not be softened: Moss's Thick Bark takes 30% off the first hit)
     pg.evaluate("([dx,elem])=>{ACT.clear(); ACT.spawn(2,elem,false); const o=ACT.heroPos?ACT.heroPos():WORLD.pos(); ACT.enemies.forEach((m,i)=>{m.x=o.x+dx*32; m.y=o.y+(i?20:-20); m.hx=m.x; m.hy=m.y; m.mode='idle'; m.cd=99; m.tele=0; m.s.hp=m.s.max=600;});}", [dx, elem]); pg.wait_for_timeout(100)
   # ---- Frost ----
@@ -42,6 +42,8 @@ with sync_playwright() as p:
   check('a tap is a puff: it starts and ends a charge of 0', pg.evaluate("ACT.chargeable() && ACT.chargeStart() && ACT.verb().kind==='ember'") and pg.evaluate("ACT.chargeEnd()") , None)
   pg.wait_for_timeout(200); hp1=[f['hp'] for f in placed()]; puff=hp0[0]-hp1[0]
   pg.evaluate("ACT.enemies.forEach(m=>{m.cd=99})"); pg.wait_for_timeout(2600)   # cooldown
+  check('after the puff the button is back on the quick slash (full review 07, item 5)', pg.evaluate("ACT.sel")==0, pg.evaluate("ACT.sel"))
+  pg.evaluate("ACT.setSel(3)")
   check('the flame is fed while the button is held (charge rises over real time)', pg.evaluate("ACT.chargeStart()") and pg.evaluate("""()=>new Promise(res=>{const a=[];const t0=performance.now();const tick=()=>{a.push(ACT.verb()?ACT.verb().charge:null);if(performance.now()-t0<1300)setTimeout(tick,120);else res(a.every((x,i)=>x!==null&&(i===0||x>=a[i-1]))&&a[a.length-1]>=0.9)};tick()})"""))
   foes=[f['hp'] for f in placed()]; pg.evaluate("ACT.chargeEnd()"); pg.wait_for_timeout(200); hp2=[[f['hp'],f['burn']] for f in placed()]
   fed=foes[0]-hp2[0][0]

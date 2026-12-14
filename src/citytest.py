@@ -39,6 +39,6 @@ with sync_playwright() as p:
   pg.click("#dlg-choices button:has-text('Not now')"); pg.wait_for_timeout(150)
   pg.evaluate("WORLD.enter('mossbrook')"); pg.wait_for_timeout(100)
   pg.evaluate("WORLD.setPos(28.9*WORLD.TS, 9.3*WORLD.TS); WORLD.step(1/60)"); pg.wait_for_timeout(60); print('house label:', pg.inner_text('#act-label'))
-  pg.click('#act'); pg.wait_for_timeout(60); print('house toast:', pg.inner_text('#toast')[:60])
+  pg.click('#act'); pg.wait_for_timeout(60); print('house toast:', pg.evaluate("WORLD.lastSay()")[:60])
   pg.evaluate("WORLD.setPos(6.9*WORLD.TS, 10.3*WORLD.TS); WORLD.step(1/60)"); pg.wait_for_timeout(60); print('herb hut label:', pg.inner_text('#act-label'))
   print('errors:', errs or 'none'); b.close()

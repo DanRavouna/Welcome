@@ -53,7 +53,7 @@ with sync_playwright() as p:
   if REV:   # the seat again: warm, nothing more
     pg.evaluate("(()=>{const o=WORLD.objects.find(x=>x.id==='seat');WORLD.setPos((o.x+0.5)*WORLD.TS,(o.y+0.6)*WORLD.TS)})()"); pg.evaluate("[0,1,2,3].forEach(()=>WORLD.step(1/30))"); pg.wait_for_timeout(2900)
     check('review copy: sitting again opens nothing', not pg.evaluate("!!APP.dialog"))
-    pg.click('#act'); pg.wait_for_timeout(300); print('second visit:', pg.inner_text('#toast')); finish()
+    pg.click('#act'); pg.wait_for_timeout(300); print('second visit:', pg.evaluate("WORLD.lastSay()")); finish()
   else:
     at_crown(); pg.click('#act'); pg.wait_for_timeout(300); print('second visit:', pg.evaluate("APP.dialog&&APP.dialog.lines[0]")); finish()
   print('copies kept:', pg.evaluate("APP.game.state.caught.filter(e=>e.seed===SECRET_SEED).length"))

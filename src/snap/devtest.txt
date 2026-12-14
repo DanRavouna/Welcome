@@ -11,7 +11,7 @@ trainer sees you, "No trainer challenges" ON: False
 teleport buttons: 41 maps | failed: none
 Level 20 -> 20
 Level 5 afterwards keeps it (never lowers): 20
-after every shortcut: {'clues': 4, 'arch': True, 'rubble': True, 'lampdoor': True, 'lit': True, 'keeper': True, 'maren': True, 'veil': True, 'wick': True, 'forge': True, 'cores': True, 'hale': True, 'forgeLit': True, 'slag': True}
+after every shortcut: {'clues': 4, 'arch': True, 'rubble': True, 'lampdoor': True, 'lit': True, 'keeper': True, 'maren': True, 'veil': True, 'wick': False, 'forge': True, 'cores': True, 'hale': True, 'forgeLit': True, 'slag': True}
 tower gates all open: g1:open g2:open g3:open | arch rubble objects left: 0
 after Reset the adventure: {'clues': 0, 'arch': False, 'rubble': False, 'lampdoor': False, 'lit': False, 'keeper': False, 'maren': False, 'veil': False, 'wick': False, 'forge': False, 'cores': False, 'hale': False, 'forgeLit': False, 'slag': False}
 after Hide developer tools: dev False | panel closed: True | tile shown: False
