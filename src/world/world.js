@@ -1361,6 +1361,12 @@ const WORLD = (() => {
         const g = fx.grow, tx = g.x * TS - cx, ty = g.y * TS - cy - 16; ctx.save();
         g.parts.forEach((q) => { const k = Math.max(0, Math.min(1, (g.t - q.w) / 0.55)); if (k >= 1) return; const r = q.d * (1 - k * k), px = snp(tx + Math.cos(q.a) * r), py = snp(ty + Math.sin(q.a) * r * 0.75); ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, g.t * 4); ctx.fillStyle = g.col; ctx.fillRect(px - 2, py - 2, 4, 4); ctx.fillStyle = '#FFF6D8'; ctx.fillRect(px - 1, py - 1, 2, 2); });
         ctx.restore(); } });
+      if (fx && fx.motes) list.push({ y: Math.max(fx.motes.y0, fx.motes.y1) * TS + 4, fn: () => {   /* menu review 07, item 15: Mom's parcel opens into motes that come to you */
+        const m = fx.motes; ctx.save();
+        m.parts.forEach((q) => { const k = Math.max(0, Math.min(1, (m.t - q.w) / 1.1)); if (k <= 0 || k >= 1) return; const e = k * k * (3 - 2 * k), rise = Math.sin(Math.min(1, k * 1.6) * Math.PI) * q.h;
+          const px = snp(m.x0 * TS - cx + (m.x1 - m.x0) * TS * e + Math.cos(q.a) * 6 * (1 - e)), py = snp(m.y0 * TS - cy - 10 + (m.y1 - m.y0) * TS * e - rise);
+          ctx.globalAlpha = Math.min(1, k * 5, (1 - k) * 5); ctx.fillStyle = m.col; ctx.fillRect(px - 2, py - 2, 4, 4); ctx.fillStyle = '#FFF6D8'; ctx.fillRect(px - 1, py - 1, 2, 2); });
+        ctx.restore(); } });
       if (fx && fx.succ) list.push({ y: fx.succ.y * TS, fn: () => drawFigure(fx.succ, cx, cy) });   /* full review item 13: the successor */
       if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
     list.sort((a, b) => a.y - b.y);

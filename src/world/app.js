@@ -1053,7 +1053,7 @@ const APP = (() => {
       }
     }
     succFx(M, P, out);
-    { const gr = growTick(P); if (gr) out.grow = gr; }
+    { const gr = growTick(P); if (gr) out.grow = gr; const pm = parcelTick(P); if (pm) out.motes = pm; }
     return out;
   }
   // the successor (full review item 13, Dan: go; Meaning: your light is used by someone who has not arrived yet, which is what every keeper did for you): after the lamp, on a day you lit the window,
@@ -1126,7 +1126,7 @@ const APP = (() => {
     const st = game.state, p = game.partySeeds(), sl = st.caught.filter((c) => p.indexOf(c.seed) === -1); if (!sl.length) return null;
     const e = sl[sl.length - 1], key = e.seed + ':' + e.stage; if (!BASKET_IMG[key]) { const im = new Image(); im.src = PIX.sprite(game.make(e.seed, e.stage), 'big'); BASKET_IMG[key] = im; } return BASKET_IMG[key];
   }
-  function objState(o) { if (o.kind === 'homeshelf') { o.hidden = !game || sealCount() < 4; return { full: shelfReady() }; } const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') return { img: basketImg(), sleep: true }; if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags['chest:' + o.id] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
+  function objState(o) { if (o.kind === 'homeshelf') { o.hidden = !game || sealCount() < 4; return { full: shelfReady() }; } const a = advOf(); if (o.id === 'names') return { n: game.ladderStep() }; /* the rail: one mark per step climbed */ if (o.kind === 'postlamp') return lampState(o); if (o.kind === 'gatelamp') return gateLampState(o); if (o.kind === 'gbed') return bedState(o); if (o.kind === 'gbrazier') return brazierState(o); if (o.kind === 'callamp') return callampState(o); if (o.kind === 'chamberlamp') return chamberlampState(o); if (o.kind === 'sprouts') return { stage: sealCount() }; if (o.kind === 'windowlamp') return windowlampState(o); if (o.kind === 'seat') return seatState(o); if (o.kind === 'statue') return { lit: ADV.TYPES.indexOf(o.type) < seatLit }; /* the statues' braziers come up one by one while someone sits in the ninth seat (package W draws it) */ if (o.kind === 'brazier' && o.id.length === 3 && o.id.indexOf('fr') === 0 && o.id < 'fr6') return { cold: !a.flags.forgeLit }; /* the Forge's braziers fr0..fr5 are cold until the furnace is lit; the two by the door stay lit (package W draws the coals) */ if (o.kind === 'growthpost') return { n: 1 + sealCount() }; if (o.kind === 'momgift') { o.hidden = !giftReady(); return { full: !o.hidden }; } if (o.kind === 'starter') return { img: starterImg(o.seed) }; if (o.kind === 'critterbasket') return { img: basketImg(), sleep: true }; if (o.kind === 'harborlamp') return { lit: gateLampWant() === 1 };   /* left on by day and night like the west gate's lamp; out from the fourth fire until the great lamp (gates review 07, point 10) */ if (o.kind === 'hearth') return { logs: 1 + (Math.floor(Date.now() / 86400000) % 3) }; if (o.kind === 'moored') { const t = timeOfDay(); return { lit: t === 'night' || t === 'dusk' }; } if (o.kind === 'camp') { const t = timeOfDay(); return { dark: t === 'night' || t === 'dusk' }; } if (o.id === 'beacon-door') return { open: true, glow: a.flags.lampLit ? 4 : 2, lit: !!a.flags.lampLit }; if (o.kind === 'plaque') return { open: !!a.open.arch, glow: o.id === 'arch' ? a.clues.length : 0 }; if (o.kind === 'chest') return { open: !!a.flags[chestKey(o)] }; if (o.order !== undefined) return { lit: (a.flags.rite || []).indexOf(o.order) !== -1 }; if (o.kind === 'lever') return { on: !!a.flags['lv:' + o.id] }; if (o.kind === 'greatlamp') return { lit: !!a.flags.lampLit }; if (o.kind === 'socket') return { on: !!a.flags['sock:' + o.core] }; if (o.kind === 'furnace') return { lit: !!a.flags.forgeLit }; return {}; }
   function gainClue(c) {
     if (advOf().clues.indexOf(c.id) !== -1) return;
     advSave((a) => { a.clues.push(c.id); }); game.sfx('claim');
@@ -1147,12 +1147,22 @@ const APP = (() => {
     if (a.clues.length < ADV.CLUES.length) { const ruin = ADV.CLUES.find((c) => c.id === 'ruin'); showDialog('The old arch', SAY.archCold, null, () => gainClue(ruin)); return; }   // looking at the carvings is the first clue
     showDialog('The old arch', SAY.archOpen, null, () => { advSave((x) => { x.open.arch = true; }); game.sfx('claim'); setTimeout(() => { game.sfx('claim'); WORLD.go('dg-arch'); }, 200); });
   }
+  // the dungeons reuse the ids chest1/chest2: the Arch keeps the old key (old saves read the same), the Lamp's and the Forge's chests get their own
+  function chestKey(o) { const m = WORLD.map ? WORLD.map.id : ''; return 'chest:' + (/^chest\d$/.test(o.id) && m.indexOf('dg-') === 0 && m !== 'dg-arch' ? m + ':' : '') + o.id; }
   function chestUse(o) {
-    const key = 'chest:' + o.id; if (advOf().flags[key]) { toast('The chest is empty.'); return; }
+    const key = chestKey(o); if (advOf().flags[key]) { toast('The chest is empty.'); return; }
     const r = o.reward || {}, bag = Object.assign({}, game.state.bag), parts = [];
     Object.keys(r).forEach((k) => { if (k === 'ticket') return; if (k === 'essence') parts.push(r[k] + ' essence'); else { bag[k] = (bag[k] | 0) + r[k]; parts.push(r[k] + ' ' + ({ potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', ticket: 'Spare Wick', lure: 'Tide Lure' }[k] || k) + (r[k] > 1 ? 's' : '')); } });
     advSave((a) => { a.flags[key] = true; }); game.update({ bag: bag, essence: (game.state.essence || 0) + (r.essence | 0) }); game.sfx('claim');
-    toast('You open the chest: ' + parts.join(' and ') + '!');
+    toast(chestLine(o.text, r));
+  }
+  // menu review 07, item 15: the chest reads its own line, then what is inside; never what it is worth, never an exclamation
+  function chestLine(text, r) {
+    const N = { potion: 'Potion', super: 'Super Potion', charm: 'Rare Charm', lure: 'Tide Lure', herb: 'Herb', ward: 'Ward', whet: 'Whetstone' }, W = ['', 'a', 'two', 'three', 'four'];
+    const items = Object.keys(r).filter((k) => k !== 'ticket' && k !== 'essence' && r[k] > 0).map((k) => (r[k] === 1 ? W[1] : (W[r[k]] || r[k])) + ' ' + (N[k] || k) + (r[k] > 1 ? 's' : ''));
+    if (r.essence) items.push('a little essence');
+    const what = items.length > 1 ? items.slice(0, -1).join(', ') + ' and ' + items[items.length - 1] : (items[0] || 'nothing');
+    return (text ? text.replace(/\s*$/, '') + ' ' : '') + 'Inside, ' + what + '.';
   }
   // the rite: light the fire bowl, the lamp and the hull's lantern in that order (the camp rhyme); a wrong order puts them all out again (nothing is lost)
   function riteUse(o) {
@@ -1352,7 +1362,20 @@ const APP = (() => {
   // Mom's table (UI rework, Dan Dec 2026): each morning until the fourth fire something waits on Home's table, unasked: 6 essence. From the fourth fire the table is simply empty.
   const MOM_GIFT = 6;
   const giftReady = () => !!game && sealCount() < 4 && advOf().flags.giftDay !== today();
-  function giftUse() { if (!giftReady()) return; game.update({ essence: (game.state.essence || 0) + MOM_GIFT }); advSave((a) => { a.flags.giftDay = today(); }); game.sfx('claim'); }
+  // menu review 07, item 15: Mom's parcel opens into a few motes that come to you (what she left is not counted out)
+  let parcelFx = null;
+  function giftUse() {
+    if (!giftReady()) return; game.update({ essence: (game.state.essence || 0) + MOM_GIFT }); advSave((a) => { a.flags.giftDay = today(); }); game.sfx('claim');
+    if (game.state.settings && game.state.settings.calm) return;
+    const o = (WORLD.map.objects || []).find((x) => x.kind === 'momgift'), parts = [];
+    for (let i = 0; i < 7; i++) parts.push({ w: i * 0.09, a: i * 2.4, h: 6 + (i * 5) % 9 });
+    if (o) parcelFx = { x: o.x + 0.5, y: o.y + 0.5, t0: performance.now(), map: WORLD.map.id, parts: parts };
+  }
+  function parcelTick(P) {
+    if (!parcelFx) return null; const t = (performance.now() - parcelFx.t0) / 1000;
+    if (t > 1.6 || WORLD.map.id !== parcelFx.map) { parcelFx = null; return null; }
+    return { x0: parcelFx.x, y0: parcelFx.y, x1: P.x / 32, y1: P.y / 32, t: t, parts: parcelFx.parts, col: '#C9A8FF' };
+  }
   function objectUse(o) {
     if (o.kind === 'momgift') { giftUse(); return; }
     if (o.kind === 'homeshelf') { shelfUse(); return; }
