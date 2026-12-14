@@ -63,11 +63,18 @@ with Game(init=SRC) as g:
     g.js("window.__msgArrive('com.instagram.android/b', 'Hello?')"); g.wait(800)
     check('while the calendar is open, a new message waits in the badge', D(g)['holo'] == 'calendar' and M(g)['badge'] == 1, (D(g), M(g)))
     g.pg.click('#clock', force=True); g.wait(1800)
+    # CLEAR ALL: every chat marked read at once, the badge goes, the window closes
+    g.js("(() => { const c = window.__msgState.chats['com.facebook.orca/c']; c.messages.push({ t: Date.now(), from: c.title, text: 'Still there?', me: false }); c.unread = 1; })()")   # (quietly: no drawing in)
+    g.js("document.getElementById('msgBadge').click()"); g.wait(1800)
+    check('the inbox has CLEAR ALL while there are chats', not g.js("document.getElementById('msgClear').hidden") and M(g)['badge'] == 2, M(g))
+    g.js("document.getElementById('msgClear').click()"); g.wait(2600)
+    check('CLEAR ALL: both chats are read, no badge, the window closes', not M(g)['shown'] and M(g)['holo'] is None
+          and all(i in g.js('window.__msgState.seen') for i in ['com.facebook.orca/c', 'com.instagram.android/b']), (M(g), g.js('window.__msgState.seen')))
     # the search bar types with the same keyboard
     g.pg.click('#searchInput'); g.wait(400)
     check('the search bar: the same keyboard, GO', g.js("document.querySelector('#kbd [data-k=go]').textContent") == 'GO')
     key(g, 'x'); key(g, 'y')
-    check('...typing into the search bar', g.js("document.getElementById('searchInput').value") == 'xy')
+    check('...typing into the search bar', g.js("document.getElementById('searchInput').value") == 'xy', g.js("[document.getElementById('searchInput').value, document.getElementById('msgReply').value, document.getElementById('calQ').value, document.getElementById('calTitle').value]"))
     key(g, 'hide'); g.js("document.getElementById('cfgBtn').click()"); g.wait(600)
     check('Settings has the messages card, on', 'MESSAGES' in g.js("document.getElementById('cfgList').innerText") and 'On.' in g.js("document.getElementById('cfgList').innerText"))
 with Game(init='window.__msgNoAccess = true;\n' + SRC) as g:

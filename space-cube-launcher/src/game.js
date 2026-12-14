@@ -4572,6 +4572,7 @@
     const unread = chats.filter(c => c.unread > 0).length;
     document.getElementById('msgNew').textContent = unread ? unread + ' NEW' : '';
     if (!chats.length) box.appendChild(calEl('p', 'calMsg', 'No new messages.'));
+    document.getElementById('msgClear').hidden = !chats.length;
     chats.slice(0, 30).forEach(c => {
       const r = calEl('button', 'msgRow'); r.dataset.id = c.id;
       const a = msgApp(c.app), from = calEl('div', 'msgFrom', (a.name || '').toUpperCase()); from.style.color = msgColor(a.color);
@@ -4587,6 +4588,11 @@
     if (holo) { holoNext = go; closeWindow(); } else go();
   }
   msgBadgeEl.addEventListener('click', e => { e.stopPropagation(); if (holo === 'messages') { closeHolo(); return; } msgOpenWindow(() => { msgFillInbox(); return true; }); });
+  // CLEAR ALL (Dan, 2026-12-14): every chat in the list is marked read, through the same msgSeen as opening one, and the window closes
+  document.getElementById('msgClear').addEventListener('click', () => {
+    const src = msgSrc(); (msgCall('msgChats') || []).forEach(c => { try { src && src.msgSeen && src.msgSeen(c.id); } catch (e) {} });
+    msgBadge(); closeHolo();
+  });
   document.getElementById('msgList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) msgFillChat(b.dataset.id); });
   document.getElementById('msgSend').addEventListener('click', () => {
     const inp = document.getElementById('msgReply'), text = inp.value.trim(); if (!text) { inp.focus(); return; }
@@ -5024,7 +5030,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-10 · 82';
+    tag.textContent = 'SCREEN 2026-12-14 · 83';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
