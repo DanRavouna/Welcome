@@ -206,7 +206,7 @@ const APP = (() => {
     else if (ZONE_NAMES[id]) {
       const L = LEADERS.find((x) => x.zone === id), open = test || gateLit(id) || vis.indexOf(id) !== -1;   // a zone is reached by map once its gate is lit, or once you have walked there
       const found = ZONE_TYPES[id].reduce((n, t) => { const ti = ZTYPES.indexOf(t); return n + seen.filter((no) => Math.floor((no - 1) / 6) === ti).length; }, 0);
-      c.name = ZONE_NAMES[id]; c.lines = [found + '/12 species found', L.name + (seals.indexOf(L.id) !== -1 ? '\u2019s fire: kept' : '\u2019s fire: not yet kept')];
+      c.name = ZONE_NAMES[id]; c.lines = [L.name + (seals.indexOf(L.id) !== -1 ? '\u2019s fire: kept' : '\u2019s fire: not yet kept')];
       if (open) c.travel = true; else c.status = 'The gate is shut';
     } else if (CITY[id]) {
       const v = test || vis.indexOf(id) !== -1;
@@ -294,7 +294,7 @@ const APP = (() => {
       if (n.id === here) { c.beginPath(); c.moveTo(x, y - r - 3); c.lineTo(x - 7, y - r - 14); c.lineTo(x + 7, y - r - 14); c.closePath(); c.fillStyle = '#FFD233'; c.lineWidth = 2.5; c.strokeStyle = '#7A4A00'; c.stroke(); c.fill(); }
     });
     const tot = info.nodes.filter((n) => !n.secret).length, got = info.nodes.filter((n) => n.state === 'lit' && !n.secret).length;
-    $('wm-count').textContent = 'Explored ' + got + ' of ' + tot + ' places. Tap a place to see it and travel.';
+    { const wc = $('wm-count'); wc.textContent = ''; wc.hidden = true; }   /* menu review 07, item 17: the walked roads say how far you have come; no count, no instruction */
     cv.setAttribute('aria-label', 'World map. ' + $('wm-count').textContent);
     cv._nodes = info.nodes.filter((n) => n.state !== 'hidden');
   }
@@ -518,7 +518,7 @@ const APP = (() => {
   }
   function chooseStarter(s) {
     const k = game.make(s, 1);
-    game.update({ caught: [Object.assign({ seed: s, stage: 1 }, keptMemo())], party: [s], fighter: s, intro: true, seen: [k.speciesNo] }, [{ t: 'keep' }, { t: 'species' }]);
+    game.update({ caught: [Object.assign({ seed: s, stage: 1, first: 1 }, keptMemo())], party: [s], fighter: s, intro: true, seen: [k.speciesNo] }, [{ t: 'keep' }, { t: 'species' }]);
     game.sfx('claim');
     $('starter').hidden = true; { const T = WORLD.MAPS.town; T.objects = (T.objects || []).filter((o) => o.kind !== 'starter'); }
     fernHome();
@@ -677,7 +677,7 @@ const APP = (() => {
       Object.assign({ id: 'fern', name: 'Professor Fern', x: 37, y: 11, kind: 'request', pal: { h: '#E8E8F0', y: '#F4F7FB', Y: '#C9D3E6', p: '#4A5878' } }, game && game.state && !game.state.intro ? { x: 7, y: 13, dir: 'up' } : {}, {
         need: 'species5', reward: 10,
         ask: ['Ah, a new trainer. I am Professor Fern. I study critters here at the Lab.', 'Five kinds, and I will have a page to write.'],
-        progress: (g) => 'The page has ' + (g.state.seen || []).length + ' on it so far.',
+        progress: (g) => 'The page is filling up.',   /* menu review 07, item 17: Fern does not count */
         thanks: ['Five already. I will start the page tonight.'],
         after: ['The pages are filling up.'] }),
       { id: 'pip', name: 'Pip', x: 25, y: 14, kind: 'talk', pal: { h: '#8A5A34', y: '#7CD957', Y: '#4FA83A' },

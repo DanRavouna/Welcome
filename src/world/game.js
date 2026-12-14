@@ -6,8 +6,9 @@ const PAGE_VERB = {
   Stone: 'A wall of stone where you face, that takes the blows meant for you.', Bloom: 'Petals open around you. You and yours heal while you stand in them.'
 };
 // the memory line: where and when a critter was kept; none for critters kept before the memory existed
-function keptLine(e) {
+function keptLine(e, first) {
   if (!e || !e.at) return '';
+  if (e.first || (first && e.at === 'town')) return 'Met at your door.';   /* menu review 07, item 17: the starter (older saves: the first kept, kept by Home's door) */
   const M = typeof WORLD !== 'undefined' && WORLD.MAPS && WORLD.MAPS[e.at], where = M ? M.name : '';
   const hour = { dawn: 'at dawn', day: 'in the daytime', dusk: 'at dusk', night: 'at night' }[e.on] || '';
   const sky = { sun: 'in the sun', rain: 'in the rain', storm: 'in a storm', snow: 'in the snow', fog: 'in the fog', ash: 'under falling ash' }[e.w] || '';
@@ -405,9 +406,9 @@ class Game extends Component {
         v.c.subLine = v.c.speciesName !== v.c.name ? v.c.speciesName : '';
         v.c.sizeLine = v.c.height + ' \u00b7 ' + v.c.weight + (this.state.dev ? ' \u00b7 Seed ' + v.c.seedLabel : '');
         v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
-        v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'Tap to brace for a moment, or hold to stand your ground.' }];
+        v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'A quick brace, or hold it to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
-        v.c.flavor = keptLine(own);
+        v.c.flavor = keptLine(own, this.state.caught[0] === own);
         v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
