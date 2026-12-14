@@ -342,7 +342,7 @@ class Game extends Component {
         patch.npc = npc;
         if (tr.ladder) {   // the Arena ladder: the step climbed; the top step keeps Kindlemane for whoever climbs it
           const ar = Object.assign({ step: 0, day: '' }, this.state.arena); if (tr.ladder === ar.step + 1) ar.day = new Date().toDateString(); ar.step = Math.max(ar.step, tr.ladder); patch.arena = ar;   // the day is stamped on a WON ladder fight (a lost one can be tried again today)
-          if (tr.ladder >= 5 && !(patch.caught || this.state.caught).some((e) => e.seed === SECRET4_SEED)) { patch.caught = (patch.caught || this.state.caught).concat([{ seed: SECRET4_SEED, stage: 3, lv: SECRETS[SECRET4_SEED].lv }]); patch.kindled = true; }
+          if (tr.ladder >= 5 && !(patch.caught || this.state.caught).some((e) => e.seed === SECRET4_SEED)) { patch.caught = [{ seed: SECRET4_SEED, stage: 3, lv: SECRETS[SECRET4_SEED].lv }].concat(patch.caught || this.state.caught);   /* newest first, like every keep */ patch.kindled = true; }
         }
         nb.log.push({ text: tr.name + ': "' + tr.winLine + '"' });
       }
@@ -408,7 +408,7 @@ class Game extends Component {
         v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
         v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'A quick brace, or hold it to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
-        v.c.flavor = keptLine(own, this.state.caught[this.state.caught.length - 1] === own);
+        v.c.flavor = [keptLine(own, this.state.caught[this.state.caught.length - 1] === own)].concat(typeof APP !== 'undefined' && APP.memLines ? APP.memLines(own) : []).filter(Boolean).join('\n');
         v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }

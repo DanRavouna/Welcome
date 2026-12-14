@@ -631,7 +631,7 @@ button:focus-visible,#stick:focus-visible{outline:3px solid var(--focus,#1F5FBF)
             </div>
           </div>
 
-          <p style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #E6ECF7">{{c.flavor}}</p>
+          <p style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #E6ECF7; white-space: pre-line">{{c.flavor}}</p>
         </div>
       </sc-if>
 
@@ -3927,7 +3927,7 @@ const WORLD = (() => {
         const gr = ctx.createRadialGradient(x + 14, y + 10, 2, x + 14, y + 10, 38); gr.addColorStop(0, 'rgba(255,214,120,' + (0.6 * k).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 28, y - 30, 84, 80); ctx.fillStyle = '#FFD86B'; ctx.fillRect(x, y, 28, 20); } }
       // menu review 07, item 20: the fires you were trusted with, seen together over your own door (placeholder marks until Dan draws them): dark until kept, each in its own colour once kept
       if (M.id === 'town' && opts.homeFires) { const hp = M.places.find((q) => q.id === 'home'); if (hp && hp.door) { const kept = opts.homeFires() || [], dx = snap(hp.door[0] * TS + 32 - cx), dy = snap(hp.door[1] * TS - 9 - cy);
-        [['wren', '#4FB06D'], ['glacia', '#8FD8EA'], ['blaze', '#FF7A45'], ['coral', '#F27BB5']].forEach(([id, c], i) => { const x0 = dx - 21 + i * 11, on = kept.indexOf(id) !== -1;
+        [['wren', '#4FB06D'], ['glacia', '#8FD8EA'], ['blaze', '#FF7A45'], ['coral', '#3E8EF7']].forEach(([id, c], i) => { const x0 = dx - 21 + i * 11, on = kept.indexOf(id) !== -1;
           ctx.fillStyle = 'rgba(42,30,20,0.55)'; ctx.fillRect(x0 - 1, dy - 1, 8, 8);
           PXW.mark((a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); }, id, x0, dy, on ? c : 'rgba(150,130,110,0.55)');
           if (on) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x0, dy, 6, 1); } }); } }
@@ -6938,7 +6938,7 @@ class Game extends Component {
         patch.npc = npc;
         if (tr.ladder) {   // the Arena ladder: the step climbed; the top step keeps Kindlemane for whoever climbs it
           const ar = Object.assign({ step: 0, day: '' }, this.state.arena); if (tr.ladder === ar.step + 1) ar.day = new Date().toDateString(); ar.step = Math.max(ar.step, tr.ladder); patch.arena = ar;   // the day is stamped on a WON ladder fight (a lost one can be tried again today)
-          if (tr.ladder >= 5 && !(patch.caught || this.state.caught).some((e) => e.seed === SECRET4_SEED)) { patch.caught = (patch.caught || this.state.caught).concat([{ seed: SECRET4_SEED, stage: 3, lv: SECRETS[SECRET4_SEED].lv }]); patch.kindled = true; }
+          if (tr.ladder >= 5 && !(patch.caught || this.state.caught).some((e) => e.seed === SECRET4_SEED)) { patch.caught = [{ seed: SECRET4_SEED, stage: 3, lv: SECRETS[SECRET4_SEED].lv }].concat(patch.caught || this.state.caught);   /* newest first, like every keep */ patch.kindled = true; }
         }
         nb.log.push({ text: tr.name + ': "' + tr.winLine + '"' });
       }
@@ -7004,7 +7004,7 @@ class Game extends Component {
         v.c.movesHead = 'Moves'; v.c.showAbility = false;   // the ability is all battle numbers: it stays off the page
         v.c.kit = [{ name: (typeof ACT !== 'undefined' && ACT.verbName(T)) || v.c.kit[3].name, sub: PAGE }, { name: 'Quick', sub: 'A fast slash.' }, { name: 'Heavy', sub: 'Hold, then let go: a slow slash that lands harder.' }, { name: 'Guard', sub: 'A quick brace, or hold it to stand your ground.' }];
         v.c.stats = v.c.stats.map((q) => Object.assign({}, q, { value: '' }));
-        v.c.flavor = keptLine(own, this.state.caught[this.state.caught.length - 1] === own);
+        v.c.flavor = [keptLine(own, this.state.caught[this.state.caught.length - 1] === own)].concat(typeof APP !== 'undefined' && APP.memLines ? APP.memLines(own) : []).filter(Boolean).join('\n');
         v.c.lvLine = 'Level ' + lv; v.c.xpBar = false;   // full review 07, item 9: its level, small; no XP counter on a kept critter's page
       }
     }
@@ -8302,7 +8302,7 @@ const APP = (() => {
   // the last act (Meaning: you no longer need it kept for you): the great lamp takes after the longest stay of the game; nothing is given, one line, the beam, silence, then the lit arrangement (package S)
   let hushUntil = 0;
   function greatLampLit() {
-    advSave((a) => { a.flags.lampLit = true; a.flags['cl:GL'] = true; a.flags.litOn = today(); a.flags.dayAt = today(); });   // litOn: the title "The lamp was lit" appears the next morning; dayAt: tomorrow's first load begins at Home
+    advSave((a) => { a.flags.lampLit = true; a.flags['cl:GL'] = true; a.flags.litOn = today(); a.flags.dayAt = today(); }); remember('lamp');   // litOn: the title "The lamp was lit" appears the next morning; dayAt: tomorrow's first load begins at Home
     WORLD.gust(); hushUntil = performance.now() + 2400; if (typeof MUSIC !== 'undefined') MUSIC.play(null); game.sfx('light');   // silence, `light`, then `dg-lamp@lit` from musicTrack: package S
     setTimeout(() => { if (!dlg) showDialog('The great lamp', SAY.greatLamp); }, 700);
   }
@@ -8335,7 +8335,18 @@ const APP = (() => {
     // the seal (Meaning: the fire you tended is the seal; the leader lets go): granted here, the moment the trial is kept, never by a knockout count
     const npc = Object.assign({ done: [], beaten: {}, cleared: [], seals: [] }, game.state.npc);
     if ((npc.seals || []).indexOf(id) === -1) { npc.seals = (npc.seals || []).concat([id]); game.update({ npc: npc }, [{ t: 'leader' }]); }
+    remember('fire:' + id);
   }
+  // menu review 07, item 21: a page remembers more than the first day. Whoever walks with you when a fire is kept, or when the great lamp is lit, keeps one more line
+  // (a new optional field, mem: a list of keys, empty by default; the kept line plus at most two of these: three lines at most, in Fern's voice)
+  const MEM_SAY = { 'fire:wren': 'Was with you at Wren\u2019s beds.', 'fire:glacia': 'Was with you on Glacia\u2019s ice.', 'fire:blaze': 'Was with you when Blaze\u2019s fire was kept.', 'fire:coral': 'Was with you when Coral\u2019s fire was kept.', lamp: 'Was there when the great lamp was lit.' };
+  function remember(key) {
+    const p = game.partySeeds(); if (!p.length || !MEM_SAY[key]) return;
+    let changed = false;
+    const caught = game.state.caught.map((e) => { const m = Array.isArray(e.mem) ? e.mem : []; if (p.indexOf(e.seed) === -1 || m.indexOf(key) !== -1 || m.length >= 2) return e; changed = true; return Object.assign({}, e, { mem: m.concat([key]) }); });
+    if (changed) game.update({ caught: caught });
+  }
+  const memLines = (e) => (e && Array.isArray(e.mem) ? e.mem.map((k) => MEM_SAY[k]).filter(Boolean).slice(0, 2) : []);
   // ---- Glacia's Gym: the trial of stillness. Ice forms on the water around you only while you stand still; what you leave behind melts when you move on; the plate under you never melts. ----
   const STILL_S = 1.2; let iceCells = [], stillT = 0, stillStamp = 0;   // 1.2 s of standing still before the ice takes (review copy; 1.6 if Dan's thumb says it still stutters). APP.stillK() is the forming ratio for the drawing.
   setInterval(() => {
@@ -9163,7 +9174,7 @@ const APP = (() => {
     if (dawnTitle) showTitle(() => {}, { dark: true });
     CLOUD.init({ onStatus: cloudStatus, onAccount: cloudStatus, onConflict: showConflict, onAdopt: () => { window.__saveFrozen = true; try { sessionStorage.setItem('critter-roll:adopted', '1'); } catch (e) {} location.reload(); } });
   }
-  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
+  return { build: 'review', words: () => { const t = (o) => { const r = {}; Object.keys(o).forEach((k) => { r[k] = [].concat(...o[k].map((x) => (Array.isArray(x) ? x.filter((y) => typeof y !== 'number') : (typeof x === 'string' ? [x] : [])))).flat(); }); return r; }; return { scaffold: t(SCAFFOLD), letgo: t(LETGO), say: SAY, lit: LIT_LINES, watch: WATCH_LINES }; }, homeLitNow: homeLitNow, growStart: growStart, memLines, remember, pageFrom: () => pageFrom, pageBack, pageClosed, nextWalker, saveScroll, growing: () => (growing ? { seed: growing.seed, t: growing.t } : null), keptDark: keptDark, objState: objState, watchOpen: watchOpen, placeRivals: placeRivals, tending: () => tending, carry: () => carry, stillT: () => stillT, stillK: () => Math.min(1, stillT / STILL_S), STILL_S: STILL_S, BURN_S: BURN_S, burn: () => Object.assign({}, burn), coral: () => JSON.parse(JSON.stringify(coral)), coralSeq: CORAL_SEQ, ice: () => iceCells.slice(), lampLevels: () => Object.assign({}, lampK), layoutInfo, mapSelect, placeCard, towerFloorStart, weatherAt, start, schedule, close, open: openScreen, encounter, chooseStarter, hint, openPanel, closePanel, buy, useItem, setParty, openMenu, closeMenu, talk, advance, startTrainer, openMap, closeMap, travel, journal, shopTalk, memo: keptMemo, gateFx, gateLit, openBackup, exportCode, readCode, timeOfDay, get dialog() { return dlg; }, get game() { return game; }, toast };
 })();
 window.addEventListener('DOMContentLoaded', APP.start);
 
