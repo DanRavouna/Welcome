@@ -44,7 +44,7 @@ with sync_playwright() as p:
   furn(); print('lit and owned:', pg.evaluate("WORLD.lastSay()")[:60])
   pg.evaluate("APP.game.update({caught:APP.game.state.caught.filter(e=>e.seed!==SECRET3_SEED)})"); furn(); n=pg.evaluate("APP.dialog.lines.length"); finish(); pg.wait_for_timeout(1500)
   print('lit earlier, no Slagback: dialogue',n,'| now:',has())
-  pg.evaluate("APP.close&&APP.close(); APP.game.setState({selected:null,dexView:'species'}); APP.open('dex')"); pg.wait_for_timeout(400); t=pg.inner_text('#screen'); pg.evaluate("APP.close()")
+  pg.evaluate("APP.close&&APP.close(); window.__m0=WORLD.map.id; WORLD.enter('in-lab'); APP.game.setState({selected:null,dexView:'species'}); APP.open('dex')"); pg.wait_for_timeout(400); t=pg.inner_text('#screen'); pg.evaluate("APP.close(); WORLD.enter(window.__m0)")
   print('Dex:', [l for l in t.split('\n') if 'Bonus species' in l or 'Slagback' in l or l.startswith('#051')])
   print('seen has 51, seen<=48 count:', pg.evaluate("[APP.game.state.seen.indexOf(51)!==-1, APP.game.state.seen.filter(x=>x<=48).length]"))
   pg.reload(); pg.wait_for_timeout(1300); print('after reload: kept', has(), '| (secrets stay out of seen, expected False) seen has 51:', pg.evaluate('APP.game.state.seen.indexOf(51)!==-1'))

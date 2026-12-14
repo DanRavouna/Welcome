@@ -3,7 +3,7 @@ from playwright.sync_api import sync_playwright
 from chk import check, done
 errs=[]
 AXE=open('/tmp/node_modules/axe-core/axe.min.js').read()
-SCREENS=[('menu','APP.openMenu()','menu'),('dex','APP.closeMenu&&APP.closeMenu(true);APP.open("dex")','screen'),('roll','APP.open("roll")','screen'),('map','APP.openMap()','wmap'),('shop','APP.close();APP.openPanel("shop")','shop'),('save','APP.closePanel&&APP.closePanel();APP.openBackup()','bk')]
+SCREENS=[('menu','APP.openMenu()','menu'),('dex','APP.closeMenu&&APP.closeMenu(true);APP.open("dex")','screen'),('roll','APP.open("roll")','screen'),('map','APP.openMap()','wmap'),('basket','APP.close();APP.openPanel("party")','party'),('settings','APP.close();APP.open("badges")','screen'),('save','APP.closePanel&&APP.closePanel();APP.openBackup()','bk')]
 def reset(pg):
   pg.evaluate("try{APP.close&&APP.close();APP.closePanel&&APP.closePanel();APP.closeMenu&&APP.closeMenu(true);APP.closeMap&&APP.closeMap();const k=document.getElementById('bk');if(k&&!k.hidden)document.getElementById('bk-close').click()}catch(e){}")
 with sync_playwright() as p:
@@ -28,8 +28,8 @@ with sync_playwright() as p:
       row.append(bad or 'ok')
     print(f'width {w}: overflow normal={row[0]} | larger text={row[1]}')
   reset(pg); pg.set_viewport_size({'width':390,'height':844})
-  fs=lambda: pg.evaluate("(()=>{APP.open('dex');const h=document.querySelector('#screen h2');const v=h?getComputedStyle(h).fontSize+' / zoom '+getComputedStyle(document.getElementById('screen')).zoom:null;APP.close();return v})()")
-  setset(bigtext=False); a=fs(); setset(bigtext=True); c=fs(); print('Dex title size normal vs larger:', a, '|', c)
+  fs=lambda: pg.evaluate("(()=>{APP.open('dex');const h=document.querySelector('#screen [aria-label=Order] button')||document.querySelector('#screen h2');const v=h?getComputedStyle(h).fontSize+' / zoom '+getComputedStyle(document.getElementById('screen')).zoom:null;APP.close();return v})()")
+  setset(bigtext=False); a=fs(); setset(bigtext=True); c=fs(); print('Book text size normal vs larger (the By when switch; the book has no header, menu review 07 item 12):', a, '|', c)
   # 2) high contrast: axe violations and "could not judge" counts
   setset(bigtext=False)
   AX="async()=>{const r=await axe.run(document,{runOnly:{type:'rule',values:['color-contrast']}});return [r.violations.reduce((n,v)=>n+v.nodes.length,0), r.incomplete.reduce((n,v)=>n+v.nodes.length,0)]}"

@@ -84,7 +84,12 @@ with sync_playwright() as p:
     home = pg.evaluate("!!document.querySelector('#m-grid [data-home=\"77\"]')")
     check('the pocket offers "Go home" for a walker when two or more walk', home)
     if home:
-        pg.click('#m-grid [data-home="77"]'); pg.wait_for_timeout(300)
+        pg.click('#m-grid [data-home="77"]'); pg.wait_for_timeout(100)   # menu review 07, item 3: the first tap asks "Go home?", a second after 0.4 s sends it
+        asked = pg.evaluate("(()=>{const b=document.querySelector('#m-grid [data-home=\"77\"]'); return b? b.textContent : null})()")
+        pg.click('#m-grid [data-home="77"]'); pg.wait_for_timeout(100)
+        early = pg.evaluate("APP.game.partySeeds().includes(77)")
+        check('"Go home" asks first, and a second tap within 0.4 s does not count', asked == 'Go home?' and early, [asked, early])
+        pg.wait_for_timeout(400); pg.click('#m-grid [data-home="77"]'); pg.wait_for_timeout(300)
         r = pg.evaluate("({party:APP.game.partySeeds(), walk:ACT.kept().map(w=>w.seed), kept:APP.game.state.caught.some(c=>c.seed===77)})")
         check('"Go home": it leaves the walkers, is still kept, and walks off toward Sproutvale', 77 not in r['party'] and r['kept'] and 77 in r['walk'], r)
     # item 7: a glow the day's light cannot pay for gathers only to half and fades as you come to it; the lantern gutters (no price is shown). Logged against the clock.

@@ -32,7 +32,7 @@ with sync_playwright() as p:
   pg.evaluate("APP.openMenu()"); pg.wait_for_timeout(300)
   rows = pg.evaluate("[...document.querySelectorAll('#m-grid .walker')].length")
   check('8: the pocket lists the three walkers', rows == 3, rows)
-  check('8: Save and Settings sit on the rail, not as tiles', pg.evaluate("!!document.getElementById('m-save') && !!document.getElementById('m-set') && !document.querySelector('[data-tile=settings]')"))
+  check('8: Save and Settings sit on the rail, not as tiles', pg.evaluate("!!document.getElementById('m-save') && !!document.getElementById('m-set') && !document.querySelector('#m-grid [data-tile]:not([data-tile=dev])')"))
   # 5: Back closes the pocket, and the game stays
   pg.go_back(); pg.wait_for_timeout(400)
   check('5: Back closes the pocket and the game stays loaded', pg.evaluate("document.getElementById('menu').hidden && typeof APP!=='undefined'"), pg.url[-30:])
