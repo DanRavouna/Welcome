@@ -1940,7 +1940,7 @@ const APP = (() => {
       tint: () => (game.state.settings && game.state.settings.daynight === false) ? 'day' : (performance.now() < duskUntil ? 'dusk' : timeOfDay()),
       lantern: () => (game ? { k: game.props.testMode ? 1 : game.energy().left / 20 } : null),   // the day's light in the trainer's hand (UI rework phase 5)
       noPosts: (id) => !MAP_LAYOUT[id] || !!MAP_LAYOUT[id][3],   // signposts stand on the map's open places only (not in secret places)
-      objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
+      objState: objState, carry: () => carry, relit: () => !!advOf().flags.lampLit, homeLit: homeLitNow, homeFires: () => ((game && game.state.npc && game.state.npc.seals) || []).slice(), frost: () => Math.max(0, Math.min(1, stillT / STILL_S)), weather: () => weatherAt(WORLD.map.id), still: stillMotion, ambient: () => !(game.state.settings && game.state.settings.ambient === false),
       exitLocked: (e) => exitShut(WORLD.map.id, e),   // shut while its lamp has panes unlit (gates review 07); the old seal-count and level rules live on only in the one-time migration (gatesMigrate)
       gateFx: gateFx,
       onAlert: () => { aggroT = Date.now(); musicLoop(); },

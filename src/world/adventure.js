@@ -244,7 +244,7 @@ const ADV = (() => {
         R(g, px, y + 8, 6, 10, on ? c : (warm > 0.05 ? '#8A6A3A' : '#3A3448'));
         if (warm > 0.05) R(g, px, y + 18 - Math.round(warm * 5) * 2, 6, Math.round(warm * 5) * 2, c);   // the next pane fills from the bottom while you stay
         if (on) R(g, px, y + 8, 6, 2, 'rgba(255,255,255,0.35)');
-        if (typeof PXW !== 'undefined' && PXW.mark) PXW.mark((gg, a, b, w, h, cc) => R(g, a, b, w, h, cc), marks[i], px, y + 10, on ? '#FFFFFF' : (c + '88'));
+        if (typeof PXW !== 'undefined' && PXW.mark) PXW.mark((a, b, w, h, cc) => R(g, a, b, w, h, cc), marks[i], px, y + 10, on ? '#FFFFFF' : (c + '88'));
       }
       if (st.burn) R(g, hx + 2, y + 6, hw - 2, 2, '#FFE08A');
     },

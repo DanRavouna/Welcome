@@ -1427,6 +1427,12 @@ const WORLD = (() => {
       // home: one window, the left one, lit for you at the start and with three seals; after the great lamp, lit only by you each day (review 05-F1); the right window stays painted glass in every state
       if (M.id === 'town' && opts.homeLit && opts.homeLit()) { const hp = M.places.find((q) => q.id === 'home'); if (hp) { const roofH = Math.round(hp.h * 32 * 0.5), x = snap(hp.x * TS + 16 - cx), y = snap(hp.y * TS + roofH + 8 - cy), k = 0.85 + 0.15 * Math.sin(tAnim * 1.7);
         const gr = ctx.createRadialGradient(x + 14, y + 10, 2, x + 14, y + 10, 38); gr.addColorStop(0, 'rgba(255,214,120,' + (0.6 * k).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 28, y - 30, 84, 80); ctx.fillStyle = '#FFD86B'; ctx.fillRect(x, y, 28, 20); } }
+      // menu review 07, item 20: the fires you were trusted with, seen together over your own door (placeholder marks until Dan draws them): dark until kept, each in its own colour once kept
+      if (M.id === 'town' && opts.homeFires) { const hp = M.places.find((q) => q.id === 'home'); if (hp && hp.door) { const kept = opts.homeFires() || [], dx = snap(hp.door[0] * TS + 32 - cx), dy = snap(hp.door[1] * TS - 9 - cy);
+        [['wren', '#4FB06D'], ['glacia', '#8FD8EA'], ['blaze', '#FF7A45'], ['coral', '#F27BB5']].forEach(([id, c], i) => { const x0 = dx - 21 + i * 11, on = kept.indexOf(id) !== -1;
+          ctx.fillStyle = 'rgba(42,30,20,0.55)'; ctx.fillRect(x0 - 1, dy - 1, 8, 8);
+          PXW.mark((a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); }, id, x0, dy, on ? c : 'rgba(150,130,110,0.55)');
+          if (on) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x0, dy, 6, 1); } }); } }
     };
     // chimney smoke from the houses that keep a fire (Meaning: a lit home; the puffs lean with the wind): Sproutvale cottages, Cinderport's forge houses and the gym halls' chimneys
     if (!M.interior && !(opts.still && opts.still())) { const arch = (PXW.PAL[M.id] || {}).arch; if (arch === 'cottage' || arch === 'forge') { const ws = lastWind ? lastWind.s : 0;
