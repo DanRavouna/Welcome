@@ -1,0 +1,32 @@
+  .batChart { width: 100%; }
+  .batLegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: rgba(200,220,255,.55); margin: 4px 2px 6px; }
+  .batLegend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
+  /* ---- driving the ship: a pedal (hold to fly forward) above the left pod, a fire button above the right; gyro steering while driving ---- */
+  .driveBtn { position: absolute; bottom: calc(150px + var(--inset-bottom) + 10px); width: 62px; height: 62px; border-radius: 50%; pointer-events: auto;
+    border: 2px solid #c9d3e0; background: radial-gradient(circle at 50% 40%, rgba(44,198,223,.35), rgba(5,12,28,.85) 70%);
+    box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 14px rgba(95,227,242,.45), inset 0 0 10px rgba(95,227,242,.35); color: #b9fbff; padding: 0;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: none;
+    -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; transition: opacity .25s; }
+  .driveBtn.l { left: 22px; } .driveBtn.r { right: 22px; }
+  .driveBtn svg { width: 28px; height: 28px; fill: none; stroke: currentColor; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; filter: drop-shadow(0 0 4px rgba(95,227,242,.8)); }
+  .driveBtn span { font: 700 7px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; }
+  .driveBtn.on { color: #fff; box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 22px rgba(125,255,198,.8), inset 0 0 16px rgba(125,255,198,.6); border-color: #7dffc6; }
+  body.driveHide .driveBtn { opacity: 0; pointer-events: none; }
+  /* tucked into the console until you pull them up from it (Dan, 2026-12-10): they slide down behind the deck */
+  .driveBtn { transition: opacity .3s, transform .35s cubic-bezier(.2,.8,.2,1); }
+  body.driveIn .driveBtn { transform: translateY(calc(100% + 70px)); opacity: 0; pointer-events: none; }
+  #console .deck { pointer-events: auto; touch-action: none; }
+  /* the throttle (Dan, 2026-12-10): a slider that stays where you leave it; the first tick is the old full speed, the end is 10x */
+  .driveBtn.thr { height: 210px; border-radius: 31px; display: block; background: rgba(5,12,28,.85); overflow: hidden; }
+  .thrFill { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: linear-gradient(0deg, rgba(44,198,223,.25), rgba(125,255,198,.55)); pointer-events: none; }
+  .thrTicks { position: absolute; top: 31px; bottom: 31px; left: 50%; width: 14px; margin-left: -7px; pointer-events: none;
+    background: repeating-linear-gradient(0deg, rgba(185,251,255,.45) 0 1px, transparent 1px 10%); background-position: 0 100%; }
+  .thrName { position: absolute; top: 10px; left: 0; right: 0; text-align: center; opacity: .7; pointer-events: none; }
+  .thrKnob { position: absolute; bottom: 4px; left: 4px; width: 50px; height: 50px; border-radius: 50%; pointer-events: none;
+    background: radial-gradient(circle at 40% 35%, #f4f8fc, #9aa6b6 70%, #5d6878); box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 12px rgba(95,227,242,.6);
+    display: flex; align-items: center; justify-content: center; color: #0a1424; }
+  .thrKnob span { font-size: 9px; letter-spacing: .04em; }
+  .driveBtn.thr.on .thrKnob { box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 18px rgba(125,255,198,.9); }
+  #gyroNote { position: absolute; left: 22px; bottom: calc(150px + var(--inset-bottom) + 228px); font: 700 8px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em;
+    color: #ffb36b; text-shadow: 0 0 6px rgba(255,179,107,.7); pointer-events: none; }
+  #reticle { position: fixed; left: 50%; top: 50%; width: 64px; height: 64px; margin: -32px 0 0 -32px; z-index: 4; pointer-events: none; opacity: 0; transition: opacity .5s; }

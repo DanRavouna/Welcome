@@ -1,0 +1,108 @@
+  /* ---- Bottom console: chrome deck with two pods and a cyan search display ---- */
+  #console {
+    position: fixed; left: 0; right: 0; bottom: 0; height: calc(150px + var(--inset-bottom)); z-index: 6; pointer-events: none;
+  }
+  #console .deck {
+    position: absolute; left: -10%; right: -10%; bottom: -60px; height: 170px; border-radius: 50% 50% 0 0 / 70px 70px 0 0;
+    background: linear-gradient(180deg, #eef3fa 0%, #9aa4b5 18%, #4b5568 46%, #1c2333 78%, #0b0f1a 100%);
+    box-shadow: 0 -6px 24px rgba(0,0,0,.6), inset 0 3px 0 rgba(255,255,255,.75), inset 0 -20px 40px rgba(0,0,0,.5);
+  }
+  #console .deck::after {           /* thin cyan rim light along the deck's edge */
+    content: ''; position: absolute; left: 12%; right: 12%; top: 4px; height: 2px; border-radius: 2px;
+    background: linear-gradient(90deg, transparent, rgba(95,227,242,.85), transparent);
+  }
+  /* ---- Side sockets: chrome arms built into the shell, each holding a hollow
+         glass egg with a small cube floating inside ---- */
+  #console .socket { position: absolute; bottom: var(--inset-bottom); width: 104px; height: 150px; }
+  #console .socket.l { left: -6px; }
+  #console .socket.r { right: -6px; transform: scaleX(-1); }      /* mirror of the left one */
+  #console .socket svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  #console .socket .tilt { position: absolute; inset: 0; transform: rotate(-10deg); transform-origin: 50% 100%; }
+  #console .egg { pointer-events: auto; cursor: pointer; transition: box-shadow .2s, filter .2s; }
+  #console .egg.press { filter: brightness(1.35); box-shadow: inset 0 -6px 12px rgba(0,60,90,.35), inset 0 0 0 2px rgba(220,255,255,.95), 0 0 26px rgba(95,227,242,.9) !important; }
+  #console .egg.press .cube { animation-duration: .9s; }
+  #console .egg.target { box-shadow: inset 0 -6px 12px rgba(0,60,90,.35), inset 0 0 0 2px rgba(220,255,255,.9), 0 0 22px rgba(95,227,242,.75) !important;
+    animation: eggReady .8s ease-in-out infinite alternate; }
+  #console .egg.over { filter: brightness(1.45); box-shadow: inset 0 0 0 3px #fff, 0 0 34px rgba(166,255,217,.95) !important; animation: none; }
+  @keyframes eggReady { from { filter: brightness(1); } to { filter: brightness(1.25); } }
+  #dragGhost { position: fixed; left: 0; top: 0; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 14px; z-index: 9;
+    pointer-events: none; background-size: cover; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s;
+    box-shadow: 0 0 0 2px rgba(220,255,255,.9), 0 0 22px rgba(95,227,242,.85); }
+  #dragGhost.show { opacity: 1; transform: scale(1); }
+  #dragGhost.fly { transition: left .3s cubic-bezier(.5,0,.3,1), top .3s cubic-bezier(.5,0,.3,1), transform .3s ease-in, opacity .3s ease-in; }
+  #console .egg .swap { position: absolute; inset: 0; transform-style: preserve-3d; transition: transform .26s cubic-bezier(.5,0,.75,0); }
+  #console .egg .swap.out { transform: scale(0); }                                     /* old favourite shrinks away */
+  #console .egg .swap.in { animation: eggIn .42s cubic-bezier(.2,1.5,.4,1); }          /* new one pops in, settles */
+  @keyframes eggIn { from { transform: scale(0); } to { transform: scale(1); } }
+  #console .eggName { position: absolute; left: 6px; right: 6px; bottom: 16px; text-align: center; pointer-events: none;
+    font: 600 8.5px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; color: #a6ffd9;
+    text-shadow: 0 0 6px rgba(90,255,190,.8); white-space: nowrap; overflow: hidden; }
+  #console .socket.r .eggName { transform: scaleX(-1); }              /* un-mirror the text on the right */
+  #console .socket.r .egg { transform: scaleX(-1); }                  /* un-mirror the icon on the right */
+  /* favourite picker (long-press an egg) */
+  #favPicker { position: fixed; inset: 0; z-index: 22; display: flex; flex-direction: column; justify-content: flex-end;
+    background: rgba(2,4,12,.55); opacity: 0; pointer-events: none; transition: opacity .25s; }
+  #favPicker.show { opacity: 1; pointer-events: auto; }
+  #favPicker .sheet { background: rgba(6,10,26,.96); border-top: 2px solid rgba(95,227,242,.6); padding: 12px 14px calc(22px + var(--inset-bottom));
+    max-height: 62vh; display: flex; flex-direction: column; transform: translateY(30px); transition: transform .25s; }
+  #favPicker.show .sheet { transform: none; }
+  #favPicker .fTitle { font: 800 12px 'Orbitron', system-ui, sans-serif; letter-spacing: .18em; color: #7fe9ff; margin: 2px 2px 10px; }
+  #favList { overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; touch-action: pan-y; }
+  #favList .chip.current { box-shadow: 0 0 0 2px #7fe9ff, 0 0 14px rgba(120,230,255,.8); }
+  #console .egg {
+    position: absolute; left: 21px; top: 30px; width: 62px; height: 76px;
+    border-radius: 50% 50% 48% 48% / 58% 58% 42% 42%;
+    background:
+      radial-gradient(ellipse at 34% 24%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 22%),
+      radial-gradient(ellipse at 50% 62%, rgba(95,227,242,.10) 0%, rgba(95,227,242,.28) 62%, rgba(185,251,255,.55) 100%);
+    box-shadow: inset 0 -6px 12px rgba(0,60,90,.35), inset 0 0 0 1.5px rgba(200,250,255,.55), 0 0 14px rgba(95,227,242,.35);
+    perspective: 220px; overflow: hidden;
+  }
+  #console .egg .float { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -14px 0 0 -12px;
+    transform-style: preserve-3d; animation: eggFloat 3.2s ease-in-out infinite; }
+  #console .egg .cube { position: absolute; inset: 0; transform-style: preserve-3d; animation: eggSpin 7s linear infinite; }
+  #console .socket.r .egg .cube { animation-duration: 9s; animation-direction: reverse; }
+  #console .egg .cube i.icon { background-size: cover; background-color: transparent; border-color: rgba(220,255,255,.95); }
+  #console .egg .cube i {
+    position: absolute; inset: 0; border-radius: 4px;
+    background: rgba(95,227,242,.28); border: 1.5px solid rgba(200,252,255,.95);
+    box-shadow: 0 0 8px rgba(95,227,242,.6), inset 0 0 6px rgba(255,255,255,.35);
+  }
+  #console .egg .cube i:nth-child(1) { transform: translateZ(12px); }
+  #console .egg .cube i:nth-child(2) { transform: rotateY(180deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(3) { transform: rotateY(90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(5) { transform: rotateX(90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(12px); }
+  @keyframes eggSpin { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
+  @keyframes eggFloat { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
+  #searchWrap {
+    position: absolute; left: 100px; right: 100px; bottom: calc(50px + var(--inset-bottom)); pointer-events: auto;
+    padding: 4px; border-radius: 22px;
+    background: linear-gradient(180deg, #f4f7fb 0%, #9aa3b2 38%, #eef2f8 55%, #6d7686 100%);
+    box-shadow: 0 6px 18px rgba(0,0,0,.6), 0 0 22px rgba(80,200,255,.25);
+  }
+  #searchWrap .lcd {
+    display: flex; align-items: center; gap: 6px; border-radius: 18px; padding: 0 8px 0 10px; height: 36px;
+    background: linear-gradient(180deg, #b9fbff 0%, #5fe3f2 45%, #2cc6df 100%);
+    box-shadow: inset 0 2px 6px rgba(0,40,80,.45), inset 0 -2px 4px rgba(255,255,255,.5);
+  }
+  #searchWrap svg { flex: none; }
+  #searchInput {
+    flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: #13337a;
+    font: 700 15px 'Orbitron', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+  }
+  #searchInput::-webkit-search-cancel-button, #searchInput::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
+  #searchInput::placeholder { color: rgba(19,51,122,.55); font-style: italic; letter-spacing: .14em; }
+  #searchClear { border: none; background: rgba(19,51,122,.15); color: #13337a; width: 24px; height: 24px;
+    border-radius: 12px; font: 700 13px system-ui; display: none; }
+  #searchClear.show { display: block; }
+  #searchStatus { position: absolute; left: 0; right: 0; bottom: calc(22px + var(--inset-bottom)); text-align: center; pointer-events: none;
+    font: 600 10px 'Orbitron', system-ui, sans-serif; letter-spacing: .2em; color: #a6ffd9;
+    text-shadow: 0 0 8px rgba(90,255,190,.7); opacity: 0; transition: opacity .25s; }
+  #searchStatus.show { opacity: 1; }
+  /* ---- Custom on-screen keyboard (chrome keys, cyan GO) ---- */
+  #console { transition: transform .28s cubic-bezier(.2,.8,.2,1), bottom .75s cubic-bezier(.2,.9,.3,1.05) .55s; }
+  #clock { transition: top .75s cubic-bezier(.2,.9,.3,1.15) .45s; }
+  .roundBtn { transition: opacity .5s ease .8s; }
+  /* arrival (unlock fly-in): everything starts tucked away, then slides into place */
