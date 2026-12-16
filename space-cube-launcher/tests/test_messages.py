@@ -7,7 +7,7 @@ M = lambda g: g.js('window.__msgDebug()')
 D = lambda g: g.js('window.__calDebug()')
 txt = lambda g, id: g.js(f"document.getElementById('{id}').innerText")
 def key(g, k):   # a key of the app's keyboard, the one on the page now
-    g.pg.evaluate("k => [...document.querySelectorAll('#kbd button')].find(b => b.dataset.k === k && b.offsetParent).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))", k)
+    g.pg.evaluate("k => { const b = [...document.querySelectorAll('#kbd button')].find(b => b.dataset.k === k && b.offsetParent); b.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); b.dispatchEvent(new PointerEvent('pointerup', { bubbles: true })); }", k)
 def open_chat(g, who):
     g.js(f"[...document.querySelectorAll('#msgList button')].find(b => b.innerText.includes('{who}')).click()"); g.wait(300)
 with Game(init=SRC) as g:
@@ -43,6 +43,16 @@ with Game(init=SRC) as g:
     key(g, '!'); key(g, 'sym'); key(g, 'x'); key(g, 'back')
     check('letters, a space, a symbol, back to letters, delete', g.js("document.getElementById('msgReply').value") == 'ok !', g.js("document.getElementById('msgReply').value"))
     check('...the thread is still there while typing', 'We start at 8' in txt(g, 'msgThread'))
+    g.pg.evaluate("() => [...document.querySelectorAll('#kbd button')].find(b => b.dataset.k === 'back' && b.offsetParent).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"); g.wait(600)
+    g.pg.evaluate("() => document.body.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))"); v1 = g.js("document.getElementById('msgReply').value"); g.wait(500)
+    check('holding delete repeats, and stops once the finger lifts, even off the keyboard', len(v1) < 4 and g.js("document.getElementById('msgReply').value") == v1, v1)
+    g.pg.evaluate("() => [...document.querySelectorAll('#kbd button')].find(b => b.dataset.k === 'back' && b.offsetParent).dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }))"); g.wait(450)
+    g.js("document.getElementById('msgReply').value = ''"); key(g, 'o'); key(g, 'k'); key(g, ' '); key(g, 'sym'); key(g, '!'); key(g, 'sym'); g.wait(500)
+    check('...and if the lift never comes, the next key stops it: what you type stays', g.js("document.getElementById('msgReply').value") == 'ok !', g.js("document.getElementById('msgReply').value"))
+    g.js("window.onMessagesChanged(false)"); g.wait(200)     # the phone redraws the open chat whenever a notification changes
+    check('a notification changing while you type: what you typed stays, the keyboard stays', g.js("document.getElementById('msgReply').value") == 'ok !' and g.js("document.getElementById('kbd').classList.contains('show')"), g.js("document.getElementById('msgReply').value"))
+    g.js("window.__msgArrive('com.instagram.android/a', 'Hurry up')"); g.wait(1200)
+    check('...a new message in this chat: it shows, and what you typed stays', 'Hurry up' in txt(g, 'msgThread') and g.js("document.getElementById('msgReply').value") == 'ok !', g.js("document.getElementById('msgReply').value"))
     key(g, 'go'); g.wait(300)
     check('SEND answers it', g.js('window.__msgState.sent') == [['com.instagram.android/a', 'ok !']] and M(g)['part'] == 'msgSent', g.js('window.__msgState.sent'))
     g.wait(2600); check('...the window folds away, and the keyboard with it', D(g)['holo'] is None and not g.js("document.getElementById('kbd').classList.contains('show')"))

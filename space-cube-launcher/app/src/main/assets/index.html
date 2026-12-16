@@ -4351,6 +4351,7 @@ window.CAT = (() => {
     const b = e.target.closest('button'); if (!b) return;
     e.preventDefault();                                   // keep focus/caret in the search bar
     b.classList.add('down'); setTimeout(() => b.classList.remove('down'), 110);
+    clearTimeout(repeatTimer);                            // any key stops a held backspace (it must never keep deleting what you type)
     typeKey(b.dataset.k);
     if (b.dataset.k === 'back') {                          // hold backspace to keep deleting
       clearTimeout(repeatTimer);
@@ -4358,6 +4359,7 @@ window.CAT = (() => {
     }
   });
   ['pointerup', 'pointercancel', 'pointerleave'].forEach(ev => kbd.addEventListener(ev, () => clearTimeout(repeatTimer)));
+  ['pointerup', 'pointercancel', 'blur'].forEach(ev => window.addEventListener(ev, () => clearTimeout(repeatTimer), true));   // the finger lifted anywhere: stop
   ['searchInput', 'msgReply', 'calQ', 'calTitle'].forEach(id => kbdField(document.getElementById(id)));
   if (window.visualViewport) {
     visualViewport.addEventListener('resize', placeConsole);
@@ -5548,7 +5550,8 @@ window.CAT = (() => {
   function msgFillChat(id) {
     const c = msgCall('msgChat', id); if (!c) return false;
     const key = m => m.t + '|' + m.text;                                   // the same chat again: keep what it showed, add what is new
-    if (id !== msgId || holo !== 'messages') msgShown = [];
+    const again = id === msgId && holo === 'messages';                    // the open chat redrawn (a notification changed): keep what you're typing
+    if (!again) msgShown = [];
     const had = new Set(msgShown.map(key)); (c.messages || []).forEach(m => { if (!had.has(key(m))) msgShown.push(m); });
     msgId = id;
     msgPaintApp(document.getElementById('msgApp'), c.app); msgPaintApp(document.getElementById('msgSentApp'), c.app);
@@ -5560,7 +5563,7 @@ window.CAT = (() => {
     ms.slice(-120).forEach(m => { const d = calEl('div', 'msgItem' + (m.me ? ' me' : ''), m.text || '');
       d.appendChild(calEl('small', '', m.me ? 'YOU · ' + msgAgo(m.t) : msgAgo(m.t))); th.appendChild(d); });
     const can = !!c.canReply, inp = document.getElementById('msgReply'), note = document.getElementById('msgNote');
-    inp.hidden = !can; document.getElementById('msgSend').hidden = !can; inp.value = '';
+    inp.hidden = !can; document.getElementById('msgSend').hidden = !can; if (!again) inp.value = '';
     note.hidden = can; note.textContent = 'This chat can be answered here only while its notification is up. ' + (msgApp(c.app).name || 'Its app') + ' opens it.';
     const src = msgSrc(); try { src && src.msgSeen && src.msgSeen(id); } catch (e) {}
     msgBadge(); msgShow('msgChat');
@@ -5608,7 +5611,9 @@ window.CAT = (() => {
   // the app calls this when a message comes in (fresh) or a notification goes away
   window.onMessagesChanged = fresh => {
     const chats = msgBadge();
-    if (holo === 'messages' && !holoBusy) { if (msgPart === 'msgChat' && msgId) msgFillChat(msgId); else if (msgPart === 'msgInbox') msgFillInbox(); return; }
+    if (holo === 'messages') {                           // the window is open: redraw what it shows (once it has stopped moving)
+      if (holoBusy) { setTimeout(() => window.onMessagesChanged(false), 400); return; }
+      if (msgPart === 'msgChat' && msgId) msgFillChat(msgId); else if (msgPart === 'msgInbox') msgFillInbox(); return; }
     if (!fresh || holo || routineBlocked()) return;      // something else is showing: the badge waits for you
     const c = chats.find(x => x.unread > 0); if (!c) return;
     [0, 250].forEach(t => setTimeout(() => { try { window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(120); } catch (x) {} }, t));
@@ -6030,7 +6035,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-14 · 83';
+    tag.textContent = 'SCREEN 2026-12-16 · 84';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
