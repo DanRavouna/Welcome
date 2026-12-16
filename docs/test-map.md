@@ -19,7 +19,7 @@ Times: "sum" is the total test time; "about" is a rough wall time with 6 jobs (t
 | @places | map layout, reachability, cities, routes, houses, rooms, overview, map changes | citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest | 16 | 123 s | 25 s |
 | @draw | how the world is drawn: architecture, props, signature things, lamps, camera steadiness, frame cost | archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest | 15 | 168 s | 30 s |
 | @weather | wind, weather, ambient critters, time of day, townsfolk remarks | windtest windrhythmtest winddrifttest drifttest weathertest ambienttest flavortest lanternroadtest signaturetest p14 | 10 | 261 s | 52 s |
-| @action | action mode on the map: enemies, attacks, verbs, orbs, duels, effects, rare grass | acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest controlstest balancetest | 14 | 329 s | 55 s |
+| @action | action mode on the map: enemies, attacks, verbs, orbs, duels, effects, rare grass | acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest wandertest controlstest balancetest | 14 | 329 s | 55 s |
 | @trainers | trainers and sight, leaders, the Arena ladder, the Watch / Tower, battle math | ntest aggrotest ptest arenatest towertest twisttest nighttest abilitytest acttest5 duelflowtest balancetest hallstest questtest devtest | 14 | 174 s | 55 s |
 | @critters | critter generation, sprites, evolution, abilities, Dex, party, shinies, the secret critters | menureview evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest | 12 | 105 s | 18 s |
 | @keeping | the daily loop: sightings, rolls, keeping, the day's light, income, shops, quests, stats | p18r ztest wplay acttest4 keptwalktest lanterntest shinytest reworktest titletest questtest itemtest shoptest raregrasstest acttest2 statstest balancetest | 16 | 221 s | 47 s |
@@ -101,6 +101,7 @@ The runner runs 101 tests (the docs say about 78).
 | jittertest | scenery moves exactly 1 px per camera px | world, pxworld | 4 s | H | world, smoke | motion, draw |
 | keeptest | keeping a light: Home's window, road posts lit as you pass after the beacon, dark after four seals, the west gate lamp out, `town@dark` music, the daily reset | app (lampState), world, music | 21 s | H | saves, smoke | adventure, gates, music, savegame |
 | keptwalktest | a kept critter walks beside you about 3 s then goes home (every frame against the clock), no page, no pause, Reduce motion, the Dex "new" mark | action, app, world | 47 s | H | world | keeping, action, hud |
+| wandertest | wild critters as the map spawns them wander (logged every frame against the clock): they move, no jumps, a shy one far away never chases | action | 11 s | H | action.js |
 | lamptest | the Lamp Tower: dark chambers, lamps that take while you stay (real time), gates open, nothing closes, the great lamp, the Warden, reload, music | adventure (lampTower), app, world, music | 46 s | H | world | adventure, music |
 | landmarkstest | every landmark def draws, and its footprint matches its size | landmarks | 2 s | H | world, smoke | draw |
 | lanternroadtest | Highland Pass lantern posts: by night only the one ahead is lit, by day none, the cliff door lamp | world (addTrail), pxworld, app (lampState) | 21 s | H | world | draw, weather |
@@ -236,7 +237,7 @@ GROUP_gates="gatetest balancetest p14 ptest wildtest ascenttest descenttest peak
 GROUP_places="citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest"
 GROUP_draw="archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest"
 GROUP_weather="windtest windrhythmtest winddrifttest drifttest weathertest ambienttest flavortest lanternroadtest signaturetest p14"
-GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest controlstest balancetest"
+GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest wandertest controlstest balancetest"
 GROUP_trainers="ntest aggrotest ptest arenatest towertest twisttest nighttest abilitytest acttest5 duelflowtest balancetest hallstest questtest devtest"
 GROUP_critters="evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest"
 GROUP_keeping="p18r ztest wplay acttest4 keptwalktest lanterntest shinytest reworktest titletest questtest itemtest shoptest raregrasstest acttest2 statstest balancetest"
