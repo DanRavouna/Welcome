@@ -4,8 +4,10 @@ width 320: overflow normal=ok | larger text=ok
 width 360: overflow normal=ok | larger text=ok
 width 390: overflow normal=ok | larger text=ok
 width 430: overflow normal=ok | larger text=ok
-Dex title size normal vs larger: 20px / zoom 1 | 20px / zoom 1.25
-high contrast (violations, could-not-judge) per screen: {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 0]}
-ok   high contrast: no colour-contrast violation on any screen (the kept page, UI rework) | {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'shop': [0, 0], 'save': [0, 0]}
+Book text size normal vs larger (the By when switch; the book has no header, menu review 07 item 12): 14px / zoom 1 | 14px / zoom 1.25
+normal       (violations, could-not-judge) per screen: {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'basket': [0, 0], 'settings': [0, 0], 'save': [0, 0]}
+ok   normal: no colour-contrast violation on any screen (the kept page, UI rework) | {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'basket': [0, 0], 'settings': [0, 0], 'save': [0, 0]}
+high contrast (violations, could-not-judge) per screen: {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'basket': [0, 0], 'settings': [0, 0], 'save': [0, 0]}
+ok   high contrast: no colour-contrast violation on any screen (the kept page, UI rework) | {'menu': [0, 0], 'dex': [0, 0], 'roll': [0, 0], 'map': [0, 0], 'basket': [0, 0], 'settings': [0, 0], 'save': [0, 0]}
 turning off clears classes: ''
 errors: none

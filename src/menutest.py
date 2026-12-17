@@ -14,7 +14,8 @@ with sync_playwright() as p:
   names=lambda: pg.evaluate("[...document.querySelectorAll('#m-grid .walker b')].map(e=>e.textContent)")
   party=pg.evaluate("APP.game.partySeeds().map(s=>APP.game.make(s,APP.game.state.caught.find(c=>c.seed===s).stage).name)")
   check('the pocket shows the walkers in their order', names()==party, names())
-  check('the pocket holds Save and Settings, nothing else', pg.evaluate("[...document.querySelectorAll('#m-grid [data-tile]')].map(e=>e.dataset.tile)")==['backup','settings'], pg.evaluate("[...document.querySelectorAll('#m-grid [data-tile]')].map(e=>e.dataset.tile)"))
+  # menu review 07, item 8: Save and Settings sit on the pocket's rail; the pocket itself holds the light, what you carry and the walkers
+  check('Save and Settings are on the rail, and the pocket holds no tiles', pg.evaluate("!!document.getElementById('m-save') && !!document.getElementById('m-set') && document.querySelectorAll('#m-grid [data-tile]').length===0"), pg.evaluate("[...document.querySelectorAll('#m-grid [data-tile]')].map(e=>e.dataset.tile)"))
   check('no map, journal, dex, bag or fires in the pocket', not pg.evaluate("!!document.querySelector('#m-grid [data-tile=map],#m-grid [data-tile=journal],#m-grid [data-tile=dex],#m-grid [data-tile=bag],#m-grid [data-tile=seals],#m-grid [data-group]')"))
   check('the light left is on the pocket', 'light' in pg.inner_text('#m-light'), pg.inner_text('#m-light'))
   check('the ID is not on the pocket (it lives on the save page)', pg.evaluate("!document.querySelector('#menu #m-id') && !!document.querySelector('#bk #m-id')"))
@@ -29,10 +30,10 @@ with sync_playwright() as p:
   check('Page opens that critter in the book', pg.evaluate("!document.getElementById('screen').hidden && APP.game.state.tab==='dex' && APP.game.state.selected")==second, pg.evaluate("[APP.game.state.tab, APP.game.state.selected]"))
   pg.evaluate("APP.close()"); pg.wait_for_timeout(200)
   # Save and Settings
-  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('[data-tile="backup"]'); pg.wait_for_timeout(300)
+  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('#m-save'); pg.wait_for_timeout(300)
   check('Save opens the save page', pg.evaluate("!document.getElementById('bk').hidden"))
   pg.click('#bk-close'); pg.wait_for_timeout(200)
-  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('[data-tile="settings"]'); pg.wait_for_timeout(500)
+  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('#m-set'); pg.wait_for_timeout(500)
   check('Settings opens the settings page', pg.evaluate("!document.getElementById('screen').hidden && APP.game.state.tab==='badges'"))
   pg.evaluate("APP.close()"); pg.wait_for_timeout(200)
   # keyboard: the walkers' buttons are real buttons

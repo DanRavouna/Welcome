@@ -2,20 +2,26 @@ ok the knock-out lands
 ok it is kept (standing on it)
 ok the light takes its shape where it fell the moment it is kept (form, within # s)
 ok it walks with you from about # s (# to #)
-ok it walks with you about # s, then sets off home (# to # s after the keep)
-ok it is gone when it walks out through the exit, or after # s of walking (by # s after the keep), and never comes back
-ok the phases come in order, never back (form, with, leave)
+ok it walks with you about # s, then falls in behind you (# to # s after the keep: every slot is full)
+ok it stays in the trail and does not go home on its own (no leave, never gone, through the # s log)
+ok the phases come in order, never back (form, with, trail)
 ok no page opens and the world never pauses, at any frame
 ok beside you while it walks with you: within # tiles
+ok behind you in the trail: within # tiles
 ok no jumps: no frame moves it further than its walking speed allows
-ok leaving, it keeps walking (no stalled frames)
-ok it walks off toward home (the exit on the road to Sproutvale)
 ok its page waits with a "new" mark, and a first species is ringed
 ok screen readers hear "Kept: <name>."
 ok the Dex card shows it new and ringed
 ok looking at its page clears both marks
 ok the second knock-out lands
 ok a species already seen: kept, marked new, not ringed
+ok the third knock-out lands
+ok the trail held two before the third keep, the first keep oldest
+ok the oldest of the trail turns home the moment the third is kept (within # s)
+ok it is gone when it walks out through the exit, or after # s of walking, and never comes back
+ok leaving, it keeps walking (no stalled frames)
+ok it walks off toward home (the exit on the road to Sproutvale)
+ok the trail holds two again (the second and third keeps)
 ok the calm knock-out lands
 ok reduce motion: the name only (no form, walk or leave)
 ok reduce motion: the name is gone after about # s (# to #)

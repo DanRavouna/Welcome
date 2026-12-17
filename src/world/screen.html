@@ -38,7 +38,7 @@
         </button>
       </sc-if>
 
-      <sc-if value="{{showDetail}}" hint-placeholder-val="{{ false }}">
+      <sc-if value="{{showCollection}}" hint-placeholder-val="{{ false }}">
         <button onClick="{{closeDetail}}" style="align-self: flex-start; height: 44px; padding: 0 16px 0 10px; display: inline-flex; align-items: center; gap: 6px; border: 1.5px solid rgba(255,255,255,0.4); border-radius: 999px; background: rgba(14,26,56,0.72); backdrop-filter: blur(10px); font-family: inherit; font-size: 15px; font-weight: 800; color: #FFFFFF; cursor: pointer">
           <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg>
           Collection
@@ -46,7 +46,7 @@
       </sc-if>
 
       <sc-if value="{{showCard}}" hint-placeholder-val="{{ true }}">
-        <div style="border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: rgba(14,26,56,0.78); border: 1.5px solid rgba(255,255,255,0.35); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(6,14,40,0.45)">
+        <div class="pagecard" style="border-radius: 24px; padding: 14px; display: flex; flex-direction: column; gap: 10px; background: rgba(14,26,56,0.78); border: 1.5px solid rgba(255,255,255,0.35); backdrop-filter: blur(12px); box-shadow: 0 10px 30px rgba(6,14,40,0.45)">
 
           <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px">
             <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
@@ -80,7 +80,7 @@
           </div>
 
           <details class="fights" style="border-radius: 14px; padding: 8px 10px; background: rgba(255,255,255,0.06); border: 1.5px solid rgba(255,255,255,0.2)">
-            <summary style="cursor: pointer; font-size: 13px; font-weight: 800; color: #E6ECF7">How it fights</summary>
+            <summary style="cursor: pointer; min-height: 44px; box-sizing: border-box; padding: 12px 0; line-height: 20px; font-size: 14px; font-weight: 800; color: #E6ECF7">How it fights</summary>
             <div style="display: flex; flex-direction: column; gap: 8px; padding-top: 8px">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap"><span style="flex-shrink: 0; padding: 5px 12px; border-radius: 999px; border: 1.5px solid rgba(255,255,255,0.45); font-size: 12px; font-weight: 900; background: {{c.rarityBg}}; color: {{c.rarityFg}}">{{c.rarity}}</span><span style="font-size: 13px; font-weight: 700; line-height: 1.3; color: #C9D6F2">{{c.natureText}}</span></div>
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 14px">
@@ -90,8 +90,9 @@
                   <span style="color: #C9D6F2">{{s.label}}</span>
                   <span>{{s.value}}</span>
                 </div>
-                <div style="height: 8px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden">
-                  <div style="height: 100%; width: {{s.pct}}%; border-radius: 999px; background: {{c.element.color}}; box-shadow: 0 0 8px {{c.element.color}}"></div>
+                <div style="position: relative; height: 8px; border-radius: 999px; background: rgba(255,255,255,0.16); overflow: hidden">
+                  <sc-if value="{{s.showLead}}" hint-placeholder-val="{{ false }}"><div class="leadbar" aria-hidden="true" style="position: absolute; left: 0; top: 0; height: 100%; box-sizing: border-box; width: {{s.leadPct}}%; border: 1.5px solid rgba(255,255,255,0.55); border-radius: 999px"></div></sc-if>
+                  <div style="position: relative; height: 100%; width: {{s.pct}}%; border-radius: 999px; background: {{c.element.color}}; box-shadow: 0 0 8px {{c.element.color}}"></div>
                 </div>
               </div>
             </sc-for>
@@ -114,7 +115,7 @@
             </div>
           </div>
 
-          <p style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #E6ECF7">{{c.flavor}}</p>
+          <p style="margin: 0; font-size: 15px; font-weight: 600; line-height: 1.45; color: #E6ECF7; white-space: pre-line">{{c.flavor}}</p>
         </div>
       </sc-if>
 
@@ -210,31 +211,13 @@
       </sc-if>
 
       <sc-if value="{{showDexList}}" hint-placeholder-val="{{ false }}">
-        <div style="border-radius: 16px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 8px; background: linear-gradient(90deg, #4B4FE0 0%, #3C8DF2 100%); box-shadow: 0 6px 16px rgba(40,70,180,0.3)">
-          <h2 style="margin: 0; font-size: 20px; font-weight: 900; color: #FFFFFF; white-space: nowrap">Kept critters</h2>
-          <div style="display: flex; gap: 6px">
-            <span style="padding: 3px 10px; border-radius: 999px; background: rgba(14,20,80,0.4); font-size: 13px; font-weight: 900; color: #FFFFFF; white-space: nowrap">{{caughtCount}} kept</span>
-            <span style="padding: 3px 10px; border-radius: 999px; background: rgba(14,20,80,0.4); font-size: 13px; font-weight: 900; color: #FFFFFF; white-space: nowrap">{{typesFound}}/8 types</span>
-          </div>
-        </div>
-        <p style="margin: 0 4px; font-size: 13px; font-weight: 700; line-height: 1.4; color: #3A4868">Tap a critter to evolve or release it. Releasing gives essence.</p>
-        <sc-if value="{{hasCaught}}" hint-placeholder-val="{{ false }}">
-          <div role="group" aria-label="Filter by type" style="display: flex; flex-wrap: wrap; gap: 6px">
-            <sc-for list="{{dexTypeChips}}" as="ch" hint-placeholder-count="9">
-              <button onClick="{{ch.go}}" aria-pressed="{{ch.pressed}}" style="min-height: 36px; padding: 0 12px; border: 1.5px solid #1E2A4A; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; background: {{ch.bg}}; color: {{ch.fg}}"><span aria-hidden="true" style="width: 10px; height: 10px; border-radius: 50%; background: {{ch.dot}}"></span>{{ch.label}}</button>
+        <sc-if value="{{showKinds}}" hint-placeholder-val="{{ false }}">
+          <div role="group" aria-label="Kinds" style="display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 0">
+            <sc-for list="{{kindMarks}}" as="km" hint-placeholder-count="8">
+              <button class="kmark" onClick="{{km.go}}" aria-label="{{km.label}}" aria-disabled="{{km.off}}" style="height: 44px; min-width: 0; padding: 0; border: 0; background: transparent; cursor: pointer; display: flex; align-items: center; justify-content: center"><span aria-hidden="true" style="width: 18px; height: 18px; transform: rotate(45deg); border: 2px solid {{km.ring}}; background: {{km.color}}"></span></button>
             </sc-for>
           </div>
-          <div role="group" aria-label="Sort" style="display: flex; flex-wrap: wrap; gap: 6px; align-items: center">
-            <sc-for list="{{dexSortChips}}" as="ch" hint-placeholder-count="6">
-              <button onClick="{{ch.go}}" aria-pressed="{{ch.pressed}}" style="min-height: 36px; padding: 0 12px; border: 1.5px solid #1E2A4A; border-radius: 999px; font-family: inherit; font-size: 13px; font-weight: 800; cursor: pointer; background: {{ch.bg}}; color: {{ch.fg}}">{{ch.label}}</button>
-            </sc-for>
-          </div>
-          <span aria-live="polite" style="margin: 0 4px; font-size: 12px; font-weight: 800; color: #3A4868">{{dexCount}}</span>
-          <sc-if value="{{dexNoMatch}}" hint-placeholder-val="{{ false }}">
-            <p style="margin: 0; padding: 16px; border-radius: 16px; text-align: center; font-size: 14px; font-weight: 700; color: #3A4868; background: rgba(255,255,255,0.7); border: 1.5px dashed #6A7CA8">No critter matches these filters. Tap a chip again to clear it.</p>
-          </sc-if>
         </sc-if>
-
         <sc-if value="{{noCaught}}" hint-placeholder-val="{{ true }}">
           <div style="border-radius: 20px; padding: 26px 20px; display: flex; flex-direction: column; align-items: center; gap: 10px; text-align: center; background: rgba(255,255,255,0.7); border: 1.5px dashed #6A7CA8">
             <p style="margin: 0; font-size: 17px; font-weight: 900; color: #1E2A4A">Nothing kept yet</p>
@@ -246,6 +229,9 @@
         <sc-if value="{{hasCaught}}" hint-placeholder-val="{{ false }}">
           <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
             <sc-for list="{{caught}}" as="k" hint-placeholder-count="4">
+              <sc-if value="{{k.kindHead}}" hint-placeholder-val="{{ false }}">
+                <h3 class="kindhead" data-kind="{{k.kind}}" style="grid-column: 1 / -1; margin: 6px 4px 0; font-size: 15px; font-weight: 900; color: #2A1E14">{{k.kind}}</h3>
+              </sc-if>
               <button onClick="{{k.open}}" style="border-radius: 20px; padding: 16px 8px 12px; display: flex; flex-direction: column; align-items: center; gap: 6px; font-family: inherit; cursor: pointer; width: 100%; background: rgba(255,255,255,0.72); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 6px 16px rgba(40,70,140,0.16)">
                 <div style="position: relative; width: 108px; height: 116px">
                   <div style="position: absolute; left: 0; top: 0; width: 108px; height: 108px; box-sizing: border-box; border-radius: 50%; overflow: hidden; border: 3px solid {{k.medalRing}}; box-shadow: {{k.medalGlow}}; background: radial-gradient(64% 16% at 50% 90%, #3F9A33 0 92%, rgba(0,0,0,0) 93%), linear-gradient(180deg, #4F8FE0 0 22%, #6CA6EA 22% 40%, #8CC3F2 40% 58%, #B8DCF8 58% 72%, #74C25C 72% 74%, #63B852 74% 100%)">
@@ -257,7 +243,7 @@
                     <span style="position: absolute; left: -4px; top: -6px; padding: 1px 6px; background: #8A5A34; color: #FFF4DC; font-family: 'Pixelify Sans', monospace; font-size: 13px; font-weight: 700">new</span>
                   </sc-if>
                   <sc-if value="{{k.isMythic}}" hint-placeholder-val="{{ false }}">
-                    <div aria-hidden="true" style="position: absolute; left: 47px; top: -7px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; background: #FFD86B; box-shadow: 0 0 8px #FFD86B"></div>
+                    <div aria-hidden="true" style="position: absolute; left: 47px; top: -7px; width: 14px; height: 14px; transform: rotate(45deg); border-radius: 2px; background: #8A5A34; box-shadow: none"></div>
                   </sc-if>
                   <span style="position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); padding: 2px 10px; border-radius: 999px; background: #1E2A4A; border: 1.5px solid #FFFFFF; font-size: 12px; font-weight: 900; color: #FFFFFF; white-space: nowrap">St.{{k.stage}} · Lv {{k.lv}}</span>
                 </div>
@@ -267,36 +253,17 @@
             </sc-for>
           </div>
         </sc-if>
-      </sc-if>
-
-
-      <sc-if value="{{showBadges}}" hint-placeholder-val="{{ false }}">
-
-        <div style="border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.62); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 4px 12px rgba(40,70,140,0.12)">
-          <div style="display: flex; justify-content: space-between; align-items: baseline; padding: 0 4px">
-            <span style="font-size: 17px; font-weight: 900; color: #1E2A4A">The four fires</span>
-            <span style="font-size: 12px; font-weight: 800; color: #3A4868">{{sealCount}}/4 kept</span>
-          </div>
-          <sc-if value="{{champion}}" hint-placeholder-val="{{ false }}">
-            <p style="margin: 0 4px; padding: 8px 12px; border-radius: 12px; background: linear-gradient(180deg, #FFE69A, #F5B93A); font-size: 14px; font-weight: 900; color: #2A1B00">Fire-keeper</p>
-          </sc-if>
-          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px">
-            <sc-for list="{{seals}}" as="sl" hint-placeholder-count="4">
-              <div role="img" aria-label="{{sl.aria}}" style="display: flex; align-items: center; gap: 8px; padding: 8px; border-radius: 14px; background: rgba(255,255,255,0.8)">
-                <div style="flex-shrink: 0; width: 42px; height: 42px; box-sizing: border-box; border-radius: 50%; display: flex; align-items: center; justify-content: center; border: 3px solid {{sl.ring}}; box-shadow: {{sl.glow}}; background: {{sl.color}}">
-                  <svg width="20" height="20" viewBox="0 0 24 24" fill="#FFFFFF" stroke="#1E2A4A" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M12 2l3 6 6 .9-4.5 4.3 1 6.3L12 16.6 6.5 19.5l1-6.3L3 8.9 9 8z"></path></svg>
-                </div>
-                <div style="display: flex; flex-direction: column; gap: 1px; min-width: 0">
-                  <span style="font-size: 13px; font-weight: 900; line-height: 1.15; color: #1E2A4A">{{sl.name}}</span>
-                  <span style="font-size: 11px; font-weight: 700; line-height: 1.2; color: #3A4868">{{sl.status}}</span>
-                </div>
-              </div>
+        <sc-if value="{{hasCaught}}" hint-placeholder-val="{{ false }}">
+          <div role="group" aria-label="Order" style="display: flex; gap: 4px; padding: 4px; border-radius: 999px; border: 1.5px solid #2A1E14">
+            <sc-for list="{{dexBy}}" as="db" hint-placeholder-count="2">
+              <button onClick="{{db.go}}" aria-pressed="{{db.pressed}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; font-family: inherit; font-size: 14px; font-weight: 800; cursor: pointer; background: {{db.bg}}; color: {{db.fg}}">{{db.label}}</button>
             </sc-for>
           </div>
-        </div>
-
-
+        </sc-if>
       </sc-if>
+
+
+      <!-- menu review 07, item 13: the four fires are seen where they burn (the map cards), not counted on a page of records -->
 
       <sc-if value="{{showBadges}}" hint-placeholder-val="{{ false }}">
         <div style="border-radius: 20px; padding: 12px; display: flex; flex-direction: column; gap: 6px; background: rgba(255,255,255,0.72); border: 1.5px solid rgba(255,255,255,0.95); box-shadow: 0 4px 12px rgba(40,70,140,0.12)">
@@ -319,7 +286,7 @@
       <sc-if value="{{showTestTools}}" hint-placeholder-val="{{ false }}">
         <div style="border-radius: 16px; padding: 12px; display: flex; flex-direction: column; gap: 8px; background: rgba(255,255,255,0.7); border: 1.5px dashed #6A7CA8">
           <span style="font-size: 15px; font-weight: 900; color: #1E2A4A">Test tools</span>
-          <span style="font-size: 13px; font-weight: 600; line-height: 1.35; color: #3A4868">Test mode is on, so light is unlimited. Turn it off in Settings above for real play.</span>
+          <span style="font-size: 13px; font-weight: 600; line-height: 1.35; color: #3A4868">Test mode is on, so light is unlimited.</span>
           <div style="display: flex; gap: 8px">
             <button onClick="{{addEssence}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">+10 essence</button>
             <button onClick="{{resetRolls}}" style="flex: 1; height: 44px; border: 0; border-radius: 999px; background: #1E2A4A; font-family: inherit; font-size: 14px; font-weight: 800; color: #FFFFFF; cursor: pointer">Reset rolls</button>
@@ -356,7 +323,8 @@
     <sc-if value="{{showDetail}}" hint-placeholder-val="{{ false }}">
       <div style="display: flex; gap: 10px">
         <button onClick="{{release}}" style="flex: 1; height: 56px; border: 1.5px solid #FF8A7A; border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: #FFFFFF; background: {{releaseBg}}; backdrop-filter: blur(10px)">{{releaseLabel}}</button>
-        <button onClick="{{evolve}}" disabled="{{cannotEvolve}}" style="flex: 1; height: 56px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: {{evolveFg}}; background: {{evolveBg}}; backdrop-filter: blur(10px)">{{evolveLabel}}</button>
+        <sc-if value="{{showNextWalker}}" hint-placeholder-val="{{ false }}"><button id="next-walker" onClick="{{nextWalker}}" style="flex: 1; height: 56px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: #FFFFFF; background: rgba(14,26,56,0.78)">Next walker</button></sc-if>
+        <button onClick="{{evolve}}" disabled="{{cannotEvolve}}" style="display: {{evolveShow}}; flex: 1; height: 56px; border: 1.5px solid rgba(255,255,255,0.6); border-radius: 999px; font-family: inherit; font-size: 15px; font-weight: 900; cursor: pointer; color: {{evolveFg}}; background: {{evolveBg}}; backdrop-filter: blur(10px)">{{evolveLabel}}</button>
       </div>
     </sc-if>
 

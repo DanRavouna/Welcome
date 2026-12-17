@@ -4,8 +4,8 @@ a new day resets the cap: + # | counter #
 xp for foe lv #/#/# vs lead lv #: [#...]
 wheel has # moves and no bench slots: [#...]
 all # slots on screen: True
-swapped: lead is now seed # | hero Loxtitan
-swap back works, and a fainted one is refused: True | lead knocked out -> next critter steps in: # -> # | toast: Velcolossus ★ was knocked out. Go, Loxtitan!
+swapped: lead is now seed # | hero Loxtock
+swap back works, and a fainted one is refused: True | lead knocked out -> next critter steps in: # -> # | toast: Velling ★ was knocked out. Go, Loxtock!
 the fainted one cannot be swapped to: False
 errors: none
 save has act counter: True

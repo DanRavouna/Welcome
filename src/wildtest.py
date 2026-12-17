@@ -62,7 +62,7 @@ with sync_playwright() as p:
       except Exception: pass
       return pg.evaluate("WORLD.lastSay()")
     t1=act_toast('chest'); pg.wait_for_timeout(300); t2=act_toast('empty')
-    results.append((mid+'/'+oid,'You open the chest' in t1, 'empty' in t2))
+    results.append((mid+'/'+oid,'Inside, ' in t1, 'empty' in t2))
   print(f'{len(chests)} chests: each opens once and is empty after:', all(a and c for _,a,c in results), '| failed:', [r for r in results if not (r[1] and r[2])])
   # people and unexplained things
   people=pg.evaluate("['brandt','hob','isla','orrin'].map(id=>{const e=Object.entries(WORLD.allNpcs()).find(([m,l])=>l.some(n=>n.id===id));if(!e)return id+' missing';const n=e[1].find(x=>x.id===id);const M=WORLD.MAPS[e[0]];return ['.',',','='].indexOf(M.grid[n.y][n.x])!==-1?'ok':id+' on '+M.grid[n.y][n.x]})")

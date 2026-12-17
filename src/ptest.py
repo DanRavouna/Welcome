@@ -53,11 +53,11 @@ with sync_playwright() as p:
     print('rematch (settle): essence +', pg.evaluate("APP.game.state.essence")-e1, '| seals', pg.evaluate("APP.game.state.npc.seals"), '| no second seal flag:', pg.evaluate("APP.game.state.justSealed")==None)
     # champion
     pg.evaluate("APP.game.update({npc:Object.assign({},APP.game.state.npc,{seals:['wren','glacia','blaze','coral']})})")
-    pg.evaluate("APP.open('badges')"); pg.wait_for_timeout(300)
-    rev=pg.evaluate("APP.build||''")=='review'   # the review copy names the card "The four fires", the banner "Fire-keeper" (docs/review/02-words.md F7)
-    txt=pg.locator('#screen').inner_text(); print('title shown:', ('Fire-keeper\n' if rev else 'Keeper of Four Fires') in txt, '| seals 4/4:', ('4/4 kept' if rev else '4/4 earned') in txt)
-    pg.evaluate("""() => { const el=[...document.querySelectorAll('#screen span')].find(s=>['Leader seals','The four fires'].includes(s.textContent.trim())); el.scrollIntoView(); }"""); pg.wait_for_timeout(200); pg.screenshot(path='/tmp/p_seals.png')
-    pg.click('#close-screen'); pg.evaluate("APP.journal()"); pg.wait_for_timeout(200); print('journal fires line:', pg.evaluate("APP.dialog.lines.slice(-1)[0]")); pg.evaluate("for(let i=0;i<30&&APP.dialog;i++)APP.advance()")
+    # menu review 07, item 13: the fires are seen where they burn (each region's map card), not counted on a page of records
+    pg.evaluate("APP.openMap(); APP.mapSelect('moss')"); pg.wait_for_timeout(300)
+    print('map card shows the fire kept:', 'fire: kept' in pg.inner_text('#wm-info'))
+    pg.evaluate("APP.closeMap()"); pg.wait_for_timeout(150)
+    pg.evaluate("APP.journal()"); pg.wait_for_timeout(200); print('journal fires line:', pg.evaluate("APP.dialog.lines.slice(-1)[0]")); pg.evaluate("for(let i=0;i<30&&APP.dialog;i++)APP.advance()")
     pg.wait_for_timeout(1200); pg.reload(); pg.wait_for_timeout(1100)
     print('after reload seals:', pg.evaluate("APP.game.state.npc.seals.length"), '| cleared:', pg.evaluate("APP.game.state.npc.cleared"))
     b.close()

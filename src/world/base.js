@@ -27,6 +27,15 @@ class Component extends Base {
         if (Array.isArray(arr)) d = { caught: arr.filter((n) => Number.isInteger(n)).map((n) => ({ seed: n, stage: 1 })) };
       }
     } catch (e) {}
+    // menu review 07, item 18: the catch pouch is gone. A critter still held in an old pouch goes into the basket once (Lv 1, stage 1, with the "new" mark);
+    // the pouch is then left empty so it is never moved twice (the field itself stays in the save)
+    if (Array.isArray(d.pouch) && d.pouch.some((n) => Number.isInteger(n))) {
+      const have = Array.isArray(d.caught) ? d.caught.filter((e) => e && Number.isInteger(e.seed)) : [];
+      const add = d.pouch.filter((n, i, a) => Number.isInteger(n) && a.indexOf(n) === i && !have.some((e) => e.seed === n));
+      d.caught = add.map((n) => ({ seed: n, stage: 1, lv: 1 })).concat(Array.isArray(d.caught) ? d.caught : []);
+      d.unseen = add.concat(Array.isArray(d.unseen) ? d.unseen : []);
+      d.pouch = [];
+    }
     this.update({
       caught: Array.isArray(d.caught) ? d.caught.filter((e) => e && Number.isInteger(e.seed) && Number.isInteger(e.stage)) : [],
       essence: Number.isInteger(d.essence) ? d.essence : 0,
@@ -308,11 +317,12 @@ class Component extends Base {
       { x: bx - 14, y: by + 12, s: 12 }, { x: bx + w + 2, y: by + 26, s: 10 },
       { x: bx + w - 10, y: by - 12, s: 12 }, { x: bx + 4, y: by + h - 34, s: 9 }
     ];
-    let name = pre + suf;
+    // menu review 07, item 7: the name stays through the stages (the one you met is the one who grew); the stage's name is kept as formName, the species line on its page
+    const name = pre + suf; let formName = null;
     if (stage > 1) {
       const er = this.rng(seed * 7 + stage);
       const list = stage === 2 ? ['mane', 'fang', 'horn', 'crest', 'claw', 'wing', 'scale', 'thorn'] : ['lord', 'titan', 'rex', 'monarch', 'sage', 'colossus', 'warden', 'regent'];
-      name = pre + list[Math.floor(er() * list.length)];
+      formName = pre + list[Math.floor(er() * list.length)];
     }
 
     return {
@@ -321,7 +331,7 @@ class Component extends Base {
       no: String(speciesNo).padStart(3, '0'),
       speciesNo: speciesNo,
       speciesName: this.speciesName(typeIdx, shapeIdx),
-      name: name,
+      name: name, formName: formName,
       alt: name + ', a ' + rarity.toLowerCase() + ' ' + element.name + '-type critter, stage ' + stage,
       element: { name: element.name, color: element.color, tint: element.tint },
       strongVs: this.beats()[element.name].join(' + ').toUpperCase(), ability: ABILITIES[element.name],
@@ -813,8 +823,8 @@ class Component extends Base {
       k.isNew = uns.indexOf(e.seed) !== -1; k.ringed = rng.indexOf(e.seed) !== -1;   // UI rework phase 3: its page waits with a "new" mark; a first-ever species is ringed in its type colour until looked at
       k.open = () => { this.setState({ selected: e.seed, armed: false, reveal: 0 }); if (k.isNew || k.ringed) this.update({ unseen: uns.filter((x) => x !== e.seed), ring: rng.filter((x) => x !== e.seed) }); };
       k.isMythic = k.rarity === 'Mythic';
-      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#F5C542' : '#1E2A4A');
-      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : (k.isMythic ? '0 0 14px rgba(245,197,66,0.8)' : 'none');
+      k.medalRing = k.ringed ? k.element.color : (k.isMythic ? '#8A5A34' : '#1E2A4A');   /* menu review 07, item 16: gold is only for kept light */
+      k.medalGlow = k.ringed ? '0 0 0 4px ' + k.element.color + '55, 0 0 14px ' + k.element.color : 'none';
       k.medalScale = e.stage === 1 ? 0.44 : 0.38; // evolved forms are wider (wings), so the round card shows them a little smaller
       return k;
     });
@@ -834,74 +844,33 @@ class Component extends Base {
       .concat([chip('★ Shiny only', dexShiny, () => this.setState({ dexShiny: !dexShiny }))]);
     const dexCount = 'Showing ' + caughtShown.length + ' of ' + caught.length;
 
-    const releaseGain = detail ? 2 : 0;   // letting go pays 2 essence, silently (UI rework phase 7: the second tap stays, the number goes)
+    // menu review 07, item 3: letting go pays 2 essence only for a critter kept on an earlier day (a keep with no date, from older saves, pays as before);
+    // the last walker and the last critter stay with you, like the secret critters
+    const dayStr = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
+    const releaseGain = detail && (!entry.d || entry.d < dayStr) ? 2 : 0;
+    const partyNow = (st.party || []).filter((x) => caught.some((c) => c.seed === x)), isWalker = detail && partyNow.indexOf(entry.seed) !== -1;
+    const staysWithYou = detail && (!!SECRETS[entry.seed] || caught.length <= 1 || (isWalker && partyNow.length <= 1));
+    const doRelease = () => {
+        if (!detail || staysWithYou || !st.armed || Date.now() - (this._armAt || 0) < 400) return;   // the confirm counts only after 0.4 s (two quick taps never let go)
+        const walkOff = isWalker && typeof ACT !== 'undefined' && ACT.letGo && c ? c : null;
+        this.update({
+          caught: st.caught.filter((e) => e.seed !== entry.seed),
+          returned: (st.returned || []).filter((x) => x !== entry.seed).concat([entry.seed]).slice(-40),   // it goes back: met again on its own shore, or on a line
+          essence: st.essence + releaseGain,
+          selected: null, armed: false,
+          fighter: st.fighter === entry.seed ? null : st.fighter,
+          battle: st.battle && st.battle.s[0].k.seed === entry.seed ? null : st.battle,   /* (b was never defined here: Let it go and Evolve threw) */
+          party: (st.party || []).filter((x) => x !== entry.seed)
+        }, [{ t: 'release' }]);
+        if (walkOff) { try { ACT.letGo(walkOff); } catch (e) {} }   // a walker let go on the road walks off in the world
+        if (typeof APP !== 'undefined' && APP.pageClosed) APP.pageClosed();
+      };
     const evolveCost = detail ? (entry.stage === 1 ? 15 : 60) : 0;
     const canEvolve = detail && entry.stage < 3 && st.essence >= evolveCost;
 
-    const earned = st.earned || [];
-    const BI = {
-      first: ['M12 21s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 11c0 5.6-7 10-7 10z', Math.min(st.caught.length, 1), 1],
-      collector: ['M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z', Math.min(st.caught.length, 10), 10],
-      spectrum: ['M12 3v4M12 17v4M3 12h4M17 12h4M5.6 5.6l2.8 2.8M15.6 15.6l2.8 2.8M5.6 18.4l2.8-2.8M15.6 8.4l2.8-2.8', typesFound, 8],
-      rare: ['M6 3h12l3 6-9 12L3 9zM3 9h18M9 3l3 6 3-6', caught.some((k) => k.rarity === 'Rare' || k.rarity === 'Mythic') ? 1 : 0, 1],
-      legend: ['M3 18h18M4 18l-1-11 5 4 4-7 4 7 5-4-1 11', caught.some((k) => k.rarity === 'Mythic') ? 1 : 0, 1],
-      growth: ['M12 21v-9M12 12c0-4 3-7 8-7 0 5-3 7-8 7zM12 14c0-3-2-5-6-5 0 4 2 5 6 5z', caught.some((k) => k.stage >= 2) ? 1 : 0, 1],
-      apex: ['M3 20l6-10 4 6 3-4 5 8zM16 3l1 2 2 .3-1.5 1.4.4 2-1.9-1-1.9 1 .4-2L13 5.3l2-.3z', caught.some((k) => k.stage === 3) ? 1 : 0, 1],
-      win1: ['M5 21V4M5 4h11l-2 4 2 4H5', Math.min(st.wins, 1), 1],
-      champion: ['M8 4h8v5a4 4 0 0 1-8 0zM8 6H4a3 3 0 0 0 4 4M16 6h4a3 3 0 0 1-4 4M12 13v4M8 21h8M9 17h6', Math.min(st.wins, 25), 25]
-    };
-    const rowDefs = [['I', 'Collect', ['first', 'collector', 'spectrum']], ['II', 'Rarity', ['rare', 'legend']], ['III', 'Growth', ['growth', 'apex']], ['IV', 'Battle', ['win1', 'champion']]];
-    const checks = {};
-    this.badgeChecks(st).forEach((x) => { checks[x.id] = x; });
-    const selId = st.badgeSel && checks[st.badgeSel] ? st.badgeSel : 'first';
-    const badgeInfo = (id, rowName) => {
-      const x = checks[id], got = x.met || earned.indexOf(id) !== -1, bi = BI[id];
-      const progress = (got ? bi[2] : bi[1]) + '/' + bi[2];
-      return {
-        name: x.name, desc: x.desc, earned: got, icon: bi[0], progress: progress, row: rowName,
-        ring: got ? '#F5C542' : (id === selId ? '#8DB4FF' : '#4A5878'),
-        glow: got ? '0 0 12px rgba(245,197,66,0.75)' : 'none',
-        opacity: got ? '1' : '0.55',
-        pressed: id === selId ? 'true' : 'false',
-        underline: id === selId ? 'underline' : 'none',
-        aria: x.name + ', ' + (got ? 'earned' : 'progress ' + progress),
-        select: () => this.setState({ badgeSel: id })
-      };
-    };
-    const badgeRows = rowDefs.map((r) => ({ tier: r[0], name: r[1], items: r[2].map((id) => badgeInfo(id, r[1])) }));
-    const selRow = rowDefs.find((r) => r[2].indexOf(selId) !== -1);
-    const bdx = badgeInfo(selId, selRow[1]);
-    const bd = Object.assign({}, bdx, {
-      status: bdx.earned ? 'Earned' : 'In progress',
-      barBg: bdx.earned ? 'rgba(245,197,66,0.2)' : 'rgba(139,227,106,0.18)',
-      barFg: bdx.earned ? '#FFD86B' : '#9BEA7C'
-    });
-    const badges = this.badgeChecks(st).map((x) => {
-      const got = x.met || earned.indexOf(x.id) !== -1;
-      return { name: x.name, desc: x.desc, earned: got, locked: !got, bg: got ? 'rgba(90,64,8,0.85)' : 'rgba(14,26,56,0.72)', borderStyle: got ? 'solid' : 'dashed', borderColor: got ? '#FFD86B' : 'rgba(255,255,255,0.4)' };
-    });
-
+    // menu review 07, item 18: the badge, quest and title pages are gone (their fields stay in the save); nothing renders them
+    const badges = [], badgeRows = [], bd = {}, quests = [];
     const lv = this.levelInfo(st.xp || 0);
-    const qs = this.questsFor(st), qdefs = this.questDefs();
-    const quests = qs.items.map((it, i) => {
-      const d = qdefs[it.key], done = it.progress >= d.target;
-      return {
-        text: d.text.replace('{T}', it.T || ''), icon: d.icon,
-        progressText: Math.min(it.progress, d.target) + '/' + d.target,
-        pct: Math.round((Math.min(it.progress, d.target) / d.target) * 100),
-        reward: '+' + d.ess + ' essence · +30 XP',
-        canClaim: done && !it.claimed, claimed: it.claimed, open: !done,
-        ring: it.claimed ? '#8FE3A2' : (done ? '#F5C542' : '#4A5878'),
-        claim: () => {
-          const q2 = this.questsFor(this.state);
-          const t = q2.items[i];
-          if (!t || t.claimed || t.progress < qdefs[t.key].target) return;
-          t.claimed = true;
-          this.update({ quests: q2, essence: this.state.essence + qdefs[t.key].ess, xp: (this.state.xp || 0) + 30 });
-          this.sfx('claim');
-        }
-      };
-    });
     const TYPES = ['Ember', 'Tide', 'Moss', 'Volt', 'Frost', 'Dusk', 'Stone', 'Bloom'];
     const TCOL = { Ember: '#FF7A45', Tide: '#3E8EF7', Moss: '#4FB06D', Volt: '#F5C518', Frost: '#8FD8EA', Dusk: '#8B6CF0', Stone: '#A79C90', Bloom: '#F27BB5' };
     const SHAPE_NAMES = ['Blob', 'Round', 'Tall', 'Squat', 'Pear', 'Boxy'];
@@ -966,15 +935,15 @@ class Component extends Base {
       revealClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'reveal-a' : 'reveal-b') : '',
       glowClass: st.reveal && tab === 'roll' && !(st.settings && st.settings.calm) ? (st.reveal % 2 ? 'glow-a' : 'glow-b') : '',
       settingRows: [
-        ['music', 'Music', 'Background tunes for each area and battle.'],
-        ['sound', 'Sound effects', 'Chimes for keeps, duels and level-ups.'],
-        ['vibrate', 'Vibration', 'Buzz on Mythic finds, wins and level-ups (Android).'],
-        ['calm', 'Reduce motion', 'Skip the reveal and the hit shakes.'],
-        ['daynight', 'Day and night', 'Tint the world by your local time.'],
-        ['bigtext', 'Larger text', 'Menus, screens and dialogue are 25% bigger. The map HUD stays the same.'],
-        ['contrast', 'High contrast', 'Solid dark panels, brighter text and stronger outlines.'],
-        ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies that wander the world. Looks only.'],
-        ['weather', 'Weather', 'Rain, snow, fog and sun, changing through the day.'],
+        ['music', 'Music', 'A tune for each place.'],
+        ['sound', 'Sounds', 'Chimes when something happens.'],
+        ['vibrate', 'Vibration', 'The phone buzzes at the big moments (Android).'],
+        ['calm', 'Reduce motion', 'No shakes; things happen at once.'],
+        ['daynight', 'Day and night', 'The world follows your own clock.'],
+        ['bigtext', 'Larger text', 'Words and menus are bigger. The world stays the same size.'],
+        ['contrast', 'High contrast', 'Darker panels and stronger outlines.'],
+        ['ambient', 'Wildlife', 'Butterflies, birds, crabs and fireflies. Only to look at.'],
+        ['weather', 'Weather', 'Rain, snow, fog and sun through the day.'],
         ['test', 'Test mode (developer)', 'Unlimited light and all trails open. Turning it on skips the real progression.']
       ].filter((r) => r[0] !== 'test' || st.dev || (st.settings && st.settings.test)).map((r) => {
         const cfg = st.settings || {}, on = !!cfg[r[0]];
@@ -1020,12 +989,13 @@ class Component extends Base {
       showTestTools: tab === 'badges' && testMode,
       seedInput: st.seedInput,
       loadError: st.loadError,
-      releaseLabel: detail && SECRETS[entry.seed] ? 'It stays with you' : (st.armed ? 'Tap to confirm' : 'Let it go'),
-      releaseBg: st.armed ? 'rgba(150,40,30,0.85)' : 'rgba(14,26,56,0.78)',
-      cannotEvolve: !canEvolve,
-      evolveLabel: detail && entry.stage === 3 ? 'Fully evolved' : 'Evolve (−' + evolveCost + ')',
-      evolveBg: canEvolve ? primaryBg : offBg,
-      evolveFg: canEvolve ? '#2A1B00' : offFg,
+      releaseLabel: staysWithYou ? 'It stays with you' : (st.armed ? 'Keep it' : 'Let it go'),   /* armed: "Keep it" stays where "Let it go" was, the confirm moves to the other half */
+      releaseBg: 'rgba(14,26,56,0.78)',
+      cannotEvolve: !(canEvolve || (st.armed && !staysWithYou)),
+      evolveShow: canEvolve || (st.armed && !staysWithYou) ? 'block' : 'none',   /* menu review 07, item 7: "Grow" shows only when the essence suffices; no number, no price */
+      evolveLabel: st.armed && !staysWithYou ? 'Let it go?' : 'Grow',
+      evolveBg: st.armed && !staysWithYou ? 'rgba(150,40,30,0.85)' : '#2A1E14',
+      evolveFg: '#FFFFFF',
       badges: badges,
       badgeRows: badgeRows,
       bd: bd,
@@ -1078,19 +1048,15 @@ class Component extends Base {
       },
       release: () => {
         if (!detail) return;
-        if (SECRETS[entry.seed]) { this.sfx('tap'); return; }   // the secret critters stay with you
-        if (!st.armed) { this.setState({ armed: true }); return; }
-        this.update({
-          caught: st.caught.filter((e) => e.seed !== entry.seed),
-          returned: (st.returned || []).filter((x) => x !== entry.seed).concat([entry.seed]).slice(-40),   // it goes back: met again on its own shore, or on a line
-          essence: st.essence + releaseGain,
-          selected: null, armed: false,
-          fighter: st.fighter === entry.seed ? null : st.fighter,
-          battle: st.battle && st.battle.s[0].k.seed === entry.seed ? null : st.battle   /* (b was never defined here: Let it go and Evolve threw) */
-        }, [{ t: 'release' }]);
+        if (staysWithYou) { this.sfx('tap'); return; }   // the secret critters, the last walker and the last critter stay with you
+        if (!st.armed) { this._armAt = Date.now(); this.setState({ armed: true }); return; }
+        this.setState({ armed: false });   // "Keep it"
       },
+      releaseNow: () => doRelease(),
       evolve: () => {
+        if (st.armed && !staysWithYou) { doRelease(); return; }
         if (!canEvolve) return;
+        if (typeof APP !== 'undefined' && APP.growStart) { APP.growStart(entry.seed); return; }   // the page closes; the light settles into it while you stay (spent when the motes land)
         this.update({
           caught: st.caught.map((e) => (e.seed === entry.seed ? Object.assign({}, e, { stage: e.stage + 1 }) : e)),
           essence: st.essence - evolveCost,

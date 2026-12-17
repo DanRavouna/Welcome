@@ -16,19 +16,19 @@ Times: "sum" is the total test time; "about" is a rough wall time with 6 jobs (t
 |---|---|---|---|---|---|
 | @smoke (keep) | any change, every time | (unchanged, 35 tests, see below) | 35 | 352 s | 60 s |
 | @gates | shut gates, seals, level gates, roads opening, travel by map | gatetest balancetest p14 ptest wildtest ascenttest descenttest peaktest devtest maptest keeptest | 11 | 147 s | 35 s |
-| @places | map layout, reachability, cities, routes, houses, rooms, overview, map changes | citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest | 16 | 123 s | 25 s |
+| @places | map layout, reachability, cities, routes, houses, rooms, overview, map changes | citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest posttest | 16 | 123 s | 25 s |
 | @draw | how the world is drawn: architecture, props, signature things, lamps, camera steadiness, frame cost | archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest | 15 | 168 s | 30 s |
 | @weather | wind, weather, ambient critters, time of day, townsfolk remarks | windtest windrhythmtest winddrifttest drifttest weathertest ambienttest flavortest lanternroadtest signaturetest p14 | 10 | 261 s | 52 s |
-| @action | action mode on the map: enemies, attacks, verbs, orbs, duels, effects, rare grass | acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest controlstest balancetest | 14 | 329 s | 55 s |
+| @action | action mode on the map: enemies, attacks, verbs, orbs, duels, effects, rare grass | acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest wandertest controlstest balancetest | 14 | 329 s | 55 s |
 | @trainers | trainers and sight, leaders, the Arena ladder, the Watch / Tower, battle math | ntest aggrotest ptest arenatest towertest twisttest nighttest abilitytest acttest5 duelflowtest balancetest hallstest questtest devtest | 14 | 174 s | 55 s |
-| @critters | critter generation, sprites, evolution, abilities, Dex, party, shinies, the secret critters | evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest | 12 | 105 s | 18 s |
+| @critters | critter generation, sprites, evolution, abilities, Dex, party, shinies, the secret critters | menureview evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest | 12 | 105 s | 18 s |
 | @keeping | the daily loop: sightings, rolls, keeping, the day's light, income, shops, quests, stats | p18r ztest wplay acttest4 keptwalktest lanterntest shinytest reworktest titletest questtest itemtest shoptest raregrasstest acttest2 statstest balancetest | 16 | 221 s | 47 s |
 | @savegame | the save format, old saves, reset, cloud sync, save codes | compattest roundtriptest resettest ctest p14 p15 p17 statstest titletest reworktest gatetest keeptest | 12 | 183 s | 64 s |
 | @music | music and track choice per place | musictest cities interiors peaktest forgetest lamptest keeptest ascenttest descenttest | 9 | 205 s | 92 s |
 | @adventure | the quest's dungeons and kept lights: Arch, Forge, Lamp Tower, the window, the secrets | adventuretest forgetest lamptest walktest secrettest wicktest slagtest keeptest letgotest scaffoldtest citiesclimbtest | 11 | 213 s | 46 s |
 | @gyms | the four trials | gymtest gymtest2 citytest ptest balancetest telltest | 6 | 132 s | 73 s |
 | @words | what people and signs say: hint, never tell | telltest scaffoldtest flavortest housetest hallstest guidetest baskettest shoptest reworktest openingtest | 10 | 109 s | 42 s |
-| @hud | HUD, controls, the pocket, pages, slips, accessibility, dev tools | controlstest slipstest lanterntest menutest hudcheck a11ytest dextest shoptest baskettest guidetest maptest devtest keptwalktest | 13 | 246 s | 47 s |
+| @hud | HUD, controls, the pocket, pages, slips, accessibility, dev tools | menureview controlstest slipstest lanterntest menutest hudcheck a11ytest dextest shoptest baskettest guidetest maptest devtest keptwalktest | 13 | 246 s | 47 s |
 | @opening | title screen, new game, first run, start over, the map-change transition | openingtest p17 resettest transitiontest hubtest | 5 | 79 s | 42 s |
 | @motion | moving: facings, walk cycle, follower, critter lead, camera, transition | facingtest critterfacingtest fishtest leadtest jittertest jitter transitiontest perf | 8 | 54 s | 10 s |
 | @engine | the engine, the player page and the studio (all five load `engine.js`) | engtest eventtest studiotest pixeltest soundtest | 5 | 46 s | 26 s |
@@ -101,6 +101,8 @@ The runner runs 101 tests (the docs say about 78).
 | jittertest | scenery moves exactly 1 px per camera px | world, pxworld | 4 s | H | world, smoke | motion, draw |
 | keeptest | keeping a light: Home's window, road posts lit as you pass after the beacon, dark after four seals, the west gate lamp out, `town@dark` music, the daily reset | app (lampState), world, music | 21 s | H | saves, smoke | adventure, gates, music, savegame |
 | keptwalktest | a kept critter walks beside you about 3 s then goes home (every frame against the clock), no page, no pause, Reduce motion, the Dex "new" mark | action, app, world | 47 s | H | world | keeping, action, hud |
+| wandertest | wild critters as the map spawns them wander (logged every frame against the clock): they move, no jumps, a shy one far away never chases | action | 11 s | H | action.js |
+| posttest | road signposts are solid where drawn (across the board's width, at the stake's foot); the road past them stays open on every route | places | 12 s | H | world.js |
 | lamptest | the Lamp Tower: dark chambers, lamps that take while you stay (real time), gates open, nothing closes, the great lamp, the Warden, reload, music | adventure (lampTower), app, world, music | 46 s | H | world | adventure, music |
 | landmarkstest | every landmark def draws, and its footprint matches its size | landmarks | 2 s | H | world, smoke | draw |
 | lanternroadtest | Highland Pass lantern posts: by night only the one ahead is lit, by day none, the cliff door lamp | world (addTrail), pxworld, app (lampState) | 21 s | H | world | draw, weather |
@@ -108,6 +110,7 @@ The runner runs 101 tests (the docs say about 78).
 | leadtest | critter-lead mode: the human trails, the camera follows the critter, aiming follows its facing | world, action | 9 s | H | world | motion, action |
 | letgotest | the deep layer: Home's window lit by day with seals, the lighthouse beam when its lamp is lit | world, pxworld, app (LETGO) | 12 s | H | world | draw, adventure |
 | maptest | the overview map: grey until visited, secrets hidden, links, tap and keyboard travel, visits persist, old saves inferred | app (travel map), data, world | 10 s | H | world, smoke | places, gates, hud |
+| menureview | the menu review played: duel lock, Back, the pocket, the page from the pocket and Next walker, Fern's book (newest first, by kind, scroll kept), Settings alone, the 0.4 s guards, letting go pays only for an earlier day, growing over real time, chest lines, memory lines | app, base, game, screen, shell, action | 40 s | H | ui | hud, critters |
 | menutest | the pocket: walkers in order, only Save and Settings, First and Page buttons, keyboard, no overflow | app, shell | 8 s | N | saves | hud |
 | musictest | bar lengths, the first tap unlocks audio, the track follows place / duel / night / the Watch, hidden tab, setting saved; renders every track offline and prints its loudness (exact numbers) | music, app, world | 92 s | H | ui | music |
 | nighttest | a Watch night: duel in the lobby, the visitor at the door, the night runs to dawn and is kept with nobody down | action, game (tower), app | 7 s | H | battle, smoke | trainers, action |
@@ -232,10 +235,10 @@ These go next to the existing `GROUP_` lines. They are additions: the old four g
 ```bash
 # Feature groups (docs/test-map.md): run the group of what you touched, plus @smoke
 GROUP_gates="gatetest balancetest p14 ptest wildtest ascenttest descenttest peaktest devtest maptest keeptest"
-GROUP_places="citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest"
+GROUP_places="citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest posttest"
 GROUP_draw="archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest"
 GROUP_weather="windtest windrhythmtest winddrifttest drifttest weathertest ambienttest flavortest lanternroadtest signaturetest p14"
-GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest controlstest balancetest"
+GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest wandertest controlstest balancetest"
 GROUP_trainers="ntest aggrotest ptest arenatest towertest twisttest nighttest abilitytest acttest5 duelflowtest balancetest hallstest questtest devtest"
 GROUP_critters="evotest critterfacingtest abilitytest dextest p15 shinytest secrettest wicktest slagtest roundtriptest arenatest baskettest"
 GROUP_keeping="p18r ztest wplay acttest4 keptwalktest lanterntest shinytest reworktest titletest questtest itemtest shoptest raregrasstest acttest2 statstest balancetest"

@@ -2,7 +2,7 @@ the Watch stands on Vigil Peak: The Long Watch | door front walkable: True | foo
 near: Go in
 locked toast: The door is shut. Light shows under it.
 with seals the door leads into: in-tower
-lobby: Someone comes to the door most nights. / They are all of a kind this week. / You will bring Kipmonarch, Tibwarden, Nibtitan.
+lobby: Someone comes to the door most nights. / The wind is on the door tonight. / You will bring Kipvy, Tibble, Nibdle.
 no screen opens for the night (the Watch is fought on the map; without a follower the lobby says so): True | Your party is not ready for the night.
 runs left after start: #
 floor# result (settle): {'res': {'kind': 'win', 'floor': #, 'reward': #, 'first': True}, 'tower': {'best': #, 'day': '<date>', 'runs': #, 'clears': #, 'run': {'floor': #, 'party': [#...], 'hp': {'#': #, '#': #, '#': #}}}, 'ess': #}

@@ -14,18 +14,18 @@ ok taking it gives # essence, with no line | [#...]
 ok then the table is empty for the day | {'st': {'full': False}, 'hidden': True}
 ok from the fourth fire the table stays empty | {'st': {'full': False}, 'hidden': True}
 ok the board opens the notes, not a quests page | notes
-ok the board lists Mossbrook's favour | ["Bryn, Mossbrook: beat Forager Sorrel."]
-ok the Rare Charm is not sold | Potion
-Heals #% HP in battle. You have #.
-# ◆
-Super Potion
-Fully heals in battle. You have #.
+ok the board lists Mossbrook's favour
+ok the Rare Charm is not sold | # ◆ essence
+Potion · # ◆
+For a match, when one of yours is nearly down.
+Super Potion · # ◆
+All of it back, once, in a
 ok buying a charm by hook does nothing
 ok the Highland Pass chest holds two Potions and # essence | {'potion': #, 'essence': #}
 ok the coast chest holds a Tide Lure | {'lure': #, 'essence': #}
-ok the menu has no Quests, Badges, Trainer or title | Level The day’s light: test Not signed in. Saved on this device only. # Walking with you Velcolossus ★ Dusk, walks first Page Save Settings Dev tools
+ok the menu has no Quests, Badges, Trainer or title | Lv # The day’s light: test Walking with you Velling ★ Lv #, walks first Page Dev tools
 ok no red dot and no "?" button
-ok the records page keeps the fires and settings, without quests, titles or badges | Critter Roll Test # Sproutvale Records The four fires #/# kept Elder Wren Waiting in Wren’s Garden Glacia Waiting in Glacia’s Pool Blaze Waiting in Blaze’s Hearth Admiral Coral Waiting in Coral’s Lam
+ok the Settings page holds only the settings: no fires, quests, titles or badges | Sproutvale Settings Settings Music A tune for each place. Sounds Chimes when something happens. Vibration The phone buzzes at the big moments (Android). Reduce motion No shakes; things happen at once.
 ok panels and buttons have square corners | {'panel': '#px', 'btn': '#px', 'blur': 'none', 'act': 'rgb(#, #, #)', 'dname': 'rgb(#, #, #)', 'font': '"Pixelify Sans", "Trebuchet MS", monospace'}
 ok no glass blur behind the panels | none
 ok the action button is paper, not gold | rgb(#, #, #)

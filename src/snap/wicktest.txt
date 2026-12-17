@@ -1,5 +1,5 @@
 data: {"name":"Wickling","no":50,"stage":3,"same":true,"stats":[139,156,125,186],"lv1":[100,112,90,134],"type":"Volt","rarity":"Mythic","ability":"Afterglow","kit":["Wick Flick","Lanternburst","Grounding","Guiding Light"],"shiny":false,"seedLabel":"secret","distinctFromVeil":true}
-Afterglow: {'before': 167, 'max': 269, 'afterFirstBelowHalf': 182, 'afterglowUsed': True, 'foeDazed': 2, 'secondHitHealed': False, 'note': '13 dmg (Afterglow: healed, and Wild Nibtitan is dazed)', 'staticTriggers': 0}
+Afterglow: {'before': 167, 'max': 269, 'afterFirstBelowHalf': 182, 'afterglowUsed': True, 'foeDazed': 2, 'secondHitHealed': False, 'note': '13 dmg (Afterglow: healed, and Wild Nibgrim is dazed)', 'staticTriggers': 0}
 nothing opened: []
 arch open: []
 beacon door open too: []

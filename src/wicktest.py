@@ -22,7 +22,7 @@ with sync_playwright() as p:
   print('Afterglow:', r)
   # the Dex bonus list before / after
   def species():
-    pg.evaluate("APP.close&&APP.close(); APP.game.setState({selected:null,dexView:'species'}); APP.open('dex')"); pg.wait_for_timeout(400); t=pg.inner_text('#screen'); pg.evaluate("APP.close()"); return [l for l in t.split('\n') if 'Bonus species' in l or l in ('???','Veilcrown','Wickling') or l.startswith('#05') or l.startswith('#04')]
+    pg.evaluate("APP.close&&APP.close(); window.__m0=WORLD.map.id; WORLD.enter('in-lab'); APP.game.setState({selected:null,dexView:'species'}); APP.open('dex')"); pg.wait_for_timeout(400); t=pg.inner_text('#screen'); pg.evaluate("APP.close(); WORLD.enter(window.__m0)"); return [l for l in t.split('\n') if 'Bonus species' in l or l in ('???','Veilcrown','Wickling') or l.startswith('#05') or l.startswith('#04')]
   pg.evaluate("APP.game.update({adv:{clues:[],open:{},flags:{}}})"); print('nothing opened:', species())
   pg.evaluate("APP.game.update({adv:{clues:[],open:{arch:true},flags:{}}})"); print('arch open:', species())
   pg.evaluate("APP.game.update({adv:{clues:[],open:{arch:true,lamp:true},flags:{}}})"); print('beacon door open too:', species())
