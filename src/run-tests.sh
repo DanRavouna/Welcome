@@ -17,7 +17,7 @@ GROUP_smoke="gatetest reworktest hubtest engtest studiotest pixeltest soundtest 
 GROUP_ui="controlstest lanterntest slipstest shoptest baskettest hubtest engtest studiotest pixeltest soundtest eventtest evotest openingtest facingtest critterfacingtest a11ytest hudcheck musictest vfxtest"
 # Feature groups (docs/test-map.md): run the group of what you worked on, e.g. bash src/run-tests.sh @gates @hud
 GROUP_gates="gatetest balancetest p14 ptest wildtest ascenttest descenttest peaktest devtest maptest keeptest"
-GROUP_places="citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest"
+GROUP_places="citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest posttest"
 GROUP_draw="archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest"
 GROUP_weather="windtest windrhythmtest winddrifttest drifttest weathertest ambienttest flavortest lanternroadtest signaturetest p14"
 GROUP_action="acttest acttest2 acttest3 acttest4 acttest5 verbtest duelflowtest leadtest raregrasstest vfxtest nighttest keptwalktest wandertest reviewtest controlstest balancetest"

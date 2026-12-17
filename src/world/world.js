@@ -907,8 +907,15 @@ const WORLD = (() => {
     return [[nx - hw, ny - top], [nx + hw, ny - top], [nx - hw, ny + bot], [nx + hw, ny + bot]].some(([x, y]) => {
       const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
       if (tx < 0 || ty < 0 || tx >= M.W || ty >= M.H) { const e = exitAt(tx, ty); if (!e) return true; if (locked(e)) { bump(e); return true; } return false; }
-      return SOLID.has(M.grid[ty][tx]) || npcAt(tx, ty) || barricadeAt(tx, ty);
+      return SOLID.has(M.grid[ty][tx]) || npcAt(tx, ty) || barricadeAt(tx, ty) || postBlocks(x, y);
     });
+  }
+  // a road signpost stands where it is drawn (Dan, Dec 2026: "panels have no collisions"): its board's width is solid at the foot of the stake, so you stop against it from either side
+  const postW = new WeakMap();
+  function postBlocks(x, y) {
+    if (!postsOn()) return false;
+    return M.exits.some((e) => { const at = postAt(e), sx = at[0] * TS, sy = at[1] * TS, w = postW.get(e) || 12, bx = at[2] > 0 ? sx - 6 : at[2] < 0 ? sx + 6 - w : sx - w / 2;
+      return x >= bx + 2 && x <= bx + w - 2 && y >= sy + 16 && y <= sy + 26; });
   }
   let NPCS = {};
   const npcAt = (tx, ty) => (NPCS[M.id] || []).some((n) => !n.hidden && n.x === tx && n.y === ty);
@@ -1202,6 +1209,7 @@ const WORLD = (() => {
     ctx.fillStyle = '#2A1E14'; ctx.fillRect(x, y + 2, w, 18); ctx.fillRect(x + 2, y, w - 4, 22);
     ctx.fillStyle = '#A87A48'; ctx.fillRect(x + 2, y + 2, w - 4, 18); ctx.fillStyle = '#C9986A'; ctx.fillRect(x + 2, y + 2, w - 4, 2); ctx.fillStyle = '#7A5230'; ctx.fillRect(x + 2, y + 18, w - 4, 2);
     ctx.fillStyle = '#FFF4DC'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + w / 2, y + 11);
+    return w;
   }
   function drawTag(text, sx, sy, gold) {
     ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
@@ -1369,6 +1377,9 @@ const WORLD = (() => {
         ctx.restore(); } });
       if (fx && fx.succ) list.push({ y: fx.succ.y * TS, fn: () => drawFigure(fx.succ, cx, cy) });   /* full review item 13: the successor */
       if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
+    if (postsOn()) M.exits.forEach((e) => {   /* a road signpost is drawn in depth with the rest (Dan, Dec 2026): whoever stands in front of it is drawn over its stake */
+      const at = postAt(e), name = MAPS[e.to] ? MAPS[e.to].name : e.to, tx = at[0] * TS - cx, ty = at[1] * TS - cy;
+      if (tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) list.push({ y: at[1] * TS + 26, fn: () => postW.set(e, drawPost(name, tx, ty, at[2])) }); });
     list.sort((a, b) => a.y - b.y);
     list.forEach((it) => {
       if (it.fn) { it.fn(ctx); return; }
@@ -1475,7 +1486,7 @@ const WORLD = (() => {
     // no words over the places or the rare grass (Dan, Nov 2026): a place reads from its shape and its mark, the rare grass from its sparkle; the name comes at the door (the action button)
     M.exits.forEach((e) => {
       const name = MAPS[e.to] ? MAPS[e.to].name : e.to, post = postsOn(), at = post ? postAt(e) : tagAt(e), tx = at[0] * TS - cx, ty = at[1] * TS - cy;
-      if (tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) { if (post) drawPost(name, tx, ty, at[2]); else drawTag('To ' + name, tx, ty, false); }   // just the place name; the level requirement is told when you touch the gate. Outside, the tag is a signpost: the map opens there (UI rework phase 7)
+      if (!post && tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) drawTag('To ' + name, tx, ty, false);   /* a post is drawn in depth with the props; only the tag stays over everything */   // just the place name; the level requirement is told when you touch the gate. Outside, the tag is a signpost: the map opens there (UI rework phase 7)
     });
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, flash * 3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (TR) transitionFx();

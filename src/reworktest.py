@@ -67,7 +67,7 @@ with sync_playwright() as p:
     check('the board opens the notes, not a quests page', lbl == 'notes', lbl)
     pg.evaluate("document.getElementById('act').click()"); pg.wait_for_timeout(250)
     t = pg.evaluate("APP.dialog ? JSON.stringify(APP.dialog.lines||APP.dialog) : ''")
-    check("the board lists Mossbrook's favour", 'Mossbrook' in t, t[:160])
+    check("the board lists Mossbrook's favour", 'Mossbrook' in t, '' if 'Mossbrook' in t else t[:160])   # the favour changes daily: its text only when the check fails
     for _ in range(6):
         if not pg.evaluate("!!APP.dialog"): break
         pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)

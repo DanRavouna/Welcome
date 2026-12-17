@@ -14,7 +14,7 @@ ok taking it gives # essence, with no line | [#...]
 ok then the table is empty for the day | {'st': {'full': False}, 'hidden': True}
 ok from the fourth fire the table stays empty | {'st': {'full': False}, 'hidden': True}
 ok the board opens the notes, not a quests page | notes
-ok the board lists Mossbrook's favour | ["Bryn, Mossbrook: beat Forager Sorrel."]
+ok the board lists Mossbrook's favour
 ok the Rare Charm is not sold | # ◆ essence
 Potion · # ◆
 For a match, when one of yours is nearly down.
