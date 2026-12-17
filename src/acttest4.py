@@ -64,10 +64,10 @@ with sync_playwright() as p:
     jumps=[round(sz[i][1]-sz[i-1][1],2) for i in range(1,len(sz)) if abs(sz[i][1]-sz[i-1][1])>1.0]
     ck('the glow grows gradually to its final size: never shrinks, no step over 1 px between frames, final size (10) reached when ready', all(sz[i][1]>=sz[i-1][1]-1e-6 for i in range(1,len(sz))) and not jumps and abs([v for t,v in sz if t>=5600][0]-10)<0.01, [sz[0], [x for x in sz if x[0]%1000<20], jumps[:3]])
     ck('not picked, it fades back into the grass at about 15.8 s (15.2 to 16.5), not kept', gone and 15200<=gone[0]<=16500 and pg.evaluate("APP.game.state.caught.length")==n0, [gone[:1], pg.evaluate("ACT.foes()")])
-    # 4. seeds already in the pouch from before still open the card
-    pg.evaluate("APP.game.update({pouch:[57]})"); pg.wait_for_timeout(200); pg.click('#pouch'); pg.wait_for_timeout(600); t=pg.inner_text('#screen')
-    ck('review copy: a pouch held from before still opens the card with Keep and Let it go', 'Keep (' in t and 'Let it go' in t, t[:120])
-    pg.evaluate("APP.close()")
+    # 4. menu review 07, item 18: the pouch is gone; seeds held in it from before are kept on load (in the book, marked new), and no pouch button is left
+    pg.evaluate("(()=>{const s=JSON.parse(localStorage.getItem('critter-roll:v2'));s.pouch=[57];localStorage.setItem('critter-roll:v2',JSON.stringify(s))})()"); pg.reload(); pg.wait_for_timeout(1300)
+    st=pg.evaluate("({k:APP.game.state.caught.some(c=>c.seed===57), u:(APP.game.state.unseen||[]).includes(57), p:(APP.game.state.pouch||[]).length, b:!!document.getElementById('pouch')})")
+    ck('review copy: a pouch held from before is kept on load, marked new, and no pouch button is left', st=={'k':True,'u':True,'p':0,'b':False}, st)
   else:
     kill('seen'); print('every defeated critter you do not own drops an orb (even of a known species):', pg.evaluate("ACT.orbs().length+APP.game.state.pouch.length"))
     kill('new'); print('a defeated critter of a NEW species drops an orb:', pg.evaluate("ACT.orbs().length"), '| the orb carries its type colour:', pg.evaluate("ACT.orbs()[0]&&ACT.orbs()[0].k.element.color"))

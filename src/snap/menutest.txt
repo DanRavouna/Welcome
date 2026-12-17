@@ -1,10 +1,10 @@
-ok   the pocket shows the walkers in their order | ['Velwing ★', 'Nibgrim']
-ok   the pocket holds Save and Settings, nothing else | ['backup', 'settings']
+ok   the pocket shows the walkers in their order | ['Velling ★', 'Nibgrim']
+ok   Save and Settings are on the rail, and the pocket holds no tiles | []
 ok   no map, journal, dex, bag or fires in the pocket
 ok   the light left is on the pocket | The day’s light: 20 left
 ok   the ID is not on the pocket (it lives on the save page)
 ok   First makes it lead the walk | [7, 2]
-ok   the pocket redraws in the new order, focus stays on that walker | ['Nibgrim', 'Velwing ★']
+ok   the pocket redraws in the new order, focus stays on that walker | ['Nibgrim', 'Velling ★']
 ok   the lead has no First button
 ok   Page opens that critter in the book | ['dex', 7]
 ok   Save opens the save page

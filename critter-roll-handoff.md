@@ -64,6 +64,29 @@ Humans read in metaphor. The game is the greater meaning; the quest is inside it
   - Door lanterns: in the cold and by the sea, every door keeps a lamp, and at night you see it kept.
   - Room centrepieces: each room is its one thing first; its statement object stands at the centre, drawn at two tiles.
   - Not built: the game's name stays (Dan's call). Details and the duel tables: archive, "Full review build (Dec 2026)".
+- **The menu review** (Dec 2026; Dan: "run a similar review ... for the menu features", then "ask them until they come to a decision"; the agreed plan is `docs/menu-review/07-agreed.md`, built on branch `menu-review`). One Meaning per item:
+  - 1 The keepers' help: a keeper who gives what you need is someone who knows you, not a counter that never empties (once a day per keeper, fills to 2 Potions and 1 Super).
+  - 2 In a duel you are with the one who fights for you; the rest waits (the portrait does nothing).
+  - 3 Letting go: a critter you let go walks back to where it came from, and it can come back; the one who walks with you last stays.
+  - 4 The HUD draws only what the moment needs; you are the portrait, not a number.
+  - 5 The hand that closes a page does not close the house (Back closes the top page).
+  - 6 What the sea gives back lands at your feet, and you keep it the way you keep anything: by staying.
+  - 7 Growing is being tended while you grow: the light you gathered settles into the one who walks with you while you stay beside it.
+  - 8 What you carry is a light and the ones who walk with you, each with how far they can still go.
+  - 9 Help that knows when it is needed; the one tool for reaching what you have not met is bought from someone who now keeps their own way.
+  - 10 Who sleeps at home is drawn there, and choosing who walks with you is a swap, never a closed door.
+  - 11 Today's keep stays at your heels while you are still here, and you choose by stopping.
+  - 12 The house is the menu: what you keep lives at home; away from home you carry only who walks with you.
+  - 13 The fires are seen where they burn, not counted on a page of records.
+  - 14 You keep your own light burning so you can keep what came to you.
+  - 15 What you find was left for you by someone; you are told what it is, not what it is worth.
+  - 16 What you have kept is written in ink on paper, not lit on glass; gold is only for kept light.
+  - 17 The menus speak like the people of the game, and never recite a rule.
+  - 18 Nothing in the house is a screen from a game that is gone.
+  - 19 Home keeps what the keepers kept, and you are the one who takes it from the shelf.
+  - 20 The fires you were trusted with are seen together over your own door.
+  - 21 A page remembers more than the first day, the way you remember who walked with you.
+  - 22 A friend who is down rests; it is not crossed out.
 - Revamp order, all five steps done (Nov 2026): the rule and this section; the spine and seals reworded; a meaning-bearing place per route, zone and city (then the gyms as trials, then every house); the Tower decided; the deep layer on the main path. What remains is listed under "To do" at the end.
 
 ## Linking the road (Nov 2026, Dan: "link everything into a meaningful and cohesive experience")
@@ -154,6 +177,10 @@ Order follows the gates (zones at trainer level 1/3/6/9, climbs at 11/13, the Wa
   - Coral (Tide): *the road home lit across the dark; you answer the light left on for you.* The hall is dark (`dark: {r: 3.2}`); five lamps (`callamp`, lit by `ADV.LIGHT`). A 50 ms state machine (`coral`): idle -> call (lamps light one by one in `CORAL_SEQ[round]`, 0.7 s each) -> listen (touch the lamps in that order; 9 s idle replays) -> right (all glow, next round) or wrong (all blink, the call comes again, nothing lost). Three rounds (3, 4, 5 lamps) and the lamps stay lit and the chain (`chain`) falls.
   - Tests: `gymtest.py` (Wren) and `gymtest2.py` (the three others), every mechanic timed over real time, wording guards per hall, reload, old saves. Not verified: the feel and the tempo (0.8 s stillness, 14 s burn, 0.7 s call steps are single constants), whether the Coral call is learnable without being told, phone controls while carrying. Still planned: real interiors for the Arena, Roll Shrine and Long Watch; the Mossbrook house interiors (Dan: they lack sense).
 - **Action mode** (permanent), VFX, orbs and pouch, duels: see the archive sections "Action mode ..." and "Attack visual effects". Slashes and hits follow the critter that made or took them (an optional `anchor` on `VFX.slash`/`impact`/`burst`; archive, "Round 2").
+
+- **The menu review build** (Dec 2026, branch `menu-review`; plan `docs/menu-review/07-agreed.md`, all 22 items; details in the archive under the same title). The pocket (`renderMenu`, app.js) is a lantern, what you carry and the walkers with Page / First / Go home; Save and Settings on its rail. A page opened from the pocket or the basket closes back there (`pageFrom`, `pageBack`, `nextWalker`); Fern's book is newest first with a "by when / by kind" switch (game.js `renderVals`). Help is one daily "Take what you need" per keeper from two fires, the Home shelf from four (`shopTalk`, `shelfUse`). Growing is a 1.5 s stay (`growStart` / `growTick`); letting go is armed with a 0.4 s guard and pays only for an earlier day's keep (base.js); the water's catch lands on the bank (`waterCatch`, `ACT.bankKeep`); today's keep trails you and "Walk with <name>" swaps it in (`ACT.trailNear`, `trailSwap`).
+- **Two play bugs fixed with it** (Dan, Dec 2026): wild critters never wandered since the shy critters (the wander was in an `else` a shy one never reached; `wandertest`), and road signposts had no collision and were drawn over you (`postBlocks` in `collides`, posts drawn in depth; `posttest`).
+  Gone: the Bag panel, the list shop, the pouch button (old pouch critters move into the basket once on load, base.js), the badge/quest render work, the Records page. New save fields, all optional: `first` and `mem` on a kept entry. Test: `menureview.py` (`@hud @critters`). The roll card stays only behind the `__noFollower` test hook (a player cannot reach it).
 
 ## Map edits hook (Nov 2026; the map editor itself lives on branch `ccr-ba942712-iblggt` and a private claude.ai page, never on main: Dan's rule)
 `src/world/mapedits.json` = `{ mapId: { cells: [[x, y, 'T'], ...] } }`, what the editor exports; `build2.py` wraps it into `MAPEDITS` and `applyMapEdits` (`world.js`, before `WORLD` is returned) paints those cells over the generated maps. Only plain terrain (`.,=WZ~TRFC`) can change; G/O/X and interiors never do. `index.html?mapedits=local` applies a draft from this browser's storage, `index.html#mapedits=<base64 json>` a draft carried in the link (the hosted editor's Playtest); neither is stored. Empty file = the maps exactly as generated.

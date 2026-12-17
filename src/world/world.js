@@ -815,7 +815,7 @@ const WORLD = (() => {
   // Home (Meaning: where you are kept): the lamp in the window that Mom did not light, a picture of two people one much smaller, your coat on its peg, still fitting. The Lab (being studied, and believed in): Fern's pages about a trainer with your name, a basket where small things slept and will again.
   [['home', { W: 12, H: 9, style: 'town', layout: { b: [[1, 2], [2, 2]], s: [[8, 2], [9, 2], [10, 2]], t: [[4, 5], [5, 5]], p: [[1, 7], [10, 7]], r: [3, 4, 7, 6] },
       places: [{ id: 'book', name: 'Fern\u2019s book', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],   // the house is the menu (UI rework phase 7): the shelf holds Fern's book of the kept, the map hangs on the wall, the journal lies on the table
-      objects: [{ id: 'gift', kind: 'momgift', x: 4, y: 5, reach: 1.4 }, { id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }, { id: 'wallmap', kind: 'homemap', x: 3, y: 2, label: 'Look at the map' }, { id: 'journal', kind: 'journal', x: 5, y: 5, label: 'Read the journal' }] }],
+      objects: [{ id: 'gift', kind: 'momgift', x: 4, y: 5, reach: 1.4 }, { id: 'wlamp', kind: 'windowlamp', x: 5, y: 2, text: 'A lamp on the windowsill, facing the road.' }, { id: 'chairs', kind: 'twochairs', x: 6, y: 5, text: 'Two chairs at the table. One of them has always been yours.' }, { id: 'photo', kind: 'photo', x: 6, y: 2, text: 'A picture on the wall: two people, one much smaller, in front of this house.' }, { id: 'coat', kind: 'cloakpeg', x: 10, y: 6, text: 'Your coat on its peg. It still fits. Just.' }, { id: 'wallmap', kind: 'homemap', x: 3, y: 2, label: 'Look at the map' }, { id: 'journal', kind: 'journal', x: 5, y: 5, label: 'Read the journal' }, { id: 'homeshelf', kind: 'homeshelf', x: 3, y: 7 }] }],   /* menu review 07, item 19: the shelf by the door (from four fires) */
    ['lab', { W: 14, H: 10, style: 'lab', layout: { s: [[1, 2], [2, 2], [3, 2], [4, 2]], m: [[8, 2], [9, 2], [10, 2], [11, 2]], t: [[5, 6], [6, 6], [7, 6]], p: [[1, 8], [12, 8]], h: [[12, 5]], r: [4, 4, 9, 7] },
       places: [{ id: 'dexpc', name: 'Dex terminal', x: 9, y: 2, w: 1, h: 1, kind: 'device', door: [9, 2], open: 'dex' }],
       objects: [{ id: 'notes', kind: 'notes', x: 6, y: 2, text: 'Pages in Fern\u2019s hand, pinned in order. The newest ones are about a trainer with your name.' }, { id: 'basket', kind: 'critterbasket', x: 10, y: 8, text: 'A basket with a folded blanket. Something small slept here, and will again.' }] }]].forEach(([pid, opt], i) => {
@@ -907,8 +907,15 @@ const WORLD = (() => {
     return [[nx - hw, ny - top], [nx + hw, ny - top], [nx - hw, ny + bot], [nx + hw, ny + bot]].some(([x, y]) => {
       const tx = Math.floor(x / TS), ty = Math.floor(y / TS);
       if (tx < 0 || ty < 0 || tx >= M.W || ty >= M.H) { const e = exitAt(tx, ty); if (!e) return true; if (locked(e)) { bump(e); return true; } return false; }
-      return SOLID.has(M.grid[ty][tx]) || npcAt(tx, ty) || barricadeAt(tx, ty);
+      return SOLID.has(M.grid[ty][tx]) || npcAt(tx, ty) || barricadeAt(tx, ty) || postBlocks(x, y);
     });
+  }
+  // a road signpost stands where it is drawn (Dan, Dec 2026: "panels have no collisions"): its board's width is solid at the foot of the stake, so you stop against it from either side
+  const postW = new WeakMap();
+  function postBlocks(x, y) {
+    if (!postsOn()) return false;
+    return M.exits.some((e) => { const at = postAt(e), sx = at[0] * TS, sy = at[1] * TS, w = postW.get(e) || 12, bx = at[2] > 0 ? sx - 6 : at[2] < 0 ? sx + 6 - w : sx - w / 2;
+      return x >= bx + 2 && x <= bx + w - 2 && y >= sy + 16 && y <= sy + 26; });
   }
   let NPCS = {};
   const npcAt = (tx, ty) => (NPCS[M.id] || []).some((n) => !n.hidden && n.x === tx && n.y === ty);
@@ -1202,6 +1209,7 @@ const WORLD = (() => {
     ctx.fillStyle = '#2A1E14'; ctx.fillRect(x, y + 2, w, 18); ctx.fillRect(x + 2, y, w - 4, 22);
     ctx.fillStyle = '#A87A48'; ctx.fillRect(x + 2, y + 2, w - 4, 18); ctx.fillStyle = '#C9986A'; ctx.fillRect(x + 2, y + 2, w - 4, 2); ctx.fillStyle = '#7A5230'; ctx.fillRect(x + 2, y + 18, w - 4, 2);
     ctx.fillStyle = '#FFF4DC'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, x + w / 2, y + 11);
+    return w;
   }
   function drawTag(text, sx, sy, gold) {
     ctx.font = '600 13px "Pixelify Sans", Nunito, sans-serif';
@@ -1357,8 +1365,21 @@ const WORLD = (() => {
       list.push({ y: e.edge === 'n' ? 2 * TS - 1 : e.edge === 's' ? (M.H - 2) * TS + 8 : (e.b + 1) * TS, fn: () => drawLeaf(e, p, cx, cy) }); });
     { const H = LEAD ? FOL : P, fx = opts.gateFx ? opts.gateFx() : null;   // the fires at your shoulder near a lamp that can take one, the flame rising from a trial, Wren at the first lamp
       if (fx && fx.wren) list.push({ y: fx.wren.y * TS, fn: () => drawFigure(fx.wren, cx, cy) });
+      if (fx && fx.grow) list.push({ y: fx.grow.y * TS + 3, fn: () => {   /* menu review 07, item 7: the keep's motes gather into you while you stay */
+        const g = fx.grow, tx = g.x * TS - cx, ty = g.y * TS - cy - 16; ctx.save();
+        g.parts.forEach((q) => { const k = Math.max(0, Math.min(1, (g.t - q.w) / 0.55)); if (k >= 1) return; const r = q.d * (1 - k * k), px = snp(tx + Math.cos(q.a) * r), py = snp(ty + Math.sin(q.a) * r * 0.75); ctx.globalAlpha = 0.35 + 0.65 * Math.min(1, g.t * 4); ctx.fillStyle = g.col; ctx.fillRect(px - 2, py - 2, 4, 4); ctx.fillStyle = '#FFF6D8'; ctx.fillRect(px - 1, py - 1, 2, 2); });
+        ctx.restore(); } });
+      if (fx && fx.motes) list.push({ y: Math.max(fx.motes.y0, fx.motes.y1) * TS + 4, fn: () => {   /* menu review 07, item 15: Mom's parcel opens into motes that come to you */
+        const m = fx.motes; ctx.save();
+        m.parts.forEach((q) => { const k = Math.max(0, Math.min(1, (m.t - q.w) / 1.1)); if (k <= 0 || k >= 1) return; const e = k * k * (3 - 2 * k), rise = Math.sin(Math.min(1, k * 1.6) * Math.PI) * q.h;
+          const px = snp(m.x0 * TS - cx + (m.x1 - m.x0) * TS * e + Math.cos(q.a) * 6 * (1 - e)), py = snp(m.y0 * TS - cy - 10 + (m.y1 - m.y0) * TS * e - rise);
+          ctx.globalAlpha = Math.min(1, k * 5, (1 - k) * 5); ctx.fillStyle = m.col; ctx.fillRect(px - 2, py - 2, 4, 4); ctx.fillStyle = '#FFF6D8'; ctx.fillRect(px - 1, py - 1, 2, 2); });
+        ctx.restore(); } });
       if (fx && fx.succ) list.push({ y: fx.succ.y * TS, fn: () => drawFigure(fx.succ, cx, cy) });   /* full review item 13: the successor */
       if (H && ((fx && fx.flames) || riseFx)) list.push({ y: H.y + 2, fn: () => drawFires(fx && fx.flames, H, cx, cy) }); }
+    if (postsOn()) M.exits.forEach((e) => {   /* a road signpost is drawn in depth with the rest (Dan, Dec 2026): whoever stands in front of it is drawn over its stake */
+      const at = postAt(e), name = MAPS[e.to] ? MAPS[e.to].name : e.to, tx = at[0] * TS - cx, ty = at[1] * TS - cy;
+      if (tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) list.push({ y: at[1] * TS + 26, fn: () => postW.set(e, drawPost(name, tx, ty, at[2])) }); });
     list.sort((a, b) => a.y - b.y);
     list.forEach((it) => {
       if (it.fn) { it.fn(ctx); return; }
@@ -1417,6 +1438,12 @@ const WORLD = (() => {
       // home: one window, the left one, lit for you at the start and with three seals; after the great lamp, lit only by you each day (review 05-F1); the right window stays painted glass in every state
       if (M.id === 'town' && opts.homeLit && opts.homeLit()) { const hp = M.places.find((q) => q.id === 'home'); if (hp) { const roofH = Math.round(hp.h * 32 * 0.5), x = snap(hp.x * TS + 16 - cx), y = snap(hp.y * TS + roofH + 8 - cy), k = 0.85 + 0.15 * Math.sin(tAnim * 1.7);
         const gr = ctx.createRadialGradient(x + 14, y + 10, 2, x + 14, y + 10, 38); gr.addColorStop(0, 'rgba(255,214,120,' + (0.6 * k).toFixed(2) + ')'); gr.addColorStop(1, 'rgba(255,214,120,0)'); ctx.fillStyle = gr; ctx.fillRect(x - 28, y - 30, 84, 80); ctx.fillStyle = '#FFD86B'; ctx.fillRect(x, y, 28, 20); } }
+      // menu review 07, item 20: the fires you were trusted with, seen together over your own door (placeholder marks until Dan draws them): dark until kept, each in its own colour once kept
+      if (M.id === 'town' && opts.homeFires) { const hp = M.places.find((q) => q.id === 'home'); if (hp && hp.door) { const kept = opts.homeFires() || [], dx = snap(hp.door[0] * TS + 32 - cx), dy = snap(hp.door[1] * TS - 9 - cy);
+        [['wren', '#4FB06D'], ['glacia', '#8FD8EA'], ['blaze', '#FF7A45'], ['coral', '#3E8EF7']].forEach(([id, c], i) => { const x0 = dx - 21 + i * 11, on = kept.indexOf(id) !== -1;
+          ctx.fillStyle = 'rgba(42,30,20,0.55)'; ctx.fillRect(x0 - 1, dy - 1, 8, 8);
+          PXW.mark((a, b, w, h, cc) => { ctx.fillStyle = cc; ctx.fillRect(a, b, w, h); }, id, x0, dy, on ? c : 'rgba(150,130,110,0.55)');
+          if (on) { ctx.fillStyle = 'rgba(255,255,255,0.35)'; ctx.fillRect(x0, dy, 6, 1); } }); } }
     };
     // chimney smoke from the houses that keep a fire (Meaning: a lit home; the puffs lean with the wind): Sproutvale cottages, Cinderport's forge houses and the gym halls' chimneys
     if (!M.interior && !(opts.still && opts.still())) { const arch = (PXW.PAL[M.id] || {}).arch; if (arch === 'cottage' || arch === 'forge') { const ws = lastWind ? lastWind.s : 0;
@@ -1459,7 +1486,7 @@ const WORLD = (() => {
     // no words over the places or the rare grass (Dan, Nov 2026): a place reads from its shape and its mark, the rare grass from its sparkle; the name comes at the door (the action button)
     M.exits.forEach((e) => {
       const name = MAPS[e.to] ? MAPS[e.to].name : e.to, post = postsOn(), at = post ? postAt(e) : tagAt(e), tx = at[0] * TS - cx, ty = at[1] * TS - cy;
-      if (tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) { if (post) drawPost(name, tx, ty, at[2]); else drawTag('To ' + name, tx, ty, false); }   // just the place name; the level requirement is told when you touch the gate. Outside, the tag is a signpost: the map opens there (UI rework phase 7)
+      if (!post && tx > -160 && tx < vw + 160 && ty > -20 && ty < vh + 40) drawTag('To ' + name, tx, ty, false);   /* a post is drawn in depth with the props; only the tag stays over everything */   // just the place name; the level requirement is told when you touch the gate. Outside, the tag is a signpost: the map opens there (UI rework phase 7)
     });
     if (flash > 0) { ctx.fillStyle = 'rgba(255,255,255,' + Math.min(0.9, flash * 3) + ')'; ctx.fillRect(0, 0, vw, vh); }
     if (TR) transitionFx();

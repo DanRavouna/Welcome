@@ -6,12 +6,12 @@ the cliff before / after being found (state, link): ['hidden', False] -> ['lit',
 a dungeon: hidden until entered: hidden -> lit
 icon colour strength: visited Sproutvale / Moss Forest / Highland Pass: # # # | unvisited Frost Peaks (grey): # | hidden secrets are not drawn or tappable: True
 visited places are coloured, grey ones are not: True
-count line: Explored # of # places. Tap a place to see it and travel.
+count line:
 tap Sproutvale: Sproutvale | Home and the Lab | <weather> | You are here
-tap Frost Peaks (grey, you are level #): Frost Peaks | #/# species found | Glacia’s fire: not yet kept | <weather> | Travel here | travel button: True
-tap where an undiscovered dungeon would be: Frost Peaks | #/# species found | Glacia’s fire: not yet kept | <weather> | Travel here
-a locked zone at level #: Ember Fields | #/# species found | Blaze’s fire: not yet kept | <weather> | Travel here | travel button: True
-an undiscovered city: Cinderport | Blaze’s Hearth | <weather> | Travel here | travel button: True
+tap Frost Peaks (grey, you are level #): Frost Peaks | Glacia’s fire: not yet kept | <weather> | Go there | travel button: True
+tap where an undiscovered dungeon would be: Frost Peaks | Glacia’s fire: not yet kept | <weather> | Go there
+a locked zone at level #: Ember Fields | Blaze’s fire: not yet kept | <weather> | Go there | travel button: True
+an undiscovered city: Cinderport | Blaze’s Hearth | <weather> | Go there | travel button: True
 a route you walked: Highland Pass | A path between places | <weather> | Reach it on foot | travel button: False
 arrow left from Sproutvale selects: Moss Forest
 Enter travels: moss | map closed: True

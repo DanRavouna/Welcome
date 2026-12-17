@@ -14,38 +14,33 @@ with sync_playwright() as p:
     # party overlay
     pg.evaluate("APP.game.update({xp:200})")   # trainer level 3: three walker slots (full review round 2)
     pg.evaluate("APP.openPanel('party')"); pg.wait_for_timeout(200)   # the Lab basket opens it (UI rework phase 7)
-    for s in [30,12,45,77]:
-        btn=pg.locator(f'[data-toggle="{s}"]')
-        if btn.is_enabled(): btn.click(); pg.wait_for_timeout(50)
-    print('party after adding 4:', pg.evaluate("APP.game.state.party"), '| count text:', pg.inner_text('#pt-count'), '| 4th disabled:', pg.locator('[data-toggle="77"]').is_disabled())
+    for s in [30,12,45,77]:   # menu review 07, item 10: "Walk with you" fills a free slot; with the slots full it waits for a walker to "Sleep here"
+        if pg.locator(f'[data-walk="{s}"]').count(): pg.click(f'[data-walk="{s}"]'); pg.wait_for_timeout(50)
+    print('party after adding 4:', pg.evaluate("APP.game.state.party"), '| 4th waits for a swap:', pg.locator('.pwait [data-walk="77"]').count()==1, '| walkers offer Sleep here:', pg.locator('[data-sleep]').count())
+    pg.click('[data-walk="77"]'); pg.wait_for_timeout(50)   # tapping it again lets the swap go
     pg.click('[data-lead="45"]'); pg.wait_for_timeout(50); print('after make-lead 45:', pg.evaluate("APP.game.state.party"), 'fighter', pg.evaluate("APP.game.state.fighter"))
     pg.screenshot(path='/tmp/s_party.png')
-    pg.click('[data-toggle="12"]'); pg.click('[data-toggle="12"]'); pg.wait_for_timeout(50); print('remove+re-add 12:', pg.evaluate("APP.game.state.party"))
+    pg.click('[data-sleep="12"]'); pg.wait_for_timeout(50); pg.click('[data-walk="12"]'); pg.wait_for_timeout(50); print('remove+re-add 12:', pg.evaluate("APP.game.state.party"))
+    pg.click('[data-walk="77"]'); pg.wait_for_timeout(50); pg.click('[data-sleep="30"]'); pg.wait_for_timeout(50); print('swap 77 in for 30:', pg.evaluate("APP.game.state.party"))
     pg.click('#party-close')
     # shop via Mira
     pg.evaluate("APP.talk(WORLD.npcs.find(n=>n.id==='mira'))"); pg.wait_for_timeout(100); pg.evaluate("APP.advance(); APP.advance()"); pg.wait_for_timeout(200)
     print('Mira offers her shelf as choices:', pg.evaluate("[...document.querySelectorAll('#dlg-choices button')].map(b=>b.textContent.split(' ')[0])"))   # the shop is a conversation (UI rework phase 8; shoptest covers it)
+    ch=pg.evaluate("((APP.dialog&&APP.dialog.choices)||[]).map(c=>String(c.label))")
     pg.click("#dlg-choices button:has-text('Nothing today')"); pg.wait_for_timeout(150)
-    pg.evaluate("APP.openPanel('shop')"); pg.wait_for_timeout(150)   # the panel stays as the hook the checks below use
-    print('shop panel:', not pg.evaluate("document.getElementById('shop').hidden"), '|', pg.inner_text('#sh-ess'))
-    if REV:
-        check('review copy: the shop sells no Roll Ticket', pg.locator('[data-buy="ticket"]').count()==0, pg.locator('[data-buy]').evaluate_all("els=>els.map(e=>e.dataset.buy)"))
-        check('UI rework: the shop sells no Rare Charm', pg.locator('[data-buy="charm"]').count()==0)
-        for it in ['potion','potion','super']: pg.click(f'[data-buy="{it}"]'); pg.wait_for_timeout(40)
+    if REV:   # menu review 07, item 18: the list shop is gone; what Mira offers is her talk, and buy() is the hook
+        check('review copy: the shop sells no Roll Ticket', not any('Wick' in c or 'Ticket' in c for c in ch), ch)
+        check('UI rework: the shop sells no Rare Charm', not any('Charm' in c for c in ch))
+        for it in ['potion','potion','super']: pg.evaluate(f"APP.buy('{it}')"); pg.wait_for_timeout(40)
         pg.evaluate("APP.game.update({bag:Object.assign({},APP.game.state.bag,{ticket:(APP.game.state.bag.ticket|0)+1,charm:(APP.game.state.bag.charm|0)+1})})")   # a ticket and a charm held from before still work
-    else:
-        for it in ['potion','potion','super','charm','ticket']: pg.click(f'[data-buy="{it}"]'); pg.wait_for_timeout(40)
-    print('bag:', pg.evaluate("APP.game.state.bag"), '| essence left:', pg.evaluate("APP.game.state.essence"), '| charm sold:', pg.locator('[data-buy="charm"]').count()>0)
-    pg.screenshot(path='/tmp/s_shop.png'); pg.click('#shop-close')
-    # (the turn-based battle screen with its switch and bag buttons is gone, Nov 2026: the party fights live on the map; acttest and acttest5 cover it)
+    print('bag:', pg.evaluate("APP.game.state.bag"), '| essence left:', pg.evaluate("APP.game.state.essence"))
     print('battle screen gone:', pg.evaluate("typeof APP.game.renderVals().fight")=='undefined')
     # bag: charm + ticket
-    pg.evaluate("APP.openPanel('bag')"); pg.wait_for_timeout(150)   # no Bag page in play any more (phase 7); the panel and useItem stay as the hooks
-    pg.click('[data-use="charm"]'); pg.wait_for_timeout(80); print('charm active:', pg.evaluate("APP.game.state.charm"), '|', pg.inner_text('#bg-note'))
-    pg.click('[data-use="ticket"]'); pg.wait_for_timeout(80); print('ticket in test mode ->', pg.evaluate("WORLD.lastSay()"))
+    # bag: charm + ticket (menu review 07, item 18: no bag page; a charm is tied on at the water, the wick is trimmed from the pocket; useItem is the hook)
+    pg.evaluate("APP.useItem('charm')"); pg.wait_for_timeout(80); print('charm active:', pg.evaluate("APP.game.state.charm"), '|', pg.evaluate("WORLD.lastSay()"))
+    pg.evaluate("APP.useItem('ticket')"); pg.wait_for_timeout(80); print('ticket in test mode ->', pg.evaluate("WORLD.lastSay()"))
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:false}), day:new Date().toDateString(), used:20})")
-    pg.click('[data-use="ticket"]'); pg.wait_for_timeout(80); print('ticket real mode: used 20 ->', pg.evaluate("APP.game.state.used"), '| tickets', pg.evaluate("APP.game.state.tickets"))
-    pg.click('#bag-close')
+    pg.evaluate("APP.useItem('ticket')"); pg.wait_for_timeout(80); print('ticket real mode: used 20 ->', pg.evaluate("APP.game.state.used"), '| tickets', pg.evaluate("APP.game.state.tickets"))
     pg.evaluate("APP.game.update({settings:Object.assign({},APP.game.state.settings,{test:true})})")
     seen=pg.evaluate("""async () => { const g=APP.game, rec=[]; const orig=g.encounter.bind(g); g.encounter=(info)=>{ rec.push(info.rare); return false; };
       for (let i=0;i<4;i++){ APP.encounter({types:['Moss'], rare:false, zone:'Moss Forest'}); await new Promise(r=>setTimeout(r,320)); WORLD.setPaused(false); }

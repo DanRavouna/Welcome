@@ -87,7 +87,7 @@ with sync_playwright() as p:
     print('signed out ->', st(cc)['text'], '| game works:', cc.evaluate("APP.game.renderVals() && true"))
     MODE['uid'] = 'u_dan'
     # 7. downloads + load file
-    a.click('#b-menu'); a.wait_for_timeout(150); a.click('[data-tile="backup"]'); a.wait_for_timeout(200)
+    a.click('#b-menu'); a.wait_for_timeout(150); a.click('#m-save'); a.wait_for_timeout(200)
     print('backup panel status:', a.inner_text('#bk-sync'), '| download visible:', a.is_visible('#bk-download'))
     a.screenshot(path='/tmp/c_backup.png')
     a.click('#bk-download'); a.wait_for_timeout(300); print('download ->', DOWNLOADS[-1][0] if DOWNLOADS else None, '| msg:', a.inner_text('#bk-msg'))

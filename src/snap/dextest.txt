@@ -1,15 +1,16 @@
 collection: {'seeds': [7, 8, 12, 19, 9, 2], 'shinyType': 'Dusk'}
-count line: ['Showing 6 of 6']
-chips present: True
-Ember filter -> ['Showing 2 of 6'] | all Ember: True 2
-level sort descending: [16, 13, 10, 7, 4, 1] True
-newest first (levels were 1,4,7,10,13,16): [16, 13, 10, 7, 4, 1]
-kept order ascending (oldest first): [1, 4, 7, 10, 13, 16] True
-rarity sort: ['Rare', 'Uncommon', 'Uncommon', 'Uncommon', 'Uncommon', 'Common'] True
-shiny only -> ['Showing 1 of 6'] ['St.1 · Lv 16 Velling ★ Dusk · Common · Veil']
-shiny + Ember (no match) -> message: True
-species cells all / not-yet-found: 48 42 (48 - found 6 expected)
+ok   the book is newest first: the list order (levels were kept 16, 13, ... 1, the level 1 last) | [1, 4, 7, 10, 13, 16]
+ok   no filter chips, no count line, no sort row | []
+ok   one switch: By when / By kind | ['By when', 'By kind']
+ok   away from the Lab there is no species view
+ok   by kind: one heading per kind kept, in the fixed kind order | ['Ember', 'Tide', 'Moss', 'Dusk']
+ok   by kind: every card sits under its own kind, newest first inside it | [['Ember', True, 1], ['Ember', True, 10], ['Tide', True, 4], ['Tide', True, 13], ['Moss', True, 7], ['Dusk', True, 16]]
+ok   eight kind marks, the kinds not kept are off | [['Ember', 'false'], ['Tide', 'false'], ['Moss', 'false'], ['Volt', 'true'], ['Frost', 'true'], ['Dusk', 'false'], ['Stone', 'true'], ['Bloom', 'true']]
+ok   a kind mark jumps to its heading | [338, 783, 338]
+ok   By when puts the book back in its order, with no headings | [1, 4, 7, 10, 13, 16]
+ok   the switch is not saved
+ok   the Lab reads the same book, with a Kept / Species switch
+ok   species cells: all 48, and the ones not yet found | [48, 42, 6]
 species detail line: ['Ability Blaze: Deals 15% more damage while below half HP.']
-all found message: True
-filters are not saved: True
-errors: none
+ok   everything found: the message says nothing is missing
+ok   no page errors | []

@@ -67,16 +67,19 @@ with sync_playwright() as p:
     check('the board opens the notes, not a quests page', lbl == 'notes', lbl)
     pg.evaluate("document.getElementById('act').click()"); pg.wait_for_timeout(250)
     t = pg.evaluate("APP.dialog ? JSON.stringify(APP.dialog.lines||APP.dialog) : ''")
-    check("the board lists Mossbrook's favour", 'Mossbrook' in t, t[:160])
+    check("the board lists Mossbrook's favour", 'Mossbrook' in t, '' if 'Mossbrook' in t else t[:160])   # the favour changes daily: its text only when the check fails
     for _ in range(6):
         if not pg.evaluate("!!APP.dialog"): break
         pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
 
     # Mira does not sell the Rare Charm; a held charm still has honest words
-    pg.evaluate("APP.openPanel('shop')"); pg.wait_for_timeout(150)
-    shop = pg.evaluate("document.getElementById('sh-list').innerText")
-    check('the Rare Charm is not sold', 'Rare Charm' not in shop, shop[:120])
-    pg.evaluate("APP.closePanel()")
+    # menu review 07, item 18: the list-style shop is gone; Mira's own talk is what she offers
+    pg.evaluate("APP.shopTalk(Object.values(WORLD.allNpcs()).flat().find(n=>n.id==='mira'))"); pg.wait_for_timeout(150)
+    shop = pg.evaluate("(document.getElementById('dlg-choices')||{}).innerText||''")
+    check('the Rare Charm is not sold', bool(shop) and 'Rare Charm' not in shop, shop[:120])
+    for _ in range(6):
+        if not pg.evaluate("!!APP.dialog"): break
+        pg.evaluate("APP.advance()"); pg.wait_for_timeout(60)
     e6 = ess(); pg.evaluate("APP.game.update({essence:50})"); pg.evaluate("APP.buy('charm')")
     check('buying a charm by hook does nothing', pg.evaluate("(APP.game.state.bag||{}).charm||0") == 0 and ess() == 50)
 
@@ -93,11 +96,12 @@ with sync_playwright() as p:
     pg.evaluate("APP.closeMenu()")
     pg.evaluate("APP.open('badges')"); pg.wait_for_timeout(300)
     s = pg.evaluate("document.getElementById('screen').innerText")
-    check('the records page keeps the fires and settings, without quests, titles or badges', 'The four fires' in s and 'Settings' in s and not any(w in s for w in ['Daily quests', 'Titles', 'battle wins', 'Trainer']), s.replace(chr(10),' ')[:200])
+    # menu review 07, item 13: Settings is its own page; the fires are seen where they burn (the map cards and over Home's door), not counted here
+    check('the Settings page holds only the settings: no fires, quests, titles or badges', 'Settings' in s and 'The four fires' not in s and not any(w in s for w in ['Daily quests', 'Titles', 'battle wins', 'Trainer', 'Fire-keeper']), s.replace(chr(10),' ')[:200])
     # Phase 2: the kept page (ink on paper, square corners, no glass, gold only for kept light)
     pg.evaluate("APP.close()")
     st = pg.evaluate("""(()=>{const cs=(sel,p)=>{const e=document.querySelector(sel); return e?getComputedStyle(e)[p]:null};
-      APP.openPanel('shop'); const r={panel:cs('#shop .wm-panel','borderRadius'), btn:cs('.pbtn','borderRadius'), blur:cs('#shop','backdropFilter')}; APP.closePanel();
+      APP.openPanel('party'); const r={panel:cs('#party .wm-panel','borderRadius'), btn:cs('.pbtn','borderRadius'), blur:cs('#party','backdropFilter')}; APP.closePanel();
       r.act=cs('#act .ring','backgroundColor'); r.dname=cs('.dname','color'); r.font=cs('.pn2 b','fontFamily')||''; return r})()""")
     check('panels and buttons have square corners', st['panel'] == '0px' and st['btn'] == '0px', st)
     check('no glass blur behind the panels', st['blur'] in ('none', None), st['blur'])

@@ -65,8 +65,8 @@ with sync_playwright() as p:
     return {afterFirst:hp1,used,boost,afterSecond:D.hp,note:t1,secretDodges:dodge,duskDodges:dusk}})()""")
   print('Last Light:', r)
   # 7) Dex bonus entry in the species view
-  def species():
-    pg.evaluate("APP.game.setState({selected:null,dexView:'species'}); APP.open('dex')"); pg.wait_for_timeout(400); return pg.inner_text('#screen')
+  def species():   # menu review 07, item 12: the species view is in the Lab only
+    pg.evaluate("WORLD.map.id==='in-lab' || WORLD.enter('in-lab'); APP.game.setState({selected:null,dexView:'species'}); APP.open('dex')"); pg.wait_for_timeout(400); return pg.inner_text('#screen')
   pg.evaluate("APP.game.update({caught:APP.game.state.caught.filter(e=>e.seed!==SECRET_SEED),adv:{clues:[],open:{},flags:{}}})")
   t=species(); print('before the arch opens, bonus shown:', 'Bonus species' in t)
   pg.evaluate("APP.close(); APP.game.update({adv:{clues:[],open:{arch:true},flags:{}}})"); t=species(); print('arch open, not found:', [l for l in t.split('\n') if 'Bonus species' in l or l=='???'])

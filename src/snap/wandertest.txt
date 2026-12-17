@@ -1,0 +1,6 @@
+ok the map has wild critters, all shy at first | [#, [True, True, True, True]]
+ok far from you, they wander: most move more than # px in # s | [#...]
+ok they move on many frames, not in one jump (over # moving frames each) | [#...]
+ok no jumps: no frame moves one further than its wandering speed allows | []
+ok a shy one far from you never starts a chase | ['idle', 'idle', 'idle', 'idle']
+ok no page errors | []

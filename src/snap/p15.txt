@@ -1,13 +1,13 @@
-party after adding #: [#...] | count text: #/# in party | #th disabled: True
+party after adding #: [#...] | #th waits for a swap: True | walkers offer Sleep here: #
 after make-lead #: [#...] fighter #
 remove+re-add #: [#...]
+swap # in for #: [#...]
 Mira offers her shelf as choices: ['Potion', 'Super', 'Nothing']
-shop panel: True | # essence
-ok review copy: the shop sells no Roll Ticket | ['potion', 'super']
+ok review copy: the shop sells no Roll Ticket | ['Potion · # ◆<span class="csub">For a match, when one of yours is nearly down.</span>', 'Super Potion · # ◆<span class="csub">All of it back, once, in a match.</span>', 'Nothing today']
 ok UI rework: the shop sells no Rare Charm
-bag: {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #} | essence left: # | charm sold: False
+bag: {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #} | essence left: #
 battle screen gone: True
-charm active: # | Rare Charm set for your next # casts.
+charm active: # | Rare Charm set for your next three casts.
 ticket in test mode -> Test mode already gives unlimited light. Keep the wick for later.
 ticket real mode: used # -> # | tickets {'day': '<date>', 'count': #}
 charm on # encounters (rare odds?): [True, True, True, False] | charm left: #

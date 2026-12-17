@@ -26,10 +26,13 @@ with sync_playwright() as p:
     elif k in ('earned','titles','shinies'): ok=all(x in got for x in v)   # recomputed on load (badges, titles, the shiny list from the critters kept): must still hold what was written
     elif k=='quests': ok=isinstance(got,dict) and 'day' in got   # the daily quests reset for today's date
     elif k=='essence': ok=got>=v   # badge rewards granted on load can only add
+    elif k=='pouch': ok=got==[]   # menu review 07, item 18: the pouch is gone; what it held moves into the basket once (checked below)
+    elif k=='caught': ok=got==[{'seed':n,'stage':1,'lv':1} for n in FIX['pouch'] if n not in [e['seed'] for e in v]]+v
     else: ok=got==v
     if not ok: lost.append((k,got))
   check('every save field comes back as written after a reload', not lost, lost)
-  check('seen is rebuilt from the kept critters (species of seeds 2 and 9)', sorted(st['seen'])==sorted(pg.evaluate("[2,9].map(s=>APP.game.make(s,1).speciesNo)")), st['seen'])
+  check('the old pouch moved into the basket at Lv 1, stage 1, with the "new" mark, and the pouch is empty', st['pouch']==[] and all(n in (st.get('unseen') or []) for n in FIX['pouch']), [st['pouch'], st.get('unseen')])
+  check('seen is rebuilt from the kept critters (species of seeds 2 and 9, and 11 and 12 from the old pouch)', sorted(set(st['seen']))==sorted(set(pg.evaluate("[2,9,11,12].map(s=>APP.game.make(s,1).speciesNo)"))), st['seen'])
   v=pg.evaluate("(()=>{const v=APP.game.renderVals();return {toggle:v.dexToggle.map(d=>d.label||d[1]||JSON.stringify(d)), found:v.speciesFound}})()")
   n=len(st['seen'])
   check('the Dex species count matches seen (%d/48)'%n, v['found']==n and any(('(%d/48)'%n) in str(t) for t in v['toggle']), v)

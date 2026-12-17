@@ -1,7 +1,7 @@
 rate_first#k : #%
 pickSeedRareGrass : #%
 firstShiny : #
-name : Velwing ★
+name : Velling ★
 idempotent : True
 body : ['#A#FA#C', '#A#FA#C']
 starters : [False, False, False]

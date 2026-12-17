@@ -62,7 +62,7 @@ with sync_playwright() as p:
     bad=pg.evaluate("""(c) => [APP.readCode('hello').error, APP.readCode(c.slice(0,-3)+'000').error, APP.readCode(c.replace('CRITTER1.','CRITTER1.A')).error, APP.readCode(c).summary]""", code)
     print('fake code ->', bad[0]); print('bad checksum ->', bad[1]); print('tampered ->', bad[2]); print('valid ->', bad[3])
     pg.evaluate("APP.game.update({caught:[], essence:0, seen:[], xp:0})"); pg.wait_for_timeout(200)
-    pg.click('#b-menu'); pg.click('[data-tile="backup"]'); pg.wait_for_timeout(200)
+    pg.click('#b-menu'); pg.click('#m-save'); pg.wait_for_timeout(200)
     out_code=pg.input_value('#bk-out'); print('export shows current save:', APP_ok := out_code.startswith('CRITTER1.'))
     pg.fill('#bk-in', code); pg.click('#bk-restore'); pg.wait_for_timeout(100)
     print('step 1:', pg.inner_text('#bk-msg'), '| button:', pg.inner_text('#bk-restore'))

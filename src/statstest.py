@@ -24,6 +24,6 @@ with sync_playwright() as p:
   print('days kept after 70 extra:', pg.evaluate("Object.keys(APP.game.state.stats.days).length"))
   print('save size bytes:', pg.evaluate("localStorage.getItem('critter-roll:v2').length"))
   ex=pg.evaluate("APP.game.statsExport()"); print('export head:\n' + '\n'.join(ex.split('\n')[:2]) + '\n' + [l for l in ex.split('\n') if l.startswith(day)][0])
-  pg.evaluate("APP.openMenu(); document.querySelector('[data-tile=backup]').click()"); pg.wait_for_timeout(300); pg.click('#bk-stats-copy'); pg.wait_for_timeout(200)
+  pg.evaluate("APP.openMenu(); document.getElementById('m-save').click()"); pg.wait_for_timeout(300); pg.click('#bk-stats-copy'); pg.wait_for_timeout(200)
   print('copy msg:', pg.inner_text('#bk-msg'), '| clipboard starts:', pg.evaluate("navigator.clipboard.readText()")[:30])
   print('errors:', errs or 'none'); b.close()

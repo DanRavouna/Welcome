@@ -12,7 +12,7 @@ with sync_playwright() as p:
   def menu_has_dev(): pg.click('#b-menu'); pg.wait_for_timeout(200); r=pg.evaluate("!!document.querySelector('[data-tile=dev]')"); pg.click('#m-close'); pg.wait_for_timeout(150); return r
   print('fresh player: dev state', pg.evaluate("APP.game.state.dev"), '| Dev tools tile shown:', menu_has_dev(), '| overlay hidden (display none):', pg.evaluate("getComputedStyle(document.getElementById('dev')).display==='none'"))
   # the real unlock gesture: tap the ID five times
-  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('[data-tile=backup]'); pg.wait_for_timeout(200)   # the ID lives on the save page (UI rework phase 7)
+  pg.click('#b-menu'); pg.wait_for_timeout(200); pg.click('#m-save'); pg.wait_for_timeout(200)   # the ID lives on the save page (UI rework phase 7)
   for _ in range(5): pg.click('#m-id'); pg.wait_for_timeout(60)
   pg.wait_for_timeout(300); pg.click('#bk-close'); pg.wait_for_timeout(150); pg.click('#b-menu'); pg.wait_for_timeout(200)
   print('after 5 taps on the ID: dev', pg.evaluate("APP.game.state.dev"), '| tile shown:', pg.evaluate("!!document.querySelector('[data-tile=dev]')"))

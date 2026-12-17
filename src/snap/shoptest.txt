@@ -1,17 +1,27 @@
 ok every shop has a keeper with their own name | [['town', 'mira', 'Mira'], ['arena', 'pell', 'Pell'], ['mossbrook', 'juniper', 'Herbalist Juniper'], ['frosthold', 'tove', 'Quartermaster Tove'], ['cinderport', 'bea', 'Bellows Bea'], ['coralbay', 'marina', 'Marina']]
 ok the keeper speaks first, under their own name | Mira
-ok the shelf is choices with prices, then Nothing today | [['Potion · # ◆', False], ['Super Potion · # ◆', False], ['Nothing today', False]]
+ok the shelf is choices with prices, then Nothing today | [['Potion · # ◆For a match, when one of yours is nearly down.', False], ['Super Potion · # ◆All of it back, once, in a match.', False], ['Nothing today', False]]
 ok essence shows on the counter | # ◆ essence
-ok what you cannot afford is shown, not offered | [['Potion · # ◆', False], ['Super Potion · # ◆', False], ['Nothing today', False]]
+ok what you cannot afford is shown, not offered | [['Potion · # ◆For a match, when one of yours is nearly down.', False], ['Super Potion · # ◆All of it back, once, in a match.', False], ['Nothing today', False]]
 ok a purchase is paid and carried | [#...]
-ok the choices stay after a purchase, with what you carry | [['Potion · # ◆ (have #)', False], ['Super Potion · # ◆', True], ['Nothing today', False]]
+ok the choices stay after a purchase, with what you carry | [['Potion · # ◆ (have #)For a match, when one of yours is nearly down.', False], ['Super Potion · # ◆All of it back, once, in a match.', True], ['Nothing today', False]]
 ok the counter shows the new essence | # ◆ essence
-ok Super Potion is now out of reach | [['Potion · # ◆ (have #)', False], ['Super Potion · # ◆', True], ['Nothing today', False]]
+ok Super Potion is now out of reach | [['Potion · # ◆ (have #)For a match, when one of yours is nearly down.', False], ['Super Potion · # ◆All of it back, once, in a match.', True], ['Nothing today', False]]
 ok Nothing today ends the talk
-city keeper Herbalist Juniper offers ['Potion · # ◆ (have #)', 'Super Potion · # ◆', 'Mossleaf Remedy · # ◆', 'Nothing today']
-ok a city keeper offers more than the two potions | [['Potion · # ◆ (have #)', False], ['Super Potion · # ◆', True], ['Mossleaf Remedy · # ◆', False], ['Nothing today', False]]
-ok from two fires the keeper gives (Take, no price) | [['Take a Potion (have #)', False], ['Take a Super Potion', False], ['Nothing today', False]]
-ok taking costs nothing | [#...]
-ok from four fires the keeper only talks | [['Nothing left on the shelf. There is some at your house.'], False]
+city keeper Herbalist Juniper offers ['Potion · # ◆ (have #)For a match, when one of yours is nearly down.', 'Super Potion · # ◆All of it back, once, in a match.', 'Mossleaf Remedy · # ◆Takes the sting out, in a match.', 'Nothing today']
+ok a city keeper offers more than the two potions | [['Potion · # ◆ (have #)For a match, when one of yours is nearly down.', False], ['Super Potion · # ◆All of it back, once, in a match.', True], ['Mossleaf Remedy · # ◆Takes the sting out, in a match.', False], ['Nothing today', False]]
+ok from two fires the keeper offers one choice, Take what you need, with no price | [['Take what you need', False], ['Nothing today', False]]
+ok it fills the bag to the need (# Potions, # Super) and costs nothing | [#, {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #}]
+ok the same day: You have what you need, nothing to take | ['You have what you need.']
+ok the next day it fills again, only up to the need | {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #}
+ok a Frosthold keeper adds one Frost Ward | {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #}
+ok a Ward or a Whetstone, never both: carrying a Ward, Cinderport gives no Whetstone | {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #}
+ok from four fires Mira only talks | [['Nothing left on the shelf. There is some at your house.'], False]
+ok from four fires Coralbay still sells the Tide Lure, at its price | [['Tide Lure · # ◆For a line, when you want one you have not met.', False], ['Nothing today', False]]
+ok nothing fills the bag by itself at four fires | {'potion': #, 'super': #}
+ok the shelf by Home's door stands there from four fires | True
+ok its action is Take what you need | Take what you need
+ok one tap fills to the need | {'potion': #, 'super': #, 'charm': #, 'ticket': #, 'herb': #, 'ward': #, 'whet': #, 'lure': #}
+ok once a day | {'potion': #, 'super': #}
 ok the choices fit the screen
 ok no page errors | []

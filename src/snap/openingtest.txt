@@ -3,8 +3,8 @@ ok touching the light crosses into the game like a zone change
 ok three critters wait by Home's door, no choice screen | {'p': [#...], 's': [[#...], [#...], [#...]], 'screen': False}
 ok walking up to one names it on the button | Go to Mornub
 ok it asks before it follows (yes, or not yet) | ['Walk with Mornub', 'Not yet']
-ok the one you walked to is your partner, and the other two go | [{'seed': #, 'stage': #, 'at': 'town', 'on': '<tod>', 'd': '<date>'}]
-ok the partner remembers where it was kept | {'seed': #, 'stage': #, 'at': 'town', 'on': '<tod>', 'd': '<date>'}
+ok the one you walked to is your partner, and the other two go | [{'seed': #, 'stage': #, 'first': #, 'at': 'town', 'on': '<tod>', 'd': '<date>'}]
+ok the partner remembers where it was kept | {'seed': #, 'stage': #, 'first': #, 'at': 'town', 'on': '<tod>', 'd': '<date>'}
 ok review copy: Fern says her two lines (the lamp on the west gate, then go on) | ['Someone has the lamp on the west gate lit already. They do, most mornings.', 'Someone has the lamp on the west gate lit already. They do, most mornings.', 'Go on, then.']
 ok review copy: during her lines Fern stands by Home's door, within # tiles of you (on screen) | {'f': [#...], 'p': [#...]}
 ok review copy: the starters name no Power (name and picture only) | Go to Mornub | Go to Nibbris | Go to Elmtuft
