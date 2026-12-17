@@ -5,9 +5,10 @@ Find a section by searching for its title (the words in capitals); line numbers 
 ## Files
 | File | What it is |
 |---|---|
-| `src/page.html` | Markup and styles. Four markers (`{{catalog.json}}`, `{{catalogue.js}}`, `{{game.js}}`, `{{map.js}}`) are filled by the build. Order on the page: data, catalogue, three.js, game, map. |
+| `src/page.html` | Markup and styles. Five markers (`{{saturn.css}}`, `{{catalog.json}}`, `{{catalogue.js}}`, `{{game.js}}`, `{{map.js}}`) are filled by the build. Order on the page: data, catalogue, three.js, game, map. |
 | `src/catalogue.js` (200 lines) | `window.CAT`. No three.js. Sections: star categories and colours, reading the data, THE TIME MODEL, distances, THE STATE, THE RULES, THE PICTURES. |
 | `src/game.js` (4,100 lines) | The home screen. One script, one scope. Sections below. |
+| `src/saturn.css` | The Saturn skin: a second style block after the page's own styles, so it wins. Its hull picture is `app/src/main/assets/shell.jpg` (served next to the page; the app serves it offline from 1.15). |
 | `src/map.js` (300 lines) | The star map, `window.SpaceMap`. Its own three.js scene on its own canvas. |
 | `tools/build.py` | The build. Also runs `build_catalog.py` and syntax-checks each script with node. |
 | `tests/` | `run.sh` builds and runs a group (core, saves, space, window, music, app, all) or single tests; the groups are listed at its top; `sc.py` is the shared helper. |

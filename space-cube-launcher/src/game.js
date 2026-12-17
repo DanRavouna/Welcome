@@ -3434,7 +3434,7 @@
   let pickingFor = 0;
   function openPicker(i) {
     pickingFor = i; showKbd(false);
-    document.getElementById('favTitle').textContent = (i === 0 ? 'LEFT' : 'RIGHT') + ' EGG · CHOOSE AN APP';
+    document.getElementById('favTitle').textContent = (i === 0 ? 'LEFT' : 'RIGHT') + ' · CHOOSE AN APP';
     const list = document.getElementById('favList'); list.innerHTML = '';
     allApps().slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(app => {
       const chip = document.createElement('button'); chip.className = 'chip' + (FAVS[i] === keyOf(app) ? ' current' : '');
@@ -5035,7 +5035,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-16 · 84';
+    tag.textContent = 'SCREEN 2026-12-17 · 85';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

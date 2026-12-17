@@ -587,6 +587,105 @@
   #mapScreen #mp-stat { bottom: calc(var(--inset-bottom, 0px) + 14px); }
 
 </style>
+<style>/* Saturn skin (Dan, 2026-12-17): loads after the page styles */
+/* Saturn skin. The original bridge, event targets and scene stay in index.html. */
+:root {
+  --ink:#09275a; --ice:#71faff; --night:#071329;
+  --lcd:linear-gradient(#8effff,#16f7fa 46%,#27edf6);
+  --shell:linear-gradient(#fff,#c6cddb 47%,#939eb1);
+  --well:linear-gradient(165deg,#15273f,#071328 68%);
+  --hull:min(39.75vw,170px);
+}
+/* Use only the lower contour of the original art. No starfield rectangle over WebGL. */
+#console {height:calc(var(--hull) + var(--inset-bottom))}
+#console .deck {
+  inset:auto 0 0; height:100%;border-radius:0;box-shadow:none;
+  background:linear-gradient(90deg,#52596c,#c2cbdd,#f6f7fc,#c2cbdd,#52596c);
+}
+#console .deck::before {
+  content:"";position:absolute;inset:0 0 var(--inset-bottom);
+  background:url(shell.jpg) center bottom/100% 100% no-repeat;
+}
+#console .deck::after {display:none}
+#console .deck {
+  clip-path:polygon(0 calc(.045 * var(--hull)),3% calc(.018 * var(--hull)),7% 0,12% calc(.015 * var(--hull)),17% calc(.047 * var(--hull)),21% calc(.094 * var(--hull)),26% calc(.18 * var(--hull)),34% calc(.215 * var(--hull)),44% calc(.23 * var(--hull)),56% calc(.23 * var(--hull)),66% calc(.215 * var(--hull)),74% calc(.18 * var(--hull)),79% calc(.094 * var(--hull)),83% calc(.047 * var(--hull)),88% calc(.015 * var(--hull)),93% 0,97% calc(.018 * var(--hull)),100% calc(.045 * var(--hull)),100% 100%,0 100%);
+}
+#console .socket {width:32%;height:var(--hull)}
+#console .socket.l {left:0}
+#console .socket.r {right:0}
+#console .socket .tilt {transform:rotate(-37deg);transform-origin:50% 38%}
+#console .egg {left:19%;top:1%;width:63%;height:74%;border-radius:50%;background:none;box-shadow:none}
+#console .egg .float {display:none}
+#console .egg.press,#console .egg.over {background:#ffffff45;box-shadow:inset 0 0 0 3px white,inset 0 0 18px #36ebff!important}
+#console .egg.target:not(.over) {box-shadow:inset 0 0 0 2px #eaffff,inset 0 0 15px #14eaff!important}
+#console .eggName {bottom:10%;color:#06193c;font:italic 850 10px/1.3 system-ui;letter-spacing:.08em;text-shadow:0 0 3px white,0 0 6px white;text-overflow:ellipsis}
+#searchWrap {left:31%;right:31%;bottom:calc(var(--inset-bottom) + var(--hull)*.32);padding:3px;background:var(--shell);box-shadow:0 2px 4px #484e63,0 0 0 1px #848e9e}
+#searchWrap::after {content:"";position:absolute;inset:-5px 0}
+#searchWrap .lcd,#clock .lcd,.setHead .lcd,.mGlass {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
+#searchWrap .lcd {height:31px;gap:4px;padding:0 6px 0 9px;position:relative;z-index:1}
+#searchInput {font-size:12px;padding:0;height:100%;color:var(--ink)}
+#searchInput::placeholder {font:italic 850 13px system-ui;color:var(--ink);letter-spacing:.13em;text-align:center;opacity:1}
+#searchStatus {color:var(--ink);text-shadow:0 1px white;font-size:9px;letter-spacing:.1em;bottom:calc(var(--inset-bottom) + 11%)}
+#clock {top:var(--inset-top);width:min(72vw,310px);animation:none}
+#clock .bezel {padding:5px 5.5% 10px;border-radius:0 0 23% 23% / 0 0 94% 94%;background:radial-gradient(ellipse at 50% 85%,white 40%,#c0c6d4 57%,#43485b 76%,#191a24);box-shadow:none}
+#clock .lcd {box-shadow:0 0 5px 2px white,inset 0 1px 3px white;padding:7px 10px;align-items:center}
+#clock .date,#clock .lbl {font-size:clamp(9px,2.65vw,11px)}
+#clock .time {font-size:clamp(17px,5.2vw,22px)}
+#clock .bar {position:absolute;bottom:3px;width:58%;left:21%;margin:0;background:#10121c;box-shadow:0 1px white}
+.roundBtn {top:calc(var(--inset-top) + 4px);background:#040c1c;border:1px solid #91bcd8;color:#dffaff}
+#mapBtn {left:2vw} #cfgBtn {right:2vw}
+#console .driveBtn {bottom:calc(var(--hull) + 10px + var(--inset-bottom));background:var(--well);border-color:#cfdeee;box-shadow:0 0 0 2px #34435d,inset 0 0 9px #36718b}
+#console .driveBtn.on {border-color:var(--ice);box-shadow:0 0 12px var(--ice)}
+/* Secondary screens use navy wells with backlit primary actions. */
+#cfg,#settings,#mapScreen {background:linear-gradient(#0d1c35,#020612 45%,#030813)}
+#favPicker .sheet,#kbd,#rFrame,#mapScreen #mp-card,.gCard:not(.target) {
+  background:var(--well);border-color:#688ba9;box-shadow:inset 0 1px #c8e3ef;
+  backdrop-filter:none;-webkit-backdrop-filter:none;
+}
+#rFrame,#mapScreen #mp-card,.gCard {border-radius:17px}
+#rFrame::before,#rFrame::after {display:none}
+#favPicker .sheet {border-radius:22px 22px 0 0}
+#favPicker .fTitle,.rcTitle,.rHead,.rHead b,.calDayH,#mapScreen #mp-top b,.msgWho,.remTitle,.mLbl {letter-spacing:.1em}
+#favPicker .fTitle,.rcTitle,.rHead,.rHead b,.calDayH,#mapScreen #mp-top b,.msgWho,.remTitle {color:var(--ice);text-shadow:none}
+.chromeBtn,#kbd button,.chip:not(.picked),#backBtn {background:var(--shell);color:var(--ink);box-shadow:0 2px 0 #465674;text-shadow:none;border:0}
+#kbd button {border-radius:10px}
+#cfgDone,#doneSettings,#kbd button.go,#kbd button.down,#favList .chip.current,.chip.picked,#mapScreen #mp-jump:not(.off),#rInner .rFoot .rBtn:first-child,.calTabs button.on,.dbgTabs button.on,.rcOn:not(.off),#msgBadge {
+  background:var(--lcd);color:var(--ink);border-color:#b5ffff;box-shadow:0 1px 2px #031025;text-shadow:none
+}
+#rInner .rBtn,.calIn,.calPick button,.rcTime,.gName {border-radius:10px}
+#rInner .rBtn:not(:first-child),#mapScreen #mp-zoomTo {color:#a8faff;border-color:#5698b9;background:#0a213b}
+#rInner .calSel,.calYear .calCur,.calPick button.on {background:#79faff;color:var(--ink)}
+#rInner .calSel * {color:var(--ink)}
+#rInner .msgItem {background:#173252;color:white}
+#rInner .msgItem.me {background:#125363}
+#kbd button:active,.chromeBtn:active,.roundBtn:active {filter:brightness(1.2)}
+@media (prefers-reduced-motion:reduce){#clock .colon,#console .egg.target {animation:none}}
+/* Explicit edges for older embedded browsers */
+#console .deck {left:0;right:0;bottom:0}
+#console .deck::before {top:0;right:0;left:0;bottom:var(--inset-bottom)}
+#console .socket .tilt,#favPicker,#cfg,#settings,#appScreen,#hud,#rWrap,#mapScreen,#mp-v,#mp-ov {left:0;right:0;top:0;bottom:0}
+#clock .date,#clock .lbl,#searchInput::placeholder {font-family:Arial,sans-serif}
+#console .eggName {font-family:Arial,sans-serif}
+#rInner,#favPicker,#cfg,#kbd button,.chip,.chromeBtn {font-family:system-ui,Arial,sans-serif}
+#rInner .calMsg,#rInner .calName,#rInner .msgItem {text-shadow:none;color:#d6ebfa}
+#console .deck::before {bottom:calc(var(--inset-bottom) - 1px);background-size:100% calc(100% - 1px)}
+#cfg .rcNote,.setHelp {color:#aec5da}
+#cfgList,#groupList,#favList {scrollbar-width:none}
+#cfgList::-webkit-scrollbar,#groupList::-webkit-scrollbar,#favList::-webkit-scrollbar {display:none}
+#cfg .gName,#rInner .calMsg,#rInner .calIn,#rInner .msgItem {font-family:Arial,sans-serif}
+#cfg .gName::placeholder {color:#99afc7}
+#kbd .row,#favList {gap:0}
+#kbd .row button {margin:0 2px;min-width:0}
+#favList .chip {margin:3px;min-height:38px}
+#cfg .rcOn,#cfg .rcPlus {margin-left:5px}
+#cfg .rcOn.off {opacity:1;background:#3b506b;color:white}
+#cfg .setHead .lcd {text-align:center}
+#searchClear {flex:none}
+/* Keep navigation labels clear of the raised deck. */
+body:has(#kbd.show) #hud {visibility:hidden}
+#searchWrap svg {margin-right:3px}
+
+</style>
 </head>
 <body>
 <div id="clock" aria-live="off">
@@ -723,52 +822,8 @@
   <button class="driveBtn r" id="driveFire" aria-label="Fire lasers"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="9"/><path d="M20 4 V13 M20 27 V36 M4 20 H13 M27 20 H36"/></svg><span>FIRE</span></button>
   <div id="gyroNote" hidden>NO GYRO SIGNAL</div>
   <div class="deck"></div>
-  <div class="socket l"><svg class="fillet" viewBox="0 0 104 150" aria-hidden="true">
-      <defs><linearGradient id="FADE" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="172" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="FM"><rect x="0" y="0" width="200" height="150" fill="url(#FADE)"/></mask><linearGradient id="FIL" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3fa"/><stop offset=".22" stop-color="#9aa4b5"/><stop offset=".55" stop-color="#4b5568"/><stop offset="1" stop-color="#151b28"/></linearGradient></defs>
-      <!-- shoulder that sweeps from the arm down into the deck, so it's one hull -->
-      <g mask="url(#FM)"><path d="M40,150 L40,62 C70,56 96,58 118,66 C138,73 156,74 176,70 L176,150 Z" fill="url(#FIL)"/>
-      <path d="M58,60 C80,57 98,60 118,67 C138,74 156,75 176,71" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.4"/>
-      <path d="M70,63 C92,62 104,66 120,72 C140,79 158,80 176,77" fill="none" stroke="rgba(95,227,242,.55)" stroke-width="1"/></g>
-    </svg><div class="tilt"><svg viewBox="0 0 104 150" aria-hidden="true">
-      <defs>
-        <linearGradient id="SIDE" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a3344"/><stop offset=".25" stop-color="#c9d3e0"/><stop offset=".5" stop-color="#f3f7fc"/><stop offset=".78" stop-color="#8e99ab"/><stop offset="1" stop-color="#3b4558"/></linearGradient>
-        <linearGradient id="LIP" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f9fd"/><stop offset=".3" stop-color="#a8b3c4"/><stop offset="1" stop-color="#2b3446"/></linearGradient>
-        <radialGradient id="HOLE" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#05080f"/><stop offset=".75" stop-color="#0d1524"/><stop offset="1" stop-color="#3a4458"/></radialGradient>
-      </defs>
-      <!-- the arm rising out of the deck, wrapping around the egg -->
-      <path d="M0,150 L0,70 C0,26 26,6 52,6 C80,6 104,28 104,70 L104,150 Z" fill="url(#SIDE)"/>
-      <path d="M8,72 C8,34 30,14 52,14 C76,14 96,34 96,72" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
-      <!-- the hollow socket the egg sits in -->
-      <ellipse cx="52" cy="70" rx="38" ry="46" fill="url(#HOLE)"/>
-      <ellipse cx="52" cy="70" rx="38" ry="46" fill="none" stroke="rgba(95,227,242,.55)" stroke-width="1.2"/>
-    </svg><div class="egg" data-egg="0"><div class="swap"><div class="float"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div><svg viewBox="0 0 104 150" aria-hidden="true">
-      <!-- front lip of the shell, overlapping the bottom of the egg so it sits IN the shell -->
-      <path d="M0,150 L0,96 C14,112 34,118 52,118 C70,118 90,112 104,96 L104,150 Z" fill="url(#LIP)"/>
-      <path d="M2,97 C16,112 34,117 52,117 C70,117 88,112 102,97" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.4"/>
-    </svg></div><div class="eggName" id="eggName0"></div></div>
-  <div class="socket r"><svg class="fillet" viewBox="0 0 104 150" aria-hidden="true">
-      <defs><linearGradient id="FADE2" gradientUnits="userSpaceOnUse" x1="110" y1="0" x2="172" y2="0"><stop offset="0" stop-color="#fff"/><stop offset="1" stop-color="#000"/></linearGradient><mask id="FM2"><rect x="0" y="0" width="200" height="150" fill="url(#FADE2)"/></mask><linearGradient id="FIL2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eef3fa"/><stop offset=".22" stop-color="#9aa4b5"/><stop offset=".55" stop-color="#4b5568"/><stop offset="1" stop-color="#151b28"/></linearGradient></defs>
-      <!-- shoulder that sweeps from the arm down into the deck, so it's one hull -->
-      <g mask="url(#FM2)"><path d="M40,150 L40,62 C70,56 96,58 118,66 C138,73 156,74 176,70 L176,150 Z" fill="url(#FIL2)"/>
-      <path d="M58,60 C80,57 98,60 118,67 C138,74 156,75 176,71" fill="none" stroke="rgba(255,255,255,.8)" stroke-width="1.4"/>
-      <path d="M70,63 C92,62 104,66 120,72 C140,79 158,80 176,77" fill="none" stroke="rgba(95,227,242,.55)" stroke-width="1"/></g>
-    </svg><div class="tilt"><svg viewBox="0 0 104 150" aria-hidden="true">
-      <defs>
-        <linearGradient id="SIDE2" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#2a3344"/><stop offset=".25" stop-color="#c9d3e0"/><stop offset=".5" stop-color="#f3f7fc"/><stop offset=".78" stop-color="#8e99ab"/><stop offset="1" stop-color="#3b4558"/></linearGradient>
-        <linearGradient id="LIP2" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f6f9fd"/><stop offset=".3" stop-color="#a8b3c4"/><stop offset="1" stop-color="#2b3446"/></linearGradient>
-        <radialGradient id="HOLE2" cx=".5" cy=".42" r=".6"><stop offset="0" stop-color="#05080f"/><stop offset=".75" stop-color="#0d1524"/><stop offset="1" stop-color="#3a4458"/></radialGradient>
-      </defs>
-      <!-- the arm rising out of the deck, wrapping around the egg -->
-      <path d="M0,150 L0,70 C0,26 26,6 52,6 C80,6 104,28 104,70 L104,150 Z" fill="url(#SIDE2)"/>
-      <path d="M8,72 C8,34 30,14 52,14 C76,14 96,34 96,72" fill="none" stroke="rgba(255,255,255,.7)" stroke-width="1.5"/>
-      <!-- the hollow socket the egg sits in -->
-      <ellipse cx="52" cy="70" rx="38" ry="46" fill="url(#HOLE2)"/>
-      <ellipse cx="52" cy="70" rx="38" ry="46" fill="none" stroke="rgba(95,227,242,.55)" stroke-width="1.2"/>
-    </svg><div class="egg" data-egg="1"><div class="swap"><div class="float"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div><svg viewBox="0 0 104 150" aria-hidden="true">
-      <!-- front lip of the shell, overlapping the bottom of the egg so it sits IN the shell -->
-      <path d="M0,150 L0,96 C14,112 34,118 52,118 C70,118 90,112 104,96 L104,150 Z" fill="url(#LIP2)"/>
-      <path d="M2,97 C16,112 34,117 52,117 C70,117 88,112 102,97" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="1.4"/>
-    </svg></div><div class="eggName" id="eggName1"></div></div>
+  <div class="socket l"><div class="tilt"><div class="egg" data-egg="0"><div class="swap"><div class="float"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div></div><div class="eggName" id="eggName0"></div></div>
+  <div class="socket r"><div class="tilt"><div class="egg" data-egg="1"><div class="swap"><div class="float"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div></div></div><div class="eggName" id="eggName1"></div></div>
   <div id="searchWrap"><div class="lcd">
     <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><circle cx="10" cy="10" r="6.5" fill="none" stroke="#13337a" stroke-width="2.6"/><path d="M15 15l5.5 5.5" stroke="#13337a" stroke-width="2.8" stroke-linecap="round"/></svg>
     <input id="searchInput" type="search" maxlength="24" inputmode="none" placeholder="SEARCH" autocomplete="off" autocorrect="off" spellcheck="false" aria-label="Search apps">
@@ -4434,7 +4489,7 @@ window.CAT = (() => {
   let pickingFor = 0;
   function openPicker(i) {
     pickingFor = i; showKbd(false);
-    document.getElementById('favTitle').textContent = (i === 0 ? 'LEFT' : 'RIGHT') + ' EGG · CHOOSE AN APP';
+    document.getElementById('favTitle').textContent = (i === 0 ? 'LEFT' : 'RIGHT') + ' · CHOOSE AN APP';
     const list = document.getElementById('favList'); list.innerHTML = '';
     allApps().slice().sort((a, b) => a.name.localeCompare(b.name)).forEach(app => {
       const chip = document.createElement('button'); chip.className = 'chip' + (FAVS[i] === keyOf(app) ? ' current' : '');
@@ -6035,7 +6090,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-16 · 84';
+    tag.textContent = 'SCREEN 2026-12-17 · 85';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

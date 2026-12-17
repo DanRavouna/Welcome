@@ -40,6 +40,7 @@ object LivePage {
         val mime = when {
             rel.endsWith(".js") -> "application/javascript"
             rel.endsWith(".woff2") -> "font/woff2"
+            rel.endsWith(".jpg") -> "image/jpeg"
             else -> return null
         }
         return try { WebResourceResponse(mime, null, ctx.assets.open(rel)) } catch (e: Exception) { null }

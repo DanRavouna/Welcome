@@ -7,6 +7,7 @@
   src/catalogue.js   the catalogue: every place, the saved state, the rules, the time model, the pictures
   src/game.js        the home screen itself (the sky, the planet you're at, flights, warps, your apps)
   src/map.js         the star map
+  src/saturn.css     the Saturn skin (loads after the page styles; its hull art is app/src/main/assets/shell.jpg)
   tools/catalog.json the data, made here from nasa-snapshot.json + catalog-hand.json (build_catalog.py)
 
 Writes app/src/main/assets/index.html: the page bundled in the app and served on GitHub Pages
@@ -26,6 +27,7 @@ def assemble():
     data = (T / 'catalog.json').read_text(); assert '</' not in data
     page = (SRC / 'page.html').read_text()
     parts = {'catalog.json': data}
+    parts['saturn.css'] = (SRC / 'saturn.css').read_text(); assert '</' not in parts['saturn.css']
     for name in ('catalogue.js', 'game.js', 'map.js'):
         parts[name] = (SRC / name).read_text()
         if shutil.which('node'):
