@@ -4417,7 +4417,7 @@
     setTimeout(next, 16);
   }
   // ---- the tray's height: from the bezel's middle down; what stays out when closed ----
-  const mHidden = () => mBezel.offsetHeight / 2;
+  const mHidden = () => (mBezel.offsetHeight + INSETS.top) / 2;   // the middle of the bezel's own part (it runs up behind the status bar too)
   // h (below) counts from the bezel's top: the tray starts at its middle, so h = the bezel's half + the tray's own height.
   const mFloor = () => { const p = document.getElementById('drivePedal'), c = consoleEl.getBoundingClientRect().top;
     return p && !document.body.classList.contains('driveHide') && !document.body.classList.contains('driveIn') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
@@ -5070,7 +5070,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 92';
+    tag.textContent = 'SCREEN 2026-12-18 · 93';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

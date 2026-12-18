@@ -614,20 +614,22 @@
   --hull:min(39.75vw,170px);
 }
 /* Use only the lower contour of the original art. No starfield rectangle over WebGL. */
+/* Both pieces reach the screen's edges (Dan, 2026-12-18): the hull art runs down behind the gesture bar (stretched by that bar's height;
+   the wells, names and search follow it), the clock's bezel runs up behind the status bar. */
 #console {height:calc(var(--hull) + var(--inset-bottom))}
 #console .deck {
   inset:auto 0 0; height:100%;border-radius:0;box-shadow:none;
   background:linear-gradient(90deg,#52596c,#c2cbdd,#f6f7fc,#c2cbdd,#52596c);
 }
 #console .deck::before {
-  content:"";position:absolute;inset:0 0 var(--inset-bottom);
+  content:"";position:absolute;inset:0;
   background:url(shell.jpg) center bottom/100% 100% no-repeat;
 }
 #console .deck::after {display:none}
 #console .deck {
   clip-path:polygon(0 calc(.045 * var(--hull)),3% calc(.018 * var(--hull)),7% 0,12% calc(.015 * var(--hull)),17% calc(.047 * var(--hull)),21% calc(.094 * var(--hull)),26% calc(.18 * var(--hull)),34% calc(.215 * var(--hull)),44% calc(.23 * var(--hull)),56% calc(.23 * var(--hull)),66% calc(.215 * var(--hull)),74% calc(.18 * var(--hull)),79% calc(.094 * var(--hull)),83% calc(.047 * var(--hull)),88% calc(.015 * var(--hull)),93% 0,97% calc(.018 * var(--hull)),100% calc(.045 * var(--hull)),100% 100%,0 100%);
 }
-#console .socket {width:32%;height:var(--hull)}
+#console .socket {width:32%;height:calc(var(--hull) + var(--inset-bottom));bottom:0}
 #console .socket.l {left:0}
 #console .socket.r {right:0}
 #console .socket .tilt {transform:rotate(-37deg);transform-origin:50% 38%}
@@ -637,15 +639,15 @@
 #console .egg.press,#console .egg.over {background:#ffffff45;box-shadow:inset 0 0 0 3px white,inset 0 0 18px #36ebff!important}
 #console .egg.target:not(.over) {box-shadow:inset 0 0 0 2px #eaffff,inset 0 0 15px #14eaff!important}
 #console .eggName {bottom:10%;color:#06193c;font:italic 850 10px/1.3 system-ui;letter-spacing:.08em;text-shadow:0 0 3px white,0 0 6px white;text-overflow:ellipsis}
-#searchWrap {left:31%;right:31%;bottom:calc(var(--inset-bottom) + var(--hull)*.32);padding:3px;background:var(--shell);box-shadow:0 2px 4px #484e63,0 0 0 1px #848e9e}
+#searchWrap {left:31%;right:31%;bottom:calc((var(--hull) + var(--inset-bottom))*.32);padding:3px;background:var(--shell);box-shadow:0 2px 4px #484e63,0 0 0 1px #848e9e}
 #searchWrap .lcd,#clock .lcd {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
 #searchWrap .lcd,#clock .lcd,.setHead .lcd,.mGlass {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
 #searchWrap .lcd {height:31px;gap:4px;padding:0 6px 0 9px;position:relative;z-index:1}
 #searchInput {font-size:12px;padding:0;height:100%;color:var(--ink)}
 #searchInput::placeholder {font:italic 850 13px system-ui;color:var(--ink);letter-spacing:.13em;text-align:center;opacity:1}
-#searchStatus {color:var(--ink);text-shadow:0 1px white;font-size:9px;letter-spacing:.1em;bottom:calc(var(--inset-bottom) + 11%)}
-#clock {top:var(--inset-top);width:min(72vw,310px);animation:none}
-#clock .bezel {padding:5px 5.5% 10px;border-radius:0 0 23% 23% / 0 0 94% 94%;background:radial-gradient(ellipse at 50% 85%,white 40%,#c0c6d4 57%,#43485b 76%,#191a24);box-shadow:none}
+#searchStatus {color:var(--ink);text-shadow:0 1px white;font-size:9px;letter-spacing:.1em;bottom:11%}
+#clock {top:0;width:min(72vw,310px);animation:none}
+#clock .bezel {padding:calc(5px + var(--inset-top)) 5.5% 10px;border-radius:0 0 23% 23% / 0 0 46px 46px;background:radial-gradient(ellipse at 50% 85%,white 40%,#c0c6d4 57%,#43485b 76%,#191a24);box-shadow:none}
 #clock .lcd {box-shadow:0 0 5px 2px white,inset 0 1px 3px white;padding:7px 10px;align-items:center}
 #clock .date,#clock .lbl {font-size:clamp(9px,2.65vw,11px)}
 #clock .time {font-size:clamp(17px,5.2vw,22px)}
@@ -657,11 +659,10 @@
 @media (prefers-reduced-motion:reduce){#clock .colon,#console .egg.target {animation:none}}
 /* Explicit edges for older embedded browsers */
 #console .deck {left:0;right:0;bottom:0}
-#console .deck::before {top:0;right:0;left:0;bottom:var(--inset-bottom)}
+#console .deck::before {top:0;right:0;left:0;bottom:0}
 #console .socket .tilt {left:0;right:0;top:0;bottom:0}
 #clock .date,#clock .lbl,#searchInput::placeholder {font-family:Arial,sans-serif}
 #console .eggName {font-family:Arial,sans-serif}
-#console .deck::before {bottom:calc(var(--inset-bottom) - 1px);background-size:100% calc(100% - 1px)}
 #searchClear {flex:none}
 /* Keep navigation labels clear of the raised deck. */
 body:has(#kbd.show) #hud {visibility:hidden}
@@ -5457,7 +5458,7 @@ window.CAT = (() => {
     setTimeout(next, 16);
   }
   // ---- the tray's height: from the bezel's middle down; what stays out when closed ----
-  const mHidden = () => mBezel.offsetHeight / 2;
+  const mHidden = () => (mBezel.offsetHeight + INSETS.top) / 2;   // the middle of the bezel's own part (it runs up behind the status bar too)
   // h (below) counts from the bezel's top: the tray starts at its middle, so h = the bezel's half + the tray's own height.
   const mFloor = () => { const p = document.getElementById('drivePedal'), c = consoleEl.getBoundingClientRect().top;
     return p && !document.body.classList.contains('driveHide') && !document.body.classList.contains('driveIn') ? Math.min(c, p.getBoundingClientRect().top) : c; };   // above the console and the drive buttons
@@ -6110,7 +6111,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 92';
+    tag.textContent = 'SCREEN 2026-12-18 · 93';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
