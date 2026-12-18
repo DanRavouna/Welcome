@@ -3421,28 +3421,34 @@
     c.visTarget = 1;
     openApp(c);
     if (opening !== c || !eggEl) return;
-    const f = eggEl.querySelector('.float'), r = f.getBoundingClientRect();
-    const src = [...eggEl.querySelectorAll('.cube i')];
-    [...eggFly.querySelectorAll('.cube i')].forEach((face, n) => { face.className = src[n].className; face.style.backgroundImage = src[n].style.backgroundImage; });
-    c.viaEgg = { swap: eggEl.querySelector('.swap'), x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / 24 };
+    // the app's own 3D cube starts exactly where the egg's cube is, at its size on screen, then flies straight at you along the
+    // line from the camera through the egg (Dan, 2026-12-18: 3D like the other cubes, straight at the screen); the egg's cube hides meanwhile
+    const r = eggEl.querySelector('.float').getBoundingClientRect();
+    ndc.set(((r.left + r.width / 2) / innerWidth) * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1);
+    raycaster.setFromCamera(ndc, camera);
+    const d0 = CUBE * innerHeight / (r.width * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    c.viaEgg = { swap: eggEl.querySelector('.swap'), dir: raycaster.ray.direction.clone(), d0, d1: CUBE * 0.3 };
     c.viaEgg.swap.style.visibility = 'hidden';
-    placeEggFly();
+    c.vis = 1;
   }
-  // the egg's cube on its jump: straight out of the well at you, where it is (Dan, 2026-12-18: not via the centre); it grows until it
-  // covers the whole screen. The same openP as every opening, so it comes back the same way
-  const eggFly = document.getElementById('eggFly');
-  function placeEggFly() {
-    const e = opening && opening.viaEgg;
-    if (!e) return;
-    const q = smooth(openP), far = Math.hypot(Math.max(e.x, innerWidth - e.x), Math.max(e.y, innerHeight - e.y));
-    const sc = e.s * Math.pow(far * 2.4 / 24 / e.s, q * q);
-    eggFly.style.transform = `translate(${e.x}px, ${e.y}px) scale(${sc})`;
-    eggFly.classList.add('show');
+  const eggAt = new THREE.Vector3();
+  function eggFlyPos(c) {                                // where the egg's cube is on its way (appLayer's space), 1/distance growth
+    const e = c.viaEgg, d = e.d0 * Math.pow(e.d1 / e.d0, smooth(openP));
+    eggAt.copy(camera.position).addScaledVector(e.dir, d);
+    return appLayer.worldToLocal(eggAt);
   }
+  window.__eggFlyDebug = () => {                        // test hook: the flying cube on screen (centre px, width px), null when none
+    const c = opening && opening.viaEgg ? opening : null;
+    if (!c) return null;
+    const w = c.holder.getWorldPosition(new THREE.Vector3()), d = w.distanceTo(camera.position), p = w.clone().project(camera);
+    return { x: (p.x + 1) / 2 * innerWidth, y: (1 - p.y) / 2 * innerHeight, px: CUBE * c.holder.scale.x * innerHeight / (d * 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))),
+             shown: c.holder.visible, well: c.viaEgg.swap.style.visibility };
+  };
   function endEggFly(c) {
     if (!c || !c.viaEgg) return;
-    c.viaEgg.swap.style.visibility = ''; c.viaEgg = null; eggFly.classList.remove('show');
+    c.viaEgg.swap.style.visibility = ''; c.viaEgg = null; c.vis = 0;   // back in its well; the recents' copy pops into its slot
   }
+
 
   const picker = document.getElementById('favPicker');
   let pickingFor = 0;
@@ -3673,7 +3679,8 @@
     // visibility transition (0 hidden, 1 shown) for entering/leaving a group
     c.vis += (c.visTarget - c.vis) * Math.min(CFG.groupOpenSpeed * dt, 1);
     if (Math.abs(c.visTarget - c.vis) < 0.002) c.vis = c.visTarget;
-    c.holder.visible = c.vis > 0.01 && appFade > 0.01;
+    const egg = opening === c && !!c.viaEgg;            // flying out of an egg: shown whatever the home view is doing
+    c.holder.visible = c.vis > 0.01 && (appFade > 0.01 || egg);
     if (!c.holder.visible) return;
     const v = smooth(c.vis);
 
@@ -3721,7 +3728,7 @@
     // app opening animation
     let others = 1;
     if (opening) {
-      if (opening === c && c.viaEgg) others = 1 - smooth(openP);   // the egg's own cube flies instead (placeEggFly)
+      if (opening === c && c.viaEgg) { /* placed last, below: straight at you from the egg */ }
       else if (opening === c) {
         tmp.lerp(new THREE.Vector3(0, 0, camera.position.z - 1.4), smooth(openP));
         s *= 1 + smooth(openP) * 1.6;
@@ -3753,10 +3760,11 @@
       const g = c.regrow * c.regrow * (3 - 2 * c.regrow);
       s *= g;
     }
+    if (egg) { tmp.copy(eggFlyPos(c)); s = 1; }      // nothing above moves it (selection, drag, arrival)
     c.holder.position.copy(tmp);
     c.holder.scale.set(s, s, s);
 
-    const a = appFade * v * others * (c.scrollFade === undefined ? 1 : c.scrollFade);
+    const a = egg ? 1 : appFade * v * others * (c.scrollFade === undefined ? 1 : c.scrollFade);
     c.mesh.material.opacity = Math.min(1, c.frontOp * CFG.cubeGlassOpacity) * a;
     c.back.material.opacity = Math.min(1, c.backOp * CFG.cubeGlassOpacity) * a;
     c.minis.forEach(m => m.material.opacity = a);
@@ -3814,7 +3822,6 @@
             setTimeout(() => { openDir = -1; }, 450); }
         } else appScreen.classList.add('show');
       }
-      placeEggFly();
       if (openDir < 0 && openP <= 0) { if (opening) opening.launched = false; endEggFly(opening); opening = null; openDir = 0; }
     }
 
@@ -5051,7 +5058,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 90';
+    tag.textContent = 'SCREEN 2026-12-18 · 91';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
