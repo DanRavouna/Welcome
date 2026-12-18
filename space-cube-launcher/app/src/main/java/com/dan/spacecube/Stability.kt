@@ -41,6 +41,7 @@ object LivePage {
             rel.endsWith(".js") -> "application/javascript"
             rel.endsWith(".woff2") -> "font/woff2"
             rel.endsWith(".jpg") -> "image/jpeg"
+            rel.endsWith(".otf") -> "font/otf"
             else -> return null
         }
         return try { WebResourceResponse(mime, null, ctx.assets.open(rel)) } catch (e: Exception) { null }

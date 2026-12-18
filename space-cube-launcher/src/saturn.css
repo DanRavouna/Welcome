@@ -62,3 +62,7 @@ body:has(#kbd.show) #hud {visibility:hidden}
 #searchWrap svg {margin-right:3px}
 /* The music tray hangs under the clock's cyan screen, not the wider Saturn bezel (Dan, 2026-12-18: "music is too wide") */
 #mTray {left:5.5%;right:5.5%}
+/* The Saturn BIOS font on every cyan screen: the clock, the search pill, the music tray (Dan, 2026-12-18). "Sega Saturn BIOS" by AidenFont
+   (fontstruct.com/fontstructions/show/2501696), CC BY 3.0; its readme and license sit next to it as the license asks. A pixel font: no faux bold or italic. */
+@font-face {font-family:'Saturn BIOS';src:url(fonts/sega-saturn-bios/sega-saturn-bios.otf) format('opentype');font-display:block}
+#clock .lcd,#clock .lcd *,#searchWrap .lcd,#searchInput,#searchInput::placeholder,#mTray .mGlass,#mTray .mGlass * {font-family:'Saturn BIOS',Arial,sans-serif;font-weight:normal;font-style:normal;font-synthesis:none}
