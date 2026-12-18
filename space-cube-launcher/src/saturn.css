@@ -94,3 +94,5 @@
 /* Keep navigation labels clear of the raised deck. */
 body:has(#kbd.show) #hud {visibility:hidden}
 #searchWrap svg {margin-right:3px}
+/* The music tray hangs under the clock's cyan screen, not the wider Saturn bezel (Dan, 2026-12-18: "music is too wide") */
+#mTray {left:5.5%;right:5.5%}
