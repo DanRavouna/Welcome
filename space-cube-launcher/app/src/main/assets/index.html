@@ -651,9 +651,9 @@
 #console .egg.target:not(.over) {box-shadow:inset 0 0 0 2px #eaffff,inset 0 0 15px #14eaff!important}
 #console .eggName {bottom:10%;color:#06193c;font:italic 850 10px/1.3 system-ui;letter-spacing:.08em;text-shadow:0 0 3px white,0 0 6px white;text-overflow:ellipsis}
 #searchWrap {left:31%;right:31%;bottom:calc((var(--hull) + var(--inset-bottom))*.32);padding:3px;background:var(--shell);box-shadow:0 2px 4px #484e63,0 0 0 1px #848e9e}
-#searchWrap .lcd,#clock .lcd {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
-#searchWrap .lcd,#clock .lcd,.setHead .lcd,.mGlass {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
-#searchWrap .lcd {height:31px;gap:4px;padding:0 6px 0 9px;position:relative;z-index:1}
+#searchWrap::after {content:"";position:absolute;inset:-5px 0}
+#searchWrap .lcd,#clock .lcd,.mGlass {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
+#searchWrap .lcd {height:31px;gap:4px;padding:0 6px;position:relative;z-index:1}
 #searchInput {font-size:12px;padding:0;height:100%;color:var(--ink)}
 #searchInput::placeholder {font:italic 850 13px system-ui;color:var(--ink);letter-spacing:.13em;text-align:center;opacity:1}
 #searchStatus {color:var(--ink);text-shadow:0 1px white;font-size:9px;letter-spacing:.1em;bottom:11%}
@@ -688,6 +688,10 @@ body:has(#kbd.show) #hud {visibility:hidden}
 #clock .lbl,#clock .date {flex:1 1 0;white-space:nowrap}
 #clock .lbl {display:flex;align-items:center}
 #clock .date {text-align:right}
+/* SEARCH sits in the middle of the pill (Dan, 2026-12-18): the glass and the clear button float at the sides, the box spans the pill */
+#searchWrap svg {position:absolute;left:9px;top:50%;transform:translateY(-50%);margin:0;pointer-events:none}
+#searchClear {position:absolute;right:5px;top:50%;transform:translateY(-50%)}
+#searchInput {width:100%;padding:0 26px;text-align:center}
 
 </style>
 </head>
@@ -6228,7 +6232,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 95';
+    tag.textContent = 'SCREEN 2026-12-18 · 96';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
