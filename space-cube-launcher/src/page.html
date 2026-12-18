@@ -472,6 +472,22 @@
   #console .egg .cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(12px); }
   #console .egg .cube i:nth-child(5) { transform: rotateX(90deg) translateZ(12px); }
   #console .egg .cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(12px); }
+  /* an egg tap: the egg's own cube comes straight out of the well at you (Dan, 2026-12-18), drawn by the page (no extra 3D layer, the phone stays
+     light) but in real perspective: a 200 px glass cube far away that flies toward you, so its icons stay sharp; the app opens behind it */
+  #eggFly { position: fixed; inset: 0; z-index: 8; pointer-events: none; perspective: 800px; visibility: hidden; overflow: hidden; }
+  #eggFly.show { visibility: visible; }
+  #eggFly .pos { position: absolute; left: 0; top: 0; width: 200px; height: 200px; margin: -100px 0 0 -100px; transform-style: preserve-3d; }
+  #eggFly .cube { position: absolute; inset: 0; transform-style: preserve-3d; animation: eggSpin 7s linear infinite; }
+  #eggFly .cube i { position: absolute; inset: 0; border-radius: 30px; box-sizing: border-box;
+    background: radial-gradient(ellipse at 30% 22%, rgba(255,255,255,.55), rgba(255,255,255,0) 40%), rgba(95,227,242,.22);
+    border: 7px solid rgba(220,252,255,.95); box-shadow: 0 0 46px rgba(95,227,242,.75), inset 0 0 34px rgba(255,255,255,.45); }
+  #eggFly .cube i.icon { background-color: rgba(10,30,50,.25); background-size: 84% 84%, cover; background-position: center; background-repeat: no-repeat; }
+  #eggFly .cube i:nth-child(1) { transform: translateZ(100px); }
+  #eggFly .cube i:nth-child(2) { transform: rotateY(180deg) translateZ(100px); }
+  #eggFly .cube i:nth-child(3) { transform: rotateY(90deg) translateZ(100px); }
+  #eggFly .cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(100px); }
+  #eggFly .cube i:nth-child(5) { transform: rotateX(90deg) translateZ(100px); }
+  #eggFly .cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(100px); }
   @keyframes eggSpin { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
   @keyframes eggFloat { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
   #searchWrap {
@@ -733,6 +749,7 @@
   </div></div>
   <div id="searchStatus"></div>
 </div>
+<div id="eggFly" aria-hidden="true"><div class="pos"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div></div>
 <div id="kbd" aria-label="Keyboard">
   <div class="row">${'1234567890'}</div>
   <div class="row">${'qwertyuiop'}</div>

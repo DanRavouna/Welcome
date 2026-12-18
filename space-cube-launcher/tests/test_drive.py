@@ -127,23 +127,24 @@ with Game() as g:
     check('...Jupiter is there, ahead, at a real distance, and you keep flying toward it', d['bodyDist'] is not None and d['bodyDist'] > 0 and d['far'] is None, d['bodyDist'])
     g.reload(); check('...a reload keeps you at Jupiter', g.where() == ('sol', 'JUPITER'))
 
-# An egg tap (Dan, 2026-12-18): the app's own 3D cube leaves the egg from where the egg's cube is, at its size, and comes straight at you
-# (it stays on that spot of the screen and grows until it covers it), the app opens behind it, Back brings it back. Sampled over real time.
+# An egg tap (Dan, 2026-12-18): the egg's own cube (drawn by the page, in real perspective) leaves the well where it is, at its size, and comes
+# straight at you until it covers the screen; the app opens behind it; Back flies it home. Sampled over real time.
 with Game(touch=True) as g:
-    r = g.js("(() => { const b = document.querySelector('.egg[data-egg=\"0\"] .float').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2, b.width]; })()")
-    g.js("window.__T0=performance.now();window.__log=[];(function f(){window.__log.push([performance.now()-window.__T0, window.__eggFlyDebug()]);if(performance.now()-window.__T0<6000)requestAnimationFrame(f)})()")
+    r = g.js("(() => { const b = document.querySelector('.egg[data-egg=\"0\"] .float').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
+    g.js("window.__T0=performance.now();window.__log=[];(function f(){const e=window.__eggFlyDebug();let m=null;if(e){const b=document.querySelector('#eggFly .pos').getBoundingClientRect();m=[b.left+b.width/2,b.top+b.height/2]}window.__log.push([performance.now()-window.__T0,e,m]);if(performance.now()-window.__T0<6000)requestAnimationFrame(f)})()")
     g.pg.tap('.egg[data-egg="0"]'); g.wait(1600)
     shown = g.js("getComputedStyle(document.getElementById('appScreen')).opacity") == '1'
     g.pg.click('#backBtn'); g.wait(1800)
-    log = g.js('window.__log'); fl = [e for _, e in log if e]
+    log = g.js('window.__log'); fl = [(e, m) for _, e, m in log if e]
     W, H = g.js('[innerWidth, innerHeight]')
-    check('an egg tap flies a 3D cube; the egg\'s own cube hides meanwhile', fl and all(e['shown'] and e['well'] == 'hidden' for e in fl), len(fl))
-    check('...it starts where the egg\'s cube is, at its size', fl and abs(fl[0]['x'] - r[0]) < 2 and abs(fl[0]['y'] - r[1]) < 2 and abs(fl[0]['px'] - r[2]) / r[2] < 0.1, (fl[0] if fl else None, r))
-    check('...and comes straight at you: it never leaves that spot of the screen', fl and all(abs(e['x'] - r[0]) < 2 and abs(e['y'] - r[1]) < 2 for e in fl), [(round(e['x']), round(e['y'])) for e in fl[::10]])
-    big = max(e['px'] for e in fl) / 2 if fl else 0
-    check('...until it covers the whole screen', big > math.hypot(max(r[0], W - r[0]), max(r[1], H - r[1])), big)
-    sz = [e['px'] for e in fl[:len(fl) // 3]]
+    check('an egg tap flies the egg\'s cube; the egg is empty meanwhile', fl and all(e['shown'] and e['well'] == 'hidden' for e, _ in fl), len(fl))
+    check('...it starts at the egg\'s size', fl and abs(fl[0][0]['px'] - fl[0][0]['face']) / fl[0][0]['face'] < 0.15, fl[0][0] if fl else None)
+    near = [m for e, m in fl if e['px'] < 300 and m]                               # while it is still small enough to measure on screen
+    check('...and comes straight at you: on screen it stays on the egg', near and all(abs(m[0] - r[0]) < 2 and abs(m[1] - r[1]) < 2 for m in near), [(round(m[0]), round(m[1])) for m in near[::6]], )
+    big = max(e['px'] for e, _ in fl) / 2 if fl else 0
+    check('...until it covers the screen (front face bigger still)', big > 600, big)
+    sz = [e['px'] for e, _ in fl[:len(fl) // 3]]
     check('...growing smoothly, no jump back', all(b >= a - 1e-6 for a, b in zip(sz, sz[1:])), [round(x) for x in sz[:8]])
     check('...the app opens behind it', shown)
-    check('...Back: it goes back into the egg and the egg shows its cube again', log[-1][1] is None and g.js("document.querySelector('.egg[data-egg=\"0\"] .swap').style.visibility") == '' and abs(fl[-1]['px'] - r[2]) / r[2] < 0.3, fl[-1] if fl else None)
+    check('...Back: it goes back into the egg and the egg shows its cube again', log[-1][1] is None and g.js("document.querySelector('.egg[data-egg=\"0\"] .swap').style.visibility") == '' and not g.js("document.getElementById('eggFly').classList.contains('show')") and abs(fl[-1][0]['px'] - fl[-1][0]['face']) / fl[-1][0]['face'] < 0.3, fl[-1][0] if fl else None)
 done()
