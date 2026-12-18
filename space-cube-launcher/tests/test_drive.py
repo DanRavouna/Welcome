@@ -126,4 +126,19 @@ with Game() as g:
     g.wait(1000); d = DD(g); throttle(g, 0)
     check('...Jupiter is there, ahead, at a real distance, and you keep flying toward it', d['bodyDist'] is not None and d['bodyDist'] > 0 and d['far'] is None, d['bodyDist'])
     g.reload(); check('...a reload keeps you at Jupiter', g.where() == ('sol', 'JUPITER'))
+
+# An egg tap (Dan, 2026-12-18): the egg's own cube jumps out of the well at you (not a 3D cube), the app opens behind it, and Back drops it into its well again. Sampled over real time.
+with Game(touch=True) as g:
+    g.js("window.__T0=performance.now();window.__log=[];(function f(){const e=document.getElementById('eggFly'),m=new DOMMatrix(getComputedStyle(e).transform);window.__log.push([performance.now()-window.__T0,e.classList.contains('show'),m.m41,m.m42,m.a,document.querySelector('.egg[data-egg=\"0\"] .swap').style.visibility]);if(performance.now()-window.__T0<6000)requestAnimationFrame(f)})()")
+    g.pg.tap('.egg[data-egg="0"]'); g.wait(1600)
+    shown = g.js("getComputedStyle(document.getElementById('appScreen')).opacity") == '1'
+    g.pg.click('#backBtn'); g.wait(1800)
+    log = g.js('window.__log'); fl = [r for r in log if r[1]]
+    W, H = g.js('[innerWidth, innerHeight]')
+    check('the egg\'s cube leaves its well (the well is empty while it flies)', fl and all(r[5] == 'hidden' for r in fl), len(fl))
+    check('...it starts at the egg and ends big in the middle of the screen', fl and fl[0][3] > H * 0.75 and abs(max(r[4] for r in fl) * 24 - max(W, H) * 1.2) < 2 and any(abs(r[2] - W / 2) < 1 for r in fl), (fl[0][2:5] if fl else None, max(r[4] for r in fl) if fl else None))
+    sc = [r[4] for r in fl[:len(fl) // 3]]
+    check('...growing smoothly, no jump back', all(b >= a - 1e-6 for a, b in zip(sc, sc[1:])), sc[:8])
+    check('...the app opens behind it', shown)
+    check('...Back: it goes back into its well and the well shows its cube again', not log[-1][1] and log[-1][5] == '' and fl[-1][3] > H * 0.75, log[-1])
 done()

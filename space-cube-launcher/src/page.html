@@ -460,18 +460,23 @@
     transform-style: preserve-3d; animation: eggFloat 3.2s ease-in-out infinite; }
   #console .egg .cube { position: absolute; inset: 0; transform-style: preserve-3d; animation: eggSpin 7s linear infinite; }
   #console .socket.r .egg .cube { animation-duration: 9s; animation-direction: reverse; }
-  #console .egg .cube i.icon { background-size: cover; background-color: transparent; border-color: rgba(220,255,255,.95); }
-  #console .egg .cube i {
+  #console .egg .cube i.icon, #eggFly .cube i.icon { background-size: cover; background-color: transparent; border-color: rgba(220,255,255,.95); }
+  #console .egg .cube i, #eggFly .cube i {
     position: absolute; inset: 0; border-radius: 4px;
     background: rgba(95,227,242,.28); border: 1.5px solid rgba(200,252,255,.95);
     box-shadow: 0 0 8px rgba(95,227,242,.6), inset 0 0 6px rgba(255,255,255,.35);
   }
-  #console .egg .cube i:nth-child(1) { transform: translateZ(12px); }
-  #console .egg .cube i:nth-child(2) { transform: rotateY(180deg) translateZ(12px); }
-  #console .egg .cube i:nth-child(3) { transform: rotateY(90deg) translateZ(12px); }
-  #console .egg .cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(12px); }
-  #console .egg .cube i:nth-child(5) { transform: rotateX(90deg) translateZ(12px); }
-  #console .egg .cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(1), #eggFly .cube i:nth-child(1) { transform: translateZ(12px); }
+  #console .egg .cube i:nth-child(2), #eggFly .cube i:nth-child(2) { transform: rotateY(180deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(3), #eggFly .cube i:nth-child(3) { transform: rotateY(90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(4), #eggFly .cube i:nth-child(4) { transform: rotateY(-90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(5), #eggFly .cube i:nth-child(5) { transform: rotateX(90deg) translateZ(12px); }
+  #console .egg .cube i:nth-child(6), #eggFly .cube i:nth-child(6) { transform: rotateX(-90deg) translateZ(12px); }
+  /* an egg tap: the egg's own cube jumps out of the well at you (Dan, 2026-12-18); the app opens behind it */
+  #eggFly { position: fixed; left: 0; top: 0; width: 24px; height: 24px; margin: -12px 0 0 -12px; z-index: 8; pointer-events: none;
+    transform-style: preserve-3d; perspective: 220px; visibility: hidden; }
+  #eggFly .cube { position: absolute; inset: 0; transform-style: preserve-3d; animation: eggSpin 7s linear infinite; }
+  #eggFly.show { visibility: visible; }
   @keyframes eggSpin { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
   @keyframes eggFloat { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
   #searchWrap {
@@ -733,6 +738,7 @@
   </div></div>
   <div id="searchStatus"></div>
 </div>
+<div id="eggFly" aria-hidden="true"><div class="cube"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>
 <div id="kbd" aria-label="Keyboard">
   <div class="row">${'1234567890'}</div>
   <div class="row">${'qwertyuiop'}</div>

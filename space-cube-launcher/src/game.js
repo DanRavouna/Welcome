@@ -3409,8 +3409,7 @@
 
   // launching straight from an egg: flash the egg, then show the app
   let eggLaunched = false;
-  // Egg tap: the app's cube flies straight out of the egg into the screen (opens); its slot is waiting when you come back
-  const eggPlane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0), eggHit = new THREE.Vector3();
+  // Egg tap: the egg's own cube jumps out of the well into the screen (opens); its slot among the recents is waiting when you come back
   function launchFromEgg(app, eggEl) {
     if (opening) return;
     closeEverything();
@@ -3418,16 +3417,31 @@
     const k = keyOf(app), had = RECENTS.some(r => r.key === k);
     noteAppUsed(app);
     const c = recentItemFor(app);
-    if (!had && eggEl && c.targetBase) {                 // new cube: start at the egg, glide up to its slot
-      const r = eggEl.getBoundingClientRect();
-      ndc.set(((r.left + r.width / 2) / innerWidth) * 2 - 1, -((r.top + r.height / 2) / innerHeight) * 2 + 1);
-      raycaster.setFromCamera(ndc, camera);
-      eggPlane.constant = -c.targetBase.z;
-      if (raycaster.ray.intersectPlane(eggPlane, eggHit)) c.base.copy(eggHit);
-      c.vis = 0.5;
-    }
+    if (!had && c.targetBase) c.base.copy(c.targetBase);  // its slot waits in place; the egg's own cube is what jumps (Dan, 2026-12-18)
     c.visTarget = 1;
     openApp(c);
+    if (opening !== c || !eggEl) return;
+    const f = eggEl.querySelector('.float'), r = f.getBoundingClientRect();
+    const src = [...eggEl.querySelectorAll('.cube i')];
+    [...eggFly.querySelectorAll('.cube i')].forEach((face, n) => { face.className = src[n].className; face.style.backgroundImage = src[n].style.backgroundImage; });
+    c.viaEgg = { swap: eggEl.querySelector('.swap'), x: r.left + r.width / 2, y: r.top + r.height / 2, s: r.width / 24 };
+    c.viaEgg.swap.style.visibility = 'hidden';
+    placeEggFly();
+  }
+  // the egg's cube on its jump: out of the well, a hop, then at you; the same openP as every opening, so it comes back the same way
+  const eggFly = document.getElementById('eggFly');
+  function placeEggFly() {
+    const e = opening && opening.viaEgg;
+    if (!e) return;
+    const q = smooth(openP), cx = innerWidth / 2, cy = innerHeight * 0.45;
+    const x = e.x + (cx - e.x) * q, y = e.y + (cy - e.y) * q - Math.sin(Math.PI * Math.min(1, q * 1.4)) * innerHeight * 0.08;
+    const sc = e.s * Math.pow(Math.max(innerWidth, innerHeight) * 1.2 / 24 / e.s, q * q);
+    eggFly.style.transform = `translate(${x}px, ${y}px) scale(${sc})`;
+    eggFly.classList.add('show');
+  }
+  function endEggFly(c) {
+    if (!c || !c.viaEgg) return;
+    c.viaEgg.swap.style.visibility = ''; c.viaEgg = null; eggFly.classList.remove('show');
   }
 
   const picker = document.getElementById('favPicker');
@@ -3707,7 +3721,8 @@
     // app opening animation
     let others = 1;
     if (opening) {
-      if (opening === c) {
+      if (opening === c && c.viaEgg) others = 1 - smooth(openP);   // the egg's own cube flies instead (placeEggFly)
+      else if (opening === c) {
         tmp.lerp(new THREE.Vector3(0, 0, camera.position.z - 1.4), smooth(openP));
         s *= 1 + smooth(openP) * 1.6;
       } else others = 1 - smooth(openP);
@@ -3799,7 +3814,8 @@
             setTimeout(() => { openDir = -1; }, 450); }
         } else appScreen.classList.add('show');
       }
-      if (openDir < 0 && openP <= 0) { if (opening) opening.launched = false; opening = null; openDir = 0; }
+      placeEggFly();
+      if (openDir < 0 && openP <= 0) { if (opening) opening.launched = false; endEggFly(opening); opening = null; openDir = 0; }
     }
 
     groupItems.forEach(c => updateItem(c, t, dt, f));
@@ -5035,7 +5051,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 88';
+    tag.textContent = 'SCREEN 2026-12-18 · 89';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}
