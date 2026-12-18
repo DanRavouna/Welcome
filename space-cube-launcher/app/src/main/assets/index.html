@@ -4456,15 +4456,15 @@ window.CAT = (() => {
     c.viaEgg.swap.style.visibility = 'hidden';
     placeEggFly();
   }
-  // the egg's cube on its jump: out of the well, a hop, then at you; the same openP as every opening, so it comes back the same way
+  // the egg's cube on its jump: straight out of the well at you, where it is (Dan, 2026-12-18: not via the centre); it grows until it
+  // covers the whole screen. The same openP as every opening, so it comes back the same way
   const eggFly = document.getElementById('eggFly');
   function placeEggFly() {
     const e = opening && opening.viaEgg;
     if (!e) return;
-    const q = smooth(openP), cx = innerWidth / 2, cy = innerHeight * 0.45;
-    const x = e.x + (cx - e.x) * q, y = e.y + (cy - e.y) * q - Math.sin(Math.PI * Math.min(1, q * 1.4)) * innerHeight * 0.08;
-    const sc = e.s * Math.pow(Math.max(innerWidth, innerHeight) * 1.2 / 24 / e.s, q * q);
-    eggFly.style.transform = `translate(${x}px, ${y}px) scale(${sc})`;
+    const q = smooth(openP), far = Math.hypot(Math.max(e.x, innerWidth - e.x), Math.max(e.y, innerHeight - e.y));
+    const sc = e.s * Math.pow(far * 2.4 / 24 / e.s, q * q);
+    eggFly.style.transform = `translate(${e.x}px, ${e.y}px) scale(${sc})`;
     eggFly.classList.add('show');
   }
   function endEggFly(c) {
@@ -6079,7 +6079,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 89';
+    tag.textContent = 'SCREEN 2026-12-18 · 90';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

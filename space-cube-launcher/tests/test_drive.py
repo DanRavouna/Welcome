@@ -136,7 +136,8 @@ with Game(touch=True) as g:
     log = g.js('window.__log'); fl = [r for r in log if r[1]]
     W, H = g.js('[innerWidth, innerHeight]')
     check('the egg\'s cube leaves its well (the well is empty while it flies)', fl and all(r[5] == 'hidden' for r in fl), len(fl))
-    check('...it starts at the egg and ends big in the middle of the screen', fl and fl[0][3] > H * 0.75 and abs(max(r[4] for r in fl) * 24 - max(W, H) * 1.2) < 2 and any(abs(r[2] - W / 2) < 1 for r in fl), (fl[0][2:5] if fl else None, max(r[4] for r in fl) if fl else None))
+    big = max(r[4] for r in fl) * 12 if fl else 0                                 # half the cube's width at its largest
+    check('...it comes straight at you from the egg (it never moves sideways or up) and ends covering the whole screen', fl and fl[0][3] > H * 0.75 and all(abs(r[2] - fl[0][2]) < 0.5 and abs(r[3] - fl[0][3]) < 0.5 for r in fl) and big > math.hypot(max(fl[0][2], W - fl[0][2]), max(fl[0][3], H - fl[0][3])), (fl[0][2:5] if fl else None, big))
     sc = [r[4] for r in fl[:len(fl) // 3]]
     check('...growing smoothly, no jump back', all(b >= a - 1e-6 for a, b in zip(sc, sc[1:])), sc[:8])
     check('...the app opens behind it', shown)
