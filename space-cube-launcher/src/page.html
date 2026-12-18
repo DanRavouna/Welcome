@@ -351,6 +351,17 @@
   .calMini i.calHas { background: rgba(150,255,215,.6); box-shadow: 0 0 3px rgba(90,255,190,.7); }
   .calMini i.calNow { background: #fff; }
   .calMini i.calOut { background: none; }
+  /* the weather's week (Dan, 2026-12-18): one row a day, in the same window as the calendar */
+  .wxDay { display: grid; grid-template-columns: 5.2em 24px 1fr auto; align-items: center; gap: 10px; padding: 8px 2px; border-top: 1px solid rgba(150,255,215,.2); font: 500 15px system-ui, sans-serif; }
+  .wxDay:first-child { border-top: 0; }
+  .wxDay .wxD { font: 700 11px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; }
+  .wxDay svg, #wxNow svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .wxDay .wxT small { opacity: .6; font-size: 13px; }
+  .wxDay .wxP { font-size: 12px; opacity: .75; }
+  #wxNow { display: flex; align-items: center; gap: 6px; }
+  .wxCredit { margin-top: 10px; font-size: 12px; }
+  .wxCredit a { color: inherit; }
+  #clock .lbl svg { width: 1.35em; height: 1.35em; fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; vertical-align: middle; margin-right: 3px; }
   .calDayH { font: 700 10px 'Orbitron', system-ui, sans-serif; letter-spacing: .2em; margin: 8px 0 2px; padding-top: 8px; border-top: 1px solid rgba(150,255,215,.3); }
   .calEv { display: flex; align-items: center; gap: 12px; padding: 6px 2px; font: 500 15px system-ui, sans-serif; width: 100%; text-align: left; }
   .calBar { width: 3px; height: 30px; flex: none; display: block; }
@@ -609,7 +620,7 @@
 <body>
 <div id="clock" aria-live="off">
   <div class="bezel"><div class="lcd">
-    <span class="lbl">TIME</span>
+    <span class="lbl" id="clockLbl">TIME</span>
     <span class="time"><span id="hh">00</span><span class="colon">:</span><span id="mm">00</span></span>
     <span class="date" id="date">---</span>
   </div></div>
@@ -715,6 +726,12 @@
           <p class="calMsg">New messages only, text only: a chat is gone once you have read it. Open it in its app for photos and the whole chat.</p>
           <div class="rFoot"><button class="rBtn" id="msgClear">CLEAR ALL</button><button class="rBtn" id="msgClose">CLOSE</button></div>
         </div>
+      </div>
+      <div id="rWx" hidden>
+        <div class="rHead"><span>WEATHER</span><b id="wxNow"></b></div>
+        <div id="wxDays"></div>
+        <p class="calMsg wxCredit"><a href="https://open-meteo.com/" id="wxLink" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a><span id="wxAge"></span></p>
+        <div class="rFoot"><button class="rBtn" id="wxClose">CLOSE</button></div>
       </div>
       <div id="rRemind" hidden>
         <div class="rHead"><span id="remWhen"></span><b id="remAt"></b></div>

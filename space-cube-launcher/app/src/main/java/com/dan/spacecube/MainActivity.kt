@@ -46,6 +46,7 @@ class MainActivity : ComponentActivity() {
         const val LOCAL_URL = "https://appassets.androidplatform.net/assets/index.html"
         const val CAL_REQUEST = 8
         const val MUS_REQUEST = 9
+        const val WX_REQUEST = 10
         const val COVER_FILE = "cover.jpg"
         /** The launcher while it is on screen (event reminders are then drawn by the page instead of a notification). */
         @Volatile var onScreen: MainActivity? = null
@@ -188,9 +189,14 @@ class MainActivity : ComponentActivity() {
                     return true
                 }
 
-                // Never leave the launcher page by following a link inside it.
-                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean =
-                    request.url.host != "appassets.androidplatform.net" && request.url.host != LIVE_HOST
+                // Never leave the launcher page by following a link inside it: an https link opens in the phone's browser instead
+                // (the weather's credit, app 1.17); anything else does nothing.
+                override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
+                    val u = request.url
+                    if (u.host == "appassets.androidplatform.net" || u.host == LIVE_HOST) return false
+                    if (u.scheme == "https") try { startActivity(Intent(Intent.ACTION_VIEW, u).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) } catch (e: Exception) { }
+                    return true
+                }
 
                 // Tell the page this build sends a real unlock signal (so it doesn't guess).
                 override fun onPageFinished(view: WebView, url: String) {
@@ -276,6 +282,7 @@ class MainActivity : ComponentActivity() {
     override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<String>, grantResults: IntArray) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults)
         if (requestCode == MUS_REQUEST) js("window.musicAccessChanged && window.musicAccessChanged()")
+        if (requestCode == WX_REQUEST) js("window.weatherAccessChanged && window.weatherAccessChanged()")
         if (requestCode == CAL_REQUEST) {
             js("window.calendarAccessChanged && window.calendarAccessChanged()")
             Thread { EventReminders.schedule(this) }.start()

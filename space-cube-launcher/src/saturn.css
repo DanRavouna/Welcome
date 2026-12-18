@@ -66,3 +66,7 @@ body:has(#kbd.show) #hud {visibility:hidden}
    (fontstruct.com/fontstructions/show/2501696), CC BY 3.0; its readme and license sit next to it as the license asks. A pixel font: no faux bold or italic. */
 @font-face {font-family:'Saturn BIOS';src:url(fonts/sega-saturn-bios/sega-saturn-bios.otf) format('opentype');font-display:block}
 #clock .lcd,#clock .lcd *,#searchWrap .lcd,#searchInput,#searchInput::placeholder,#mTray .mGlass,#mTray .mGlass * {font-family:'Saturn BIOS',Arial,sans-serif;font-weight:normal;font-style:normal;font-synthesis:none}
+/* the time stays centred whatever the left label holds (TIME, or the weather's icon and temperature) */
+#clock .lbl,#clock .date {flex:1 1 0;white-space:nowrap}
+#clock .lbl {display:flex;align-items:center}
+#clock .date {text-align:right}

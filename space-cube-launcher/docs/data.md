@@ -50,6 +50,12 @@ Worked out once when the page loads, for today's date:
 - Older keys, converted on load by `load()` in the catalogue and never written again: `spaceCubeDeep.v1` (`at: null | 'sys:..' | landmark id | 'sp:PLANET'`, later `sys`/`planet`), `spaceCubeMap.v1` (`visited`, `here`, `planets`, `seen2`), `spaceCubeNav.v1` (`target`, `offset`, `q`).
 - The launcher's own settings (app groups, favourites, routines) are saved under other keys by `game.js` and are not part of this.
 
+## The weather (`spaceCube.weather.v1`, screen 95)
+`{ at, data }`: `at` = when the page got it (ms); `data` = Open-Meteo's forecast answer as it came (`current`: `temperature_2m`, `weather_code`, `is_day`; `daily`: `time[]`, `weather_code[]`, `temperature_2m_max[]`, `temperature_2m_min[]`, `precipitation_probability_max[]`, 7 days, the place's own time zone). Separate from `spaceCube.state.v1`; a missing or broken value just means no reading. `spaceCube.weatherAsked` = Android was asked for the location once.
+- Source: `https://api.open-meteo.com/v1/forecast` (no key; free for non-commercial use, under 10,000 calls a day, 5,000 an hour and 600 a minute; data CC BY 4.0, "a link next to any location Open-Meteo data are displayed": the week window carries it). The page calls it every 30 min at most. Checked first-hand on 2026-12-18 (terms, licence, docs, one live call answering `access-control-allow-origin: *`).
+- WMO codes as the docs list them: 0-1 clear (moon at night), 2-3 cloud, 45-48 fog, 51-67 and 80-82 rain, 71-77 and 85-86 snow, 95-99 storm.
+- Where: the app's `wxWhere()` (newest approximate location Android has, rounded to 2 decimals, about 1 km).
+
 ## Sources
 - NASA Exoplanet Archive, table `pscomppars` (exoplanets and their stars)
 - CDS Sesame (landmark positions)

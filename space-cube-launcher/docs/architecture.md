@@ -71,6 +71,7 @@ Find a section by searching for its title (the words in capitals); line numbers 
 ## Test hooks (in the shipped page; harmless)
 | Hook | Does |
 |---|---|
+| `__wxDebug()`, `wxRefresh(force)` | the weather: `{ shown, at, label, holo }`; fetch now (tests answer the fetch with `__wxFetch`, `tests/wxsource.js`) |
 | `__deepDebug()` | `{ sys, planet, jumping, scale, local, active, all, ... }` |
 | `__deepGo(id)` | warp to a place (`'sol'`, `'sys:Proxima Cen'`, `'m42'`) or a sibling planet (`'pl:MARS'`) |
 | `__deepFace(id)`, `__deepScr(id)` | turn to face it; where it is on screen `[x, y, ...]` (to click it) |

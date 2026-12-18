@@ -256,6 +256,19 @@ class LauncherBridge(private val activity: MainActivity) {
     @JavascriptInterface
     fun msgAccess(): String = JSONObject().put("access", MessageStore.hasAccess(activity)).toString()
 
+    // ---- the weather's place (APK 1.17). The page fetches the forecast itself ----
+    /** {"location": bool} */
+    @JavascriptInterface
+    fun wxAccess(): String = JSONObject().put("location", WeatherPlace.canRead(activity)).toString()
+
+    /** Asks Android for the approximate location; the page hears back through window.weatherAccessChanged(). */
+    @JavascriptInterface
+    fun wxAsk() { activity.runOnUiThread { activity.requestPermissions(arrayOf(WeatherPlace.permission), MainActivity.WX_REQUEST) } }
+
+    /** {"lat", "lon", "at"} rounded to 2 decimals, or "" */
+    @JavascriptInterface
+    fun wxWhere(): String = WeatherPlace.where(activity)
+
     /** Opens Android's notification access page. */
     @JavascriptInterface
     fun msgAsk() { activity.runOnUiThread { MessageStore.askAccess(activity) } }

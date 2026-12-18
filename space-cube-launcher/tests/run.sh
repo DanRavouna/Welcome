@@ -5,7 +5,7 @@
 #   core    bridge                      the page and the app agree on every method   (under a second)
 #   saves   saves                       old saves keep loading: run it whenever saving or the saved state changes
 #   space   time, travel, map, drive    real planet positions, warps, flights, the star map, driving
-#   window  routines, calendar, messages, battery   the shared hologram window and what shows in it
+#   window  routines, calendar, messages, battery, weather   the shared hologram window and what shows in it
 #   music   music                       the CD tray (it also checks the calendar opening over it)
 #   app     restarts                    Settings > Restarts: when and why the app restarted
 #   all     every test
@@ -15,7 +15,7 @@ declare -A G=(
   [core]="test_bridge.py"
   [saves]="test_saves.py"
   [space]="test_time.py test_travel.py test_map.py test_drive.py"
-  [window]="test_routines.py test_calendar.py test_messages.py test_battery.py"
+  [window]="test_routines.py test_calendar.py test_messages.py test_battery.py test_weather.py"
   [music]="test_music.py"
   [app]="test_restarts.py"
 )
