@@ -133,6 +133,8 @@ with Game(touch=True) as g:
     r = g.js("(() => { const b = document.querySelector('.egg[data-egg=\"0\"] .float').getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()")
     g.js("window.__T0=performance.now();window.__log=[];(function f(){const e=window.__eggFlyDebug();let m=null;if(e){const b=document.querySelector('#eggFly .pos').getBoundingClientRect();m=[b.left+b.width/2,b.top+b.height/2]}window.__log.push([performance.now()-window.__T0,e,m]);if(performance.now()-window.__T0<6000)requestAnimationFrame(f)})()")
     g.pg.tap('.egg[data-egg="0"]'); g.wait(1600)
+    check('...its twin among the home cubes does not spin or grow (Dan, 2026-12-18)', g.js("window.__eggTwin()") == [False, False], g.js("window.__eggTwin()"))
+    check('...no system tap square: the page turns the tap highlight off', g.js("getComputedStyle(document.querySelector('.egg')).webkitTapHighlightColor") == 'rgba(0, 0, 0, 0)', g.js("getComputedStyle(document.querySelector('.egg')).webkitTapHighlightColor"))
     shown = g.js("getComputedStyle(document.getElementById('appScreen')).opacity") == '1'
     g.pg.click('#backBtn'); g.wait(1800)
     log = g.js('window.__log'); fl = [(e, m) for _, e, m in log if e]

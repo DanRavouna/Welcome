@@ -3369,11 +3369,11 @@
   // ---- Opening an app (stand-in screen; the real launcher starts the actual app) ----
   const appScreen = document.getElementById('appScreen');
   let opening = null, openP = 0, openDir = 0;
-  function openApp(c) {
+  function openApp(c, fromEgg) {
     if (opening) return;
     noteAppUsed(c.data);
-    opening = c; openDir = 1; openP = 0; selected = c;
-    c.velY = 14;
+    opening = c; openDir = 1; openP = 0;
+    if (!fromEgg) { selected = c; c.velY = 14; }       // the tapped cube spins and grows; from an egg the egg's own cube flies and its twin here stays still
     appScreen.style.background = 'linear-gradient(160deg,' + c.data.c1 + ',' + c.data.c2 + ')';
     document.getElementById('appName').textContent = c.data.name;
   }
@@ -3419,7 +3419,7 @@
     const c = recentItemFor(app);
     if (!had && c.targetBase) c.base.copy(c.targetBase);  // its slot waits in place; the egg's own cube is what jumps (Dan, 2026-12-18)
     c.visTarget = 1;
-    openApp(c);
+    openApp(c, !!eggEl);
     if (opening !== c || !eggEl) return;
     const f = eggEl.querySelector('.float'), r = f.getBoundingClientRect(), cube = f.querySelector('.cube');
     const src = [...eggEl.querySelectorAll('.cube i')];
@@ -3457,6 +3457,7 @@
     const e = opening && opening.viaEgg;
     return e ? { x: e.x, y: e.y, px: e.px, face: e.face, shown: eggFly.classList.contains('show'), well: e.swap.style.visibility } : null;
   };
+  window.__eggTwin = () => opening ? [selected === opening, Math.abs(opening.velY) > 2] : null;   // test hook: the flying egg's twin cube [selected, spun]
   function endEggFly(c) {
     if (!c || !c.viaEgg) return;
     c.viaEgg.swap.style.visibility = ''; c.viaEgg = null; eggFly.classList.remove('show');
@@ -5069,7 +5070,7 @@
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 91';
+    tag.textContent = 'SCREEN 2026-12-18 · 92';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

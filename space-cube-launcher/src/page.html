@@ -9,7 +9,8 @@
   html, body { margin: 0; height: 100%; background: #02030a; overflow: hidden; }
   body { touch-action: none; -webkit-user-select: none; user-select: none; font-family: system-ui, sans-serif; }
   canvas { display: block; }
-  :root { --inset-top: 0px; --inset-bottom: 0px; }   /* filled in by the Android app (status bar / gesture bar) */
+  :root { --inset-top: 0px; --inset-bottom: 0px; }
+  html { -webkit-tap-highlight-color: transparent; }   /* no system tap square anywhere (Dan, 2026-12-18): every control has its own pressed look */   /* filled in by the Android app (status bar / gesture bar) */
   .roundBtn {
     position: fixed; top: calc(16px + var(--inset-top)); height: 44px; min-width: 44px; border-radius: 22px; padding: 0 12px;
     border: 1px solid rgba(150,200,255,.45); background: rgba(20,30,60,.45); color: #cfe2ff;
