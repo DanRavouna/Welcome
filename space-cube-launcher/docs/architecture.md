@@ -6,7 +6,7 @@ Find a section by searching for its title (the words in capitals); line numbers 
 | File | What it is |
 |---|---|
 | `src/page.html` | The page's markup. Five markers are filled by the build: `{{styles.css}}`, `{{catalog.json}}`, `{{catalogue.js}}`, `{{game.js}}` (the joined `src/game/` files), `{{map.js}}`. Order on the page: styles, data, catalogue, three.js, game, map. |
-| `src/styles.css` | Every style of the page, in sections (the Saturn clock and console included: the hull picture is `app/src/main/assets/shell.jpg`, the cyan screens' font `fonts/sega-saturn-bios/`). The colours the cyan screens share and the console's height are the `:root` variables at the top. |
+| `src/styles.css` | Every style of the page (formatted: one declaration per line), in sections (the Saturn clock and console included: the hull picture is `app/src/main/assets/shell.jpg`, the cyan screens' font `fonts/sega-saturn-bios/`). The colours the cyan screens share and the console's height are the `:root` variables at the top. |
 | `src/catalogue.js` (200 lines) | `window.CAT`. No three.js. Sections: star categories and colours, reading the data, THE TIME MODEL, distances, THE STATE, THE RULES, THE PICTURES. |
 | `src/game/NNN-*.js` (41 files, about 10,000 lines, formatted) | The home screen: one file per section, joined by the build in number order inside one function, so they share one scope. A file may use what an earlier file declared: a `const` used while the page starts must sit in an earlier file than the code that runs it (see the watch item on `buildBody`). Files below. |
 | `src/map.js` (300 lines) | The star map, `window.SpaceMap`. Its own three.js scene on its own canvas. |

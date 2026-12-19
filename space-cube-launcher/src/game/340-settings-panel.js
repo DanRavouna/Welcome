@@ -147,7 +147,7 @@
     tag.className = 'setHelp';
     tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-19 · 97';
+    tag.textContent = 'SCREEN 2026-12-19 · 98';
     try {
       if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion();
     } catch (e) {}

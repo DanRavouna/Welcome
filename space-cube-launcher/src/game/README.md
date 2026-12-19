@@ -12,7 +12,7 @@ the page. So all files share one scope: a name declared in one file can be used 
 - **`000-shared.js` comes first**: the tools every section uses (`appBridge`, the one way a feature talks to the Android app;
   `two` / `hm` / `ymd` for times and dates; `makeEl`, `safeColor`).
 - **Each file starts with its section's banner** (`// ===` title) or sub-heading (`// ----`), saying what it is.
-- **Formatting**: Prettier with `space-cube-launcher/.prettierrc.json`. `tools/format.js` formats all the scripts and proves the
-  syntax tree did not change (how to run it is at its top).
+- **Formatting**: Prettier with `space-cube-launcher/.prettierrc.json`. `tools/format.js` formats all the scripts (and `src/styles.css`) and
+  proves the scripts' syntax trees did not change (how to run it is at its top).
 
 Which file holds what: `docs/architecture.md`, "`src/game/`, in order".

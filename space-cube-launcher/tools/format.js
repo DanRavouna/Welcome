@@ -1,7 +1,8 @@
 // Formats Space Cube's scripts with Prettier (settings: space-cube-launcher/.prettierrc.json) and proves the syntax trees did not
 // change (positions, raw text and comments aside): src/game/ is joined as the build joins it, with a marker comment at each file
 // boundary, formatted as one script (the files alone can't all be parsed: one has the shared function's top-level `return`), then
-// split back; src/map.js and src/catalogue.js are formatted as they are. Nothing is written unless every tree is identical.
+// split back; src/map.js and src/catalogue.js are formatted as they are; src/styles.css too (see below). Nothing is written unless
+// every syntax tree is identical.
 // Needs Prettier and acorn, kept out of the repo:   npm --prefix /tmp/acorn install acorn@8.12.1 acorn-walk@8.3.4 prettier@3.3.3
 //   check only:   NODE_PATH=/tmp/acorn/node_modules node space-cube-launcher/tools/format.js
 //   write:        NODE_PATH=/tmp/acorn/node_modules node space-cube-launcher/tools/format.js --write
@@ -59,7 +60,13 @@ async function main() {
     if (!ok) process.exit(1);
     others[f] = fmt;
   }
+  // the styles: Prettier's CSS printer (one declaration per line). A syntax tree can't prove these here: after writing, check the
+  // page with tools/styledump.py (or compare the browser's parsed rules, as screen 98 did)
+  const cssPath = path.join(root, 'src', 'styles.css'), css = fs.readFileSync(cssPath, 'utf8');
+  const cssOut = await prettier.format(css, { ...OPTIONS, parser: 'css' });
+  console.log(`src/styles.css: ${css === cssOut ? 'already formatted' : 'would change: prove it with tools/styledump.py after writing'}`);
   if (write) {
+    if (css !== cssOut) fs.writeFileSync(cssPath, cssOut);
     for (const f of files) fs.writeFileSync(path.join(gameDir, f), rebuilt[f]);
     for (const f in others) fs.writeFileSync(path.join(root, 'src', f), others[f]);
     console.log('written');
