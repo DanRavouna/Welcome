@@ -5764,7 +5764,6 @@ window.CAT = (() => {
     return q ? [...SKY.placeFacts(o), ...SKY.planetFacts(q)] : SKY.placeFacts(o);
   }
   ALL_DEEP.forEach(o => (o.facts = deepFacts(o)));
-
   // ---- exoplanet markers: one glowing point per star ----
   const SHELL = 950; // the sky shells (scene units): star dots at 950, pictures and planet dots just outside
   const MARK_R = 980,
@@ -6040,7 +6039,6 @@ window.CAT = (() => {
       : SOL.sprite.userData.tex || (SOL.sprite.userData.tex = SOL.sprite.material.map);
     // (sizes are set every frame by sizeMarkers)
   }
-
   // ---- what you see where you arrive (artist's impressions from the real numbers) ----
   const destGroup = new THREE.Group();
   sysRig.add(destGroup);
@@ -6630,7 +6628,6 @@ window.CAT = (() => {
       }
     }
   }
-
   // ---- arriving somewhere ----
 
   // the route to a far destination: glowing dots from your nose straight out toward it (same look as the flight routes)
@@ -6912,7 +6909,6 @@ window.CAT = (() => {
       } catch (e) {}
     }
   }
-
   // ---- screen helpers, picking ----
   const dTmp = new THREE.Vector3(),
     dTmp2 = new THREE.Vector3(),

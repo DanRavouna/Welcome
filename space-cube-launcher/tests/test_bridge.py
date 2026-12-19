@@ -1,5 +1,5 @@
 """Every app method the page calls exists in the app's bridge (LauncherBridge.kt, with a JavascriptInterface mark) and in the tests'
-stand-in for that feature. The page talks to each feature through appBridge (src/game/00-shared.js): <p>Call('name') to ask,
+stand-in for that feature. The page talks to each feature through appBridge (src/game/000-shared.js): <p>Call('name') to ask,
 <p>Send('name') to tell, and the feature's probe method (the first argument of appBridge) to know an app has it."""
 import pathlib, re
 from sc import check, done

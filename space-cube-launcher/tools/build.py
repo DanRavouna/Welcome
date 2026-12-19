@@ -6,7 +6,7 @@
   src/page.html      the page's markup, with a marker where each part below goes
   src/styles.css     every style of the page (one style block, in sections)
   src/catalogue.js   the catalogue: every place, the saved state, the rules, the time model, the pictures
-  src/game/NN-*.js   the home screen itself (the sky, the planet you're at, flights, warps, your apps), one file per
+  src/game/NNN-*.js  the home screen itself (the sky, the planet you're at, flights, warps, your apps), one file per
                      section, joined in number order inside one function
   src/map.js         the star map
   tools/catalog.json the data, made here from nasa-snapshot.json + catalog-hand.json (build_catalog.py)
@@ -26,9 +26,9 @@ LOCAL_FONTS = ("  @font-face{font-family:'Orbitron';font-weight:600;font-display
 def game_script():
     """The home screen: every file in src/game/, in the order of their numbers, inside one function (one shared scope).
     The order matters: a file may use what an earlier one declared (see docs/architecture.md)."""
-    files = sorted((SRC / 'game').glob('[0-9][0-9]-*.js'))
-    assert files, 'no src/game/NN-*.js files'
-    nums = [f.name[:2] for f in files]; assert len(set(nums)) == len(nums), 'two game files share a number: ' + ' '.join(nums)
+    files = sorted((SRC / 'game').glob('[0-9][0-9][0-9]-*.js'))
+    assert files, 'no src/game/NNN-*.js files'
+    nums = [f.name.split('-')[0] for f in files]; assert len(set(nums)) == len(nums), 'two game files share a number: ' + ' '.join(nums)
     return '\n(function () {\n' + ''.join(f.read_text() for f in files) + '})();\n'
 
 def syntax_check(name, text):                          # node --check on the script as it goes into the page

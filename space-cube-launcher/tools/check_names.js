@@ -5,7 +5,7 @@
 // then:                                          NODE_PATH=/tmp/acorn/node_modules node space-cube-launcher/tools/check_names.js
 const fs = require('fs'), path = require('path'), acorn = require('acorn'), walk = require('acorn-walk');
 const dir = path.join(__dirname, '..', 'src', 'game');
-const files = fs.readdirSync(dir).filter(f => /^\d\d-.*\.js$/.test(f)).sort();
+const files = fs.readdirSync(dir).filter(f => /^\d+-.*\.js$/.test(f)).sort();
 const starts = []; let src = '\n(function () {\n';
 for (const f of files) { starts.push([src.length, f]); src += fs.readFileSync(path.join(dir, f), 'utf8'); }
 src += '})();\n';
