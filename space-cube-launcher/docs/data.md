@@ -48,7 +48,7 @@ Worked out once when the page loads, for today's date:
 - `limit`: how far out star dots are drawn (the Deep Sky setting, never below `warpLy`).
 - `visited`: places you have been. `scanned`: planets you have been to. `seen`: places whose tag you saw but have not visited.
 - Older keys, converted on load by `load()` in the catalogue and never written again: `spaceCubeDeep.v1` (`at: null | 'sys:..' | landmark id | 'sp:PLANET'`, later `sys`/`planet`), `spaceCubeMap.v1` (`visited`, `here`, `planets`, `seen2`), `spaceCubeNav.v1` (`target`, `offset`, `q`).
-- The launcher's own settings (app groups, favourites, routines) are saved under other keys by `game.js` and are not part of this.
+- The launcher's own settings (app groups, favourites, routines) are saved under other keys by `src/game/` and are not part of this.
 
 ## The weather (`spaceCube.weather.v1`, screen 95)
 `{ at, data }`: `at` = when the page got it (ms); `data` = Open-Meteo's forecast answer as it came (`current`: `temperature_2m`, `weather_code`, `is_day`; `daily`: `time[]`, `weather_code[]`, `temperature_2m_max[]`, `temperature_2m_min[]`, `precipitation_probability_max[]`, 7 days, the place's own time zone). Separate from `spaceCube.state.v1`; a missing or broken value just means no reading. `spaceCube.weatherAsked` = Android was asked for the location once.

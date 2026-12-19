@@ -7,29 +7,37 @@ Find a section by searching for its title (the words in capitals); line numbers 
 |---|---|
 | `src/page.html` | Markup and styles. Five markers (`{{saturn.css}}`, `{{catalog.json}}`, `{{catalogue.js}}`, `{{game.js}}`, `{{map.js}}`) are filled by the build. Order on the page: data, catalogue, three.js, game, map. |
 | `src/catalogue.js` (200 lines) | `window.CAT`. No three.js. Sections: star categories and colours, reading the data, THE TIME MODEL, distances, THE STATE, THE RULES, THE PICTURES. |
-| `src/game.js` (4,100 lines) | The home screen. One script, one scope. Sections below. |
+| `src/game/NN-*.js` (35 files, about 5,300 lines) | The home screen: one file per section, joined by the build in number order inside one function, so they share one scope. A file may use what an earlier file declared: a `const` used while the page starts must sit in an earlier file than the code that runs it (see the watch item on `buildBody`). Files below. |
 | `src/saturn.css` | The Saturn skin: a second style block after the page's own styles, so it wins. Its hull picture is `app/src/main/assets/shell.jpg` (served next to the page; the app serves it offline from 1.15). |
 | `src/map.js` (300 lines) | The star map, `window.SpaceMap`. Its own three.js scene on its own canvas. |
 | `tools/build.py` | The build. Also runs `build_catalog.py` and syntax-checks each script with node. |
 | `tests/` | `run.sh` builds and runs a group (core, saves, space, window, music, app, all) or single tests; the groups are listed at its top; `sc.py` is the shared helper. |
 | `app/` | The Android shell (Kotlin): `MainActivity.kt` hosts the page, `LauncherBridge.kt` is `window.Launcher`, `Routines.kt` (checklist alarms, and the one receiver for all alarms), `Calendars.kt` (`PhoneCalendars`: Android's calendar store; `EventReminders`: one alarm for the next reminder, notification or page), `BatteryLog.kt` (the battery test's readings), `Music.kt` (`MusicLibrary`: albums and songs from the media store, covers; `PlaybackService`: Media3 playback; `MusicPlayer`: the controller, used on the main thread, with a snapshot the page reads), `Messages.kt` (`MessageListener`: notification access; `MessageStore`: the saved conversations, answering through a notification's Reply action; the app list is `MessageStore.APPS`), `Stability.kt` (`LivePage`: the website's page kept on the phone and served at the website's address, refreshed in the background, three.js and fonts from the app; `Restarts`: starts from scratch, renderer losses and Android's record of why the app ended, for Settings > Restarts), `SpaceWallpaper.kt`. A lost WebView renderer (`onRenderProcessGone`) rebuilds the activity instead of taking the app down. See `README.md`. |
 
-## `game.js`, in order
-| Section title | What is in it |
+## `src/game/`, in order
+| File | What is in it |
 |---|---|
-| TUNABLE VALUES | `CFG`, the clock |
-| ROTATING SPACE BACKGROUND | The three scenes and rigs (below), the star backdrop |
-| NEAR SPACE | The flying dots around the cubes |
-| A STAR SYSTEM, AS SEEN FROM A SHIP... | Constants (`KM_SCENE`, `PARK_RADII`, `k`), the frame of our system (`N` ecliptic north, `S` the Sun seen from the home planet, `T`, `side`), painted textures (`saturnTexture`, `ringTexture`, `moonTexture`), `updateMoons`, `orbitPlane`, `orbitPos` |
-| THE PLANET YOU'RE AT | `BODY`, `bodyFrame`, `parkDir`, `clearBody`, **`buildBody(sys, q, dir)`**: body, rings, moons, their tags (`HUD_TARGETS`) and flight targets (`NAV`) |
-| TEXTURES, RECENT APPS, NAVIGATION, SETTINGS | The launcher: cubes, groups, recents, settings screens |
-| HUD NAME TAGS | `makeTag`, `setTagText`, `tagBox`, `drawTag`, `updateHud` (tags of the planet and moons) |
-| PASSING SHIPS, THE SPACE WHALE, SQUADRONS, LEFT BEHIND, FLIGHT PATHS | Ambient traffic and how it avoids things |
-| FLIGHTS | `navTap` (every tap on space lands here), `lockOn`, `engage`, `planRoute`, `navUpdate`, `navHud` (lock brackets, arrival facts), occluders, warp streaks |
-| DEEP SKY | Everything about the sky and warps (below) |
-| SEARCH, FAVOURITES IN THE EGGS | The launcher again |
-| (main loop) | `animate`: search for `renderer.autoClear = false` |
-| PHONE HOOKS | What the Android app calls: `handleBack`, `goHome`, `setInsets`, `onScreenOff`, `onUnlock`, `setPaused`, `onAppsChanged` |
+| `01-tuning-and-clock` | `CFG` (the feel's numbers), the clock |
+| `02-space-background` | The three scenes and rigs (below), the star backdrop |
+| `03-near-space` | The flying dots around the cubes |
+| `04-star-system` | Constants (`KM_SCENE`, `PARK_RADII`, `k`), the frame of our system (`N` ecliptic north, `S` the Sun seen from the home planet, `T`, `side`), painted textures (`saturnTexture`, `ringTexture`, `moonTexture`), `updateMoons`, `orbitPlane`, `orbitPos` |
+| `05-planet-scene` | `BODY`, `bodyFrame`, `parkDir`, `clearBody`, **`buildBody(sys, q, dir)`**: body, rings, moons, their tags (`HUD_TARGETS`) and flight targets (`NAV`) |
+| `06-apps-data` | The groups and apps (placeholders in a browser, the phone's own apps in the app) |
+| `07-textures`, `08-cubes` | App icons on cubes; the cube items; the fly-in on unlock |
+| `09-recent-apps`, `10-navigation`, `11-settings-groups` | The home screen's recent apps, going into a group, sorting apps into groups |
+| `12-hud-tags` | `makeTag`, `setTagText`, `tagBox`, `drawTag`, `updateHud` (tags of the planet and moons) |
+| `13-passing-ships` to `17-flight-paths` | Ambient traffic (ships, the whale, squadrons, your lasers against them), what warps leave behind, how they avoid things |
+| `18-flights` | `navTap` (every tap on space lands here), `lockOn`, `engage`, `planRoute`, `navUpdate`, `navHud` (lock brackets, arrival facts), occluders, warp streaks |
+| `19-deep-sky` | Everything about the sky and warps (below) |
+| `20-search-and-keyboard`, `21-favourite-eggs` | Search, the app's own keyboard, opening an app; the two wells and their cubes |
+| `22-input`, `23-loop` | Touches on the 3D view; `animate`, the frame loop (search for `renderer.autoClear = false`) |
+| `24-checklists`, `25-window` | Sleep / wake-up checklists; the shared hologram window (`openHolo`, `closeHolo`, `holoBusy`, `holoNext`) |
+| `26-calendar`, `27-weather`, `28-calendar-search-add-reminders` | The calendar; the weather in the clock and its week; the calendar's search, adding events, event reminders |
+| `29-music-tray`, `30-messages` | The CD tray under the clock; messages and their badge |
+| `31-battery-test`, `32-restarts` | Settings' battery test and restart record |
+| `33-driving` | Throttle, fire, gyro steering, driving to far planets |
+| `34-settings-panel` | Settings; **the build tag** (`SCREEN <date> · <n>`) |
+| `35-phone-hooks` | What the Android app calls: `handleBack`, `goHome`, `setInsets`, `onScreenOff`, `onUnlock`, `setPaused`, `onAppsChanged` |
 
 ### The three scenes (drawn in this order every frame)
 1. `skyScene` / `skyRig`: the backdrop: star dots (one `Points` cloud, `sysPoints`), landmark and planet pictures (sprites), the Milky Way.

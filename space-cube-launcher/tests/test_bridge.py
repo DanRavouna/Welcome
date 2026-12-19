@@ -2,7 +2,7 @@
 import pathlib, re
 from sc import check, done
 R = pathlib.Path(__file__).resolve().parent.parent
-js = (R / 'src/game.js').read_text(); kt = (R / 'app/src/main/java/com/dan/spacecube/LauncherBridge.kt').read_text()
+js = ''.join(f.read_text() for f in sorted((R / 'src/game').glob('*.js'))); kt = (R / 'app/src/main/java/com/dan/spacecube/LauncherBridge.kt').read_text()
 used = set(re.findall(r"calCall\('(\w+)'", js)) | set(re.findall(r"\bsrc\.(cal\w+)", js)) | set(re.findall(r"s\.(cal\w+)", js))
 bridged = set(re.findall(r"@JavascriptInterface\s+fun (cal\w+)\(", kt))
 fake = set(re.findall(r"\b(cal\w+):", (R / 'tests/calsource.js').read_text()))

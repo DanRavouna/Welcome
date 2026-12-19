@@ -20,16 +20,16 @@ The phone loads the page from GitHub Pages (`/space-cube/`). From app 1.12 it st
 ## How it is built (one of everything)
 - **One data file**: `tools/catalog.json`, made from `tools/nasa-snapshot.json` (NASA download) + `tools/catalog-hand.json` (everything written by hand).
 - **One catalogue** (`src/catalogue.js`, `window.CAT`), shared by the game and the map. It owns: every place; the **one saved state** (`spaceCube.state.v1`); the **rules** (reach, known, fact text); the **time model** (where every orbiting body is today); the **pictures** of places.
-- **One body scene** (`buildBody` in `src/game.js`): the planet you are at, at real scale, with rings and moons if its data has them, or the star itself when you are at a star. Home (Saturn) is just one more planet.
+- **One body scene** (`buildBody` in `src/game/05-planet-scene.js`): the planet you are at, at real scale, with rings and moons if its data has them, or the star itself when you are at a star. Home (Saturn) is just one more planet.
 - **A jump to a star lands at the star** (every star, ours included). The star is one more body of its system (`LOCAL`, `local: true`): tagged, locked on and jumped to like a planet.
 - **One name tag** (`makeTag` / `tagBox` / `drawTag`), for moons, planets, stars and landmarks.
 - **Two ways to travel**, each used everywhere: *flights* inside a planet's system (planet and moons), *warps* between planets, stars and landmarks.
-- **One build**: `python3 space-cube-launcher/tools/build.py` assembles `src/` + data into `app/src/main/assets/index.html`. Never edit that file by hand.
+- **One build**: `python3 space-cube-launcher/tools/build.py` assembles `src/` (the home screen is `src/game/`, one file per section, joined in number order) + data into `app/src/main/assets/index.html`. Never edit that file by hand.
 
 ## Work loop
 ```bash
 # 1. edit space-cube-launcher/src/*  (or tools/catalog-hand.json for data)
-# 2. bump the build tag in src/game.js:  tag.textContent = 'SCREEN <date> · <n+1>'
+# 2. bump the build tag in src/game/34-settings-panel.js:  tag.textContent = 'SCREEN <date> · <n+1>'
 bash space-cube-launcher/tests/run.sh test_travel.py   # while working: only the test of what you touched
 bash space-cube-launcher/tests/run.sh window   # before pushing: the group(s) of what you changed; core comes along
 #   groups: core (bridge), saves, space (time travel map drive), window (routines calendar messages battery), music, app (restarts), all
