@@ -67,7 +67,7 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - In the clock's cyan screen, in place of TIME: an icon and the temperature (layout 1 of 5). TIME comes back after 3 hours without a new reading.
 - Where: the phone's approximate location (Dan chose it over a city typed in Settings); Android is asked once.
 - A tap on the weather (the left third of the clock's screen, only while it shows) opens the week in the same window as the calendar; the rest of the clock opens the calendar. The two never overlap (Dan).
-- Source: Open-Meteo, credited with a link in the week.
+- Source: Open-Meteo, credited with a link in the week only; no credit next to the clock (Dan, 2026-12-19: "leave it as it is", knowing the licence asks for a link next to every place the data shows).
 
 ## The keyboard (2026-12-10)
 - Every text box types with the app's own chrome keyboard, never the phone's: search, the message reply, the calendar's search and title. A ?123 key swaps to a page of symbols (Dan's pick of four). GO is the box's Enter and is labelled for it (SEND for a reply). Lowercase only.
