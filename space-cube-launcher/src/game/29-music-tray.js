@@ -7,10 +7,7 @@
   //  Data: window.Launcher.mus* (app 1.8+) or window.__musSource (same methods, same JSON: the tests' stand-in).
   //  Album and song names come from the files' tags: only ever shown as text.
   // =========================================================
-  const musSrc = () => (window.Launcher && window.Launcher.musAlbums) ? window.Launcher : (window.__musSource || null);
-  function musCall(name, ...args) { const src = musSrc(); if (!src || !src[name]) return null;
-    try { const r = src[name](...args); return typeof r === 'string' ? (r ? (/^[\[{]/.test(r) ? JSON.parse(r) : r) : null) : r; } catch (e) { return null; } }
-  const musDo = (name, ...args) => { const src = musSrc(); try { src && src[name] && src[name](...args); } catch (e) {} };
+  const { src: musSrc, call: musCall, send: musSend } = appBridge('musAlbums', '__musSource');
   const mEl = id => document.getElementById(id);
   const mTray = mEl('mTray'), mTrayIn = mEl('mTrayIn'), mBezel = document.querySelector('#clock .bezel');
   const M_LIP = 32 + 5;                                   // the hanging edge, and the rim under it
@@ -18,7 +15,7 @@
   const M_SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
   let mOpen = false, mDrag = null, mSwallowClick = false, mState = {}, mAlbums = [], mShown = null, mBusy = false;
   const mArt = new Map();                                 // album id -> cover (data URL, or '' for none)
-  const mm2 = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const mm2 = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + two(s % 60); };
   const mHue = id => { let h = 2166136261; const k = String(id); for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 360; };
   const mSafeArt = u => typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
   function mCover(el, id) {                               // the album's own cover, or a colour of its own
@@ -76,19 +73,19 @@
   const mViews = ['mPlayer', 'mAlbums', 'mSongs', 'mNote'];
   const mView = id => mViews.forEach(v => { mEl(v).hidden = v !== id; });
   function mNote(text, allow) { mEl('mNoteText').textContent = text; mEl('mAllow').hidden = !allow; mView('mNote'); }
-  mEl('mAllow').addEventListener('click', () => musDo('musAsk'));
+  mEl('mAllow').addEventListener('click', () => musSend('musAsk'));
   window.musicAccessChanged = () => { if (mOpen && (musCall('musAccess') || {}).read) mShowAlbums(); };
   function mShowAlbums() {
     mAlbums = musCall('musAlbums') || []; const g = mEl('mGrid'); g.textContent = '';
     if (!mAlbums.length) { const st = musCall('musAccess') || {}; mNote('No music files found on this phone.' + (st.error ? ' (' + st.error + ')' : ''), false); return; }
-    mAlbums.forEach(a => { const b = calEl('button', 'mAlb'); b.dataset.a = a.id; const c = calEl('i', 'mCov'); c.dataset.mcov = a.id;
-      b.append(c, calEl('div', 'mAN', a.title || '(no album)')); g.appendChild(b); mWantArt(a.id, c); });
+    mAlbums.forEach(a => { const b = makeEl('button', 'mAlb'); b.dataset.a = a.id; const c = makeEl('i', 'mCov'); c.dataset.mcov = a.id;
+      b.append(c, makeEl('div', 'mAN', a.title || '(no album)')); g.appendChild(b); mWantArt(a.id, c); });
     mView('mAlbums');
   }
   function mFillTracks(list, albumId) {
     list.textContent = '';
-    (musCall('musSongs', String(albumId)) || []).forEach((t, j) => { const r = calEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
-      r.append(calEl('span', 'mNo', String(t.track || j + 1)), calEl('span', 'mTt', t.title || '(no title)'), calEl('span', 'mD', mm2(t.duration || 0))); list.appendChild(r); });
+    (musCall('musSongs', String(albumId)) || []).forEach((t, j) => { const r = makeEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
+      r.append(makeEl('span', 'mNo', String(t.track || j + 1)), makeEl('span', 'mTt', t.title || '(no title)'), makeEl('span', 'mD', mm2(t.duration || 0))); list.appendChild(r); });
     mMarkCur();
   }
   function mShowSongs(albumId) {
@@ -113,7 +110,7 @@
     mEl('mPPIcon').innerHTML = st.playing ? PAUSE_P : PLAY_P; mEl('mLipPP').querySelector('svg').innerHTML = st.playing ? PAUSE_P : PLAY_P;
     mEl('mDisc').classList.toggle('spin', !!st.playing);
     if (has) { [mEl('mLabel'), mEl('mLipArt')].forEach(e => { e.dataset.mcov = st.album; mWantArt(st.album, e); }); }
-    const lt = mEl('mLipT'); lt.textContent = ''; if (has) lt.append(document.createTextNode((st.title || '') + ' '), calEl('span', '', '· ' + (st.artist || '')));
+    const lt = mEl('mLipT'); lt.textContent = ''; if (has) lt.append(document.createTextNode((st.title || '') + ' '), makeEl('span', '', '· ' + (st.artist || '')));
     mMarkCur();
     if (!mOpen && !mDrag) { const want = mRest(), now = mTray.getBoundingClientRect().height; if (Math.abs((now ? now + mHidden() : 0) - want) > 2) mSetH(want, true); }
   }
@@ -123,10 +120,10 @@
     if (mOpen || mState.playing || mTray.getBoundingClientRect().height || mTick % 10 === 0) { mRead(); mPaint(); } }, 500);
   setTimeout(() => { if (musSrc()) { mRead(); mPaint(); } }, 2500);
   // ---- controls ----
-  mEl('mPP').addEventListener('click', () => { if (!(mState.count > 0)) { mShowAlbums(); return; } musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
-  mEl('mLipPP').addEventListener('click', e => { e.stopPropagation(); musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
-  mEl('mPrev').addEventListener('click', () => { musDo('musPrev'); setTimeout(window.onMusicChanged, 120); });
-  mEl('mNext').addEventListener('click', () => { musDo('musNext'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mPP').addEventListener('click', () => { if (!(mState.count > 0)) { mShowAlbums(); return; } musSend('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mLipPP').addEventListener('click', e => { e.stopPropagation(); musSend('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mPrev').addEventListener('click', () => { musSend('musPrev'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mNext').addEventListener('click', () => { musSend('musNext'); setTimeout(window.onMusicChanged, 120); });
   // ---- the animations: an album's cover springs into place and its songs drop in; the disc loads from the edge and ejects into it ----
   const mWait = ms => new Promise(r => setTimeout(r, ms));
   const mParts = () => [document.querySelector('#mPlayer .mNp'), mEl('mBar').parentElement.parentElement, document.querySelector('#mPlayer .mCtl'), mEl('mLbl'), mEl('mTracks')];
@@ -146,10 +143,10 @@
     [...mEl('mSList').children].forEach((r, k) => r.animate([{ opacity: 0, transform: 'translateY(-34px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 380 + 70 * Math.min(k, 12), easing: M_SPRING, fill: 'backwards' }));
   });
   mEl('mHead').addEventListener('click', mShowAlbums);
-  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musDo('musPlay', String(r.dataset.a), +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
+  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musSend('musPlay', String(r.dataset.a), +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
   mEl('mSList').addEventListener('click', async e => {
     const r = e.target.closest('button'); if (!r || mBusy) return;
-    musDo('musPlay', String(r.dataset.a), +r.dataset.j);
+    musSend('musPlay', String(r.dataset.a), +r.dataset.j);
     if (mCalm()) { mRead(); mShowPlayer(); return; }
     mBusy = true;
     mEl('mSongs').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(70px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });

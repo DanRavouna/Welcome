@@ -1,8 +1,8 @@
 // A stand-in for the app's weather bridge (window.Launcher.wx*, app 1.17+): same method names, same JSON strings; and for the
 // page's call to Open-Meteo (window.__wxFetch): the real answer for Paris on 2026-12-18 (api.open-meteo.com/v1/forecast), with its
-// days moved to start today. sessionStorage wxFail = offline from the start. window.__wxNoAccess starts without location access; __wxState lets a test change things.
+// days moved to start today. localStorage test.wxFail = offline from the start (not sessionStorage: in the tests' browser it is not always there yet after a reload). window.__wxNoAccess starts without location access; __wxState lets a test change things.
 (() => {
-  const S = window.__wxState = { access: !window.__wxNoAccess, asked: 0, fetches: 0, fail: (() => { try { return !!sessionStorage.getItem('wxFail'); } catch (e) { return false; } })(),
+  const S = window.__wxState = { access: !window.__wxNoAccess, asked: 0, fetches: 0, fail: (() => { try { return !!localStorage.getItem('test.wxFail'); } catch (e) { return false; } })(),
     where: { lat: 48.85, lon: 2.35, at: Date.now() }, temp: 9.9, code: 3, isDay: 0 };
   const J = o => JSON.stringify(o);
   window.__wxSource = {

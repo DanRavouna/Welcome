@@ -10,20 +10,12 @@
   const CAL_MN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
   const CAL_WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const DAY_MS = 86400000;
-  const calSrc = () => (window.Launcher && window.Launcher.calEvents) ? window.Launcher : (window.__calSource || null);
-  function calCall(name, ...args) {                     // -> parsed JSON, or null
-    const src = calSrc(); if (!src || !src[name]) return null;
-    try { const r = src[name](...args); return typeof r === 'string' ? (r ? JSON.parse(r) : null) : r; } catch (e) { return null; }
-  }
-  const calEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8';
-  const dot = (cls, color) => { const i = calEl('i', cls); i.style.background = safeColor(color); i.style.boxShadow = '0 0 5px ' + safeColor(color); return i; };
+  const { src: calSrc, call: calCall, send: calSend } = appBridge('calEvents', '__calSource');
+  const dot = (cls, color) => { const i = makeEl('i', cls); i.style.background = safeColor(color); i.style.boxShadow = '0 0 5px ' + safeColor(color); return i; };
   const dayOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
   const dKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-  const two = n => String(n).padStart(2, '0');
-  const hm = ms => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
   // the days an event covers (all-day events are stored at midnight UTC, the end being the day after)
   function eventDays(e) {
     const out = [];
@@ -47,7 +39,7 @@
     calByDay.forEach(list => list.sort((a, b) => (b.allDay - a.allDay) || (a.begin - b.begin)));
   }
   const evOn = d => calByDay.get(dKey(d)) || [];
-  function dotsFor(d) { const s = calEl('span', 'calDots'); evOn(d).slice(0, 3).forEach(e => s.appendChild(dot('', e.color))); return s; }
+  function dotsFor(d) { const s = makeEl('span', 'calDots'); evOn(d).slice(0, 3).forEach(e => s.appendChild(dot('', e.color))); return s; }
   function calShow(part) {
     ['calMain', 'calSearch', 'calAdd', 'calNote'].forEach(id => { document.getElementById(id).hidden = id !== part; });
     calPart = part; holoRefit();
@@ -68,36 +60,36 @@
     if (calView === 'month') {
       const first = mondayOf(new Date(y, m, 1)); calLoad(first, addDays(first, 42));
       label.textContent = CAL_MN[m].slice(0, 3) + ' ' + y;
-      const wd = calEl('div', 'calWd'); ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(w => wd.appendChild(calEl('div', '', w)));
-      const g = calEl('div', 'calGrid');
+      const wd = makeEl('div', 'calWd'); ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(w => wd.appendChild(makeEl('div', '', w)));
+      const g = makeEl('div', 'calGrid');
       for (let i = 0; i < 42; i++) {
         const d = addDays(first, i), out = d.getMonth() !== m;
-        const b = calEl('button', (out ? 'calOut ' : '') + (dKey(d) === dKey(calSel) ? 'calSel ' : '') + (dKey(d) === dKey(today) ? 'calToday' : ''), String(d.getDate()));
+        const b = makeEl('button', (out ? 'calOut ' : '') + (dKey(d) === dKey(calSel) ? 'calSel ' : '') + (dKey(d) === dKey(today) ? 'calToday' : ''), String(d.getDate()));
         b.dataset.t = d.getTime(); if (!out) b.appendChild(dotsFor(d)); g.appendChild(b);
       }
       body.append(wd, g);
     } else if (calView === 'week') {
       const mo = mondayOf(calSel), su = addDays(mo, 6); calLoad(mo, addDays(mo, 7));
       label.textContent = mo.getDate() + ' ' + CAL_MN[mo.getMonth()].slice(0, 3) + ' – ' + su.getDate() + ' ' + CAL_MN[su.getMonth()].slice(0, 3);
-      const w = calEl('div', 'calWeek');
+      const w = makeEl('div', 'calWeek');
       for (let i = 0; i < 7; i++) {
         const d = addDays(mo, i), ev = evOn(d);
-        const b = calEl('button', dKey(d) === dKey(calSel) ? 'calSel' : ''); b.dataset.t = d.getTime();
-        b.append(calEl('span', 'calDn', CAL_WD[d.getDay()]), calEl('span', 'calNum' + (dKey(d) === dKey(today) ? ' calToday' : ''), String(d.getDate())), dotsFor(d),
-          calEl('span', 'calSum', ev.length ? ev.map(e => (e.allDay ? '' : hm(e.begin) + ' ') + e.title).join(' · ') : '—'));
+        const b = makeEl('button', dKey(d) === dKey(calSel) ? 'calSel' : ''); b.dataset.t = d.getTime();
+        b.append(makeEl('span', 'calDn', CAL_WD[d.getDay()]), makeEl('span', 'calNum' + (dKey(d) === dKey(today) ? ' calToday' : ''), String(d.getDate())), dotsFor(d),
+          makeEl('span', 'calSum', ev.length ? ev.map(e => (e.allDay ? '' : hm(e.begin) + ' ') + e.title).join(' · ') : '—'));
         w.appendChild(b);
       }
       body.appendChild(w);
     } else {
       calLoad(new Date(y, 0, 1), new Date(y + 1, 0, 1));
       label.textContent = String(y);
-      const yr = calEl('div', 'calYear');
+      const yr = makeEl('div', 'calYear');
       for (let mm = 0; mm < 12; mm++) {
-        const b = calEl('button', mm === m ? 'calCur' : ''); b.dataset.m = mm;
-        b.appendChild(calEl('div', 'calMn', CAL_MN[mm].slice(0, 3)));
-        const mini = calEl('div', 'calMini'), first = mondayOf(new Date(y, mm, 1));
+        const b = makeEl('button', mm === m ? 'calCur' : ''); b.dataset.m = mm;
+        b.appendChild(makeEl('div', 'calMn', CAL_MN[mm].slice(0, 3)));
+        const mini = makeEl('div', 'calMini'), first = mondayOf(new Date(y, mm, 1));
         for (let i = 0; i < 42; i++) { const d = addDays(first, i);
-          mini.appendChild(calEl('i', d.getMonth() !== mm ? 'calOut' : dKey(d) === dKey(today) ? 'calNow' : evOn(d).length ? 'calHas' : '')); }
+          mini.appendChild(makeEl('i', d.getMonth() !== mm ? 'calOut' : dKey(d) === dKey(today) ? 'calNow' : evOn(d).length ? 'calHas' : '')); }
         b.appendChild(mini); yr.appendChild(b);
       }
       body.appendChild(yr);
@@ -106,19 +98,19 @@
     document.getElementById('calDayH').textContent = CAL_WD[calSel.getDay()] + ' ' + calSel.getDate() + ' ' + CAL_MN[calSel.getMonth()];
     const list = document.getElementById('calEvents'); list.textContent = '';
     const ev = evOn(calSel), st = calCall('calStatus');
-    if (st && !st.calendars) list.appendChild(calEl('p', 'calMsg', 'No calendars found on this phone.'));
-    else if (!ev.length) list.appendChild(calEl('p', 'calMsg', 'Nothing on this day.'));
-    if (st && st.error) list.appendChild(calEl('p', 'calMsg', 'Calendar error: ' + st.error));
+    if (st && !st.calendars) list.appendChild(makeEl('p', 'calMsg', 'No calendars found on this phone.'));
+    else if (!ev.length) list.appendChild(makeEl('p', 'calMsg', 'Nothing on this day.'));
+    if (st && st.error) list.appendChild(makeEl('p', 'calMsg', 'Calendar error: ' + st.error));
     ev.forEach(e => list.appendChild(eventRow(e, e.allDay ? 'ALL DAY' : hm(e.begin) + '\n' + hm(e.end), 'calT')));
     [...document.getElementById('calTabs').children].forEach(b => b.classList.toggle('on', b.dataset.v === calView));
     calShow('calMain');
   }
   const calNames = () => { const m = new Map(); (calCall('calCalendars') || []).forEach(c => m.set(c.id, c)); return m; };
   function eventRow(e, when, whenCls, names) {
-    const row = calEl('div', 'calEv'), t = calEl('div', whenCls); t.style.whiteSpace = 'pre-line'; t.textContent = when;
-    const bar = calEl('i', 'calBar'); bar.style.background = safeColor(e.color);
-    const nm = calEl('div', 'calName', e.title || '(no title)');
-    const c = (names || calNames()).get(e.cal); if (c) nm.appendChild(calEl('div', 'calC', (c.name || c.account || '').toUpperCase()));
+    const row = makeEl('div', 'calEv'), t = makeEl('div', whenCls); t.style.whiteSpace = 'pre-line'; t.textContent = when;
+    const bar = makeEl('i', 'calBar'); bar.style.background = safeColor(e.color);
+    const nm = makeEl('div', 'calName', e.title || '(no title)');
+    const c = (names || calNames()).get(e.cal); if (c) nm.appendChild(makeEl('div', 'calC', (c.name || c.account || '').toUpperCase()));
     row.append(bar, t, nm); return row;
   }
   function openCalendar() {
@@ -127,9 +119,20 @@
     if ((calCall('calAccess') || {}).read) askNotify();
     openHolo('calendar');
   }
-  window.toggleCalendar = () => {
-    if (holoBusy) return;
-    if (holo === 'calendar') { closeHolo(); return; }
-    if (holo) { holoNext = openCalendar; closeWindow(); return; }   // a checklist or a reminder is showing: it closes, then the calendar opens
-    openCalendar();
+  window.toggleCalendar = () => holoToggle('calendar', openCalendar);
+  const askNotify = () => { try { if (NATIVE && window.Launcher.askNotifications) window.Launcher.askNotifications(); } catch (e) {} };   // reminders off screen are notifications (Android 13+ asks)
+  window.calendarAccessChanged = () => { if ((calCall('calAccess') || {}).read) askNotify(); if (holo === 'calendar') renderCal(); };
+  document.getElementById('calAllow').addEventListener('click', () => calSend('calAsk'));
+  document.getElementById('calBody').addEventListener('click', e => {
+    const b = e.target.closest('button'); if (!b) return;
+    if (b.dataset.m != null) { calSel = new Date(calSel.getFullYear(), +b.dataset.m, 1); calView = 'month'; }
+    else if (b.dataset.t) calSel = new Date(+b.dataset.t);
+    renderCal();
+  });
+  document.getElementById('calTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) { calView = b.dataset.v; renderCal(); } });
+  const calShift = n => {
+    calSel = calView === 'week' ? addDays(calSel, 7 * n) : calView === 'month' ? new Date(calSel.getFullYear(), calSel.getMonth() + n, 1) : new Date(calSel.getFullYear() + n, calSel.getMonth(), 1);
+    renderCal();
   };
+  document.getElementById('calPrev').addEventListener('click', () => calShift(-1));
+  document.getElementById('calNext').addEventListener('click', () => calShift(1));

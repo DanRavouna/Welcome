@@ -58,7 +58,7 @@
     LOCAL.forEach(o => { const i = ALL_DEEP.indexOf(o); if (i >= 0) ALL_DEEP.splice(i, 1); if (o.sprite) { skyRig.remove(o.sprite); o.sprite.material.dispose(); } });
     LOCAL = [];
     const s = curPlace(); if (!s.planets) return;
-    const here = planetOf(s, deep.planet), C = here ? orbitPos(s, here) : new THREE.Vector3();          // the body you're at (the star: the centre)
+    const here = planetOf(s, deep.planet);                                                               // the body you're at (none: the star)
     const P = shipKm(localShip);                                                                         // the ship (km from the star): every body is seen from here
     if (here) {                                          // the star: its glow is drawn by buildDest, so it needs no dot of its own
       const o = { deep: true, local: true, kind: 'star', id: 'star:' + s.id, name: SKY.byId.get(s.id).name, host: s, q: null, pos: s.pos, ly: s.ly,
@@ -86,7 +86,6 @@
   }
   const deepDist = o => o.pos.distanceTo(deep.here);
   const relDir = (o, out) => o.dirLocal ? out.copy(o.dirLocal) : out.copy(o.pos).sub(deep.here).normalize();
-  const planetClass = SKY.planetClass, CLASS_NAME = SKY.CLASS_NAME;
   function deepFacts(o, planetName) {
     const q = planetOf(o, planetName);
     return q ? [...SKY.placeFacts(o), ...SKY.planetFacts(q)] : SKY.placeFacts(o);
@@ -303,7 +302,6 @@
     const rt = new THREE.Vector3().crossVectors(fw, upL).normalize(), up = new THREE.Vector3().crossVectors(rt, fw);
     const at = (x, y, z, out = new THREE.Vector3()) => out.set(0, 0, 0).addScaledVector(rt, x).addScaledVector(up, y).addScaledVector(fw, z);
     dest = { solids: [], lights: [], anim: [], r: 10, group: destGroup, D: DEST_D };   // group, D: what rushes in on arrival, and how far it ends up
-    const addLight = local => { const u = { value: new THREE.Vector3() }; dest.lights.push({ u, local }); return u; };
     if (q0) {                                          // a planet, lit by its star from the star's real direction, at the star's true size
       const col = starColor(o.teff), rgb = [col.r, col.g, col.b].map(v => Math.round(v * 255)).join(',');
       const starDir = orbitPos(o, q0).negate().normalize();

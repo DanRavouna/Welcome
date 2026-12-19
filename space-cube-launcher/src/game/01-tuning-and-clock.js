@@ -19,8 +19,8 @@
   const MONS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
   function updateClock() {
     const d = new Date();
-    document.getElementById('hh').textContent = String(d.getHours()).padStart(2, '0');
-    document.getElementById('mm').textContent = String(d.getMinutes()).padStart(2, '0');
+    document.getElementById('hh').textContent = two(d.getHours());
+    document.getElementById('mm').textContent = two(d.getMinutes());
     document.getElementById('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONS[d.getMonth()];
   }
   updateClock(); setInterval(updateClock, 1000);

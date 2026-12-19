@@ -66,7 +66,7 @@ with Game(init=WX + CAL + MUS) as g:
     check('offline: the last reading stays', W(g)['shown'] and W(g)['label'] == '0°', W(g))
     # 3 hours without a new reading: TIME again, and the whole clock opens the calendar
     g.js("(() => { const k = 'spaceCube.weather.v1', w = JSON.parse(localStorage.getItem(k)); w.at -= 3.1 * 3600e3; localStorage.setItem(k, JSON.stringify(w)); })()")
-    g.js("sessionStorage.setItem('wxFail', '1')"); g.reload(); g.wait(400)
+    g.js("localStorage.setItem('test.wxFail', '1')"); g.reload(); g.wait(400)
     check('after 3 hours without a reading: TIME again', not W(g)['shown'] and W(g)['label'] == 'TIME', W(g))
     tap_at(g, 0.12); fr = frames(g)
     check('...and the left of the clock opens the calendar', fr[-1] == 'calendar' and 'weather' not in fr, sorted(set(map(str, fr))))

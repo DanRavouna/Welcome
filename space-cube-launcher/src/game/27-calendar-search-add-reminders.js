@@ -2,14 +2,14 @@
   function calRunSearch() {
     const q = document.getElementById('calQ').value.trim(), box = document.getElementById('calResults'), hits = document.getElementById('calHits');
     box.textContent = ''; hits.textContent = '';
-    if (!q) { box.appendChild(calEl('p', 'calMsg', 'Type a name to find events.')); holoRefit(); return; }
+    if (!q) { box.appendChild(makeEl('p', 'calMsg', 'Type a name to find events.')); holoRefit(); return; }
     const now = Date.now(), all = calCall('calSearch', q) || [];
     const up = all.filter(e => e.end >= now).sort((a, b) => a.begin - b.begin), past = all.filter(e => e.end < now).sort((a, b) => b.begin - a.begin);
     const list = up.concat(past).slice(0, 100), names = calNames();
     hits.textContent = all.length + ' FOUND';
-    if (!list.length) box.appendChild(calEl('p', 'calMsg', 'No event with that name.'));
+    if (!list.length) box.appendChild(makeEl('p', 'calMsg', 'No event with that name.'));
     list.forEach(e => {
-      const d = calDayOf(e), b = calEl('button', 'calEv'); b.dataset.t = d.getTime();
+      const d = calDayOf(e), b = makeEl('button', 'calEv'); b.dataset.t = d.getTime();
       const when = CAL_WD[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + '\n' + d.getFullYear() + ' · ' + (e.allDay ? 'ALL DAY' : hm(e.begin)) + (e.repeats ? ' · REPEATS' : '');
       const row = eventRow(e, when, 'calWhen', names); [...row.childNodes].forEach(n => b.appendChild(n)); box.appendChild(b);
     });
@@ -38,9 +38,9 @@
     const cals = (calCall('calCalendars') || []).filter(c => c.write);
     let last = null; try { last = (JSON.parse(localStorage.getItem(CAL_KEY)) || {}).lastCal; } catch (e) {}
     calPickId = cals.some(c => c.id === last) ? last : cals.length ? cals[0].id : null;
-    if (!cals.length) pick.appendChild(calEl('p', 'calMsg', 'No calendar on this phone takes new events.'));
+    if (!cals.length) pick.appendChild(makeEl('p', 'calMsg', 'No calendar on this phone takes new events.'));
     cals.forEach(c => {
-      const b = calEl('button', c.id === calPickId ? 'on' : ''); b.type = 'button'; b.dataset.id = c.id;
+      const b = makeEl('button', c.id === calPickId ? 'on' : ''); b.type = 'button'; b.dataset.id = c.id;
       b.append(dot('', c.color), document.createTextNode((c.name || c.account || 'Calendar').toUpperCase()));
       pick.appendChild(b);
     });
@@ -66,8 +66,7 @@
       begin = new Date(Y, M - 1, D, sh || 0, sm || 0).getTime(); end = new Date(Y, M - 1, D, eh || 0, em || 0).getTime();
       if (!(end > begin)) { msg.textContent = 'The end must be after the start.'; holoRefit(); return; }
     }
-    const src = calSrc(); let id = -1;
-    try { id = src && src.calAdd ? Number(src.calAdd(calPickId, title, begin, end, calAllDay)) : -1; } catch (e) {}
+    const id = Number(calSend('calAdd', calPickId, title, begin, end, calAllDay));       // the new event's id, or not a number
     if (!(id >= 0)) { msg.textContent = 'The event could not be added. Check that Space Cube may change your calendars.'; holoRefit(); return; }
     try { localStorage.setItem(CAL_KEY, JSON.stringify({ lastCal: calPickId })); } catch (e) {}
     calSel = new Date(Y, M - 1, D); renderCal();

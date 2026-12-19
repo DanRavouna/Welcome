@@ -22,8 +22,6 @@
     });
   }
 
-  // launching straight from an egg: flash the egg, then show the app
-  let eggLaunched = false;
   // Egg tap: the egg's own cube jumps out of the well into the screen (opens); its slot among the recents is waiting when you come back
   function launchFromEgg(app, eggEl) {
     if (opening) return;

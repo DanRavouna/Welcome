@@ -184,7 +184,6 @@
     document.getElementById('appName').textContent = c.data.name;
   }
   document.getElementById('backBtn').addEventListener('click', () => {
-    if (eggLaunched) { eggLaunched = false; appScreen.classList.remove('show'); return; }
     if (!opening) return;
     openDir = -1; appScreen.classList.remove('show');
   });

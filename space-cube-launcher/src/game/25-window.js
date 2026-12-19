@@ -1,4 +1,4 @@
-  // ---- THE WINDOW: one hologram window for the checklists, the calendar and event reminders ----
+  // ---- THE WINDOW: one hologram window for the checklists, the calendar, event reminders, messages and the weather ----
   //  It opens from the ship's line (full width, then splitting and narrowing into place), fits what it shows,
   //  and folds back into a line that leaves with sparks. Only one thing at a time: what comes while it is busy waits.
   const rWrap = document.getElementById('rWrap'), rLine = document.getElementById('rLine'), rFrame = document.getElementById('rFrame');
@@ -60,6 +60,11 @@
       setTimeout(() => { rFrame.classList.add('ready'); holoBusy = false; }, 520);
     });
   }
+  // what shows in the window, one thing at a time:
+  //  holoShow(open)          something else is showing: it closes the way it closes, then open() runs; nothing is: open() runs now
+  //  holoToggle(who, open)   a tap that opens a part of the window and closes it again (the clock's calendar and weather, the message badge)
+  function holoShow(open) { if (holoBusy) return; if (holo) { holoNext = open; closeWindow(); } else open(); }
+  function holoToggle(who, open) { if (holoBusy) return; if (holo === who) closeHolo(); else holoShow(open); }
   // the content changed size while open: the frame follows
   function holoRefit() {
     if (!holo || holoBusy) return;

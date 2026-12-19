@@ -1,14 +1,23 @@
-"""Shared by Space Cube's tests: opens the BUILT page (app/src/main/assets/index.html, the file the phone loads)
-in a headless browser and offers small helpers. Tests use the page's own test hooks (see docs/architecture.md):
+"""Shared by Space Cube's tests: opens the BUILT page (app/src/main/assets/index.html, the file the phone loads,
+served from a local web server) in a headless browser and offers small helpers. Tests use the page's own test hooks (see docs/architecture.md):
   __deepDebug()  where you are, whether a warp is running      __deepGo(id)       warp to a place or planet
   __deepFace(id) turn to face a place     __deepScr(id) -> [x, y, ...] its spot on screen
   __navList() / __navGo(NAME) / __navDebug()  flights inside the planet's system      __face('body'|'star')
   SpaceJump(id, planetName)  the map's jump      SpaceMap.debug() / selectId(id) / card() / groups()
 """
-import os, pathlib, sys
+import functools, http.server, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-PAGE = (ROOT / 'app/src/main/assets/index.html').as_uri()
+
+def _serve(folder):
+    """The built page is served from a local web server, as the phone gets it from a web address: opened as a file,
+    the tests' browser sometimes started a reloaded page with everything saved gone."""
+    class Quiet(http.server.SimpleHTTPRequestHandler):
+        def log_message(self, *a): pass
+    srv = http.server.ThreadingHTTPServer(('127.0.0.1', 0), functools.partial(Quiet, directory=str(folder)))
+    threading.Thread(target=srv.serve_forever, daemon=True).start()
+    return f'http://127.0.0.1:{srv.server_address[1]}/index.html'
+PAGE = _serve(ROOT / 'app/src/main/assets')
 ARGS = ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist']
 _failed = []
 def check(name, cond, detail=''):
@@ -41,7 +50,7 @@ class Game:
         """Clear everything saved, optionally plant saves ({key: object}), reload and wait for the scene."""
         self.js('localStorage.clear()')
         for k, v in (saves or {}).items(): self.pg.evaluate('([k, v]) => localStorage.setItem(k, JSON.stringify(v))', [k, v])
-        self.pg.reload(); self.wait(4500)
+        self.reload()
     def reload(self): self.pg.reload(); self.wait(4500)
     def where(self): d = self.js('window.__deepDebug()'); return (d['sys'], d['planet'])
     def wait_warp(self):

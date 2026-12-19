@@ -5,18 +5,20 @@ Find a section by searching for its title (the words in capitals); line numbers 
 ## Files
 | File | What it is |
 |---|---|
-| `src/page.html` | Markup and styles. Five markers (`{{saturn.css}}`, `{{catalog.json}}`, `{{catalogue.js}}`, `{{game.js}}`, `{{map.js}}`) are filled by the build. Order on the page: data, catalogue, three.js, game, map. |
+| `src/page.html` | The page's markup. Five markers are filled by the build: `{{styles.css}}`, `{{catalog.json}}`, `{{catalogue.js}}`, `{{game.js}}` (the joined `src/game/` files), `{{map.js}}`. Order on the page: styles, data, catalogue, three.js, game, map. |
+| `src/styles.css` | Every style of the page, in sections (the Saturn clock and console included: the hull picture is `app/src/main/assets/shell.jpg`, the cyan screens' font `fonts/sega-saturn-bios/`). The colours the cyan screens share and the console's height are the `:root` variables at the top. |
 | `src/catalogue.js` (200 lines) | `window.CAT`. No three.js. Sections: star categories and colours, reading the data, THE TIME MODEL, distances, THE STATE, THE RULES, THE PICTURES. |
-| `src/game/NN-*.js` (35 files, about 5,300 lines) | The home screen: one file per section, joined by the build in number order inside one function, so they share one scope. A file may use what an earlier file declared: a `const` used while the page starts must sit in an earlier file than the code that runs it (see the watch item on `buildBody`). Files below. |
-| `src/saturn.css` | The Saturn skin: a second style block after the page's own styles, so it wins. Its hull picture is `app/src/main/assets/shell.jpg` (served next to the page; the app serves it offline from 1.15). |
+| `src/game/NN-*.js` (36 files, about 5,300 lines) | The home screen: one file per section, joined by the build in number order inside one function, so they share one scope. A file may use what an earlier file declared: a `const` used while the page starts must sit in an earlier file than the code that runs it (see the watch item on `buildBody`). Files below. |
 | `src/map.js` (300 lines) | The star map, `window.SpaceMap`. Its own three.js scene on its own canvas. |
 | `tools/build.py` | The build. Also runs `build_catalog.py` and syntax-checks each script with node. |
-| `tests/` | `run.sh` builds and runs a group (core, saves, space, window, music, app, all) or single tests; the groups are listed at its top; `sc.py` is the shared helper. |
+| `tools/check_names.js` | Optional check of `src/game/` with the acorn parser (installed outside the repo): names read but declared nowhere (the page would throw on that line), names declared but never read. |
+| `tests/` | `run.sh` builds and runs a group (core, saves, space, window, music, app, all) or single tests; the groups are listed at its top; `sc.py` is the shared helper (it serves the built page from a local web server: opened as a file, the browser sometimes started a reloaded page with nothing saved). |
 | `app/` | The Android shell (Kotlin): `MainActivity.kt` hosts the page, `LauncherBridge.kt` is `window.Launcher`, `Routines.kt` (checklist alarms, and the one receiver for all alarms), `Calendars.kt` (`PhoneCalendars`: Android's calendar store; `EventReminders`: one alarm for the next reminder, notification or page), `BatteryLog.kt` (the battery test's readings), `Music.kt` (`MusicLibrary`: albums and songs from the media store, covers; `PlaybackService`: Media3 playback; `MusicPlayer`: the controller, used on the main thread, with a snapshot the page reads), `Messages.kt` (`MessageListener`: notification access; `MessageStore`: the saved conversations, answering through a notification's Reply action; the app list is `MessageStore.APPS`), `Stability.kt` (`LivePage`: the website's page kept on the phone and served at the website's address, refreshed in the background, three.js and fonts from the app; `Restarts`: starts from scratch, renderer losses and Android's record of why the app ended, for Settings > Restarts), `SpaceWallpaper.kt`. A lost WebView renderer (`onRenderProcessGone`) rebuilds the activity instead of taking the app down. See `README.md`. |
 
 ## `src/game/`, in order
 | File | What is in it |
 |---|---|
+| `00-shared` | Tools every section uses: **`appBridge(probe, standIn)`**, the one way a feature talks to the Android app (`call` to ask, `send` to tell, `src` to know the app has it; each feature makes its own: `calCall`, `wxSend`, `musCall`...); `two`, `hm`, `ymd` (times and dates as text) |
 | `01-tuning-and-clock` | `CFG` (the feel's numbers), the clock |
 | `02-space-background` | The three scenes and rigs (below), the star backdrop |
 | `03-near-space` | The flying dots around the cubes |
@@ -31,10 +33,10 @@ Find a section by searching for its title (the words in capitals); line numbers 
 | `19-deep-sky` | Everything about the sky and warps (below) |
 | `20-search-and-keyboard`, `21-favourite-eggs` | Search, the app's own keyboard, opening an app; the two wells and their cubes |
 | `22-input`, `23-loop` | Touches on the 3D view; `animate`, the frame loop (search for `renderer.autoClear = false`) |
-| `24-checklists`, `25-window` | Sleep / wake-up checklists; the shared hologram window (`openHolo`, `closeHolo`, `holoBusy`, `holoNext`) |
-| `26-calendar`, `27-weather`, `28-calendar-search-add-reminders` | The calendar; the weather in the clock and its week; the calendar's search, adding events, event reminders |
+| `24-checklists`, `25-window` | Sleep / wake-up checklists; the shared hologram window (`openHolo`, `closeHolo`, `holoBusy`, `holoNext`; **`holoShow(open)`** shows something, closing what was there first; **`holoToggle(who, open)`** for the taps that open and close a part: the clock's calendar and weather, the message badge) |
+| `26-calendar`, `27-calendar-search-add-reminders`, `28-weather` | The calendar; its search, adding events, event reminders; the weather in the clock and its week |
 | `29-music-tray`, `30-messages` | The CD tray under the clock; messages and their badge |
-| `31-battery-test`, `32-restarts` | Settings' battery test and restart record |
+| `31-battery-test`, `32-restarts` | Settings' battery test (its card included) and restart record |
 | `33-driving` | Throttle, fire, gyro steering, driving to far planets |
 | `34-settings-panel` | Settings; **the build tag** (`SCREEN <date> · <n>`) |
 | `35-phone-hooks` | What the Android app calls: `handleBack`, `goHome`, `setInsets`, `onScreenOff`, `onUnlock`, `setPaused`, `onAppsChanged` |

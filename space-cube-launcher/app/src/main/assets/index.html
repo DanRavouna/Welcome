@@ -11,13 +11,18 @@
   html, body { margin: 0; height: 100%; background: #02030a; overflow: hidden; }
   body { touch-action: none; -webkit-user-select: none; user-select: none; font-family: system-ui, sans-serif; }
   canvas { display: block; }
-  :root { --inset-top: 0px; --inset-bottom: 0px; }
-  html { -webkit-tap-highlight-color: transparent; }   /* no system tap square anywhere (Dan, 2026-12-18): every control has its own pressed look */   /* filled in by the Android app (status bar / gesture bar) */
+  :root {
+    --inset-top: 0px; --inset-bottom: 0px;              /* filled in by the Android app (status bar / gesture bar) */
+    --hull: min(39.75vw, 170px);                        /* the console's height above the gesture bar (the Saturn hull art's shape) */
+    --lcd: linear-gradient(#8effff, #16f7fa 46%, #27edf6);   /* the cyan screens: clock, search pill, music tray */
+    --ink: #09275a;                                     /* the navy text on them */
+    --shell: linear-gradient(#fff, #c6cddb 47%, #939eb1);    /* the silver rim of the search pill */
+  }
+  html { -webkit-tap-highlight-color: transparent; }   /* no system tap square anywhere (Dan, 2026-12-18): every control has its own pressed look */
   .roundBtn {
-    position: fixed; top: calc(16px + var(--inset-top)); height: 44px; min-width: 44px; border-radius: 22px; padding: 0 12px;
-    border: 1px solid rgba(150,200,255,.45); background: rgba(20,30,60,.45); color: #cfe2ff;
-    font-size: 16px; display: flex; align-items: center; justify-content: center; cursor: pointer;
-    z-index: 6; transition: opacity .3s;
+    position: fixed; height: 44px; min-width: 44px; border-radius: 22px; padding: 0 12px; border: 1px solid rgba(150,200,255,.45);
+    background: rgba(20,30,60,.45); color: #cfe2ff; font-size: 16px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; z-index: 6; transition: opacity .3s; top: calc(var(--inset-top) + 4px);
   }
   #hideBtn { right: 16px; font-size: 18px; padding: 0; }
   #groupBack { left: 16px; opacity: 0; pointer-events: none; }
@@ -39,8 +44,6 @@
   #recentEmpty { position: fixed; left: 0; right: 0; top: 40%; text-align: center; z-index: 4; pointer-events: none;
     opacity: 0; transition: opacity .4s; }
   #recentEmpty.show { opacity: 1; }
-  #recentEmpty div { font: 600 11px 'Orbitron', system-ui, sans-serif; letter-spacing: .22em; color: #a6ffd9;
-    text-shadow: 0 0 8px rgba(90,255,190,.7); }
   #recentEmpty button { pointer-events: auto; margin-top: 16px; }
   #recentEmpty p { margin: 8px 0 0; font-size: 12px; color: rgba(200,220,255,.6); }
   #usageAsk[style*="none"] + p { display: none; }
@@ -64,41 +67,36 @@
   }
   /* ---- Floating clock: backlit cyan display in a chrome bezel (retro console style) ---- */
   #clock {
-    position: fixed; top: calc(14px + var(--inset-top)); left: 50%; width: min(64vw, 280px);
-    transform: translateX(-50%); z-index: 5; pointer-events: auto;
-    animation: clockFloat 4.5s ease-in-out infinite;
-  }
-  @keyframes clockFloat {
-    0%,100% { transform: translateX(-50%) translateY(0); }
-    50%     { transform: translateX(-50%) translateY(6px); }
+    position: fixed; left: 50%; transform: translateX(-50%); z-index: 5; pointer-events: auto; top: 0; width: min(72vw, 310px);
   }
   #clock .bezel {
-    padding: 5px; border-radius: 22px;
-    background: linear-gradient(180deg, #f4f7fb 0%, #9aa3b2 38%, #eef2f8 55%, #6d7686 100%);
-    box-shadow: 0 6px 18px rgba(0,0,0,.6), 0 0 22px rgba(80,200,255,.25);
+    padding: calc(5px + var(--inset-top)) 5.5% 10px; border-radius: 0 0 23% 23% / 0 0 46px 46px;
+    background: radial-gradient(ellipse at 50% 85%,white 40%,#c0c6d4 57%,#43485b 76%,#191a24); box-shadow: none;
   }
   #clock .lcd {
-    border-radius: 17px; padding: 6px 12px 7px;
-    background: linear-gradient(180deg, #b9fbff 0%, #5fe3f2 45%, #2cc6df 100%);
-    box-shadow: inset 0 2px 6px rgba(0,40,80,.45), inset 0 -2px 4px rgba(255,255,255,.5);
-    display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
-    color: #13337a; font-style: italic;
+    border-radius: 17px; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 7px 10px;
+    background: var(--lcd); color: var(--ink); box-shadow: 0 0 5px 2px white, inset 0 1px 3px white;
   }
-  #clock .lbl { font: italic 800 11px/1 system-ui, sans-serif; letter-spacing: .06em; opacity: .9; }
-  #clock .time { font: 700 22px/1 'Orbitron', system-ui, sans-serif; letter-spacing: .04em; }
+  #clock .lbl { flex: 1 1 0; display: flex; align-items: center; white-space: nowrap; font-size: clamp(9px, 2.65vw, 11px); line-height: 1; letter-spacing: .06em; opacity: .9; }
+  #clock .time { font-size: clamp(17px, 5.2vw, 22px); line-height: 1; letter-spacing: .04em; }
   #clock .colon { animation: blink 1s steps(1) infinite; }
   @keyframes blink { 50% { opacity: .15; } }
-  #clock .date { font: italic 800 11px/1 system-ui, sans-serif; letter-spacing: .04em; white-space: nowrap; }
+  #clock .date { flex: 1 1 0; text-align: right; white-space: nowrap; font-size: clamp(9px, 2.65vw, 11px); line-height: 1; letter-spacing: .04em; }
   #clock .bar {
-    height: 3px; margin: 5px 18px 0; border-radius: 2px;
-    background: linear-gradient(90deg, transparent, rgba(40,60,110,.9), transparent);
+    height: 3px; border-radius: 2px; position: absolute; bottom: 3px; width: 58%; left: 21%; margin: 0; background: #10121c;
+    box-shadow: 0 1px white;
   }
   /* ---- the music tray: pulled down from the clock, the clock's chrome rim round its cyan glass; it hangs from the bezel's middle, behind it ---- */
-  #mTray { position: absolute; left: 0; right: 0; top: 24px; height: 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: auto; }
+  #mTray {
+    position: absolute; top: 24px; height: 0; z-index: -1; overflow: hidden; border-radius: 0 0 24px 24px; pointer-events: auto;
+    left: 5.5%; right: 5.5%;
+  }
   #mTrayIn { position: absolute; left: 0; right: 0; bottom: 0; padding: 0 5px 5px; border-radius: 0 0 24px 24px;
     background: linear-gradient(90deg, #6d7686 0%, #eef2f8 12%, #9aa3b2 50%, #eef2f8 88%, #6d7686 100%); box-shadow: 0 10px 26px rgba(0,0,0,.6), 0 0 22px rgba(80,200,255,.25); }
-  .mGlass { height: 100%; border-radius: 0 0 19px 19px; padding: 34px 10px 40px; position: relative; overflow: hidden; color: #13337a; font-style: normal;
-    background: linear-gradient(180deg, #2cc6df 0%, #5fe3f2 30%, #b9fbff 70%, #8ff0ff 100%); box-shadow: inset 0 2px 8px rgba(0,40,80,.45), inset 0 -2px 4px rgba(255,255,255,.5); }
+  .mGlass {
+    height: 100%; border-radius: 0 0 19px 19px; padding: 34px 10px 40px; position: relative; overflow: hidden; font-style: normal;
+    background: var(--lcd); color: var(--ink); box-shadow: inset 0 2px 4px #238798,inset 0 -1px 3px white;
+  }
   #mTray, #mTray * { box-sizing: border-box; }           /* (the tray is laid out like its mockup) */
   #mTray button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
   #mTray [hidden] { display: none !important; }
@@ -188,8 +186,8 @@
   .cfgFoot .chromeBtn { flex: 1; }
   /* ---- the old top buttons (groups, group sorting) are retired; groups stay saved ---- */
   #settingsBtn, #hideBtn { display: none !important; }
-  #cfgBtn { right: 16px; font-size: 20px; padding: 0; }
-  #mapBtn { left: 16px; padding: 0; }
+  #cfgBtn { font-size: 20px; padding: 0; right: 2vw; }
+  #mapBtn { padding: 0; left: 2vw; }
   /* ---- App settings: same chrome + cyan look as the old settings menu ---- */
   #cfg { position: fixed; inset: 0; z-index: 20; display: flex; flex-direction: column;
     background: rgba(4,8,24,.82); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
@@ -233,7 +231,7 @@
   .batLegend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: 11px; color: rgba(200,220,255,.55); margin: 4px 2px 6px; }
   .batLegend i { display: inline-block; width: 12px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: middle; }
   /* ---- driving the ship: a pedal (hold to fly forward) above the left pod, a fire button above the right; gyro steering while driving ---- */
-  .driveBtn { position: absolute; bottom: calc(150px + var(--inset-bottom) + 10px); width: 62px; height: 62px; border-radius: 50%; pointer-events: auto;
+  .driveBtn { position: absolute; bottom: calc(var(--hull) + 10px + var(--inset-bottom)); width: 62px; height: 62px; border-radius: 50%; pointer-events: auto;
     border: 2px solid #c9d3e0; background: radial-gradient(circle at 50% 40%, rgba(44,198,223,.35), rgba(5,12,28,.85) 70%);
     box-shadow: 0 0 0 2px rgba(20,28,44,.9), 0 0 14px rgba(95,227,242,.45), inset 0 0 10px rgba(95,227,242,.35); color: #b9fbff; padding: 0;
     display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; touch-action: none;
@@ -412,30 +410,33 @@
   .remMeta i { width: 7px; height: 7px; border-radius: 50%; display: block; flex: none; }
   /* ---- Bottom console: chrome deck with two pods and a cyan search display ---- */
   #console {
-    position: fixed; left: 0; right: 0; bottom: 0; height: calc(150px + var(--inset-bottom)); z-index: 6; pointer-events: none;
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 6; pointer-events: none;
+    height: calc(var(--hull) + var(--inset-bottom));
   }
   #console .deck {
-    position: absolute; left: -10%; right: -10%; bottom: -60px; height: 170px; border-radius: 50% 50% 0 0 / 70px 70px 0 0;
-    background: linear-gradient(180deg, #eef3fa 0%, #9aa4b5 18%, #4b5568 46%, #1c2333 78%, #0b0f1a 100%);
-    box-shadow: 0 -6px 24px rgba(0,0,0,.6), inset 0 3px 0 rgba(255,255,255,.75), inset 0 -20px 40px rgba(0,0,0,.5);
+    position: absolute; inset: auto 0 0; height: 100%; border-radius: 0; box-shadow: none;
+    background: linear-gradient(90deg,#52596c,#c2cbdd,#f6f7fc,#c2cbdd,#52596c);
+    clip-path: polygon(0 calc(.045 * var(--hull)),3% calc(.018 * var(--hull)),7% 0,12% calc(.015 * var(--hull)),17% calc(.047 * var(--hull)),21% calc(.094 * var(--hull)),26% calc(.18 * var(--hull)),34% calc(.215 * var(--hull)),44% calc(.23 * var(--hull)),56% calc(.23 * var(--hull)),66% calc(.215 * var(--hull)),74% calc(.18 * var(--hull)),79% calc(.094 * var(--hull)),83% calc(.047 * var(--hull)),88% calc(.015 * var(--hull)),93% 0,97% calc(.018 * var(--hull)),100% calc(.045 * var(--hull)),100% 100%,0 100%);
   }
-  #console .deck::after {           /* thin cyan rim light along the deck's edge */
-    content: ''; position: absolute; left: 12%; right: 12%; top: 4px; height: 2px; border-radius: 2px;
-    background: linear-gradient(90deg, transparent, rgba(95,227,242,.85), transparent);
+  #console .deck::before {         /* the Saturn hull art (app/src/main/assets/shell.jpg), stretched over the gesture bar too */
+    content: ""; position: absolute; inset: 0; background: url(shell.jpg) center bottom / 100% 100% no-repeat;
   }
   /* ---- Side sockets: chrome arms built into the shell, each holding a hollow
          glass egg with a small cube floating inside ---- */
-  #console .socket { position: absolute; bottom: var(--inset-bottom); width: 104px; height: 150px; }
-  #console .socket.l { left: -6px; }
-  #console .socket.r { right: -6px; transform: scaleX(-1); }      /* mirror of the left one */
-  #console .socket svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  #console .socket .tilt { position: absolute; inset: 0; transform: rotate(-10deg); transform-origin: 50% 100%; }
+  #console .socket { position: absolute; width: 32%; height: calc(var(--hull) + var(--inset-bottom)); bottom: 0; }
+  #console .socket.l { left: 0; }
+  #console .socket.r { transform: scaleX(-1); right: 0; }      /* mirror of the left one */
+  #console .socket .tilt { position: absolute; inset: 0; transform: rotate(-37deg); transform-origin: 50% 38%; }
   #console .egg { pointer-events: auto; cursor: pointer; transition: box-shadow .2s, filter .2s; }
-  #console .egg.press { filter: brightness(1.35); box-shadow: inset 0 -6px 12px rgba(0,60,90,.35), inset 0 0 0 2px rgba(220,255,255,.95), 0 0 26px rgba(95,227,242,.9) !important; }
+  #console .egg.press { filter: brightness(1.35); background: #ffffff45; box-shadow: inset 0 0 0 3px white,inset 0 0 18px #36ebff!important; }
   #console .egg.press .cube { animation-duration: .9s; }
   #console .egg.target { box-shadow: inset 0 -6px 12px rgba(0,60,90,.35), inset 0 0 0 2px rgba(220,255,255,.9), 0 0 22px rgba(95,227,242,.75) !important;
     animation: eggReady .8s ease-in-out infinite alternate; }
-  #console .egg.over { filter: brightness(1.45); box-shadow: inset 0 0 0 3px #fff, 0 0 34px rgba(166,255,217,.95) !important; animation: none; }
+  #console .egg.over {
+    filter: brightness(1.45); animation: none; background: #ffffff45;
+    box-shadow: inset 0 0 0 3px white,inset 0 0 18px #36ebff!important;
+  }
+  #console .egg.target:not(.over) { box-shadow: inset 0 0 0 2px #eaffff,inset 0 0 15px #14eaff!important; }
   @keyframes eggReady { from { filter: brightness(1); } to { filter: brightness(1.25); } }
   #dragGhost { position: fixed; left: 0; top: 0; width: 52px; height: 52px; margin: -26px 0 0 -26px; border-radius: 14px; z-index: 9;
     pointer-events: none; background-size: cover; opacity: 0; transform: scale(.6); transition: opacity .15s, transform .15s;
@@ -446,9 +447,11 @@
   #console .egg .swap.out { transform: scale(0); }                                     /* old favourite shrinks away */
   #console .egg .swap.in { animation: eggIn .42s cubic-bezier(.2,1.5,.4,1); }          /* new one pops in, settles */
   @keyframes eggIn { from { transform: scale(0); } to { transform: scale(1); } }
-  #console .eggName { position: absolute; left: 6px; right: 6px; bottom: 16px; text-align: center; pointer-events: none;
-    font: 600 8.5px 'Orbitron', system-ui, sans-serif; letter-spacing: .14em; color: #a6ffd9;
-    text-shadow: 0 0 6px rgba(90,255,190,.8); white-space: nowrap; overflow: hidden; }
+  #console .eggName {
+    position: absolute; left: 6px; right: 6px; text-align: center; pointer-events: none; white-space: nowrap; overflow: hidden;
+    bottom: 10%; color: #06193c; font: italic 850 10px/1.3 Arial, sans-serif; letter-spacing: .08em;
+    text-shadow: 0 0 3px white, 0 0 6px white; text-overflow: ellipsis;
+  }
   #console .socket.r .eggName { transform: scaleX(-1); }              /* un-mirror the text on the right */
   #console .socket.r .egg { transform: scaleX(-1); }                  /* un-mirror the icon on the right */
   /* favourite picker (long-press an egg) */
@@ -462,16 +465,13 @@
   #favList { overflow-y: auto; display: flex; flex-wrap: wrap; gap: 8px; padding-bottom: 12px; touch-action: pan-y; }
   #favList .chip.current { box-shadow: 0 0 0 2px #7fe9ff, 0 0 14px rgba(120,230,255,.8); }
   #console .egg {
-    position: absolute; left: 21px; top: 30px; width: 62px; height: 76px;
-    border-radius: 50% 50% 48% 48% / 58% 58% 42% 42%;
-    background:
-      radial-gradient(ellipse at 34% 24%, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 22%),
-      radial-gradient(ellipse at 50% 62%, rgba(95,227,242,.10) 0%, rgba(95,227,242,.28) 62%, rgba(185,251,255,.55) 100%);
-    box-shadow: inset 0 -6px 12px rgba(0,60,90,.35), inset 0 0 0 1.5px rgba(200,250,255,.55), 0 0 14px rgba(95,227,242,.35);
-    perspective: 220px; overflow: hidden;
+    position: absolute; perspective: 220px; overflow: hidden; left: 19%; top: 1%; width: 63%; height: 74%; border-radius: 50%;
+    background: none; box-shadow: none;
   }
-  #console .egg .float { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -14px 0 0 -12px;
-    transform-style: preserve-3d; animation: eggFloat 3.2s ease-in-out infinite; }
+  #console .egg .float {
+    position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -14px 0 0 -12px; transform-style: preserve-3d;
+    animation: eggFloat 3.2s ease-in-out infinite; scale: 1.3;
+  }
   #console .egg .cube { position: absolute; inset: 0; transform-style: preserve-3d; animation: eggSpin 7s linear infinite; }
   #console .socket.r .egg .cube { animation-duration: 9s; animation-direction: reverse; }
   #console .egg .cube i.icon { background-size: cover; background-color: transparent; border-color: rgba(220,255,255,.95); }
@@ -505,29 +505,33 @@
   @keyframes eggSpin { from { transform: rotateX(-24deg) rotateY(0deg); } to { transform: rotateX(-24deg) rotateY(360deg); } }
   @keyframes eggFloat { 0%,100% { transform: translateY(-4px); } 50% { transform: translateY(4px); } }
   #searchWrap {
-    position: absolute; left: 100px; right: 100px; bottom: calc(50px + var(--inset-bottom)); pointer-events: auto;
-    padding: 4px; border-radius: 22px;
-    background: linear-gradient(180deg, #f4f7fb 0%, #9aa3b2 38%, #eef2f8 55%, #6d7686 100%);
-    box-shadow: 0 6px 18px rgba(0,0,0,.6), 0 0 22px rgba(80,200,255,.25);
+    position: absolute; pointer-events: auto; border-radius: 22px; left: 31%; right: 31%;
+    bottom: calc((var(--hull) + var(--inset-bottom))*.32); padding: 3px; background: var(--shell);
+    box-shadow: 0 2px 4px #484e63,0 0 0 1px #848e9e;
   }
+  #searchWrap::after { content: ""; position: absolute; inset: -5px 0; }
   #searchWrap .lcd {
-    display: flex; align-items: center; gap: 6px; border-radius: 18px; padding: 0 8px 0 10px; height: 36px;
-    background: linear-gradient(180deg, #b9fbff 0%, #5fe3f2 45%, #2cc6df 100%);
-    box-shadow: inset 0 2px 6px rgba(0,40,80,.45), inset 0 -2px 4px rgba(255,255,255,.5);
+    display: flex; align-items: center; border-radius: 18px; background: var(--lcd); color: var(--ink);
+    box-shadow: inset 0 2px 4px #238798,inset 0 -1px 3px white; height: 31px; gap: 4px; padding: 0 6px; position: relative;
+    z-index: 1;
   }
-  #searchWrap svg { flex: none; }
+  #searchWrap svg { position: absolute; left: 9px; top: 50%; transform: translateY(-50%); flex: none; margin: 0; pointer-events: none; }   /* the glass and ✕ float at the sides: SEARCH sits in the middle */
   #searchInput {
-    flex: 1; min-width: 0; border: none; outline: none; background: transparent; color: #13337a;
-    font: 700 15px 'Orbitron', system-ui, sans-serif; letter-spacing: .08em; text-transform: uppercase;
+    flex: 1; min-width: 0; width: 100%; height: 100%; padding: 0 26px; border: none; outline: none; background: transparent;
+    color: var(--ink); font-size: 12px; line-height: normal; letter-spacing: .08em; text-transform: uppercase; text-align: center;
   }
   #searchInput::-webkit-search-cancel-button, #searchInput::-webkit-search-decoration { -webkit-appearance: none; appearance: none; display: none; }
-  #searchInput::placeholder { color: rgba(19,51,122,.55); font-style: italic; letter-spacing: .14em; }
-  #searchClear { border: none; background: rgba(19,51,122,.15); color: #13337a; width: 24px; height: 24px;
-    border-radius: 12px; font: 700 13px system-ui; display: none; }
+  #searchInput::placeholder { color: var(--ink); opacity: 1; font-size: 13px; line-height: normal; letter-spacing: .13em; text-align: center; }
+  #searchClear {
+    border: none; background: rgba(19,51,122,.15); color: #13337a; width: 24px; height: 24px; border-radius: 12px;
+    font: 700 13px system-ui; display: none; flex: none; position: absolute; right: 5px; top: 50%; transform: translateY(-50%);
+  }
   #searchClear.show { display: block; }
-  #searchStatus { position: absolute; left: 0; right: 0; bottom: calc(22px + var(--inset-bottom)); text-align: center; pointer-events: none;
-    font: 600 10px 'Orbitron', system-ui, sans-serif; letter-spacing: .2em; color: #a6ffd9;
-    text-shadow: 0 0 8px rgba(90,255,190,.7); opacity: 0; transition: opacity .25s; }
+  #searchStatus {
+    position: absolute; left: 0; right: 0; text-align: center; pointer-events: none;
+    bottom: 11%; font: 600 9px 'Orbitron', system-ui, sans-serif; letter-spacing: .1em; color: var(--ink); text-shadow: 0 1px white;
+    opacity: 0; transition: opacity .25s;
+  }
   #searchStatus.show { opacity: 1; }
   /* ---- Custom on-screen keyboard (chrome keys, cyan GO) ---- */
   #console { transition: transform .28s cubic-bezier(.2,.8,.2,1), bottom .75s cubic-bezier(.2,.9,.3,1.05) .55s; }
@@ -603,96 +607,22 @@
   #mapScreen #mp-key .k { display: flex; align-items: center; gap: 10px; padding: 3px 0; font-size: 9.5px; letter-spacing: .08em; color: #bfe9dc; }
   #mapScreen #mp-key .k img { width: 30px; height: 30px; }
   #mapScreen #mp-key .k span:last-child { margin-left: auto; color: #5f8a80; }
-  #mapScreen #mp-tests { position: fixed; left: 14px; top: max(40px, calc(env(safe-area-inset-top) + 30px)); display: flex; flex-direction: column; gap: 6px; }
-  #mapScreen #mp-tests div { font-size: 8.5px; letter-spacing: .1em; color: #7dffc6; border: 1px dashed #2d6b5e; border-radius: 8px; padding: 6px 8px; cursor: pointer; }
-  #mapScreen #mp-menu { position: fixed; right: 10px; top: max(40px, calc(env(safe-area-inset-top) + 30px)); font-size: 9px; letter-spacing: .12em; color: #5f8a80; cursor: pointer; padding: 6px; }
 
   #mapScreen #mp-close { pointer-events: auto; cursor: pointer; font-size: 18px; color: #7dffc6; padding: 4px 6px 4px 14px; }
   #mapScreen #mp-top { gap: 10px; } #mapScreen #mp-lvl { margin-left: auto; }
-  #mapScreen #mp-menu, #mapScreen #mp-keyBtn { top: calc(var(--inset-top, 0px) + 44px); }
+  #mapScreen #mp-keyBtn { top: calc(var(--inset-top, 0px) + 44px); }
   #mapScreen #mp-key { top: calc(var(--inset-top, 0px) + 74px); }
   #mapScreen #mp-card { bottom: calc(var(--inset-bottom, 0px) + 12px); }
   #mapScreen #mp-stat { bottom: calc(var(--inset-bottom, 0px) + 14px); }
-
-</style>
-<style>/* Saturn skin (Dan, 2026-12-17): loads after the page styles */
-/* Saturn skin. The original bridge, event targets and scene stay in index.html. */
-:root {
-  --ink:#09275a; --ice:#71faff; --night:#071329;
-  --lcd:linear-gradient(#8effff,#16f7fa 46%,#27edf6);
-  --shell:linear-gradient(#fff,#c6cddb 47%,#939eb1);
-  --well:linear-gradient(165deg,#15273f,#071328 68%);
-  --hull:min(39.75vw,170px);
-}
-/* Use only the lower contour of the original art. No starfield rectangle over WebGL. */
-/* Both pieces reach the screen's edges (Dan, 2026-12-18): the hull art runs down behind the gesture bar (stretched by that bar's height;
-   the wells, names and search follow it), the clock's bezel runs up behind the status bar. */
-#console {height:calc(var(--hull) + var(--inset-bottom))}
-#console .deck {
-  inset:auto 0 0; height:100%;border-radius:0;box-shadow:none;
-  background:linear-gradient(90deg,#52596c,#c2cbdd,#f6f7fc,#c2cbdd,#52596c);
-}
-#console .deck::before {
-  content:"";position:absolute;inset:0;
-  background:url(shell.jpg) center bottom/100% 100% no-repeat;
-}
-#console .deck::after {display:none}
-#console .deck {
-  clip-path:polygon(0 calc(.045 * var(--hull)),3% calc(.018 * var(--hull)),7% 0,12% calc(.015 * var(--hull)),17% calc(.047 * var(--hull)),21% calc(.094 * var(--hull)),26% calc(.18 * var(--hull)),34% calc(.215 * var(--hull)),44% calc(.23 * var(--hull)),56% calc(.23 * var(--hull)),66% calc(.215 * var(--hull)),74% calc(.18 * var(--hull)),79% calc(.094 * var(--hull)),83% calc(.047 * var(--hull)),88% calc(.015 * var(--hull)),93% 0,97% calc(.018 * var(--hull)),100% calc(.045 * var(--hull)),100% 100%,0 100%);
-}
-#console .socket {width:32%;height:calc(var(--hull) + var(--inset-bottom));bottom:0}
-#console .socket.l {left:0}
-#console .socket.r {right:0}
-#console .socket .tilt {transform:rotate(-37deg);transform-origin:50% 38%}
-#console .egg {left:19%;top:1%;width:63%;height:74%;border-radius:50%;background:none;box-shadow:none}
-/* The app cube floats in the yellow well as it always did (Dan, 2026-12-18), a little larger for the larger well */
-#console .egg .float {scale:1.3}
-#console .egg.press,#console .egg.over {background:#ffffff45;box-shadow:inset 0 0 0 3px white,inset 0 0 18px #36ebff!important}
-#console .egg.target:not(.over) {box-shadow:inset 0 0 0 2px #eaffff,inset 0 0 15px #14eaff!important}
-#console .eggName {bottom:10%;color:#06193c;font:italic 850 10px/1.3 system-ui;letter-spacing:.08em;text-shadow:0 0 3px white,0 0 6px white;text-overflow:ellipsis}
-#searchWrap {left:31%;right:31%;bottom:calc((var(--hull) + var(--inset-bottom))*.32);padding:3px;background:var(--shell);box-shadow:0 2px 4px #484e63,0 0 0 1px #848e9e}
-#searchWrap::after {content:"";position:absolute;inset:-5px 0}
-#searchWrap .lcd,#clock .lcd,.mGlass {background:var(--lcd);color:var(--ink);box-shadow:inset 0 2px 4px #238798,inset 0 -1px 3px white}
-#searchWrap .lcd {height:31px;gap:4px;padding:0 6px;position:relative;z-index:1}
-#searchInput {font-size:12px;padding:0;height:100%;color:var(--ink)}
-#searchInput::placeholder {font:italic 850 13px system-ui;color:var(--ink);letter-spacing:.13em;text-align:center;opacity:1}
-#searchStatus {color:var(--ink);text-shadow:0 1px white;font-size:9px;letter-spacing:.1em;bottom:11%}
-#clock {top:0;width:min(72vw,310px);animation:none}
-#clock .bezel {padding:calc(5px + var(--inset-top)) 5.5% 10px;border-radius:0 0 23% 23% / 0 0 46px 46px;background:radial-gradient(ellipse at 50% 85%,white 40%,#c0c6d4 57%,#43485b 76%,#191a24);box-shadow:none}
-#clock .lcd {box-shadow:0 0 5px 2px white,inset 0 1px 3px white;padding:7px 10px;align-items:center}
-#clock .date,#clock .lbl {font-size:clamp(9px,2.65vw,11px)}
-#clock .time {font-size:clamp(17px,5.2vw,22px)}
-#clock .bar {position:absolute;bottom:3px;width:58%;left:21%;margin:0;background:#10121c;box-shadow:0 1px white}
-/* Only the clock (top) and the console (bottom) are Saturn; everything else keeps its holographic look (Dan, 2026-12-18). The round buttons only move aside for the wider clock. */
-.roundBtn {top:calc(var(--inset-top) + 4px)}
-#mapBtn {left:2vw} #cfgBtn {right:2vw}
-#console .driveBtn {bottom:calc(var(--hull) + 10px + var(--inset-bottom))}
-@media (prefers-reduced-motion:reduce){#clock .colon,#console .egg.target {animation:none}}
-/* Explicit edges for older embedded browsers */
-#console .deck {left:0;right:0;bottom:0}
-#console .deck::before {top:0;right:0;left:0;bottom:0}
-#console .socket .tilt {left:0;right:0;top:0;bottom:0}
-#clock .date,#clock .lbl,#searchInput::placeholder {font-family:Arial,sans-serif}
-#console .eggName {font-family:Arial,sans-serif}
-#searchClear {flex:none}
-/* Keep navigation labels clear of the raised deck. */
-body:has(#kbd.show) #hud {visibility:hidden}
-#searchWrap svg {margin-right:3px}
-/* The music tray hangs under the clock's cyan screen, not the wider Saturn bezel (Dan, 2026-12-18: "music is too wide") */
-#mTray {left:5.5%;right:5.5%}
-/* The Saturn BIOS font on every cyan screen: the clock, the search pill, the music tray (Dan, 2026-12-18). "Sega Saturn BIOS" by AidenFont
-   (fontstruct.com/fontstructions/show/2501696), CC BY 3.0; its readme and license sit next to it as the license asks. A pixel font: no faux bold or italic. */
-@font-face {font-family:'Saturn BIOS';src:url(fonts/sega-saturn-bios/sega-saturn-bios.otf) format('opentype');font-display:block}
-#clock .lcd,#clock .lcd *,#searchWrap .lcd,#searchInput,#searchInput::placeholder,#mTray .mGlass,#mTray .mGlass * {font-family:'Saturn BIOS',Arial,sans-serif;font-weight:normal;font-style:normal;font-synthesis:none}
-/* the time stays centred whatever the left label holds (TIME, or the weather's icon and temperature) */
-#clock .lbl,#clock .date {flex:1 1 0;white-space:nowrap}
-#clock .lbl {display:flex;align-items:center}
-#clock .date {text-align:right}
-/* SEARCH sits in the middle of the pill (Dan, 2026-12-18): the glass and the clear button float at the sides, the box spans the pill */
-#searchWrap svg {position:absolute;left:9px;top:50%;transform:translateY(-50%);margin:0;pointer-events:none}
-#searchClear {position:absolute;right:5px;top:50%;transform:translateY(-50%)}
-#searchInput {width:100%;padding:0 26px;text-align:center}
-
+  /* ---- the Saturn BIOS font on every cyan screen: the clock, the search pill, the music tray (Dan, 2026-12-18) ----
+     "Sega Saturn BIOS" by AidenFont (fontstruct.com/fontstructions/show/2501696), CC BY 3.0; its readme and license sit next to it,
+     as the license asks. A pixel font: no faux bold or italic. */
+  @font-face { font-family: 'Saturn BIOS'; src: url(fonts/sega-saturn-bios/sega-saturn-bios.otf) format('opentype'); font-display: block; }
+  #clock .lcd, #clock .lcd *, #searchWrap .lcd, #searchInput, #searchInput::placeholder, #mTray .mGlass, #mTray .mGlass * {
+    font-family: 'Saturn BIOS', Arial, sans-serif; font-weight: normal; font-style: normal; font-synthesis: none;
+  }
+  body:has(#kbd.show) #hud { visibility: hidden; }     /* the sky's tags hide while the keyboard is up (the deck rises over them) */
+  @media (prefers-reduced-motion: reduce) { #clock .colon, #console .egg.target { animation: none; } }
 </style>
 </head>
 <body>
@@ -1071,6 +1001,40 @@ window.CAT = (() => {
 <script>
 (function () {
   // =========================================================
+  //  SHARED HELPERS: small tools used by many sections (this file comes first; function declarations are visible everywhere)
+  // =========================================================
+  // ---- talking to the Android app ----
+  //  Each feature has its own methods on window.Launcher: the calendar cal*, the weather wx*, the music mus*, the messages msg*,
+  //  the battery test bat*, the restart record app*. appBridge(probe, standIn) gives a feature its three tools:
+  //    src()                 the app, if it has this feature (its `probe` method: older apps don't), else the tests' stand-in
+  //                          (window[standIn]), else null
+  //    call(name, ...args)   ask for something: the answer as JSON (text starting with [ or {), other text as it is (a picture),
+  //                          null when the answer is empty or there is none
+  //    send(name, ...args)   ask the app to do something: what it returns (true / false, a number) or undefined; never throws
+  function appBridge(probe, standIn) {
+    const src = () => (window.Launcher && window.Launcher[probe]) ? window.Launcher : (window[standIn] || null);
+    const send = (name, ...args) => {
+      const s = src(); if (!s || !s[name]) return undefined;
+      try { return s[name](...args); } catch (e) { return undefined; }
+    };
+    const call = (name, ...args) => {
+      const r = send(name, ...args);
+      if (typeof r !== 'string') return r === undefined ? null : r;
+      if (!r) return null;
+      if (!/^[\[{]/.test(r)) return r;
+      try { return JSON.parse(r); } catch (e) { return null; }
+    };
+    return { src, call, send };
+  }
+  // ---- times and dates as text ----
+  const two = n => String(n).padStart(2, '0');                                                     // 7 -> "07"
+  const hm = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };   // a time (ms or a Date) -> "07:05"
+  const ymd = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());        // a Date -> "2026-12-18"
+  // ---- building the page's windows and cards ----
+  //  Text that comes from outside (event titles, message text, song names) only ever goes in as textContent, never as markup.
+  const makeEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+  const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8';         // a colour from outside: only a plain #rrggbb, else the hologram green
+  // =========================================================
   //  TUNABLE VALUES (one place to adjust the feel)
   // =========================================================
   const CFG = {
@@ -1091,8 +1055,8 @@ window.CAT = (() => {
   const MONS = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
   function updateClock() {
     const d = new Date();
-    document.getElementById('hh').textContent = String(d.getHours()).padStart(2, '0');
-    document.getElementById('mm').textContent = String(d.getMinutes()).padStart(2, '0');
+    document.getElementById('hh').textContent = two(d.getHours());
+    document.getElementById('mm').textContent = two(d.getMinutes());
     document.getElementById('date').textContent = DAYS[d.getDay()] + ' ' + d.getDate() + ' ' + MONS[d.getMonth()];
   }
   updateClock(); setInterval(updateClock, 1000);
@@ -3665,7 +3629,7 @@ window.CAT = (() => {
     LOCAL.forEach(o => { const i = ALL_DEEP.indexOf(o); if (i >= 0) ALL_DEEP.splice(i, 1); if (o.sprite) { skyRig.remove(o.sprite); o.sprite.material.dispose(); } });
     LOCAL = [];
     const s = curPlace(); if (!s.planets) return;
-    const here = planetOf(s, deep.planet), C = here ? orbitPos(s, here) : new THREE.Vector3();          // the body you're at (the star: the centre)
+    const here = planetOf(s, deep.planet);                                                               // the body you're at (none: the star)
     const P = shipKm(localShip);                                                                         // the ship (km from the star): every body is seen from here
     if (here) {                                          // the star: its glow is drawn by buildDest, so it needs no dot of its own
       const o = { deep: true, local: true, kind: 'star', id: 'star:' + s.id, name: SKY.byId.get(s.id).name, host: s, q: null, pos: s.pos, ly: s.ly,
@@ -3693,7 +3657,6 @@ window.CAT = (() => {
   }
   const deepDist = o => o.pos.distanceTo(deep.here);
   const relDir = (o, out) => o.dirLocal ? out.copy(o.dirLocal) : out.copy(o.pos).sub(deep.here).normalize();
-  const planetClass = SKY.planetClass, CLASS_NAME = SKY.CLASS_NAME;
   function deepFacts(o, planetName) {
     const q = planetOf(o, planetName);
     return q ? [...SKY.placeFacts(o), ...SKY.planetFacts(q)] : SKY.placeFacts(o);
@@ -3910,7 +3873,6 @@ window.CAT = (() => {
     const rt = new THREE.Vector3().crossVectors(fw, upL).normalize(), up = new THREE.Vector3().crossVectors(rt, fw);
     const at = (x, y, z, out = new THREE.Vector3()) => out.set(0, 0, 0).addScaledVector(rt, x).addScaledVector(up, y).addScaledVector(fw, z);
     dest = { solids: [], lights: [], anim: [], r: 10, group: destGroup, D: DEST_D };   // group, D: what rushes in on arrival, and how far it ends up
-    const addLight = local => { const u = { value: new THREE.Vector3() }; dest.lights.push({ u, local }); return u; };
     if (q0) {                                          // a planet, lit by its star from the star's real direction, at the star's true size
       const col = starColor(o.teff), rgb = [col.r, col.g, col.b].map(v => Math.round(v * 255)).join(',');
       const starDir = orbitPos(o, q0).negate().normalize();
@@ -4449,7 +4411,6 @@ window.CAT = (() => {
     document.getElementById('appName').textContent = c.data.name;
   }
   document.getElementById('backBtn').addEventListener('click', () => {
-    if (eggLaunched) { eggLaunched = false; appScreen.classList.remove('show'); return; }
     if (!opening) return;
     openDir = -1; appScreen.classList.remove('show');
   });
@@ -4478,8 +4439,6 @@ window.CAT = (() => {
     });
   }
 
-  // launching straight from an egg: flash the egg, then show the app
-  let eggLaunched = false;
   // Egg tap: the egg's own cube jumps out of the well into the screen (opens); its slot among the recents is waiting when you come back
   function launchFromEgg(app, eggEl) {
     if (opening) return;
@@ -5024,7 +4983,7 @@ window.CAT = (() => {
     return best;
   }
 
-  // ---- THE WINDOW: one hologram window for the checklists, the calendar and event reminders ----
+  // ---- THE WINDOW: one hologram window for the checklists, the calendar, event reminders, messages and the weather ----
   //  It opens from the ship's line (full width, then splitting and narrowing into place), fits what it shows,
   //  and folds back into a line that leaves with sparks. Only one thing at a time: what comes while it is busy waits.
   const rWrap = document.getElementById('rWrap'), rLine = document.getElementById('rLine'), rFrame = document.getElementById('rFrame');
@@ -5086,6 +5045,11 @@ window.CAT = (() => {
       setTimeout(() => { rFrame.classList.add('ready'); holoBusy = false; }, 520);
     });
   }
+  // what shows in the window, one thing at a time:
+  //  holoShow(open)          something else is showing: it closes the way it closes, then open() runs; nothing is: open() runs now
+  //  holoToggle(who, open)   a tap that opens a part of the window and closes it again (the clock's calendar and weather, the message badge)
+  function holoShow(open) { if (holoBusy) return; if (holo) { holoNext = open; closeWindow(); } else open(); }
+  function holoToggle(who, open) { if (holoBusy) return; if (holo === who) closeHolo(); else holoShow(open); }
   // the content changed size while open: the frame follows
   function holoRefit() {
     if (!holo || holoBusy) return;
@@ -5196,20 +5160,12 @@ window.CAT = (() => {
   const CAL_MN = ['JANUARY', 'FEBRUARY', 'MARCH', 'APRIL', 'MAY', 'JUNE', 'JULY', 'AUGUST', 'SEPTEMBER', 'OCTOBER', 'NOVEMBER', 'DECEMBER'];
   const CAL_WD = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
   const DAY_MS = 86400000;
-  const calSrc = () => (window.Launcher && window.Launcher.calEvents) ? window.Launcher : (window.__calSource || null);
-  function calCall(name, ...args) {                     // -> parsed JSON, or null
-    const src = calSrc(); if (!src || !src[name]) return null;
-    try { const r = src[name](...args); return typeof r === 'string' ? (r ? JSON.parse(r) : null) : r; } catch (e) { return null; }
-  }
-  const calEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8';
-  const dot = (cls, color) => { const i = calEl('i', cls); i.style.background = safeColor(color); i.style.boxShadow = '0 0 5px ' + safeColor(color); return i; };
+  const { src: calSrc, call: calCall, send: calSend } = appBridge('calEvents', '__calSource');
+  const dot = (cls, color) => { const i = makeEl('i', cls); i.style.background = safeColor(color); i.style.boxShadow = '0 0 5px ' + safeColor(color); return i; };
   const dayOf = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
   const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
   const mondayOf = d => addDays(d, -((d.getDay() + 6) % 7));
   const dKey = d => d.getFullYear() + '-' + d.getMonth() + '-' + d.getDate();
-  const two = n => String(n).padStart(2, '0');
-  const hm = ms => { const d = new Date(ms); return two(d.getHours()) + ':' + two(d.getMinutes()); };
   // the days an event covers (all-day events are stored at midnight UTC, the end being the day after)
   function eventDays(e) {
     const out = [];
@@ -5233,7 +5189,7 @@ window.CAT = (() => {
     calByDay.forEach(list => list.sort((a, b) => (b.allDay - a.allDay) || (a.begin - b.begin)));
   }
   const evOn = d => calByDay.get(dKey(d)) || [];
-  function dotsFor(d) { const s = calEl('span', 'calDots'); evOn(d).slice(0, 3).forEach(e => s.appendChild(dot('', e.color))); return s; }
+  function dotsFor(d) { const s = makeEl('span', 'calDots'); evOn(d).slice(0, 3).forEach(e => s.appendChild(dot('', e.color))); return s; }
   function calShow(part) {
     ['calMain', 'calSearch', 'calAdd', 'calNote'].forEach(id => { document.getElementById(id).hidden = id !== part; });
     calPart = part; holoRefit();
@@ -5254,36 +5210,36 @@ window.CAT = (() => {
     if (calView === 'month') {
       const first = mondayOf(new Date(y, m, 1)); calLoad(first, addDays(first, 42));
       label.textContent = CAL_MN[m].slice(0, 3) + ' ' + y;
-      const wd = calEl('div', 'calWd'); ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(w => wd.appendChild(calEl('div', '', w)));
-      const g = calEl('div', 'calGrid');
+      const wd = makeEl('div', 'calWd'); ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(w => wd.appendChild(makeEl('div', '', w)));
+      const g = makeEl('div', 'calGrid');
       for (let i = 0; i < 42; i++) {
         const d = addDays(first, i), out = d.getMonth() !== m;
-        const b = calEl('button', (out ? 'calOut ' : '') + (dKey(d) === dKey(calSel) ? 'calSel ' : '') + (dKey(d) === dKey(today) ? 'calToday' : ''), String(d.getDate()));
+        const b = makeEl('button', (out ? 'calOut ' : '') + (dKey(d) === dKey(calSel) ? 'calSel ' : '') + (dKey(d) === dKey(today) ? 'calToday' : ''), String(d.getDate()));
         b.dataset.t = d.getTime(); if (!out) b.appendChild(dotsFor(d)); g.appendChild(b);
       }
       body.append(wd, g);
     } else if (calView === 'week') {
       const mo = mondayOf(calSel), su = addDays(mo, 6); calLoad(mo, addDays(mo, 7));
       label.textContent = mo.getDate() + ' ' + CAL_MN[mo.getMonth()].slice(0, 3) + ' – ' + su.getDate() + ' ' + CAL_MN[su.getMonth()].slice(0, 3);
-      const w = calEl('div', 'calWeek');
+      const w = makeEl('div', 'calWeek');
       for (let i = 0; i < 7; i++) {
         const d = addDays(mo, i), ev = evOn(d);
-        const b = calEl('button', dKey(d) === dKey(calSel) ? 'calSel' : ''); b.dataset.t = d.getTime();
-        b.append(calEl('span', 'calDn', CAL_WD[d.getDay()]), calEl('span', 'calNum' + (dKey(d) === dKey(today) ? ' calToday' : ''), String(d.getDate())), dotsFor(d),
-          calEl('span', 'calSum', ev.length ? ev.map(e => (e.allDay ? '' : hm(e.begin) + ' ') + e.title).join(' · ') : '—'));
+        const b = makeEl('button', dKey(d) === dKey(calSel) ? 'calSel' : ''); b.dataset.t = d.getTime();
+        b.append(makeEl('span', 'calDn', CAL_WD[d.getDay()]), makeEl('span', 'calNum' + (dKey(d) === dKey(today) ? ' calToday' : ''), String(d.getDate())), dotsFor(d),
+          makeEl('span', 'calSum', ev.length ? ev.map(e => (e.allDay ? '' : hm(e.begin) + ' ') + e.title).join(' · ') : '—'));
         w.appendChild(b);
       }
       body.appendChild(w);
     } else {
       calLoad(new Date(y, 0, 1), new Date(y + 1, 0, 1));
       label.textContent = String(y);
-      const yr = calEl('div', 'calYear');
+      const yr = makeEl('div', 'calYear');
       for (let mm = 0; mm < 12; mm++) {
-        const b = calEl('button', mm === m ? 'calCur' : ''); b.dataset.m = mm;
-        b.appendChild(calEl('div', 'calMn', CAL_MN[mm].slice(0, 3)));
-        const mini = calEl('div', 'calMini'), first = mondayOf(new Date(y, mm, 1));
+        const b = makeEl('button', mm === m ? 'calCur' : ''); b.dataset.m = mm;
+        b.appendChild(makeEl('div', 'calMn', CAL_MN[mm].slice(0, 3)));
+        const mini = makeEl('div', 'calMini'), first = mondayOf(new Date(y, mm, 1));
         for (let i = 0; i < 42; i++) { const d = addDays(first, i);
-          mini.appendChild(calEl('i', d.getMonth() !== mm ? 'calOut' : dKey(d) === dKey(today) ? 'calNow' : evOn(d).length ? 'calHas' : '')); }
+          mini.appendChild(makeEl('i', d.getMonth() !== mm ? 'calOut' : dKey(d) === dKey(today) ? 'calNow' : evOn(d).length ? 'calHas' : '')); }
         b.appendChild(mini); yr.appendChild(b);
       }
       body.appendChild(yr);
@@ -5292,19 +5248,19 @@ window.CAT = (() => {
     document.getElementById('calDayH').textContent = CAL_WD[calSel.getDay()] + ' ' + calSel.getDate() + ' ' + CAL_MN[calSel.getMonth()];
     const list = document.getElementById('calEvents'); list.textContent = '';
     const ev = evOn(calSel), st = calCall('calStatus');
-    if (st && !st.calendars) list.appendChild(calEl('p', 'calMsg', 'No calendars found on this phone.'));
-    else if (!ev.length) list.appendChild(calEl('p', 'calMsg', 'Nothing on this day.'));
-    if (st && st.error) list.appendChild(calEl('p', 'calMsg', 'Calendar error: ' + st.error));
+    if (st && !st.calendars) list.appendChild(makeEl('p', 'calMsg', 'No calendars found on this phone.'));
+    else if (!ev.length) list.appendChild(makeEl('p', 'calMsg', 'Nothing on this day.'));
+    if (st && st.error) list.appendChild(makeEl('p', 'calMsg', 'Calendar error: ' + st.error));
     ev.forEach(e => list.appendChild(eventRow(e, e.allDay ? 'ALL DAY' : hm(e.begin) + '\n' + hm(e.end), 'calT')));
     [...document.getElementById('calTabs').children].forEach(b => b.classList.toggle('on', b.dataset.v === calView));
     calShow('calMain');
   }
   const calNames = () => { const m = new Map(); (calCall('calCalendars') || []).forEach(c => m.set(c.id, c)); return m; };
   function eventRow(e, when, whenCls, names) {
-    const row = calEl('div', 'calEv'), t = calEl('div', whenCls); t.style.whiteSpace = 'pre-line'; t.textContent = when;
-    const bar = calEl('i', 'calBar'); bar.style.background = safeColor(e.color);
-    const nm = calEl('div', 'calName', e.title || '(no title)');
-    const c = (names || calNames()).get(e.cal); if (c) nm.appendChild(calEl('div', 'calC', (c.name || c.account || '').toUpperCase()));
+    const row = makeEl('div', 'calEv'), t = makeEl('div', whenCls); t.style.whiteSpace = 'pre-line'; t.textContent = when;
+    const bar = makeEl('i', 'calBar'); bar.style.background = safeColor(e.color);
+    const nm = makeEl('div', 'calName', e.title || '(no title)');
+    const c = (names || calNames()).get(e.cal); if (c) nm.appendChild(makeEl('div', 'calC', (c.name || c.account || '').toUpperCase()));
     row.append(bar, t, nm); return row;
   }
   function openCalendar() {
@@ -5313,106 +5269,10 @@ window.CAT = (() => {
     if ((calCall('calAccess') || {}).read) askNotify();
     openHolo('calendar');
   }
-  window.toggleCalendar = () => {
-    if (holoBusy) return;
-    if (holo === 'calendar') { closeHolo(); return; }
-    if (holo) { holoNext = openCalendar; closeWindow(); return; }   // a checklist or a reminder is showing: it closes, then the calendar opens
-    openCalendar();
-  };
-  // =========================================================
-  //  WEATHER (Dan, 2026-12-18): its icon and temperature in the clock's screen, in place of TIME; a tap on that part (the left third)
-  //  opens the week in the window, the rest of the clock still opens the calendar. Where: the app's rough location (wx*, app 1.17+;
-  //  window.__wxSource in tests), rounded to 2 decimals before it leaves the phone. What: Open-Meteo's forecast, fetched by the page
-  //  (free for non-commercial use; CC BY 4.0, credited with a link in the week). The last reading is kept (WX_KEY), refreshed every
-  //  30 min and on coming back, and hidden after 3 h without a new one. An app without wx* keeps TIME.
-  // =========================================================
-  const WX_KEY = 'spaceCube.weather.v1', WX_ASKED = 'spaceCube.weatherAsked', WX_EVERY = 30 * 60e3, WX_STALE = 3 * 3600e3;
-  const wxSrc = () => (window.Launcher && window.Launcher.wxWhere) ? window.Launcher : (window.__wxSource || null);
-  function wxCall(name) { const s = wxSrc(); if (!s || !s[name]) return null; try { const r = s[name](); return r ? JSON.parse(r) : null; } catch (e) { return null; } }
-  let wx = null, wxBusy = false;
-  try { wx = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); } catch (e) { wx = null; }
-  const WX_ICON = {
-    sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
-    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
-    cloud: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>',
-    rain: '<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
-    snow: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
-    fog: '<path d="M3 8h18M5 12h14M3 16h18M7 20h10"/>',
-    storm: '<path d="M7 13h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 13z"/><path d="M13 14l-3 4h4l-3 4"/>' };
-  // the WMO codes Open-Meteo's docs list -> one of the icons (0-1 clear, 2-3 cloud, 45-48 fog, 71-77 and 85-86 snow, 95-99 storm, the rest rain)
-  const wxKind = (code, day) => !Number.isFinite(code) ? 'cloud' : code <= 1 ? (day === 0 ? 'moon' : 'sun') : code <= 3 ? 'cloud' : code <= 48 ? 'fog'
-    : code >= 95 ? 'storm' : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'snow' : 'rain';
-  const wxSvg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + WX_ICON[k] + '</svg>';      // our own markup only; numbers go in as text
-  const wxDeg = t => { const r = Math.round(+t); return Number.isFinite(r) ? (r === 0 ? 0 : r) + '°' : ''; };   // never "-0°"
-  const wxFresh = () => !!(wx && wx.at && Date.now() - wx.at < WX_STALE && wx.data && wx.data.current && wx.data.daily);
-  const clockLbl = document.getElementById('clockLbl');
-  function wxIcon(el, kind, text) { el.innerHTML = wxSvg(kind); el.appendChild(document.createTextNode(text)); }
-  function wxShow() {
-    const on = wxFresh();
-    document.getElementById('clock').classList.toggle('wx', on);
-    if (!on) clockLbl.textContent = 'TIME';
-    else { const c = wx.data.current; wxIcon(clockLbl, wxKind(+c.weather_code, +c.is_day), wxDeg(c.temperature_2m)); }
-    if (holo === 'weather') wxRender();
-  }
-  function wxRefresh(force) {
-    if (wxBusy) return;
-    if (!force && wx && wx.at && Date.now() - wx.at < WX_EVERY) { wxShow(); return; }
-    const w = wxCall('wxWhere');
-    if (!w || !Number.isFinite(+w.lat) || !Number.isFinite(+w.lon)) { wxShow(); return; }
-    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + (+w.lat).toFixed(2) + '&longitude=' + (+w.lon).toFixed(2)
-      + '&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7';
-    wxBusy = true;
-    Promise.resolve().then(() => (window.__wxFetch || fetch)(url)).then(r => r && r.ok ? r.json() : null).then(d => {
-      if (d && d.current && d.daily) { wx = { at: Date.now(), data: d }; try { localStorage.setItem(WX_KEY, JSON.stringify(wx)); } catch (e) {} }
-    }).catch(() => {}).then(() => { wxBusy = false; wxShow(); });
-  }
-  window.weatherAccessChanged = () => wxRefresh(true);           // the app: location allowed (or not)
-  window.weatherWhereChanged = () => wxRefresh(true);            // the app: a newer location
-  window.wxRefresh = wxRefresh;
-  const WX_DAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
-  const ymdOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  function wxRender() {
-    const box = document.getElementById('wxDays'), now = document.getElementById('wxNow'), age = document.getElementById('wxAge');
-    box.textContent = ''; now.textContent = ''; age.textContent = '';
-    if (!wxFresh()) { box.appendChild(calEl('p', 'calMsg', 'No weather reading right now.')); holoRefit(); return; }
-    const c = wx.data.current, d = wx.data.daily, today = ymdOf(new Date());
-    wxIcon(now, wxKind(+c.weather_code, +c.is_day), wxDeg(c.temperature_2m));
-    (Array.isArray(d.time) ? d.time : []).slice(0, 7).forEach((t, i) => {
-      const [y, m, dd] = String(t).split('-').map(Number), row = calEl('div', 'wxDay');
-      row.appendChild(calEl('span', 'wxD', String(t) === today ? 'TODAY' : WX_DAY[new Date(y, m - 1, dd).getDay()] + ' ' + dd));
-      const ic = calEl('span'); ic.innerHTML = wxSvg(wxKind(+(d.weather_code || [])[i], 1)); row.appendChild(ic);
-      const tt = calEl('span', 'wxT', wxDeg((d.temperature_2m_max || [])[i]) + ' '); tt.appendChild(calEl('small', null, wxDeg((d.temperature_2m_min || [])[i]))); row.appendChild(tt);
-      const pr = +(d.precipitation_probability_max || [])[i];
-      row.appendChild(calEl('span', 'wxP', Number.isFinite(pr) ? 'RAIN ' + Math.round(pr) + '%' : ''));
-      box.appendChild(row);
-    });
-    const at = new Date(wx.at);
-    age.textContent = ' · ' + String(at.getHours()).padStart(2, '0') + ':' + String(at.getMinutes()).padStart(2, '0');
-    holoRefit();
-  }
-  function openWeather() { wxRender(); openHolo('weather'); }
-  window.toggleWeather = () => {                                 // the same as the calendar's toggle: one window at a time
-    if (holoBusy) return;
-    if (holo === 'weather') { closeHolo(); return; }
-    if (holo) { holoNext = openWeather; closeWindow(); return; }
-    openWeather();
-  };
-  // which part of the clock a tap is on: the weather's (the left third of the screen, only while a reading shows) or the calendar's
-  window.wxHit = e => { if (!wxFresh()) return false; const b = document.querySelector('#clock .lcd').getBoundingClientRect(); return e.clientX < b.left + b.width / 3; };
-  document.getElementById('wxClose').addEventListener('click', () => closeHolo());
-  (function wxStart() {
-    const a = wxCall('wxAccess');
-    if (a && !a.location) {                                      // ask Android once; after that, the answer stands (Android's settings change it)
-      let asked = false; try { asked = !!localStorage.getItem(WX_ASKED); } catch (e) {}
-      if (!asked) { try { localStorage.setItem(WX_ASKED, '1'); } catch (e) {} try { wxSrc().wxAsk(); } catch (e) {} }
-    }
-    wxRefresh();
-    setInterval(() => wxRefresh(), 5 * 60e3);
-  })();
-  window.__wxDebug = () => ({ shown: wxFresh(), at: wx && wx.at, label: clockLbl.textContent, holo });   // test hook
+  window.toggleCalendar = () => holoToggle('calendar', openCalendar);
   const askNotify = () => { try { if (NATIVE && window.Launcher.askNotifications) window.Launcher.askNotifications(); } catch (e) {} };   // reminders off screen are notifications (Android 13+ asks)
   window.calendarAccessChanged = () => { if ((calCall('calAccess') || {}).read) askNotify(); if (holo === 'calendar') renderCal(); };
-  document.getElementById('calAllow').addEventListener('click', () => { const s = calSrc(); try { s && s.calAsk && s.calAsk(); } catch (e) {} });
+  document.getElementById('calAllow').addEventListener('click', () => calSend('calAsk'));
   document.getElementById('calBody').addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
     if (b.dataset.m != null) { calSel = new Date(calSel.getFullYear(), +b.dataset.m, 1); calView = 'month'; }
@@ -5430,14 +5290,14 @@ window.CAT = (() => {
   function calRunSearch() {
     const q = document.getElementById('calQ').value.trim(), box = document.getElementById('calResults'), hits = document.getElementById('calHits');
     box.textContent = ''; hits.textContent = '';
-    if (!q) { box.appendChild(calEl('p', 'calMsg', 'Type a name to find events.')); holoRefit(); return; }
+    if (!q) { box.appendChild(makeEl('p', 'calMsg', 'Type a name to find events.')); holoRefit(); return; }
     const now = Date.now(), all = calCall('calSearch', q) || [];
     const up = all.filter(e => e.end >= now).sort((a, b) => a.begin - b.begin), past = all.filter(e => e.end < now).sort((a, b) => b.begin - a.begin);
     const list = up.concat(past).slice(0, 100), names = calNames();
     hits.textContent = all.length + ' FOUND';
-    if (!list.length) box.appendChild(calEl('p', 'calMsg', 'No event with that name.'));
+    if (!list.length) box.appendChild(makeEl('p', 'calMsg', 'No event with that name.'));
     list.forEach(e => {
-      const d = calDayOf(e), b = calEl('button', 'calEv'); b.dataset.t = d.getTime();
+      const d = calDayOf(e), b = makeEl('button', 'calEv'); b.dataset.t = d.getTime();
       const when = CAL_WD[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + '\n' + d.getFullYear() + ' · ' + (e.allDay ? 'ALL DAY' : hm(e.begin)) + (e.repeats ? ' · REPEATS' : '');
       const row = eventRow(e, when, 'calWhen', names); [...row.childNodes].forEach(n => b.appendChild(n)); box.appendChild(b);
     });
@@ -5466,9 +5326,9 @@ window.CAT = (() => {
     const cals = (calCall('calCalendars') || []).filter(c => c.write);
     let last = null; try { last = (JSON.parse(localStorage.getItem(CAL_KEY)) || {}).lastCal; } catch (e) {}
     calPickId = cals.some(c => c.id === last) ? last : cals.length ? cals[0].id : null;
-    if (!cals.length) pick.appendChild(calEl('p', 'calMsg', 'No calendar on this phone takes new events.'));
+    if (!cals.length) pick.appendChild(makeEl('p', 'calMsg', 'No calendar on this phone takes new events.'));
     cals.forEach(c => {
-      const b = calEl('button', c.id === calPickId ? 'on' : ''); b.type = 'button'; b.dataset.id = c.id;
+      const b = makeEl('button', c.id === calPickId ? 'on' : ''); b.type = 'button'; b.dataset.id = c.id;
       b.append(dot('', c.color), document.createTextNode((c.name || c.account || 'Calendar').toUpperCase()));
       pick.appendChild(b);
     });
@@ -5494,8 +5354,7 @@ window.CAT = (() => {
       begin = new Date(Y, M - 1, D, sh || 0, sm || 0).getTime(); end = new Date(Y, M - 1, D, eh || 0, em || 0).getTime();
       if (!(end > begin)) { msg.textContent = 'The end must be after the start.'; holoRefit(); return; }
     }
-    const src = calSrc(); let id = -1;
-    try { id = src && src.calAdd ? Number(src.calAdd(calPickId, title, begin, end, calAllDay)) : -1; } catch (e) {}
+    const id = Number(calSend('calAdd', calPickId, title, begin, end, calAllDay));       // the new event's id, or not a number
     if (!(id >= 0)) { msg.textContent = 'The event could not be added. Check that Space Cube may change your calendars.'; holoRefit(); return; }
     try { localStorage.setItem(CAL_KEY, JSON.stringify({ lastCal: calPickId })); } catch (e) {}
     calSel = new Date(Y, M - 1, D); renderCal();
@@ -5542,6 +5401,89 @@ window.CAT = (() => {
     pending: pendingReminders.length, frame: (() => { const b = rFrame.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width), Math.round(b.height)]; })() });
 
   // =========================================================
+  //  WEATHER (Dan, 2026-12-18): its icon and temperature in the clock's screen, in place of TIME; a tap on that part (the left third)
+  //  opens the week in the window, the rest of the clock still opens the calendar. Where: the app's rough location (wx*, app 1.17+;
+  //  window.__wxSource in tests), rounded to 2 decimals before it leaves the phone. What: Open-Meteo's forecast, fetched by the page
+  //  (free for non-commercial use; CC BY 4.0, credited with a link in the week). The last reading is kept (WX_KEY), refreshed every
+  //  30 min and on coming back, and hidden after 3 h without a new one. An app without wx* keeps TIME.
+  // =========================================================
+  const WX_KEY = 'spaceCube.weather.v1', WX_ASKED = 'spaceCube.weatherAsked', WX_EVERY = 30 * 60e3, WX_STALE = 3 * 3600e3;
+  const { call: wxCall, send: wxSend } = appBridge('wxWhere', '__wxSource');
+  let wx = null, wxBusy = false;
+  try { wx = JSON.parse(localStorage.getItem(WX_KEY) || 'null'); } catch (e) { wx = null; }
+  const WX_ICON = {
+    sun: '<circle cx="12" cy="12" r="4.5"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M19 5l-2 2M7 17l-2 2"/>',
+    moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+    cloud: '<path d="M7 18h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 18z"/>',
+    rain: '<path d="M7 14h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 14z"/><path d="M8 17l-1 3M12 17l-1 3M16 17l-1 3"/>',
+    snow: '<path d="M12 3v18M4.5 7.5l15 9M19.5 7.5l-15 9"/>',
+    fog: '<path d="M3 8h18M5 12h14M3 16h18M7 20h10"/>',
+    storm: '<path d="M7 13h10a4 4 0 0 0 0-8 6 6 0 0 0-11.5 1.5A3.3 3.3 0 0 0 7 13z"/><path d="M13 14l-3 4h4l-3 4"/>' };
+  // the WMO codes Open-Meteo's docs list -> one of the icons (0-1 clear, 2-3 cloud, 45-48 fog, 71-77 and 85-86 snow, 95-99 storm, the rest rain)
+  const wxKind = (code, day) => !Number.isFinite(code) ? 'cloud' : code <= 1 ? (day === 0 ? 'moon' : 'sun') : code <= 3 ? 'cloud' : code <= 48 ? 'fog'
+    : code >= 95 ? 'storm' : (code >= 71 && code <= 77) || code === 85 || code === 86 ? 'snow' : 'rain';
+  const wxSvg = k => '<svg viewBox="0 0 24 24" aria-hidden="true">' + WX_ICON[k] + '</svg>';      // our own markup only; numbers go in as text
+  const wxDeg = t => { const r = Math.round(+t); return Number.isFinite(r) ? (r === 0 ? 0 : r) + '°' : ''; };   // never "-0°"
+  const wxFresh = () => !!(wx && wx.at && Date.now() - wx.at < WX_STALE && wx.data && wx.data.current && wx.data.daily);
+  const clockLbl = document.getElementById('clockLbl');
+  function wxIcon(el, kind, text) { el.innerHTML = wxSvg(kind); el.appendChild(document.createTextNode(text)); }
+  function wxShow() {
+    const on = wxFresh();
+    document.getElementById('clock').classList.toggle('wx', on);
+    if (!on) clockLbl.textContent = 'TIME';
+    else { const c = wx.data.current; wxIcon(clockLbl, wxKind(+c.weather_code, +c.is_day), wxDeg(c.temperature_2m)); }
+    if (holo === 'weather') wxRender();
+  }
+  function wxRefresh(force) {
+    if (wxBusy) return;
+    if (!force && wx && wx.at && Date.now() - wx.at < WX_EVERY) { wxShow(); return; }
+    const w = wxCall('wxWhere');
+    if (!w || !Number.isFinite(+w.lat) || !Number.isFinite(+w.lon)) { wxShow(); return; }
+    const url = 'https://api.open-meteo.com/v1/forecast?latitude=' + (+w.lat).toFixed(2) + '&longitude=' + (+w.lon).toFixed(2)
+      + '&current=temperature_2m,weather_code,is_day&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=auto&forecast_days=7';
+    wxBusy = true;
+    Promise.resolve().then(() => (window.__wxFetch || fetch)(url)).then(r => r && r.ok ? r.json() : null).then(d => {
+      if (d && d.current && d.daily) { wx = { at: Date.now(), data: d }; try { localStorage.setItem(WX_KEY, JSON.stringify(wx)); } catch (e) {} }
+    }).catch(() => {}).then(() => { wxBusy = false; wxShow(); });
+  }
+  window.weatherAccessChanged = () => wxRefresh(true);           // the app: location allowed (or not)
+  window.weatherWhereChanged = () => wxRefresh(true);            // the app: a newer location
+  window.wxRefresh = wxRefresh;
+  const WX_DAY = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+  function wxRender() {
+    const box = document.getElementById('wxDays'), now = document.getElementById('wxNow'), age = document.getElementById('wxAge');
+    box.textContent = ''; now.textContent = ''; age.textContent = '';
+    if (!wxFresh()) { box.appendChild(makeEl('p', 'calMsg', 'No weather reading right now.')); holoRefit(); return; }
+    const c = wx.data.current, d = wx.data.daily, today = ymd(new Date());
+    wxIcon(now, wxKind(+c.weather_code, +c.is_day), wxDeg(c.temperature_2m));
+    (Array.isArray(d.time) ? d.time : []).slice(0, 7).forEach((t, i) => {
+      const [y, m, dd] = String(t).split('-').map(Number), row = makeEl('div', 'wxDay');
+      row.appendChild(makeEl('span', 'wxD', String(t) === today ? 'TODAY' : WX_DAY[new Date(y, m - 1, dd).getDay()] + ' ' + dd));
+      const ic = makeEl('span'); ic.innerHTML = wxSvg(wxKind(+(d.weather_code || [])[i], 1)); row.appendChild(ic);
+      const tt = makeEl('span', 'wxT', wxDeg((d.temperature_2m_max || [])[i]) + ' '); tt.appendChild(makeEl('small', null, wxDeg((d.temperature_2m_min || [])[i]))); row.appendChild(tt);
+      const pr = +(d.precipitation_probability_max || [])[i];
+      row.appendChild(makeEl('span', 'wxP', Number.isFinite(pr) ? 'RAIN ' + Math.round(pr) + '%' : ''));
+      box.appendChild(row);
+    });
+    age.textContent = ' · ' + hm(wx.at);
+    holoRefit();
+  }
+  function openWeather() { wxRender(); openHolo('weather'); }
+  window.toggleWeather = () => holoToggle('weather', openWeather);
+  // which part of the clock a tap is on: the weather's (the left third of the screen, only while a reading shows) or the calendar's
+  window.wxHit = e => { if (!wxFresh()) return false; const b = document.querySelector('#clock .lcd').getBoundingClientRect(); return e.clientX < b.left + b.width / 3; };
+  document.getElementById('wxClose').addEventListener('click', () => closeHolo());
+  (function wxStart() {
+    const a = wxCall('wxAccess');
+    if (a && !a.location) {                                      // ask Android once; after that, the answer stands (Android's settings change it)
+      let asked = false; try { asked = !!localStorage.getItem(WX_ASKED); } catch (e) {}
+      if (!asked) { try { localStorage.setItem(WX_ASKED, '1'); } catch (e) {} wxSend('wxAsk'); }
+    }
+    wxRefresh();
+    setInterval(() => wxRefresh(), 5 * 60e3);
+  })();
+  window.__wxDebug = () => ({ shown: wxFresh(), at: wx && wx.at, label: clockLbl.textContent, holo });   // test hook
+  // =========================================================
   //  THE MUSIC TRAY (app 1.8+): the phone's music files, album by album, in a CD tray pulled down from the clock.
   //  It hangs from the middle of the clock's bezel, behind it, and floats with it. Pull the clock (or the tray's edge) down
   //  to open it, push it up to close; a tap on the clock still opens the calendar. Only while music plays does the tray's
@@ -5550,10 +5492,7 @@ window.CAT = (() => {
   //  Data: window.Launcher.mus* (app 1.8+) or window.__musSource (same methods, same JSON: the tests' stand-in).
   //  Album and song names come from the files' tags: only ever shown as text.
   // =========================================================
-  const musSrc = () => (window.Launcher && window.Launcher.musAlbums) ? window.Launcher : (window.__musSource || null);
-  function musCall(name, ...args) { const src = musSrc(); if (!src || !src[name]) return null;
-    try { const r = src[name](...args); return typeof r === 'string' ? (r ? (/^[\[{]/.test(r) ? JSON.parse(r) : r) : null) : r; } catch (e) { return null; } }
-  const musDo = (name, ...args) => { const src = musSrc(); try { src && src[name] && src[name](...args); } catch (e) {} };
+  const { src: musSrc, call: musCall, send: musSend } = appBridge('musAlbums', '__musSource');
   const mEl = id => document.getElementById(id);
   const mTray = mEl('mTray'), mTrayIn = mEl('mTrayIn'), mBezel = document.querySelector('#clock .bezel');
   const M_LIP = 32 + 5;                                   // the hanging edge, and the rim under it
@@ -5561,7 +5500,7 @@ window.CAT = (() => {
   const M_SPRING = 'cubic-bezier(.34, 1.56, .64, 1)';
   let mOpen = false, mDrag = null, mSwallowClick = false, mState = {}, mAlbums = [], mShown = null, mBusy = false;
   const mArt = new Map();                                 // album id -> cover (data URL, or '' for none)
-  const mm2 = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  const mm2 = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + two(s % 60); };
   const mHue = id => { let h = 2166136261; const k = String(id); for (let i = 0; i < k.length; i++) { h ^= k.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0) % 360; };
   const mSafeArt = u => typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '';
   function mCover(el, id) {                               // the album's own cover, or a colour of its own
@@ -5619,19 +5558,19 @@ window.CAT = (() => {
   const mViews = ['mPlayer', 'mAlbums', 'mSongs', 'mNote'];
   const mView = id => mViews.forEach(v => { mEl(v).hidden = v !== id; });
   function mNote(text, allow) { mEl('mNoteText').textContent = text; mEl('mAllow').hidden = !allow; mView('mNote'); }
-  mEl('mAllow').addEventListener('click', () => musDo('musAsk'));
+  mEl('mAllow').addEventListener('click', () => musSend('musAsk'));
   window.musicAccessChanged = () => { if (mOpen && (musCall('musAccess') || {}).read) mShowAlbums(); };
   function mShowAlbums() {
     mAlbums = musCall('musAlbums') || []; const g = mEl('mGrid'); g.textContent = '';
     if (!mAlbums.length) { const st = musCall('musAccess') || {}; mNote('No music files found on this phone.' + (st.error ? ' (' + st.error + ')' : ''), false); return; }
-    mAlbums.forEach(a => { const b = calEl('button', 'mAlb'); b.dataset.a = a.id; const c = calEl('i', 'mCov'); c.dataset.mcov = a.id;
-      b.append(c, calEl('div', 'mAN', a.title || '(no album)')); g.appendChild(b); mWantArt(a.id, c); });
+    mAlbums.forEach(a => { const b = makeEl('button', 'mAlb'); b.dataset.a = a.id; const c = makeEl('i', 'mCov'); c.dataset.mcov = a.id;
+      b.append(c, makeEl('div', 'mAN', a.title || '(no album)')); g.appendChild(b); mWantArt(a.id, c); });
     mView('mAlbums');
   }
   function mFillTracks(list, albumId) {
     list.textContent = '';
-    (musCall('musSongs', String(albumId)) || []).forEach((t, j) => { const r = calEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
-      r.append(calEl('span', 'mNo', String(t.track || j + 1)), calEl('span', 'mTt', t.title || '(no title)'), calEl('span', 'mD', mm2(t.duration || 0))); list.appendChild(r); });
+    (musCall('musSongs', String(albumId)) || []).forEach((t, j) => { const r = makeEl('button', 'mRow'); r.dataset.a = albumId; r.dataset.j = j;
+      r.append(makeEl('span', 'mNo', String(t.track || j + 1)), makeEl('span', 'mTt', t.title || '(no title)'), makeEl('span', 'mD', mm2(t.duration || 0))); list.appendChild(r); });
     mMarkCur();
   }
   function mShowSongs(albumId) {
@@ -5656,7 +5595,7 @@ window.CAT = (() => {
     mEl('mPPIcon').innerHTML = st.playing ? PAUSE_P : PLAY_P; mEl('mLipPP').querySelector('svg').innerHTML = st.playing ? PAUSE_P : PLAY_P;
     mEl('mDisc').classList.toggle('spin', !!st.playing);
     if (has) { [mEl('mLabel'), mEl('mLipArt')].forEach(e => { e.dataset.mcov = st.album; mWantArt(st.album, e); }); }
-    const lt = mEl('mLipT'); lt.textContent = ''; if (has) lt.append(document.createTextNode((st.title || '') + ' '), calEl('span', '', '· ' + (st.artist || '')));
+    const lt = mEl('mLipT'); lt.textContent = ''; if (has) lt.append(document.createTextNode((st.title || '') + ' '), makeEl('span', '', '· ' + (st.artist || '')));
     mMarkCur();
     if (!mOpen && !mDrag) { const want = mRest(), now = mTray.getBoundingClientRect().height; if (Math.abs((now ? now + mHidden() : 0) - want) > 2) mSetH(want, true); }
   }
@@ -5666,10 +5605,10 @@ window.CAT = (() => {
     if (mOpen || mState.playing || mTray.getBoundingClientRect().height || mTick % 10 === 0) { mRead(); mPaint(); } }, 500);
   setTimeout(() => { if (musSrc()) { mRead(); mPaint(); } }, 2500);
   // ---- controls ----
-  mEl('mPP').addEventListener('click', () => { if (!(mState.count > 0)) { mShowAlbums(); return; } musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
-  mEl('mLipPP').addEventListener('click', e => { e.stopPropagation(); musDo('musToggle'); setTimeout(window.onMusicChanged, 120); });
-  mEl('mPrev').addEventListener('click', () => { musDo('musPrev'); setTimeout(window.onMusicChanged, 120); });
-  mEl('mNext').addEventListener('click', () => { musDo('musNext'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mPP').addEventListener('click', () => { if (!(mState.count > 0)) { mShowAlbums(); return; } musSend('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mLipPP').addEventListener('click', e => { e.stopPropagation(); musSend('musToggle'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mPrev').addEventListener('click', () => { musSend('musPrev'); setTimeout(window.onMusicChanged, 120); });
+  mEl('mNext').addEventListener('click', () => { musSend('musNext'); setTimeout(window.onMusicChanged, 120); });
   // ---- the animations: an album's cover springs into place and its songs drop in; the disc loads from the edge and ejects into it ----
   const mWait = ms => new Promise(r => setTimeout(r, ms));
   const mParts = () => [document.querySelector('#mPlayer .mNp'), mEl('mBar').parentElement.parentElement, document.querySelector('#mPlayer .mCtl'), mEl('mLbl'), mEl('mTracks')];
@@ -5689,10 +5628,10 @@ window.CAT = (() => {
     [...mEl('mSList').children].forEach((r, k) => r.animate([{ opacity: 0, transform: 'translateY(-34px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 380 + 70 * Math.min(k, 12), easing: M_SPRING, fill: 'backwards' }));
   });
   mEl('mHead').addEventListener('click', mShowAlbums);
-  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musDo('musPlay', String(r.dataset.a), +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
+  mEl('mTracks').addEventListener('click', e => { const r = e.target.closest('button'); if (r) { musSend('musPlay', String(r.dataset.a), +r.dataset.j); setTimeout(window.onMusicChanged, 150); } });
   mEl('mSList').addEventListener('click', async e => {
     const r = e.target.closest('button'); if (!r || mBusy) return;
-    musDo('musPlay', String(r.dataset.a), +r.dataset.j);
+    musSend('musPlay', String(r.dataset.a), +r.dataset.j);
     if (mCalm()) { mRead(); mShowPlayer(); return; }
     mBusy = true;
     mEl('mSongs').animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(70px)' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
@@ -5724,17 +5663,14 @@ window.CAT = (() => {
   //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
   //  from other people: only ever shown as text.
   // =========================================================
-  const msgSrc = () => (window.Launcher && window.Launcher.msgChats) ? window.Launcher : (window.__msgSource || null);
-  function msgCall(name, ...args) { const src = msgSrc(); if (!src || !src[name]) return null;
-    try { const r = src[name](...args); return typeof r === 'string' ? (r ? JSON.parse(r) : null) : r; } catch (e) { return null; } }
+  const { src: msgSrc, call: msgCall, send: msgSend } = appBridge('msgChats', '__msgSource');
   const msgBadgeEl = document.getElementById('msgBadge'), clockEl = document.getElementById('clock');
   let msgId = null, msgPart = 'msgChat', msgShown = [];   // msgShown: the open chat's messages (the app forgets them once read)
-  const msgColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8';
   const msgApp = a => a && typeof a === 'object' ? a : { pkg: a || '', name: 'Instagram', color: '#ff7ab8' };   // (app 1.7 sent only the package: it was Instagram)
-  function msgPaintApp(el, a) { a = msgApp(a); el.textContent = (a.name || '').toUpperCase(); el.style.color = msgColor(a.color); el.style.textShadow = '0 0 6px ' + msgColor(a.color); }
+  function msgPaintApp(el, a) { a = msgApp(a); el.textContent = (a.name || '').toUpperCase(); el.style.color = safeColor(a.color); el.style.textShadow = '0 0 6px ' + safeColor(a.color); }
   const msgAgo = t => { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'NOW'; if (m < 60) return m + ' MIN AGO';
-    const d = new Date(t), td = new Date(); const hm = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
-    return d.toDateString() === td.toDateString() ? hm : CAL_WD[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + ' ' + hm; };
+    const d = new Date(t), today = d.toDateString() === new Date().toDateString();
+    return today ? hm(t) : CAL_WD[d.getDay()] + ' ' + d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + ' ' + hm(t); };
   function msgBadge() {
     const acc = msgCall('msgAccess'), chats = acc && acc.access ? (msgCall('msgChats') || []) : [];
     const n = chats.filter(c => c.unread > 0).length;
@@ -5757,12 +5693,12 @@ window.CAT = (() => {
     const ms = msgShown, last = ms[ms.length - 1];
     document.getElementById('msgWhen').textContent = last ? msgAgo(last.t) : '';
     const th = document.getElementById('msgThread'); th.textContent = '';
-    ms.slice(-120).forEach(m => { const d = calEl('div', 'msgItem' + (m.me ? ' me' : ''), m.text || '');
-      d.appendChild(calEl('small', '', m.me ? 'YOU · ' + msgAgo(m.t) : msgAgo(m.t))); th.appendChild(d); });
+    ms.slice(-120).forEach(m => { const d = makeEl('div', 'msgItem' + (m.me ? ' me' : ''), m.text || '');
+      d.appendChild(makeEl('small', '', m.me ? 'YOU · ' + msgAgo(m.t) : msgAgo(m.t))); th.appendChild(d); });
     const can = !!c.canReply, inp = document.getElementById('msgReply'), note = document.getElementById('msgNote');
     inp.hidden = !can; document.getElementById('msgSend').hidden = !can; if (!again) inp.value = '';
     note.hidden = can; note.textContent = 'This chat can be answered here only while its notification is up. ' + (msgApp(c.app).name || 'Its app') + ' opens it.';
-    const src = msgSrc(); try { src && src.msgSeen && src.msgSeen(id); } catch (e) {}
+    msgSend('msgSeen', id);
     msgBadge(); msgShow('msgChat');
     setTimeout(() => { th.scrollTop = th.scrollHeight; }, 30);
     return true;
@@ -5771,38 +5707,34 @@ window.CAT = (() => {
     const chats = msgBadge(), box = document.getElementById('msgList'); box.textContent = '';
     const unread = chats.filter(c => c.unread > 0).length;
     document.getElementById('msgNew').textContent = unread ? unread + ' NEW' : '';
-    if (!chats.length) box.appendChild(calEl('p', 'calMsg', 'No new messages.'));
+    if (!chats.length) box.appendChild(makeEl('p', 'calMsg', 'No new messages.'));
     document.getElementById('msgClear').hidden = !chats.length;
     chats.slice(0, 30).forEach(c => {
-      const r = calEl('button', 'msgRow'); r.dataset.id = c.id;
-      const a = msgApp(c.app), from = calEl('div', 'msgFrom', (a.name || '').toUpperCase()); from.style.color = msgColor(a.color);
-      const t = calEl('div', 'msgTxt'); t.append(calEl('div', 'msgN', c.title || '(no name)'), calEl('div', 'msgP', c.last || ''), from);
-      const dotEl = calEl('i', ''); if (c.unread > 0) { dotEl.style.background = msgColor(a.color); dotEl.style.boxShadow = '0 0 6px ' + msgColor(a.color); }
+      const r = makeEl('button', 'msgRow'); r.dataset.id = c.id;
+      const a = msgApp(c.app), from = makeEl('div', 'msgFrom', (a.name || '').toUpperCase()); from.style.color = safeColor(a.color);
+      const t = makeEl('div', 'msgTxt'); t.append(makeEl('div', 'msgN', c.title || '(no name)'), makeEl('div', 'msgP', c.last || ''), from);
+      const dotEl = makeEl('i', ''); if (c.unread > 0) { dotEl.style.background = safeColor(a.color); dotEl.style.boxShadow = '0 0 6px ' + safeColor(a.color); }
       r.append(dotEl, t); box.appendChild(r);
     });
     msgShow('msgInbox');
   }
-  function msgOpenWindow(fill) {                          // fill: () => true if there is something to show
-    if (holoBusy) return;
-    const go = () => { if (fill()) openHolo('messages'); };
-    if (holo) { holoNext = go; closeWindow(); } else go();
-  }
-  msgBadgeEl.addEventListener('click', e => { e.stopPropagation(); if (holo === 'messages') { closeHolo(); return; } msgOpenWindow(() => { msgFillInbox(); return true; }); });
+  function msgOpenWindow(fill) { holoShow(() => { if (fill()) openHolo('messages'); }); }   // fill: () => true if there is something to show
+  msgBadgeEl.addEventListener('click', e => { e.stopPropagation(); holoToggle('messages', () => { msgFillInbox(); openHolo('messages'); }); });
   // CLEAR ALL (Dan, 2026-12-14): every chat in the list is marked read, through the same msgSeen as opening one, and the window closes
   document.getElementById('msgClear').addEventListener('click', () => {
-    const src = msgSrc(); (msgCall('msgChats') || []).forEach(c => { try { src && src.msgSeen && src.msgSeen(c.id); } catch (e) {} });
+    (msgCall('msgChats') || []).forEach(c => msgSend('msgSeen', c.id));
     msgBadge(); closeHolo();
   });
   document.getElementById('msgList').addEventListener('click', e => { const b = e.target.closest('button'); if (b) msgFillChat(b.dataset.id); });
   document.getElementById('msgSend').addEventListener('click', () => {
     const inp = document.getElementById('msgReply'), text = inp.value.trim(); if (!text) { inp.focus(); return; }
-    const src = msgSrc(); let ok = false; try { ok = !!(src && src.msgReply && src.msgReply(msgId, text)); } catch (e) {}
+    const ok = !!msgSend('msgReply', msgId, text);
     if (!ok) { const n = document.getElementById('msgNote'); n.hidden = false; n.textContent = 'It could not be sent from here. ' + document.getElementById('msgOpen').textContent + ' opens the chat.'; holoRefit(); return; }
     msgShow('msgSent'); setTimeout(() => { if (holo === 'messages' && msgPart === 'msgSent') closeHolo(); }, 1100);
   });
   document.getElementById('msgReply').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('msgSend').click(); });
   ['pointerdown', 'focus'].forEach(ev => document.getElementById('msgReply').addEventListener(ev, () => setTimeout(() => { const th = document.getElementById('msgThread'); th.scrollTop = th.scrollHeight; }, 350)));   // the keyboard shrinks the thread: keep the newest in view
-  document.getElementById('msgOpen').addEventListener('click', () => { const src = msgSrc(); try { src && src.msgOpen && src.msgOpen(msgId); } catch (e) {} closeHolo(); });
+  document.getElementById('msgOpen').addEventListener('click', () => { msgSend('msgOpen', msgId); closeHolo(); });
   document.getElementById('msgLater').addEventListener('click', () => closeHolo());
   document.getElementById('msgClose').addEventListener('click', () => closeHolo());
   // the app calls this when a message comes in (fresh) or a notification goes away
@@ -5823,7 +5755,7 @@ window.CAT = (() => {
     if (!src) card.innerHTML = top('') + `<div class="rcNote">${NATIVE ? 'Update the Space Cube app (1.9 or newer) to answer Instagram, Messenger and WhatsApp messages from the home screen.' : 'Instagram, Messenger and WhatsApp messages show here on the phone.'}</div>`;
     else if (!acc || !acc.access) card.innerHTML = top('ALLOW') + '<div class="rcNote">Answer Instagram, Messenger and WhatsApp messages from the home screen. Space Cube needs notification access: in the page that opens, turn it on for Space Cube.</div>';
     else card.innerHTML = top('') + '<div class="rcNote">On. New Instagram, Messenger and WhatsApp messages are saved and shown by the clock; answer them from the home screen. (Messenger and WhatsApp need app 1.9 or newer.)</div>';
-    const b = card.querySelector('#msgAllow'); if (b) b.addEventListener('click', () => { try { src.msgAsk(); } catch (e) {} });
+    const b = card.querySelector('#msgAllow'); if (b) b.addEventListener('click', () => msgSend('msgAsk'));
     return card;
   }
   window.__msgDebug = () => ({ holo, part: msgPart, id: msgId, badge: msgBadgeEl.hidden ? 0 : +msgBadgeEl.textContent, shown: !msgBadgeEl.hidden });
@@ -5836,9 +5768,7 @@ window.CAT = (() => {
   //  Data: window.Launcher.bat* (app 1.6+), or window.__batSource (same methods, same JSON: the tests' stand-in).
   // =========================================================
   const BAT_KEY = 'spaceCubeBattery.v1';                // { start, frames: { minute: [frames, work ms, worst work ms, gaps ms] } }
-  const batSrc = () => (window.Launcher && window.Launcher.batStatus) ? window.Launcher : (window.__batSource || null);
-  function batCall(name, ...args) { const src = batSrc(); if (!src || !src[name]) return null;
-    try { const r = src[name](...args); return typeof r === 'string' ? (r ? JSON.parse(r) : null) : r; } catch (e) { return null; } }
+  const { src: batSrc, call: batCall, send: batSend } = appBridge('batStatus', '__batSource');
   let batRec = false, batFrames = {}, batStart0 = 0, batLastW = 0, batDirty = false;
   try { const d = JSON.parse(localStorage.getItem(BAT_KEY)); if (d) { batFrames = d.frames || {}; batStart0 = d.start || 0; } } catch (e) {}
   function batSave() { if (!batDirty) return; batDirty = false; try { localStorage.setItem(BAT_KEY, JSON.stringify({ start: batStart0, frames: batFrames })); } catch (e) {} }
@@ -5875,8 +5805,7 @@ window.CAT = (() => {
       frames: n, work: n ? work / n : null, worst: n ? worst : null, fps: gaps > 0 ? n / (gaps / 1000) : null };
   }
   window.__batSummary = batSummary;
-  const fmtH = h => Math.floor(h) + ' h ' + String(Math.round((h % 1) * 60)).padStart(2, '0');
-  const fmtClock = t => { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
+  const fmtH = h => Math.floor(h) + ' h ' + two(Math.round((h % 1) * 60));
   function batGraph(st, frames) {                        // battery % over time, on-screen stretches shaded; frame work per minute below
     const S = (st.samples || []).slice().sort((a, b) => a.t - b.t); if (S.length < 2) return '';
     const t0 = S[0].t, t1 = S[S.length - 1].t, W = 340, H = 190, L = 32, R = 10, T1 = 8, H1 = 100, T2 = 128, H2 = 44;
@@ -5895,39 +5824,8 @@ window.CAT = (() => {
     let seg = [], prevM = null;
     const flush = () => { if (seg.length > 1) g += `<polyline fill="none" stroke="#ffb36b" stroke-width="1.5" points="${seg.join(' ')}"/>`; else if (seg.length === 1) { const [px, py] = seg[0].split(','); g += `<circle cx="${px}" cy="${py}" r="1.6" fill="#ffb36b"/>`; } seg = []; };
     mins.forEach(m => { if (prevM != null && m - prevM > 1) flush(); seg.push(x(m * 60000 + 30000).toFixed(1) + ',' + yf(avg(m)).toFixed(1)); prevM = m; }); flush();
-    [t0, (t0 + t1) / 2, t1].forEach((t, i) => g += `<text x="${x(t).toFixed(1)}" y="${H - 2}" text-anchor="${['start', 'middle', 'end'][i]}" fill="rgba(200,220,255,.55)" font-size="10">${fmtClock(t)}</text>`);
+    [t0, (t0 + t1) / 2, t1].forEach((t, i) => g += `<text x="${x(t).toFixed(1)}" y="${H - 2}" text-anchor="${['start', 'middle', 'end'][i]}" fill="rgba(200,220,255,.55)" font-size="10">${hm(t)}</text>`);
     return g + '</svg>';
-  }
-  // =========================================================
-  //  RESTARTS (Settings): when Space Cube started from scratch, and why Android ended it before (app 1.12+).
-  //  Dan saw a freeze coming back to the home screen; this tells which cause it was instead of guessing.
-  // =========================================================
-  // freezes that are not restarts, written to the same record: the 3D context lost, or a slow first frame on coming back
-  const appNote = (what, ms) => { try { const s = exitSrc(); s && s.appNote && s.appNote(what, Math.round(ms || 0)); } catch (e) {} };
-  renderer.domElement.addEventListener('webglcontextlost', () => appNote('gl-lost', 0));
-  const exitSrc = () => (window.Launcher && window.Launcher.appExits) ? window.Launcher : (window.__exitSource || null);
-  // Android's reason codes (developer.android.com, ApplicationExitInfo), in plain words
-  const EXIT_WHY = { 0: 'reason not known', 1: 'it closed itself', 2: 'stopped by Android (a signal; on some phones this is how running out of memory shows)',
-    3: 'Android needed the memory', 4: 'it crashed', 5: 'it crashed (native code)', 6: 'it stopped responding', 7: 'it failed to start',
-    8: 'a permission changed', 9: 'it used too much of the phone', 10: 'stopped on request', 11: 'stopped by you', 12: 'a part it needs ended',
-    13: 'other', 14: 'frozen by Android', 15: 'its state changed', 16: 'the app was updated', 17: 'over its memory limit', 18: 'Android saw something unusual' };
-  const EXIT_OWN = { start: 'started from scratch', 'renderer-crash': 'the screen\'s drawing part crashed: rebuilt', 'renderer-killed': 'Android ended the screen\'s drawing part: rebuilt',
-    'gl-lost': 'the 3D picture was lost by the phone', 'slow-resume': 'slow coming back' };
-  const exitWhen = t => { const d = new Date(t); return d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + ' ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); };
-  function exitCard() {
-    const card = document.createElement('div'); card.className = 'gCard'; card.id = 'exitCard';
-    card.innerHTML = '<div class="gTop"><span class="rcTitle">RESTARTS</span></div>';
-    const note = t => card.appendChild(calEl('div', 'rcNote', t));
-    const src = exitSrc();
-    if (!src) { note(NATIVE ? 'Update the Space Cube app (1.12 or newer) to see when and why it restarted.' : 'When and why Space Cube restarted shows here on the phone.'); return card; }
-    let d = null; try { d = JSON.parse(src.appExits()); } catch (e) {}
-    const rows = [...((d && d.own) || []).map(o => ({ t: o.t, text: (EXIT_OWN[o.what] || String(o.what)) + (o.ms ? ': ' + (o.ms / 1000).toFixed(1) + ' s' : '') })),
-                  ...((d && d.exits) || []).map(o => ({ t: o.t, text: 'ended: ' + (EXIT_WHY[o.reason] || 'reason ' + o.reason) }))]
-      .filter(r => r.t > 0).sort((a, b) => b.t - a.t).slice(0, 8);
-    note('After a freeze, look here (newest on top): a start from scratch, and why Android ended Space Cube just before it; or a slow return. Nothing new after a freeze means it was neither.');
-    if (!rows.length) note('Nothing recorded yet.');
-    rows.forEach(r => { const row = calEl('div', 'exitRow'); row.appendChild(calEl('b', '', exitWhen(r.t))); row.appendChild(calEl('span', '', r.text)); card.appendChild(row); });
-    return card;
   }
   function batCard() {
     const card = document.createElement('div'); card.className = 'gCard'; card.id = 'batCard';
@@ -5943,7 +5841,7 @@ window.CAT = (() => {
         const draw = c1 && c2 && c2.t > c1.t ? (c1.charge - c2.charge) / 1000 / ((c2.t - c1.t) / 3.6e6) : null;
         const m = batFrames[Math.floor(Date.now() / 60000) - 1] || batFrames[Math.floor(Date.now() / 60000)];
         const el = Date.now() - st.start;
-        card.innerHTML = top('Stop') + `<div class="batRec"><i></i>RECORDING · ${Math.floor(el / 3.6e6)}:${String(Math.floor(el / 60000) % 60).padStart(2, '0')}</div>
+        card.innerHTML = top('Stop') + `<div class="batRec"><i></i>RECORDING · ${Math.floor(el / 3.6e6)}:${two(Math.floor(el / 60000) % 60)}</div>
           <div class="batLive">
             <div><div class="batK">BATTERY</div><div class="batV">${now.level != null ? Math.round(now.level) : '—'}<small>%</small></div></div>
             <div><div class="batK">SINCE START</div><div class="batV">${now.level != null && first.level != null ? (Math.round(now.level - first.level) || 0) : '—'}<small>%</small></div></div>
@@ -5951,14 +5849,14 @@ window.CAT = (() => {
             <div><div class="batK">FRAME WORK</div><div class="batV">${m ? (m[1] / m[0]).toFixed(1) : '—'}<small>ms</small></div></div>
           </div>
           <div class="rcNote">${now.plugged ? 'Plugged in: charging time is left out of the results.' : 'Unplugged.'} A reading every minute while Space Cube is on screen, every 5 minutes otherwise.</div>`;
-        card.querySelector('#batBtn').addEventListener('click', () => { batSave(); try { src.batStop(); } catch (e) {} batRec = false; paint(); });
+        card.querySelector('#batBtn').addEventListener('click', () => { batSave(); batSend('batStop'); batRec = false; paint(); });
         return;
       }
       const S = st.samples || [];
       if (st.stop && S.length > 1) {
         const r = batSummary(st, batFrames), f = v => v == null ? '—' : v;
         const day = new Date(r.start).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' });
-        card.innerHTML = top('Start again') + `<div class="rcNote">${day}, ${fmtClock(r.start)} to ${fmtClock(r.end)} · ${fmtH((r.end - r.start) / 3.6e6)} · ${Math.round(r.from)}% → ${Math.round(r.to)}%${r.plugged > 0.05 ? ' · ' + fmtH(r.plugged) + ' plugged in, left out' : ''}</div>
+        card.innerHTML = top('Start again') + `<div class="rcNote">${day}, ${hm(r.start)} to ${hm(r.end)} · ${fmtH((r.end - r.start) / 3.6e6)} · ${Math.round(r.from)}% → ${Math.round(r.to)}%${r.plugged > 0.05 ? ' · ' + fmtH(r.plugged) + ' plugged in, left out' : ''}</div>
           <div class="batSum">
             <span></span><span class="batH">ON SCREEN</span><span class="batH">OFF SCREEN</span>
             <span class="batR">Time</span><span class="batN on">${fmtH(r.on.hours)}</span><span class="batN">${fmtH(r.off.hours)}</span>
@@ -5972,13 +5870,44 @@ window.CAT = (() => {
           <div class="batLegend"><span><i style="background:rgba(95,227,242,.25)"></i>Space Cube on screen</span><span><i style="background:#a6ffd9"></i>Battery %</span><span><i style="background:#ffb36b"></i>Work per frame</span></div>
           <div class="rcNote">${S.some(s => s.charge > 0) ? '' : 'This phone does not report its charge counter, so there is no draw in mA. '}Short tests are rough: the battery level moves in whole percents.</div>`;
       } else card.innerHTML = top('Start') + `<div class="rcNote">Records the battery and the screen's own work until you stop it, so you can see what Space Cube costs. Leave the phone unplugged and use it as usual.</div>`;
-      card.querySelector('#batBtn').addEventListener('click', () => { try { src.batStart(); } catch (e) {} batFrames = {}; batSync(); batDirty = true; batSave(); paint(); });
+      card.querySelector('#batBtn').addEventListener('click', () => { batSend('batStart'); batFrames = {}; batSync(); batDirty = true; batSave(); paint(); });
     };
     paint();
     card._iv = setInterval(() => { if (!document.body.contains(card)) { clearInterval(card._iv); return; } if (batRec) paint(); }, 5000);
     return card;
   }
 
+  // =========================================================
+  //  RESTARTS (Settings): when Space Cube started from scratch, and why Android ended it before (app 1.12+).
+  //  Dan saw a freeze coming back to the home screen; this tells which cause it was instead of guessing.
+  // =========================================================
+  // freezes that are not restarts, written to the same record: the 3D context lost, or a slow first frame on coming back
+  const { src: exitSrc, call: exitCall, send: exitSend } = appBridge('appExits', '__exitSource');
+  const appNote = (what, ms) => exitSend('appNote', what, Math.round(ms || 0));
+  renderer.domElement.addEventListener('webglcontextlost', () => appNote('gl-lost', 0));
+  // Android's reason codes (developer.android.com, ApplicationExitInfo), in plain words
+  const EXIT_WHY = { 0: 'reason not known', 1: 'it closed itself', 2: 'stopped by Android (a signal; on some phones this is how running out of memory shows)',
+    3: 'Android needed the memory', 4: 'it crashed', 5: 'it crashed (native code)', 6: 'it stopped responding', 7: 'it failed to start',
+    8: 'a permission changed', 9: 'it used too much of the phone', 10: 'stopped on request', 11: 'stopped by you', 12: 'a part it needs ended',
+    13: 'other', 14: 'frozen by Android', 15: 'its state changed', 16: 'the app was updated', 17: 'over its memory limit', 18: 'Android saw something unusual' };
+  const EXIT_OWN = { start: 'started from scratch', 'renderer-crash': 'the screen\'s drawing part crashed: rebuilt', 'renderer-killed': 'Android ended the screen\'s drawing part: rebuilt',
+    'gl-lost': 'the 3D picture was lost by the phone', 'slow-resume': 'slow coming back' };
+  const exitWhen = t => { const d = new Date(t); return d.getDate() + ' ' + CAL_MN[d.getMonth()].slice(0, 3) + ' ' + hm(t); };
+  function exitCard() {
+    const card = document.createElement('div'); card.className = 'gCard'; card.id = 'exitCard';
+    card.innerHTML = '<div class="gTop"><span class="rcTitle">RESTARTS</span></div>';
+    const note = t => card.appendChild(makeEl('div', 'rcNote', t));
+    const src = exitSrc();
+    if (!src) { note(NATIVE ? 'Update the Space Cube app (1.12 or newer) to see when and why it restarted.' : 'When and why Space Cube restarted shows here on the phone.'); return card; }
+    const d = exitCall('appExits');
+    const rows = [...((d && d.own) || []).map(o => ({ t: o.t, text: (EXIT_OWN[o.what] || String(o.what)) + (o.ms ? ': ' + (o.ms / 1000).toFixed(1) + ' s' : '') })),
+                  ...((d && d.exits) || []).map(o => ({ t: o.t, text: 'ended: ' + (EXIT_WHY[o.reason] || 'reason ' + o.reason) }))]
+      .filter(r => r.t > 0).sort((a, b) => b.t - a.t).slice(0, 8);
+    note('After a freeze, look here (newest on top): a start from scratch, and why Android ended Space Cube just before it; or a slow return. Nothing new after a freeze means it was neither.');
+    if (!rows.length) note('Nothing recorded yet.');
+    rows.forEach(r => { const row = makeEl('div', 'exitRow'); row.appendChild(makeEl('b', '', exitWhen(r.t))); row.appendChild(makeEl('span', '', r.text)); card.appendChild(row); });
+    return card;
+  }
   // =========================================================
   //  DRIVING THE SHIP: hold the pedal (above the left pod) to fly forward; the fire button (above the right pod) shoots twin
   //  lasers like the chase squadrons' (fireBolt), and shows a reticle in the middle until 10 s after the last shot.
@@ -6232,7 +6161,7 @@ window.CAT = (() => {
     cfgList.appendChild(exitCard());
     const tag = document.createElement('p'); tag.className = 'setHelp'; tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-18 · 96';
+    tag.textContent = 'SCREEN 2026-12-19 · 97';
     try { if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion(); } catch (e) {}
     if (NATIVE) tag.textContent += location.hostname.endsWith('github.io') ? ' · LIVE' : ' · BUILT-IN';
     try { const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : ''; if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)'; } catch (e) {}

@@ -3,12 +3,12 @@
 
     python3 space-cube-launcher/tools/build.py
 
-  src/page.html      the page: markup and styles, with a marker where each part below goes
+  src/page.html      the page's markup, with a marker where each part below goes
+  src/styles.css     every style of the page (one style block, in sections)
   src/catalogue.js   the catalogue: every place, the saved state, the rules, the time model, the pictures
   src/game/NN-*.js   the home screen itself (the sky, the planet you're at, flights, warps, your apps), one file per
                      section, joined in number order inside one function
   src/map.js         the star map
-  src/saturn.css     the Saturn skin (loads after the page styles; its hull art is app/src/main/assets/shell.jpg)
   tools/catalog.json the data, made here from nasa-snapshot.json + catalog-hand.json (build_catalog.py)
 
 Writes app/src/main/assets/index.html: the page bundled in the app and served on GitHub Pages
@@ -43,8 +43,8 @@ def assemble():
     runpy.run_path(str(T / 'build_catalog.py'), run_name='__main__')          # tools/catalog.json
     data = (T / 'catalog.json').read_text(); assert '</' not in data
     page = (SRC / 'page.html').read_text()
-    parts = {'catalog.json': data}
-    parts['saturn.css'] = (SRC / 'saturn.css').read_text(); assert '</' not in parts['saturn.css']
+    parts = {'catalog.json': data, 'styles.css': (SRC / 'styles.css').read_text()}
+    assert '</' not in parts['styles.css']
     parts['catalogue.js'] = (SRC / 'catalogue.js').read_text()
     parts['game.js'] = game_script()
     parts['map.js'] = (SRC / 'map.js').read_text()
