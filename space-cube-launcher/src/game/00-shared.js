@@ -10,25 +10,42 @@
   //                          null when the answer is empty or there is none
   //    send(name, ...args)   ask the app to do something: what it returns (true / false, a number) or undefined; never throws
   function appBridge(probe, standIn) {
-    const src = () => (window.Launcher && window.Launcher[probe]) ? window.Launcher : (window[standIn] || null);
+    const src = () => (window.Launcher && window.Launcher[probe] ? window.Launcher : window[standIn] || null);
     const send = (name, ...args) => {
-      const s = src(); if (!s || !s[name]) return undefined;
-      try { return s[name](...args); } catch (e) { return undefined; }
+      const s = src();
+      if (!s || !s[name]) return undefined;
+      try {
+        return s[name](...args);
+      } catch (e) {
+        return undefined;
+      }
     };
     const call = (name, ...args) => {
       const r = send(name, ...args);
       if (typeof r !== 'string') return r === undefined ? null : r;
       if (!r) return null;
       if (!/^[\[{]/.test(r)) return r;
-      try { return JSON.parse(r); } catch (e) { return null; }
+      try {
+        return JSON.parse(r);
+      } catch (e) {
+        return null;
+      }
     };
     return { src, call, send };
   }
   // ---- times and dates as text ----
-  const two = n => String(n).padStart(2, '0');                                                     // 7 -> "07"
-  const hm = t => { const d = new Date(t); return two(d.getHours()) + ':' + two(d.getMinutes()); };   // a time (ms or a Date) -> "07:05"
-  const ymd = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate());        // a Date -> "2026-12-18"
+  const two = n => String(n).padStart(2, '0'); // 7 -> "07"
+  const hm = t => {
+    const d = new Date(t);
+    return two(d.getHours()) + ':' + two(d.getMinutes());
+  }; // a time (ms or a Date) -> "07:05"
+  const ymd = d => d.getFullYear() + '-' + two(d.getMonth() + 1) + '-' + two(d.getDate()); // a Date -> "2026-12-18"
   // ---- building the page's windows and cards ----
   //  Text that comes from outside (event titles, message text, song names) only ever goes in as textContent, never as markup.
-  const makeEl = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const safeColor = c => /^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8';         // a colour from outside: only a plain #rrggbb, else the hologram green
+  const makeEl = (tag, cls, text) => {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  };
+  const safeColor = c => (/^#[0-9a-f]{6}$/i.test(c || '') ? c : '#9fe8c8'); // a colour from outside: only a plain #rrggbb, else the hologram green

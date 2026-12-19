@@ -6,29 +6,44 @@
   // =========================================================
   // The dots fill a full SPHERE around your viewpoint (not just a box in front),
   // so there are dots in every direction you can turn to.
-  const FIELD_N = 3000, R = 70, R2 = R * R;
+  const FIELD_N = 3000,
+    R = 70,
+    R2 = R * R;
   const fPos = new Float32Array(FIELD_N * 3);
-  const fSize = new Float32Array(FIELD_N), fPhase = new Float32Array(FIELD_N), fTint = new Float32Array(FIELD_N);
-  const fSpeed = new Float32Array(FIELD_N), fSway = new Float32Array(FIELD_N);
+  const fSize = new Float32Array(FIELD_N),
+    fPhase = new Float32Array(FIELD_N),
+    fTint = new Float32Array(FIELD_N);
+  const fSpeed = new Float32Array(FIELD_N),
+    fSway = new Float32Array(FIELD_N);
   const rnd = (a, b) => a + Math.random() * (b - a);
   for (let i = 0; i < FIELD_N; i++) {
     // uniform random point inside the sphere
     let x, y, z;
-    do { x = rnd(-R, R); y = rnd(-R, R); z = rnd(-R, R); } while (x*x + y*y + z*z > R2);
-    fPos[i*3] = x; fPos[i*3+1] = y; fPos[i*3+2] = z;
-    fSize[i] = Math.random() < 0.08 ? rnd(2.2, 3.4) : rnd(0.7, 1.7);   // a few bigger, brighter specks
-    fPhase[i] = rnd(0, 6.283); fTint[i] = Math.random();
-    fSpeed[i] = rnd(0.6, 2.2); fSway[i] = rnd(0.05, 0.25);
+    do {
+      x = rnd(-R, R);
+      y = rnd(-R, R);
+      z = rnd(-R, R);
+    } while (x * x + y * y + z * z > R2);
+    fPos[i * 3] = x;
+    fPos[i * 3 + 1] = y;
+    fPos[i * 3 + 2] = z;
+    fSize[i] = Math.random() < 0.08 ? rnd(2.2, 3.4) : rnd(0.7, 1.7); // a few bigger, brighter specks
+    fPhase[i] = rnd(0, 6.283);
+    fTint[i] = Math.random();
+    fSpeed[i] = rnd(0.6, 2.2);
+    fSway[i] = rnd(0.05, 0.25);
   }
   const fGeo = new THREE.BufferGeometry();
   fGeo.setAttribute('position', new THREE.BufferAttribute(fPos, 3));
-  fGeo.setAttribute('aSize',  new THREE.BufferAttribute(fSize, 1));
+  fGeo.setAttribute('aSize', new THREE.BufferAttribute(fSize, 1));
   fGeo.setAttribute('aPhase', new THREE.BufferAttribute(fPhase, 1));
-  fGeo.setAttribute('aTint',  new THREE.BufferAttribute(fTint, 1));
-  const fBorn = new Float32Array(FIELD_N).fill(-100);           // time each dot appeared (start: long ago = fully visible)
-  fGeo.setAttribute('aBorn',  new THREE.BufferAttribute(fBorn, 1));
+  fGeo.setAttribute('aTint', new THREE.BufferAttribute(fTint, 1));
+  const fBorn = new Float32Array(FIELD_N).fill(-100); // time each dot appeared (start: long ago = fully visible)
+  fGeo.setAttribute('aBorn', new THREE.BufferAttribute(fBorn, 1));
   const fMat = new THREE.ShaderMaterial({
-    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
     uniforms: { uTime: { value: 0 }, uPx: { value: renderer.getPixelRatio() }, uSize: { value: 1 } },
     vertexShader: `
       attribute float aSize; attribute float aPhase; attribute float aTint; attribute float aBorn;
@@ -65,4 +80,3 @@
   const field = new THREE.Points(fGeo, fMat);
   field.frustumCulled = false;
   spaceRig.add(field);
-
