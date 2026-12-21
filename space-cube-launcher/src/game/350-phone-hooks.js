@@ -7,13 +7,11 @@
     if (window.SpaceMap && window.SpaceMap.isOpen) window.SpaceMap.close();
     if (typeof cfgEl !== 'undefined' && cfgEl.classList.contains('show')) closeCfg();
     picker.classList.remove('show');
-    if (settingsEl.classList.contains('show')) closeSettings();
     showKbd(false);
     if (searchInput.value) {
       searchInput.value = '';
       runSearch();
     }
-    leaveGroup();
     selected = null;
   }
   // Back: close the top-most thing that's open, one step at a time
@@ -42,10 +40,6 @@
       picker.classList.remove('show');
       return true;
     }
-    if (settingsEl.classList.contains('show')) {
-      closeSettings();
-      return true;
-    }
     if (kbdOpen) {
       showKbd(false);
       return true;
@@ -55,25 +49,16 @@
       runSearch();
       return true;
     }
-    if (openGroupIdx >= 0) {
-      leaveGroup();
-      return true;
-    }
-    if (homeView === 'groups') {
-      setHomeView('recent');
-      return true;
-    }
     if (selected) {
       selected = null;
       return true;
     }
     return false;
   };
-  // Home pressed while already home: back to the groups
+  // Home pressed while already home: everything closes, the recent apps show
   window.goHome = () => {
     closeEverything();
     appsVisible = true;
-    setHomeView('recent');
   };
   // Another app is in front: stop drawing (saves battery). Back home: start again.
   window.setInsets = (top, bottom) => {
@@ -155,7 +140,6 @@
     GROUPS = d.groups;
     UNSORTED = d.unsorted;
     FAVS = d.favs;
-    if (openGroupIdx >= 0) leaveGroup();
     rebuildCubes();
     renderEggs();
     resultCache.forEach(disposeItem);

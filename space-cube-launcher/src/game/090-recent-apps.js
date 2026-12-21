@@ -1,9 +1,8 @@
   // =========================================================
   //  RECENT APPS: the home screen shows a cube for each app you're using (max 6).
   //  A cube appears when an app is used and stays until you flick it away (upward).
-  //  The groups live on a second screen (button at the top right).
+  //  (The apps' groups are still saved, GROUPS: they list every app for search and the wells; no screen shows them.)
   // =========================================================
-  let homeView = 'recent'; // 'recent' | 'groups'
   // Slots are made only by launching: the list starts empty, a launch adds a cube in the next slot,
   // re-opening an app keeps its slot, and when all 6 are taken the least recently used one gives up its slot.
   const RECENT_MAX = 6,
@@ -43,7 +42,7 @@
   const findAppByKey = key => allApps().find(a => keyOf(a) === key);
   function recentItemFor(app) {
     const k = keyOf(app);
-    if (!recentCache.has(k)) recentCache.set(k, makeItem('app', app, appTexture(app), 0.95, 0.45));
+    if (!recentCache.has(k)) recentCache.set(k, makeItem(app, appTexture(app), 0.95, 0.45));
     return recentCache.get(k);
   }
   function recentsShowing() {
@@ -51,8 +50,20 @@
     try {
       s = searchActive;
     } catch (e) {}
-    return homeView === 'recent' && !s;
+    return !s;
   } // (search may not exist yet at startup)
+  // the cubes the home screen shows now: search results while searching, else the recent apps
+  function currentItems() {
+    return searchActive ? resultItems : recentItems;
+  }
+  // Rebuild the recent apps' cubes (at the start, and when the phone's app list changed)
+  function rebuildCubes() {
+    layout();
+    recentCache.forEach(disposeItem);
+    recentCache.clear();
+    recentItems = [];
+    refreshRecents();
+  }
   // Rebuild the recent grid from RECENTS; cubes glide to their new spots, new ones pop in, closed ones leave
   function refreshRecents() {
     const apps = RECENTS.map(r => findAppByKey(r.key))
@@ -124,21 +135,6 @@
     if (changed) refreshRecents();
   }
 
-  // Switch between the recent-apps screen and the groups screen
-  function setHomeView(v) {
-    if (v === homeView && !(v === 'groups' && openGroupIdx >= 0)) return;
-    if (openGroupIdx >= 0) leaveGroup();
-    homeView = v;
-    selected = null;
-    groupItems.forEach(it => (it.visTarget = v === 'groups' ? 1 : 0));
-    recentItems.forEach(it => (it.visTarget = v === 'recent' ? 1 : 0));
-    const viewBtn = document.getElementById('hideBtn');
-    viewBtn.textContent = v === 'groups' ? '◈' : '▦';
-    viewBtn.setAttribute('aria-label', v === 'groups' ? 'Show open apps' : 'Show groups');
-    groupTitle.textContent = v === 'groups' ? 'GROUPS' : '';
-    groupTitle.classList.toggle('show', v === 'groups');
-    updateEmptyHint();
-  }
   function updateEmptyHint() {
     const el = document.getElementById('recentEmpty');
     if (!el) return;
@@ -162,3 +158,26 @@
   const rimB = new THREE.PointLight(0x7fd4ff, 1.0, 30);
   rimB.position.set(4, -1, 4);
   scene.add(rimB);
+  // ---- test hooks: what the home screen shows (names), and where a cube is on screen ----
+  window.__homeDebug = () => ({
+    items: currentItems()
+      .filter(c => c.visTarget > 0)
+      .map(c => c.data.name), // the cubes on screen now
+    recents: RECENTS.map(r => r.key),
+    groups: GROUPS.map(g => g.name),
+    groupApps: GROUPS.map(g => g.apps.map(keyOf)), // each group's apps (keys)
+    unsorted: UNSORTED.map(keyOf),
+    favs: FAVS.slice(),
+    selected: selected ? selected.data.name : null,
+    opening: opening ? opening.data.name : null,
+    search: searchActive,
+    kbd: kbdOpen,
+    appScreen: document.getElementById('appScreen').classList.contains('show')
+  });
+  const cubeScrTmp = new THREE.Vector3();
+  window.__cubeScr = name => {
+    const c = currentItems().find(it => it.data.name === name && it.holder.visible);
+    if (!c) return null;
+    c.holder.getWorldPosition(cubeScrTmp).project(camera);
+    return [((cubeScrTmp.x + 1) / 2) * innerWidth, ((1 - cubeScrTmp.y) / 2) * innerHeight];
+  };

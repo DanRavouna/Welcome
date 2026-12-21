@@ -235,7 +235,7 @@
     if (drive.listening && !driving()) gyroListen(false);
     if (drive.listening) gyroNoteEl.hidden = drive.gyroSeen || now - drive.since < 2000;
     reticleEl.classList.toggle('on', now < drive.shotUntil);
-    const hide = openGroupIdx >= 0 || kbdOpen || !!searchInput.value || homeView === 'groups'; // only on the plain home view: never over app cubes
+    const hide = kbdOpen || !!searchInput.value; // only on the plain home view: never over search results
     if (hide !== document.body.classList.contains('driveHide')) {
       document.body.classList.toggle('driveHide', hide);
       if (hide) {

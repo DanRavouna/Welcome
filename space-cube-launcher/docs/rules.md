@@ -12,6 +12,9 @@ These came out of long back-and-forth. Do not reopen them without asking him. Qu
 - Tests by area: before pushing, run only the group of what changed, never every test for a one-area change. `all` only for the build or the test helper; a line added to shared code (the frame loop) runs only the groups it is for ("Why did you run the full tests?", 2026-12-10). ("Why are you running warp animations when we are working on the calendar", 2026-12-10.)
 - Fix things for the whole game, never for one case. ("Are you hard fixing only the solar system or is this applying to the whole game ?")
 
+## The home screen
+- No groups screen and no sorting screen (2026-12-21, "Remove it": their buttons had been hidden since November). The apps are still kept in groups by category behind the scenes, for search and the wells.
+
 ## The game
 - **Where you are** = a place (a star system or a landmark) + in a star system, the planet you are at, or the star itself. Home is Saturn in our system. Nothing else is special about it.
 - **A jump to a star lands at the star**, for every star, ours included (2026-11-24: "when jumping to sol it should go to the sun not saturn", then "Y" to every star). From the star you jump on to its planets. The star is a body of its system like a planet: tagged, locked on and jumped to the same way.

@@ -22,7 +22,6 @@
       document.body.classList.contains('arriving') ||
       arrivalT < 1 ||
       cfgEl.classList.contains('show') ||
-      settingsEl.classList.contains('show') ||
       opening
     );
   }

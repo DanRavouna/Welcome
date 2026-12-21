@@ -183,26 +183,6 @@
     return new THREE.CanvasTexture(c);
   }
   // Group cube face: clear tinted glass, bright border, nothing else
-  function groupTexture(tint) {
-    const S = 512,
-      c = document.createElement('canvas');
-    c.width = c.height = S;
-    const x = c.getContext('2d');
-    x.fillStyle = tintRGBA(GLASS, 0.144);
-    x.fillRect(0, 0, S, S); // clock-cyan glass (10% lighter than before)
-    const g = x.createLinearGradient(0, 0, S, S);
-    g.addColorStop(0, 'rgba(255,255,255,0.18)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, S, S); // subtle glass sheen
-    x.strokeStyle = GLASS;
-    x.globalAlpha = 0.75;
-    x.lineWidth = 12;
-    x.strokeRect(6, 6, S - 12, S - 12);
-    const t = new THREE.CanvasTexture(c);
-    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    return t;
-  }
 
   // Cube names use the same HUD look as the planet tags: Orbitron, uppercase,
   // wide letter spacing, mint green with a soft glow.

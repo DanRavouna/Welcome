@@ -6,7 +6,7 @@
     ndc = new THREE.Vector2();
   function pick(px, py) {
     if (!appsVisible) return null;
-    const items = currentItems().filter(it => it.vis > 0.6 && (it.scrollFade === undefined || it.scrollFade > 0.5));
+    const items = currentItems().filter(it => it.vis > 0.6);
     ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(
@@ -57,7 +57,7 @@
     }
     // hold an APP cube still for a moment to pick it up and drag it (e.g. into an egg)
     clearTimeout(liftTimer);
-    if (hit && hit.kind === 'app')
+    if (hit)
       liftTimer = setTimeout(() => {
         if (active === hit && Math.hypot(lastX - downX, lastY - downY) < TAP_MOVE) startDrag(hit, lastX, lastY);
       }, LIFT_MS);
@@ -72,15 +72,8 @@
     const dx = e.clientX - lastX,
       dy = e.clientY - lastY;
     if (active === 'sky') {
-      const list = openGroupIdx >= 0 && !searchActive ? appItemsFor(openGroupIdx) : null;
-      if (list && list.scrollMax > 0) {
-        // big group: up/down scrolls the apps, sideways turns space
-        groupScroll = Math.max(-0.4, Math.min(list.scrollMax + 0.4, groupScroll - dy * worldPerPx()));
-        spaceRig.rotation.y += dx * CFG.skyDragSensitivity;
-      } else {
-        spaceRig.rotation.y += dx * CFG.skyDragSensitivity;
-        spaceRig.rotation.x += dy * CFG.skyDragSensitivity;
-      }
+      spaceRig.rotation.y += dx * CFG.skyDragSensitivity;
+      spaceRig.rotation.x += dy * CFG.skyDragSensitivity;
     } else spin(active.mesh, dx * CFG.cubeSpinSensitivity, dy * CFG.cubeSpinSensitivity);
     lastX = e.clientX;
     lastY = e.clientY;
@@ -89,9 +82,6 @@
     while (samples.length > 2 && now - samples[0].t > WINDOW_MS) samples.shift();
   });
 
-  function worldPerPx() {
-    return (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z) / innerHeight;
-  }
   function endPointer(e) {
     clearTimeout(liftTimer);
     if (dragging) {
@@ -107,10 +97,8 @@
     if (active !== 'sky' && isTap) {
       // 1st tap selects; tapping the selected cube again opens it
       const c = active;
-      if (selected === c) {
-        if (c.kind === 'group') enterGroup(groupItems.indexOf(c));
-        else openApp(c);
-      } else selected = c;
+      if (selected === c) openApp(c);
+      else selected = c;
       active = null;
       return;
     }
@@ -136,14 +124,8 @@
       vy = (last.y - first.y) / dt;
     }
     if (active === 'sky') {
-      const list = openGroupIdx >= 0 && !searchActive ? appItemsFor(openGroupIdx) : null;
-      if (list && list.scrollMax > 0) {
-        groupScrollVel = -vy * worldPerPx();
-        skyVelY = vx * CFG.skyDragSensitivity;
-      } else {
-        skyVelY = vx * CFG.skyDragSensitivity;
-        skyVelX = vy * CFG.skyDragSensitivity;
-      }
+      skyVelY = vx * CFG.skyDragSensitivity;
+      skyVelX = vy * CFG.skyDragSensitivity;
     } else if (recentItems.includes(active) && vy < -900 && Math.abs(vy) > Math.abs(vx) * 1.4) {
       dismissRecent(active); // flicked up: close it, like swiping away in Recents
     } else {
@@ -244,8 +226,6 @@
 
   let appsVisible = true,
     appFade = 1;
-  const viewBtn = document.getElementById('hideBtn');
-  viewBtn.addEventListener('click', () => setHomeView(homeView === 'recent' ? 'groups' : 'recent'));
   document.getElementById('usageAsk').addEventListener('click', () => {
     try {
       window.Launcher.openUsageAccess();
