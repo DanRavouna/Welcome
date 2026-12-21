@@ -283,11 +283,7 @@
       if (sys.ecliptic)
         pl = { u: S.clone().negate(), v: T.clone().negate(), n: N.clone(), tilt: side.clone() }; // angle counted the way the planets move, from the Sun -> home planet line
       else {
-        let hsh = 2166136261;
-        for (let i = 0; i < sys.id.length; i++) {
-          hsh ^= sys.id.charCodeAt(i);
-          hsh = Math.imul(hsh, 16777619);
-        }
+        const hsh = hash32(sys.id);
         const f = k => (Math.imul(hsh ^ k, 2654435761) >>> 0) / 4294967296 - 0.5,
           n = new THREE.Vector3(f(1), f(2), f(3)).normalize();
         const u = new THREE.Vector3(1, 0, 0).cross(n);

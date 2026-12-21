@@ -2,7 +2,8 @@
 sends it away), the two wells' picker, and Back. Run twice: with the browser's
 placeholder apps, and on the phone's path against a stand-in for the Android app (tests/phonesource.js): the phone's own app
 list sorted by category on the first start, launching (a work-profile app through its own profile), an app installed or
-removed, the recent apps from Android's usage history."""
+removed, the recent apps from Android's usage history; the screen going off and the unlock (the fly-in waits, then plays),
+Home pressed while home, the system bars' sizes."""
 import pathlib
 from sc import Game, check, done
 PHONE = (pathlib.Path(__file__).parent / 'phonesource.js').read_text()
@@ -100,4 +101,22 @@ with Game(init=PHONE) as g:
     g.js("window.__phone.usage = true; window.__phone.recent = [{ pkg: 'com.example.maps', t: Date.now() + 1000 }]; window.setPaused(true); window.setPaused(false)")
     g.wait(800)
     check('an app opened outside Space Cube shows up as a recent app (usage history)', KEY('com.example.maps') in H(g)['recents'], H(g)['recents'])
+    # the screen goes off, then the phone is unlocked (the app tells the page): the fly-in waits at its first frame, then plays
+    g.js('window.onScreenOff()'); h = H(g)
+    check('screen off: the fly-in waits at its first frame, and the app gets a picture of it',
+          h['arrival'] == 0 and h['held'] and g.js("document.body.classList.contains('arriving')") and g.js('window.__phone.covers') >= 1, h)
+    g.wait(700)
+    check('...it stays there while the screen is off', H(g)['arrival'] == 0 and H(g)['held'])
+    g.js('window.onUnlock()'); g.wait(300); a1 = H(g)['arrival']
+    g.pg.wait_for_function('window.__homeDebug().arrival === 1', timeout=8000); g.wait(200); h = H(g)
+    check('unlocked: the fly-in plays from where it waited to its end', 0 < a1 < 1 and h['arrival'] == 1 and not h['held']
+          and not g.js("document.body.classList.contains('arriving')"), (a1, h['arrival']))
+    # Home pressed while already home: everything closes
+    search(g, 'map'); before = H(g)
+    g.js('window.goHome()'); g.wait(600); h = H(g)
+    check('Home closes everything (the search, the keyboard, a selection)', before['search'] and before['kbd']
+          and not h['search'] and not h['kbd'] and h['selected'] is None, (before['search'], before['kbd'], h['search'], h['kbd']))
+    # the system bars' sizes (the app sends them): the page lays itself out around them
+    g.js('window.setInsets(30, 24)')
+    check("the system bars' sizes reach the page", g.js("['--inset-top', '--inset-bottom'].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim())") == ['30px', '24px'])
 done()

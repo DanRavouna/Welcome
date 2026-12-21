@@ -209,13 +209,7 @@
       )
     );
     document.getElementById('remOpen').dataset.t = d.getTime();
-    [0, 320, 640].forEach(t =>
-      setTimeout(() => {
-        try {
-          window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(180);
-        } catch (x) {}
-      }, t)
-    );
+    [0, 320, 640].forEach(t => setTimeout(() => buzz(180), t));
     openHolo('reminder');
     return true;
   };

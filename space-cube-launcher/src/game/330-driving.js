@@ -96,9 +96,7 @@
     drive.shots++;
     drive.shotUntil = performance.now() + DRIVE_HOLD_MS;
     reticleEl.classList.add('on');
-    try {
-      window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(12);
-    } catch (e) {}
+    buzz(12);
   }
   const hold = (el, down, up) => {
     el.addEventListener('pointerdown', e => {

@@ -5,23 +5,14 @@
   let warpDeep = 0, // a far jump's hold in hyperspace (0..1): more streaks, longer (180-flights draws them)
     warpVeil = 0; // the dark veil over the far layers during a jump (0..1)
 
-  // the route to a far destination: glowing dots from your nose straight out toward it (same look as the flight routes)
+  // the route to a far destination: glowing dots from your nose straight out toward it (routeDot: a flight route's look)
   const DEEP_ROUTE_N = 60;
   const deepRoute = new THREE.Group();
   deepRoute.visible = false;
   sysRig.add(deepRoute);
   const deepRouteDots = [];
   for (let i = 0; i < DEEP_ROUTE_N; i++) {
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: routeTex,
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        sizeAttenuation: false,
-        opacity: 0
-      })
-    );
+    const sp = routeDot();
     const u = (i + 1) / (DEEP_ROUTE_N + 1);
     sp.userData.u = u;
     sp.scale.setScalar(0.022 * (1 - 0.55 * u));
@@ -185,13 +176,7 @@
       v
     );
     camMove.pitch = 0.035 * ch;
-    if (since >= 0 && !j.shook) {
-      j.shook = true;
-      camMove.shake = 1;
-      try {
-        window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(35);
-      } catch (e) {}
-    }
+    if (since >= 0 && !j.shook) warpPunch(j);
     const fl =
       j.t < tf
         ? Math.pow(Math.max(0, 1 - (tf - j.t) / 0.35), 1.5)
@@ -201,83 +186,87 @@
     warpVeil = fl;
     warpDeep =
       H && j.t >= tf - 0.35 && j.t < ta + 0.6 ? Math.min(1, (j.t - tf + 0.35) / 0.6, (ta + 0.6 - j.t) / 0.6) : 0;
-    if (!j.swapped && j.t >= tf + H / 2) {
-      j.swapped = true;
-      const q = planetOf(j.o, j.planet);
-      if (q) {
-        // you come out of the warp at the planet's parking spot, facing it (at a star: straight on, the way you came)
-        const fr = bodyFrame(j.o, q);
-        j.dir = parkDir(j.dir.clone().negate(), fr.starDir, fr.axis, true).negate();
-        faceQuat(j.dir, qFace);
-        spaceRig.quaternion.copy(qFace);
-      }
-      arriveAt(j.o, j.dir, j.planet);
+    if (!j.swapped && j.t >= tf + H / 2) jumpSwap(j);
+    if (j.swapped) jumpRushIn(j, ta, H, T3);
+    if (j.t >= T3) jumpEnd(j);
+  }
+  // halfway through hyperspace, under the dark veil: you are there now (at a planet: at its parking spot, facing it)
+  function jumpSwap(j) {
+    j.swapped = true;
+    const q = planetOf(j.o, j.planet);
+    if (q) {
+      // you come out of the warp at the planet's parking spot, facing it (at a star: straight on, the way you came)
+      const fr = bodyFrame(j.o, q);
+      j.dir = parkDir(j.dir.clone().negate(), fr.starDir, fr.axis, true).negate();
+      faceQuat(j.dir, qFace);
+      spaceRig.quaternion.copy(qFace);
     }
-    if (j.swapped) {
-      // the destination rushes in from far away, then slows to a stop
-      const ga = ta + (H ? 0.45 : 0.25); // start growing once the veil has mostly cleared
-      const u = THREE.MathUtils.clamp((j.t - ga) / (T3 - ga), 0, 1),
-        e = 1 - Math.pow(1 - u, 3);
-      // it starts exactly as big on screen as it looked before you left, and only grows from there
-      const ext = dest.ext || 10,
-        off = dest.off || 0,
-        G = dest.group,
-        DEST_D = dest.D;
-      const a1 = (2 * ext) / (DEST_D + off),
-        a0 = Math.min(j.a0 || a1, a1);
-      const a = Math.exp(Math.log(a0) + (Math.log(a1) - Math.log(a0)) * e); // apparent size: smooth, steady growth
-      G.position.copy(j.dir).multiplyScalar(DEST_D);
-      G.scale.setScalar(Math.min(1, (a * DEST_D) / Math.max(1e-6, 2 * ext - a * off)));
-      if (!dest.pts) {
-        dest.pts = [];
-        G.traverse(o => {
-          if (o.isPoints) dest.pts.push({ m: o.material, s: o.material.size });
-        });
-      }
-      dest.pts.forEach(p => (p.m.size = p.s * G.scale.x)); // star dots shrink with the rest while it's far
-      if (!j.o.planets && j.o.sprite) {
-        // a landmark: its sky picture first, blending into the 3D view
-        if (!j.picSet) {
-          j.picSet = true;
-          deepPicture.material.map = j.o.sprite.material.map;
-          deepPicture.material.needsUpdate = true;
-        }
-        deepPicture.visible = true;
-        deepPicture.position.copy(G.position).addScaledVector(j.dir, off * G.scale.x);
-        deepPicture.scale.setScalar((a * (DEST_D + off * G.scale.x)) / 0.6);
-        deepPicture.material.opacity = 0.9 * (1 - THREE.MathUtils.smoothstep(e, 0.15, 0.7));
-        setDestFade(THREE.MathUtils.smoothstep(e, 0.05, 0.55));
-      }
-      if (j.o.planets) {
-        // a star or planet: its dot carries on, then hands over to the planet
-        if (!j.beaconSet) {
-          j.beaconSet = true;
-          deepBeacon.material.color.setHex(starColor(j.o.teff).getHex());
-        }
-        deepBeacon.visible = true;
-        deepBeacon.position.copy(G.position);
-        deepBeacon.scale.setScalar((Math.max(j.a0, a) * DEST_D) / 0.45);
-        deepBeacon.material.opacity = 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.85);
-      }
-    }
-    if (j.t >= T3) {
-      deepJump = null;
-      restMotion();
-      warpVeil = warpDeep = 0;
-      dest.group.scale.setScalar(1);
-      deepBeacon.visible = false;
-      deepPicture.visible = false;
-      setDestFade(1);
-      if (dest && dest.pts) dest.pts.forEach(p => (p.m.size = p.s));
-      saveDeep();
-      showFacts({
-        deep: true,
-        center: true,
-        name: deep.planet ? deep.planet.toUpperCase() : j.o.name,
-        facts: deepFacts(j.o, deep.planet)
+    arriveAt(j.o, j.dir, j.planet);
+  }
+  // after the swap: the destination rushes in from far away, then slows to a stop (ta: out of hyperspace, H: the hold,
+  // T3: the end)
+  function jumpRushIn(j, ta, H, T3) {
+    const ga = ta + (H ? 0.45 : 0.25); // start growing once the veil has mostly cleared
+    const u = THREE.MathUtils.clamp((j.t - ga) / (T3 - ga), 0, 1),
+      e = 1 - Math.pow(1 - u, 3);
+    // it starts exactly as big on screen as it looked before you left, and only grows from there
+    const ext = dest.ext || 10,
+      off = dest.off || 0,
+      G = dest.group,
+      DEST_D = dest.D;
+    const a1 = (2 * ext) / (DEST_D + off),
+      a0 = Math.min(j.a0 || a1, a1);
+    const a = Math.exp(Math.log(a0) + (Math.log(a1) - Math.log(a0)) * e); // apparent size: smooth, steady growth
+    G.position.copy(j.dir).multiplyScalar(DEST_D);
+    G.scale.setScalar(Math.min(1, (a * DEST_D) / Math.max(1e-6, 2 * ext - a * off)));
+    if (!dest.pts) {
+      dest.pts = [];
+      G.traverse(o => {
+        if (o.isPoints) dest.pts.push({ m: o.material, s: o.material.size });
       });
-      try {
-        window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(20);
-      } catch (e) {}
     }
+    dest.pts.forEach(p => (p.m.size = p.s * G.scale.x)); // star dots shrink with the rest while it's far
+    if (!j.o.planets && j.o.sprite) {
+      // a landmark: its sky picture first, blending into the 3D view
+      if (!j.picSet) {
+        j.picSet = true;
+        deepPicture.material.map = j.o.sprite.material.map;
+        deepPicture.material.needsUpdate = true;
+      }
+      deepPicture.visible = true;
+      deepPicture.position.copy(G.position).addScaledVector(j.dir, off * G.scale.x);
+      deepPicture.scale.setScalar((a * (DEST_D + off * G.scale.x)) / 0.6);
+      deepPicture.material.opacity = 0.9 * (1 - THREE.MathUtils.smoothstep(e, 0.15, 0.7));
+      setDestFade(THREE.MathUtils.smoothstep(e, 0.05, 0.55));
+    }
+    if (j.o.planets) {
+      // a star or planet: its dot carries on, then hands over to the planet
+      if (!j.beaconSet) {
+        j.beaconSet = true;
+        deepBeacon.material.color.setHex(starColor(j.o.teff).getHex());
+      }
+      deepBeacon.visible = true;
+      deepBeacon.position.copy(G.position);
+      deepBeacon.scale.setScalar((Math.max(j.a0, a) * DEST_D) / 0.45);
+      deepBeacon.material.opacity = 1 - THREE.MathUtils.smoothstep(e, 0.35, 0.85);
+    }
+  }
+  // the jump is over: everything back at rest, where you are saved, the facts card shows, the phone buzzes
+  function jumpEnd(j) {
+    deepJump = null;
+    restMotion();
+    warpVeil = warpDeep = 0;
+    dest.group.scale.setScalar(1);
+    deepBeacon.visible = false;
+    deepPicture.visible = false;
+    setDestFade(1);
+    if (dest && dest.pts) dest.pts.forEach(p => (p.m.size = p.s));
+    saveDeep();
+    showFacts({
+      deep: true,
+      center: true,
+      name: deep.planet ? deep.planet.toUpperCase() : j.o.name,
+      facts: deepFacts(j.o, deep.planet)
+    });
+    buzz(20);
   }

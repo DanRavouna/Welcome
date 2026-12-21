@@ -27,15 +27,7 @@
     const s = Math.max(0, Math.floor(ms / 1000));
     return Math.floor(s / 60) + ':' + two(s % 60);
   };
-  const mHue = id => {
-    let h = 2166136261;
-    const k = String(id);
-    for (let i = 0; i < k.length; i++) {
-      h ^= k.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0) % 360;
-  };
+  const mHue = id => hash32(String(id)) % 360; // an album's own colour (when it has no cover)
   const mSafeArt = u => (typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '');
   function mCover(el, id) {
     // the album's own cover, or a colour of its own

@@ -90,21 +90,13 @@
     const addShip = (g, role, off) => {
       g.scale.setScalar(0.9);
       shipLayer.add(g);
-      const sh = {
-        g,
-        dir: dir.clone(),
-        speed,
-        life: Infinity,
-        age: 0,
-        bank: 0,
-        base: g.quaternion.clone(),
-        wob: Math.random() * 6,
+      const sh = Object.assign(shipRecord(g, dir.clone(), speed, Infinity, 0, Math.random() * 6), {
         squad: sq,
         role,
         off,
         prev: null,
         fireIn: 1 + Math.random()
-      };
+      });
       ships.push(sh);
       return sh;
     };

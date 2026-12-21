@@ -1,6 +1,6 @@
   // ---- exoplanet markers: one glowing point per star ----
   //  Used by other files: ACTIVE, SPRITED, MARK_R, PIC_FILL, CONE, sysMat, canvasTex, SUN_R_KM, LOCAL_PX, localLook,
-  //    sizeMarkers, GP, GC, GY, cloudTex, waves, refreshMarkers
+  //    sizeMarkers, GP, GC, GY, cloudSprite, rgbColor, waves, refreshMarkers
   let ACTIVE = [], // the places in warp range (and every always-reachable one): set by refreshMarkers
     SPRITED = []; // ...of those, the ones drawn as pictures
   const SHELL = 950; // the sky shells (scene units): star dots at 950, pictures and planet dots just outside
@@ -65,13 +65,6 @@
     }
     return new THREE.CanvasTexture(c);
   }
-  const blob = (x, cx, cy, r, rgb, a) => {
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `rgba(${rgb},${a})`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
-    x.fillStyle = g;
-    x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-  };
   const landmarkTex = o => new THREE.CanvasTexture(SKY.picture(o)); // the catalogue's picture of a place (the map shows the same one)
   // Real sizes come from the catalogue (diamLy). Black holes are far too small to see, so they show at the minimum dot size.
   const MIN_PX = 9; // nothing is drawn smaller than this (a small dot)
@@ -193,7 +186,7 @@
       (x, s) => {
         const R = rng(99 + n);
         for (let i = 0; i < 14; i++)
-          blob(
+          SKY.glow(
             x,
             s / 2 + (R() - 0.5) * s * 0.5,
             s / 2 + (R() - 0.5) * s * 0.35,
@@ -205,6 +198,20 @@
       true
     )
   );
+  // a soft cloud of gas: one of the three cloud pictures (by i), in a colour, glowing over what is behind it
+  function cloudSprite(i, color, opacity) {
+    return new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: cloudTex[i % 3],
+        color,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+        opacity
+      })
+    );
+  }
+  const rgbColor = rgb => new THREE.Color(...rgb.split(',').map(v => v / 255)); // 'r,g,b' (0 to 255) -> a colour
   const WAVE_HUES = ['150,90,255', '60,200,210', '255,90,170', '90,140,255', '255,150,90', '120,255,200'];
   const waves = [];
   for (let i = 0; i < 46; i++) {
@@ -212,16 +219,7 @@
     const R = rng(500 + i),
       l = (i / 46) * Math.PI * 2 - Math.PI + (R() - 0.5) * 0.1,
       bulge = Math.exp(-Math.pow(l / (30 * DEG), 2));
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: cloudTex[i % 3],
-        color: new THREE.Color(0.85, 0.85 - 0.1 * bulge, 1 - 0.3 * bulge),
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        opacity: 0.07 + 0.12 * bulge
-      })
-    );
+    const sp = cloudSprite(i, new THREE.Color(0.85, 0.85 - 0.1 * bulge, 1 - 0.3 * bulge), 0.07 + 0.12 * bulge);
     galDir(l, (R() - 0.5) * 3 * DEG, sp.position).multiplyScalar(1080);
     const s = 200 + 160 * bulge;
     sp.scale.set(s * 1.4, s * (0.5 + 0.5 * bulge), 1);
@@ -231,17 +229,7 @@
     const R = rng(300 + i),
       l = (R() * 2 - 1) * Math.PI * (i < 8 ? 0.35 : 1),
       b = (R() - 0.5) * 9 * DEG;
-    const hue = WAVE_HUES[i % WAVE_HUES.length].split(',').map(v => v / 255);
-    const sp = new THREE.Sprite(
-      new THREE.SpriteMaterial({
-        map: cloudTex[i % 3],
-        color: new THREE.Color(hue[0], hue[1], hue[2]),
-        transparent: true,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-        opacity: 0
-      })
-    );
+    const sp = cloudSprite(i, rgbColor(WAVE_HUES[i % WAVE_HUES.length]), 0);
     galDir(l, b, sp.position).multiplyScalar(1050);
     const s = 220 + R() * 260;
     sp.scale.set(s * 1.6, s, 1);

@@ -12,6 +12,32 @@ window.CAT = (() => {
   const raw = JSON.parse(document.getElementById('skyData').textContent);
   const KM_AU = 1.496e8,
     EARTH_R_KM = 6371;
+  // ---- small tools, also used by the game and the star map (one copy each, here) ----
+  // a name -> a number, the same on every run (FNV-1a, 32 bits): invented details stay put
+  const hash32 = s => {
+    let h = 2166136261;
+    for (let i = 0; i < s.length; i++) {
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return h >>> 0;
+  };
+  // a seeded random source (mulberry32): rng(seed)() gives the same numbers in the same order every time
+  const rng = seed => () => {
+    seed |= 0;
+    seed = (seed + 0x6d2b79f5) | 0;
+    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  // a soft round glow on a canvas: colour rgb ('r,g,b') at opacity a in the middle, nothing at radius r
+  const glow = (x, cx, cy, r, rgb, a) => {
+    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
+    g.addColorStop(0, `rgba(${rgb},${a})`);
+    g.addColorStop(1, `rgba(${rgb},0)`);
+    x.fillStyle = g;
+    x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  };
   // Star categories: from the catalogued spectral type, else from temperature
   // (HyperPhysics: A and hotter >7,500 K, F 6,000-7,500, G 5,000-6,000, K 3,500-5,000, M <3,500; L, T, Y: brown dwarfs). Giants: luminosity class III, II or I.
   function starCat(spec, teff) {
@@ -149,14 +175,7 @@ window.CAT = (() => {
       y = (cw * sO + sw * cO * cI) * xp + (-sw * sO + cw * cO * cI) * yp;
     return { lon: Math.atan2(y, x), r: Math.hypot(xp, yp) };
   }
-  const startDeg = name => {
-    let h = 2166136261;
-    for (let i = 0; i < name.length; i++) {
-      h ^= name.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0) % 360;
-  };
+  const startDeg = name => hash32(name) % 360;
   const turn = (start, perDays) => (((start + (perDays ? (360 * DAYS) / perDays : 0)) % 360) + 360) % 360;
   const homeEl = sol.planets.find(p => p.home).orbit,
     homeLon = helio(homeEl, DAYS).lon; // the home planet's real longitude: also fixes how the sky is turned
@@ -355,28 +374,6 @@ window.CAT = (() => {
   }
   // ---- THE PICTURES: what a place looks like from far away. One picture per place, used by the sky and by the map. ----
   const pics = new Map();
-  const hash32 = s => {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  };
-  const rng = seed => () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-  const blob = (x, cx, cy, r, rgb, a) => {
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `rgba(${rgb},${a})`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
-    x.fillStyle = g;
-    x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-  };
   function picture(o) {
     // -> a canvas (its glow fills about 60% of the square, fading out before the edge)
     if (pics.has(o.id)) return pics.get(o.id);
@@ -388,7 +385,7 @@ window.CAT = (() => {
       R = rng(hash32(o.id));
 
     if (o.kind === 'blackhole') {
-      blob(x, c, c, c, '255,140,60', 0.35);
+      glow(x, c, c, c, '255,140,60', 0.35);
       x.lineWidth = 14;
       x.strokeStyle = 'rgba(255,200,130,0.9)';
       x.shadowColor = 'rgba(255,150,60,1)';
@@ -402,7 +399,7 @@ window.CAT = (() => {
       x.arc(c, c, c * 0.33, 0, Math.PI * 2);
       x.fill();
     } else if (o.kind === 'galaxy') {
-      blob(x, c, c, c * 0.95, '170,180,255', 0.35);
+      glow(x, c, c, c * 0.95, '170,180,255', 0.35);
       x.save();
       x.translate(c, c);
       x.scale(1, (o.look && o.look.squash) || 0.6);
@@ -413,7 +410,7 @@ window.CAT = (() => {
         x.fillRect(Math.cos(a) * r, Math.sin(a) * r, 3, 3);
       }
       x.restore();
-      blob(x, c, c, c * 0.22, '255,235,200', 0.95);
+      glow(x, c, c, c * 0.22, '255,235,200', 0.95);
     } else if (o.look && o.look.ring) {
       x.lineWidth = 26;
       x.strokeStyle = 'rgba(235,90,70,0.6)';
@@ -423,21 +420,21 @@ window.CAT = (() => {
       x.ellipse(c, c, c * 0.55, c * 0.45, 0.4, 0, Math.PI * 2);
       x.stroke();
       x.shadowBlur = 0;
-      blob(x, c, c, c * 0.5, '90,220,210', 0.55);
-      blob(x, c, c, 8, '255,255,255', 1);
+      glow(x, c, c, c * 0.5, '90,220,210', 0.55);
+      glow(x, c, c, 8, '255,255,255', 1);
     } else if (o.kind === 'cluster') {
-      blob(x, c, c, c, '120,160,255', 0.3);
+      glow(x, c, c, c, '120,160,255', 0.3);
       for (let i = 0; i < 9; i++)
-        blob(x, c + (R() - 0.5) * c * 1.1, c + (R() - 0.5) * c * 0.8, 14 + R() * 10, '210,225,255', 1);
+        glow(x, c + (R() - 0.5) * c * 1.1, c + (R() - 0.5) * c * 0.8, 14 + R() * 10, '210,225,255', 1);
     } else if (o.planets) {
-      blob(x, c, c, c, '255,220,150', 0.5);
-      blob(x, c, c, c * 0.25, '255,250,235', 1);
+      glow(x, c, c, c, '255,220,150', 0.5);
+      glow(x, c, c, c * 0.25, '255,250,235', 1);
     } else {
       const pal = o.pal || ['200,120,255'];
       for (let i = 0; i < 26; i++)
-        blob(x, c + (R() - 0.5) * c, c + (R() - 0.5) * c, c * (0.25 + R() * 0.45), pal[i % pal.length], 0.28);
+        glow(x, c + (R() - 0.5) * c, c + (R() - 0.5) * c, c * (0.25 + R() * 0.45), pal[i % pal.length], 0.28);
       for (let i = 0; i < 8; i++)
-        blob(x, c + (R() - 0.5) * c * 0.8, c + (R() - 0.5) * c * 0.8, 3 + R() * 4, '255,255,255', 1);
+        glow(x, c + (R() - 0.5) * c * 0.8, c + (R() - 0.5) * c * 0.8, 3 + R() * 4, '255,255,255', 1);
     }
     const g = x.createRadialGradient(c, c, S2 * 0.3, c, c, c); // fade to nothing before the edge, so a glow is never cut off in a straight line
     g.addColorStop(0, 'rgba(0,0,0,1)');
@@ -462,6 +459,9 @@ window.CAT = (() => {
     warpLy: raw.warpLy,
     planetCount: raw.planets.length - sol.planets.length,
     KM_AU,
+    hash32,
+    rng,
+    glow,
     fmtLy,
     starRGB,
     starCat,

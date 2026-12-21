@@ -200,7 +200,7 @@
     camera.updateProjectionMatrix();
     renderer.render(skyScene, camera); // 0) the starry backdrop
     renderer.clearDepth();
-    camera.near = sysNear;
+    camera.near = BODY.q ? sysNear : 0.5; // (a landmark: no planet scene; BODY as it is now, after a jump's swap)
     camera.far = Math.max(3000, 2 * BODY.group.position.distanceTo(shipPos));
     camera.updateProjectionMatrix(); // (driven far from it: it shrinks away, never cut off)
     renderer.render(sysScene, camera);

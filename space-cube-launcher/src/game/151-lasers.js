@@ -121,9 +121,7 @@
     kills++;
     disposeShip(g);
     ships.splice(ships.indexOf(sh), 1);
-    try {
-      window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(40);
-    } catch (e) {}
+    buzz(40);
   }
   const dbV = new THREE.Vector3();
   function placeDebris(fx) {
@@ -171,7 +169,7 @@
     const dir = new THREE.Vector3(1, 0, 0).applyQuaternion(qI);
     g.quaternion.setFromUnitVectors(FWD, dir);
     shipLayer.add(g);
-    ships.push({ g, dir, speed: 0, life: 600, age: 0, bank: 0, base: g.quaternion.clone(), wob: 0, test: true });
+    ships.push(Object.assign(shipRecord(g, dir, 0, 600, 0, 0), { test: true }));
     return ships.length;
   };
   window.__clearTestShips = () => {

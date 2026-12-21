@@ -200,13 +200,7 @@
     if (!fresh || holo || routineBlocked()) return; // something else is showing: the badge waits for you
     const c = chats.find(x => x.unread > 0);
     if (!c) return;
-    [0, 250].forEach(t =>
-      setTimeout(() => {
-        try {
-          window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(120);
-        } catch (x) {}
-      }, t)
-    );
+    [0, 250].forEach(t => setTimeout(() => buzz(120), t));
     msgOpenWindow(() => msgFillChat(c.id));
   };
   function msgCard() {

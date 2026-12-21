@@ -257,9 +257,7 @@
         else st.done.push(i);
         b.classList.toggle('done', at < 0);
         saveRState();
-        try {
-          window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(12);
-        } catch (e) {}
+        buzz(12);
         if (r.items.every((_, j) => st.done.includes(j))) {
           // all done: say so, then fold away
           rDone.classList.add('show');

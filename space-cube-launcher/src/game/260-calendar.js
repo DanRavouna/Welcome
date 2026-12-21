@@ -122,83 +122,97 @@
     const body = document.getElementById('calBody'),
       label = document.getElementById('calLabel');
     body.textContent = '';
-    if (calView === 'month') {
-      const first = mondayOf(new Date(y, m, 1));
-      calLoad(first, addDays(first, 42));
-      label.textContent = CAL_MN[m].slice(0, 3) + ' ' + y;
-      const wd = makeEl('div', 'calWd');
-      ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(w => wd.appendChild(makeEl('div', '', w)));
-      const g = makeEl('div', 'calGrid');
+    if (calView === 'month') calMonthView(body, label, today, y, m);
+    else if (calView === 'week') calWeekView(body, label, today);
+    else calYearView(body, label, today, y, m);
+    calDayView();
+    [...document.getElementById('calTabs').children].forEach(b => b.classList.toggle('on', b.dataset.v === calView));
+    calShow('calMain');
+  }
+  // the month: six weeks from the Monday before the 1st; its days with their events' dots, other months' days greyed
+  function calMonthView(body, label, today, y, m) {
+    const first = mondayOf(new Date(y, m, 1));
+    calLoad(first, addDays(first, 42));
+    label.textContent = CAL_MN[m].slice(0, 3) + ' ' + y;
+    const wd = makeEl('div', 'calWd');
+    ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'].forEach(w => wd.appendChild(makeEl('div', '', w)));
+    const g = makeEl('div', 'calGrid');
+    for (let i = 0; i < 42; i++) {
+      const d = addDays(first, i),
+        out = d.getMonth() !== m;
+      const b = makeEl(
+        'button',
+        (out ? 'calOut ' : '') +
+          (dKey(d) === dKey(calSel) ? 'calSel ' : '') +
+          (dKey(d) === dKey(today) ? 'calToday' : ''),
+        String(d.getDate())
+      );
+      b.dataset.t = d.getTime();
+      if (!out) b.appendChild(dotsFor(d));
+      g.appendChild(b);
+    }
+    body.append(wd, g);
+  }
+  // the week, Monday to Sunday: each day's events in one line
+  function calWeekView(body, label, today) {
+    const mo = mondayOf(calSel),
+      su = addDays(mo, 6);
+    calLoad(mo, addDays(mo, 7));
+    label.textContent =
+      mo.getDate() +
+      ' ' +
+      CAL_MN[mo.getMonth()].slice(0, 3) +
+      ' – ' +
+      su.getDate() +
+      ' ' +
+      CAL_MN[su.getMonth()].slice(0, 3);
+    const w = makeEl('div', 'calWeek');
+    for (let i = 0; i < 7; i++) {
+      const d = addDays(mo, i),
+        ev = evOn(d);
+      const b = makeEl('button', dKey(d) === dKey(calSel) ? 'calSel' : '');
+      b.dataset.t = d.getTime();
+      b.append(
+        makeEl('span', 'calDn', CAL_WD[d.getDay()]),
+        makeEl('span', 'calNum' + (dKey(d) === dKey(today) ? ' calToday' : ''), String(d.getDate())),
+        dotsFor(d),
+        makeEl(
+          'span',
+          'calSum',
+          ev.length ? ev.map(e => (e.allDay ? '' : hm(e.begin) + ' ') + e.title).join(' · ') : '—'
+        )
+      );
+      w.appendChild(b);
+    }
+    body.appendChild(w);
+  }
+  // the year: twelve small months, today and the days with events marked
+  function calYearView(body, label, today, y, m) {
+    calLoad(new Date(y, 0, 1), new Date(y + 1, 0, 1));
+    label.textContent = String(y);
+    const yr = makeEl('div', 'calYear');
+    for (let mm = 0; mm < 12; mm++) {
+      const b = makeEl('button', mm === m ? 'calCur' : '');
+      b.dataset.m = mm;
+      b.appendChild(makeEl('div', 'calMn', CAL_MN[mm].slice(0, 3)));
+      const mini = makeEl('div', 'calMini'),
+        first = mondayOf(new Date(y, mm, 1));
       for (let i = 0; i < 42; i++) {
-        const d = addDays(first, i),
-          out = d.getMonth() !== m;
-        const b = makeEl(
-          'button',
-          (out ? 'calOut ' : '') +
-            (dKey(d) === dKey(calSel) ? 'calSel ' : '') +
-            (dKey(d) === dKey(today) ? 'calToday' : ''),
-          String(d.getDate())
-        );
-        b.dataset.t = d.getTime();
-        if (!out) b.appendChild(dotsFor(d));
-        g.appendChild(b);
-      }
-      body.append(wd, g);
-    } else if (calView === 'week') {
-      const mo = mondayOf(calSel),
-        su = addDays(mo, 6);
-      calLoad(mo, addDays(mo, 7));
-      label.textContent =
-        mo.getDate() +
-        ' ' +
-        CAL_MN[mo.getMonth()].slice(0, 3) +
-        ' – ' +
-        su.getDate() +
-        ' ' +
-        CAL_MN[su.getMonth()].slice(0, 3);
-      const w = makeEl('div', 'calWeek');
-      for (let i = 0; i < 7; i++) {
-        const d = addDays(mo, i),
-          ev = evOn(d);
-        const b = makeEl('button', dKey(d) === dKey(calSel) ? 'calSel' : '');
-        b.dataset.t = d.getTime();
-        b.append(
-          makeEl('span', 'calDn', CAL_WD[d.getDay()]),
-          makeEl('span', 'calNum' + (dKey(d) === dKey(today) ? ' calToday' : ''), String(d.getDate())),
-          dotsFor(d),
+        const d = addDays(first, i);
+        mini.appendChild(
           makeEl(
-            'span',
-            'calSum',
-            ev.length ? ev.map(e => (e.allDay ? '' : hm(e.begin) + ' ') + e.title).join(' · ') : '—'
+            'i',
+            d.getMonth() !== mm ? 'calOut' : dKey(d) === dKey(today) ? 'calNow' : evOn(d).length ? 'calHas' : ''
           )
         );
-        w.appendChild(b);
       }
-      body.appendChild(w);
-    } else {
-      calLoad(new Date(y, 0, 1), new Date(y + 1, 0, 1));
-      label.textContent = String(y);
-      const yr = makeEl('div', 'calYear');
-      for (let mm = 0; mm < 12; mm++) {
-        const b = makeEl('button', mm === m ? 'calCur' : '');
-        b.dataset.m = mm;
-        b.appendChild(makeEl('div', 'calMn', CAL_MN[mm].slice(0, 3)));
-        const mini = makeEl('div', 'calMini'),
-          first = mondayOf(new Date(y, mm, 1));
-        for (let i = 0; i < 42; i++) {
-          const d = addDays(first, i);
-          mini.appendChild(
-            makeEl(
-              'i',
-              d.getMonth() !== mm ? 'calOut' : dKey(d) === dKey(today) ? 'calNow' : evOn(d).length ? 'calHas' : ''
-            )
-          );
-        }
-        b.appendChild(mini);
-        yr.appendChild(b);
-      }
-      body.appendChild(yr);
+      b.appendChild(mini);
+      yr.appendChild(b);
     }
+    body.appendChild(yr);
+  }
+  // under the month and the week: the selected day and its events
+  function calDayView() {
     document.getElementById('calDay').hidden = calView === 'year';
     document.getElementById('calDayH').textContent =
       CAL_WD[calSel.getDay()] + ' ' + calSel.getDate() + ' ' + CAL_MN[calSel.getMonth()];
@@ -210,8 +224,6 @@
     else if (!ev.length) list.appendChild(makeEl('p', 'calMsg', 'Nothing on this day.'));
     if (st && st.error) list.appendChild(makeEl('p', 'calMsg', 'Calendar error: ' + st.error));
     ev.forEach(e => list.appendChild(eventRow(e, e.allDay ? 'ALL DAY' : hm(e.begin) + '\n' + hm(e.end), 'calT')));
-    [...document.getElementById('calTabs').children].forEach(b => b.classList.toggle('on', b.dataset.v === calView));
-    calShow('calMain');
   }
   const calNames = () => {
     const m = new Map();

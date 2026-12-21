@@ -1,6 +1,7 @@
 // Checks the home screen's code (src/game/, joined as the build joins it) for what the build's syntax check cannot see:
 //   1. names read but declared nowhere (a renamed or deleted helper: the page would throw when that line runs);
-//   2. names declared but never read (dead code; a function's parameters and a catch's error are not counted);
+//   2. names declared twice in one scope (for a function the later one silently wins), and names declared but never read
+//      (dead code; a function's parameters and a catch's error are not counted);
 //   3. what each file shares. Every file's header has one "Used by other files:" line: the names it declares that other files
 //      use, in the order it declares them. The check fails when the line differs from the code; --write rewrites the lines.
 //   4. who changes what. A variable (let, var) is changed only by its own section (a file and its parts: 190 to 194 are one
@@ -34,6 +35,14 @@ const GLOBALS = new Set(Object.getOwnPropertyNames(globalThis).concat(('window d
   'Path2D getSelection history SpaceMap SpaceJump SpaceMapClosed').split(' ')));
 const undeclared = scopes.globalScope.through.filter(r => !GLOBALS.has(r.identifier.name));
 if (undeclared.length) problems.push('READ BUT DECLARED NOWHERE:\n  ' + undeclared.map(r => where(r.identifier.range[0]) + ' ' + r.identifier.name).join('\n  '));
+
+// 1b. declared twice in the same scope: allowed for functions in this (non-strict) script, the later one silently wins
+const twice = [];
+(function visit(scope) {
+  for (const v of scope.variables) if (v.defs.length > 1) twice.push(v.defs.map(d => where(d.name.range[0])).join(' and ') + ' ' + v.name);
+  scope.childScopes.forEach(visit);
+})(shared);
+if (twice.length) problems.push('DECLARED TWICE:\n  ' + twice.join('\n  '));
 
 // 2. declared but never read
 const unread = [];

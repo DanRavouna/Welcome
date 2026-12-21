@@ -99,13 +99,7 @@
     const t = new THREE.CanvasTexture(c);
     return t;
   }
-  const glow = (x, cx, cy, r, rgb, a) => {
-    const g = x.createRadialGradient(cx, cy, 0, cx, cy, r);
-    g.addColorStop(0, `rgba(${rgb},${a})`);
-    g.addColorStop(1, `rgba(${rgb},0)`);
-    x.fillStyle = g;
-    x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-  };
+  const glow = CAT.glow; // a soft round glow (the catalogue's: the sky's pictures use the same)
   const pic = p => p._pic || (p._pic = new THREE.CanvasTexture(CAT.picture(cat(p)))); // a place's picture: the same one the sky shows
   const ICON = {
     unknown: canvasTex(64, x => {

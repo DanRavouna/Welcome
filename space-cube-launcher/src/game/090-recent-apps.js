@@ -172,7 +172,9 @@
     opening: opening ? opening.data.name : null,
     search: searchActive,
     kbd: kbdOpen,
-    appScreen: document.getElementById('appScreen').classList.contains('show')
+    appScreen: document.getElementById('appScreen').classList.contains('show'),
+    arrival: arrivalT, // the fly-in: 0 to 1 (1 = done)
+    held: arrivalHeld // ...waiting at its first frame (the screen is off)
   });
   const cubeScrTmp = new THREE.Vector3();
   window.__cubeScr = name => {

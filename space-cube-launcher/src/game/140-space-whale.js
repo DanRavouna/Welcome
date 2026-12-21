@@ -7,7 +7,14 @@
   const whaleFx = [];
   const WHALE_LIFE = 60,
     WHALE_SCALE = 14;
+  // the whale: its model, then the glow drawn around it -> { g, mats, tail, spots, body, rims, haloMat, ripple, ripMat }
   function makeWhale() {
+    const w = whaleModel();
+    return Object.assign(w, whaleGlow(w.g, w.body));
+  }
+  // the model: a low-poly body (a lathe), tail flukes on a pivot so they can beat, fins, a ridge, eyes, glow spots on its
+  // flanks; every material starts invisible (the body appears as the whale arrives, see updateWhale)
+  function whaleModel() {
     const g = new THREE.Group(),
       mats = [];
     const mat = o => {
@@ -130,6 +137,10 @@
         spots.push({ sp, ph: i * 0.7 + (sd > 0 ? 0 : 1.3) });
       });
     }
+    return { g, mats, tail, spots, body: geo };
+  }
+  // its glow: a rim light on the silhouette, a soft halo just outside it, and a ripple that runs out once
+  function whaleGlow(g, geo) {
     // ---- the glowing OUTLINE: a rim light on the silhouette only (no inner lines) ----
     const rims = [];
     const rimMat = () => {
@@ -186,7 +197,7 @@
     ripple.visible = false;
     ripple.renderOrder = 6;
     g.add(ripple);
-    return { g, mats, tail, spots, body: geo, rims, haloMat, ripple, ripMat };
+    return { rims, haloMat, ripple, ripMat };
   }
   // Our own speed through space: how fast the dots stream past us (average)
   const ourSpeed = () => 1.4 * CFG.dotSpeed;
@@ -277,15 +288,8 @@
       const v = out
         .multiplyScalar(6 + Math.random() * 10)
         .add(new THREE.Vector3(Math.random() - 0.5, Math.random() - 0.5, Math.random() - 0.5).multiplyScalar(2));
-      const sp = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: engineTex,
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      const sz = 2.2 + Math.random() * 2.6;
+      const sp = glow(1), // (the ships' engine glow; made before its size is drawn, as random ids come first)
+        sz = 2.2 + Math.random() * 2.6;
       sp.scale.set(sz, sz, 1);
       sp.position.copy(whaleTmpV);
       shipLayer.add(sp);
