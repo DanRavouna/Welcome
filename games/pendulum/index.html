@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pendulum</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #15171c; font-family: system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center;
+         padding: 12px 14px; pointer-events: none; color: #d9d4c7; font-size: 14px; }
+  #hint { opacity: .8; transition: opacity 1s; }
+  #buttons { display: flex; gap: 8px; pointer-events: auto; }
+  button { background: #2a2d35; color: #d9d4c7; border: 1px solid #444852; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #4a4030; border-color: #8a7550; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="hud">
+  <span id="hint">Drag the ball, then let go. Drag elsewhere to look around.</span>
+  <span id="buttons">
+    <button id="trail" aria-pressed="true">Trail</button>
+    <button id="reset">Reset</button>
+  </span>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+// ---- Physics: a bob on a rigid, massless rod of length L, free to swing in any direction (spherical pendulum).
+// State is the bob position p relative to the pivot and its velocity v, in metres and m/s.
+// Acceleration = the part of gravity across the rod, minus the rod's centripetal pull |v|^2/L toward the pivot,
+// minus light air drag. Integrated with RK4 at 480 steps a second; after each step p is put back at length L and
+// any velocity along the rod removed, which only corrects rounding (the equations already keep both).
+const G = 9.81, L = 1.6, DRAG = 0.01, STEP = 1 / 480;
+const PIVOT = new THREE.Vector3(0, 2.4, 0);
+const p = new THREE.Vector3(0, -L, 0), v = new THREE.Vector3();
+let held = false, simTime = 0;
+
+function accel(px, py, pz, vx, vy, vz, out) {
+  const r = Math.hypot(px, py, pz), ux = px / r, uy = py / r, uz = pz / r;
+  const gr = -G * uy;                                  // gravity (0,-G,0) along the rod
+  const c = (vx * vx + vy * vy + vz * vz) / r;         // centripetal
+  out[0] = -gr * ux - c * ux - DRAG * vx;
+  out[1] = -G - gr * uy - c * uy - DRAG * vy;
+  out[2] = -gr * uz - c * uz - DRAG * vz;
+}
+const k = [[0,0,0],[0,0,0],[0,0,0],[0,0,0]];
+function physicsStep(dt) {
+  const x0 = p.x, y0 = p.y, z0 = p.z, a = v.x, b = v.y, c = v.z;
+  accel(x0, y0, z0, a, b, c, k[0]);
+  const v1 = [a + k[0][0] * dt / 2, b + k[0][1] * dt / 2, c + k[0][2] * dt / 2];
+  accel(x0 + a * dt / 2, y0 + b * dt / 2, z0 + c * dt / 2, v1[0], v1[1], v1[2], k[1]);
+  const v2 = [a + k[1][0] * dt / 2, b + k[1][1] * dt / 2, c + k[1][2] * dt / 2];
+  accel(x0 + v1[0] * dt / 2, y0 + v1[1] * dt / 2, z0 + v1[2] * dt / 2, v2[0], v2[1], v2[2], k[2]);
+  const v3 = [a + k[2][0] * dt, b + k[2][1] * dt, c + k[2][2] * dt];
+  accel(x0 + v2[0] * dt, y0 + v2[1] * dt, z0 + v2[2] * dt, v3[0], v3[1], v3[2], k[3]);
+  p.set(x0 + dt / 6 * (a + 2 * v1[0] + 2 * v2[0] + v3[0]),
+        y0 + dt / 6 * (b + 2 * v1[1] + 2 * v2[1] + v3[1]),
+        z0 + dt / 6 * (c + 2 * v1[2] + 2 * v2[2] + v3[2]));
+  v.set(a + dt / 6 * (k[0][0] + 2 * k[1][0] + 2 * k[2][0] + k[3][0]),
+        b + dt / 6 * (k[0][1] + 2 * k[1][1] + 2 * k[2][1] + k[3][1]),
+        c + dt / 6 * (k[0][2] + 2 * k[1][2] + 2 * k[2][2] + k[3][2]));
+  p.setLength(L);
+  const radial = p.clone().normalize();
+  v.addScaledVector(radial, -v.dot(radial));
+  simTime += dt;
+}
+
+// ---- Scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15171c);
+scene.fog = new THREE.Fog(0x15171c, 8, 20);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 50);
+camera.position.set(2.6, 2.0, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.3, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.5; controls.maxDistance = 10;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x2a2118, 0.6));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+sun.position.set(3, 6, 2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 15 });
+scene.add(sun);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: 0x2b2e35, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// The frame: two posts and a crossbar, the pivot under the middle of the bar.
+const wood = new THREE.MeshStandardMaterial({ color: 0x7a5534, roughness: 0.7 });
+const metal = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.9, roughness: 0.3 });
+function box(w, h, d, x, y, z, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+}
+const SPAN = 1.9;
+box(0.12, 2.6, 0.12, -SPAN, 1.3, 0, wood);
+box(0.12, 2.6, 0.12, SPAN, 1.3, 0, wood);
+box(2 * SPAN + 0.3, 0.14, 0.14, 0, 2.6, 0, wood);
+box(0.5, 0.06, 0.5, -SPAN, 0.03, 0, wood);
+box(0.5, 0.06, 0.5, SPAN, 0.03, 0, wood);
+const pivotKnob = new THREE.Mesh(new THREE.SphereGeometry(0.05, 24, 16), metal);
+pivotKnob.position.copy(PIVOT); pivotKnob.castShadow = true; scene.add(pivotKnob);
+box(0.03, 0.14, 0.03, 0, 2.5, 0, metal);
+
+// The rod (a unit cylinder stretched and turned each frame) and the bob.
+const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 1, 8), metal);
+rod.castShadow = true; scene.add(rod);
+const BOB_R = 0.14;
+const bob = new THREE.Mesh(new THREE.SphereGeometry(BOB_R, 48, 32),
+  new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 0.85, roughness: 0.25 }));
+bob.castShadow = true; scene.add(bob);
+
+// Trail: the last few seconds of the bob's path, so the 3D shape of the swing (lines, ellipses, rosettes) shows.
+const TRAIL_N = 600;
+const trailPos = new Float32Array(TRAIL_N * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xe6b860, transparent: true, opacity: 0.45 }));
+trail.frustumCulled = false; scene.add(trail);
+let trailCount = 0, trailTimer = 0;
+function clearTrail() { trailCount = 0; trailGeo.setDrawRange(0, 0); }
+function pushTrail(pos) {
+  if (trailCount < TRAIL_N) trailCount++;
+  trailPos.copyWithin(3, 0, (TRAIL_N - 1) * 3);
+  trailPos[0] = pos.x; trailPos[1] = pos.y; trailPos[2] = pos.z;
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, trailCount);
+}
+
+function placeModels() {
+  const world = PIVOT.clone().add(p);
+  bob.position.copy(world);
+  rod.position.copy(PIVOT).addScaledVector(p, 0.5);
+  rod.scale.set(1, L, 1);
+  rod.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), p.clone().normalize().negate());
+}
+
+// ---- Pulling: grab the bob, move it on a plane facing the camera, and the rod keeps it at length L from the pivot.
+// Letting go keeps the hand's last speed, so holding still then releasing is a clean drop and a flick throws it.
+const raycaster = new THREE.Raycaster(), pointer = new THREE.Vector2();
+const dragPlane = new THREE.Plane(), hit = new THREE.Vector3();
+const handVel = new THREE.Vector3(), lastHand = new THREE.Vector3();
+let lastHandT = 0;
+const hint = document.getElementById('hint');
+
+function setPointer(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+}
+function handTarget() {
+  if (!raycaster.ray.intersectPlane(dragPlane, hit)) return null;
+  const d = hit.clone().sub(PIVOT);
+  if (d.lengthSq() < 1e-6) return null;
+  return d.setLength(L);
+}
+function grab() {
+  held = true; controls.enabled = false;
+  v.set(0, 0, 0); handVel.set(0, 0, 0);
+  lastHand.copy(p); lastHandT = performance.now();
+  const n = new THREE.Vector3(); camera.getWorldDirection(n);
+  dragPlane.setFromNormalAndCoplanarPoint(n, bob.position);
+  hint.style.opacity = 0;
+  document.body.style.cursor = 'grabbing';
+}
+function moveHand(target) {
+  const now = performance.now(), dt = Math.max((now - lastHandT) / 1000, 1e-3);
+  const inst = target.clone().sub(lastHand).divideScalar(dt);
+  handVel.lerp(inst, Math.min(1, dt * 12));
+  lastHand.copy(target); lastHandT = now;
+  p.copy(target);
+}
+function release() {
+  if (!held) return;
+  held = false; controls.enabled = true;
+  // A hand that stopped moving a moment ago gives a still drop, not its old speed.
+  if (performance.now() - lastHandT > 80) handVel.set(0, 0, 0);
+  const radial = p.clone().normalize();
+  v.copy(handVel).addScaledVector(radial, -handVel.dot(radial));
+  document.body.style.cursor = '';
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  setPointer(e);
+  if (raycaster.intersectObject(bob).length) {
+    e.stopImmediatePropagation();
+    renderer.domElement.setPointerCapture(e.pointerId);
+    grab();
+  }
+}, { capture: true });
+renderer.domElement.addEventListener('pointermove', e => {
+  setPointer(e);
+  if (held) { const t = handTarget(); if (t) moveHand(t); return; }
+  document.body.style.cursor = raycaster.intersectObject(bob).length ? 'grab' : '';
+});
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+
+// ---- Buttons
+const trailBtn = document.getElementById('trail');
+trailBtn.onclick = () => {
+  const on = trailBtn.getAttribute('aria-pressed') !== 'true';
+  trailBtn.setAttribute('aria-pressed', on); trail.visible = on; if (!on) clearTrail();
+};
+document.getElementById('reset').onclick = () => {
+  held = false; controls.enabled = true; p.set(0, -L, 0); v.set(0, 0, 0); clearTrail(); hint.style.opacity = 0.8;
+};
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---- Loop: physics on a fixed clock, decoupled from the frame rate.
+let acc = 0, last = performance.now();
+function frame(now) {
+  acc += Math.min((now - last) / 1000, 0.1); last = now;
+  while (acc >= STEP) { if (!held) physicsStep(STEP); acc -= STEP; }
+  placeModels();
+  trailTimer += 1;
+  if (trail.visible && trailTimer % 2 === 0 && (held || v.lengthSq() > 1e-6)) pushTrail(bob.position);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+placeModels();
+requestAnimationFrame(frame);
+
+// Test hook: lets tests set, step and read the pendulum without the clock or the mouse.
+window.PENDULUM = {
+  L, G, PIVOT, p, v, camera, bob,
+  get held() { return held; },
+  set(x, y, z) { p.set(x, y, z).setLength(L); v.set(0, 0, 0); },
+  step(seconds) { const n = Math.round(seconds / STEP); for (let i = 0; i < n; i++) physicsStep(STEP); placeModels(); },
+  energy() { return 0.5 * v.lengthSq() + G * (p.y + L); },
+};
+</script>
+</body>
+</html>
