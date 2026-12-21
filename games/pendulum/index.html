@@ -33,19 +33,16 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 // ---- Physics: a cord made of N short links, hung from a fixed pivot, with a heavy ball at its end.
 // Each joint is a point mass; each link keeps its length, but joints bend freely, so the cord can go slack,
 // fold, and snap tight again. Solved with "small steps" position-based dynamics (Macklin et al., 2019):
-// many short substeps, the link lengths enforced each substep, velocities taken from the change in position.
+// many short substeps (2400 a second), the cord's lengths enforced each substep, velocities taken from the change in position.
 // Units are metres, kilograms and seconds; gravity is the real 9.81 m/s^2.
 const G = 9.81, L = 1.6, N = 24, SEG = L / N;
 const BALL_MASS = 5.0, CORD_MASS = 0.03, BOB_R = 0.14;
-const SUBSTEP = 1 / 1200;
+const SUBSTEP = 1 / 2400, ITERS = 4;
 // Air drag, F = 1/2 rho Cd A v^2 against the motion: air at 1.2 kg/m^3; the ball a smooth sphere (Cd 0.47) of
 // cross-section pi r^2; each cord joint carries one link's worth of a 14 mm cord across the flow (cylinder, Cd 1.2).
 const RHO = 1.2, CORD_D = 0.014;
 const DRAG_BALL = 0.5 * RHO * 0.47 * Math.PI * BOB_R * BOB_R / BALL_MASS;          // per metre, times v^2
 const DRAG_CORD = 0.5 * RHO * 1.2 * CORD_D * SEG / (CORD_MASS / N);
-// A real cord gives a tiny bit (compliance, metres per newton, XPBD). It also keeps the solve defined when a held
-// cord is pulled perfectly straight between the pivot and the hand; at this value the stretch stays far below 0.1%.
-const COMPLIANCE = 1e-7, ALPHA = COMPLIANCE / (SUBSTEP * SUBSTEP);
 const PIVOT = new THREE.Vector3(0, 2.4, 0);
 // particle 0 is the pivot (fixed), particle N is the ball's centre
 const pos = new Float64Array((N + 1) * 3), prev = new Float64Array((N + 1) * 3), vel = new Float64Array((N + 1) * 3);
@@ -65,33 +62,37 @@ function hangStraight(endX, endY, endZ) {
 }
 hangStraight(0, -1, 0);
 
-// All links at once: the link-length conditions C_i = |x_{i+1} - x_i| - SEG form a tridiagonal linear system
-// (J W J^T) lambda = -C, solved exactly with the Thomas algorithm, then each joint moves by W J^T lambda.
-// An exact solve keeps the cord from stretching even with a ball 800 times heavier than a cord joint.
-const nx = new Float64Array(N), ny = new Float64Array(N), nz = new Float64Array(N), cval = new Float64Array(N);
-const lo = new Float64Array(N), di = new Float64Array(N), up = new Float64Array(N), lam = new Float64Array(N);
+// Link lengths: Gauss-Seidel projections, link by link, sweeping down then up (each one exact for its own link,
+// weighted by the two joints' masses, so it can never blow up).
 const wOf = i => (i === 0 || i === heldIndex) ? 0 : invMass[i];
+function solveLink(i) {
+  const a = i * 3, b = a + 3, wa = wOf(i), wb = wOf(i + 1), w = wa + wb;
+  if (w === 0) return;
+  const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz); if (len < 1e-12) return;
+  const c = (len - SEG) / (len * w);
+  pos[a] += wa * c * dx; pos[a + 1] += wa * c * dy; pos[a + 2] += wa * c * dz;
+  pos[b] -= wb * c * dx; pos[b + 1] -= wb * c * dy; pos[b + 2] -= wb * c * dz;
+}
+// Long-range attachments (Kim, Chentanez and Mueller, 2012): no joint may be further from a fixed point (the pivot,
+// and the hand while it holds a joint) than the cord between them is long. Only the free joint moves. This is what
+// makes the cord unable to stretch overall, however hard it snaps tight or is whipped.
+function attach(anchor) {
+  const ax = pos[anchor * 3], ay = pos[anchor * 3 + 1], az = pos[anchor * 3 + 2];
+  for (let j = 1; j <= N; j++) {
+    if (j === anchor || j === heldIndex) continue;
+    const k = j * 3, dx = pos[k] - ax, dy = pos[k + 1] - ay, dz = pos[k + 2] - az;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz), max = Math.abs(j - anchor) * SEG;
+    if (d > max) { const f = max / d; pos[k] = ax + dx * f; pos[k + 1] = ay + dy * f; pos[k + 2] = az + dz * f; }
+  }
+}
 function solveCord() {
-  for (let i = 0; i < N; i++) {
-    const a = i * 3, b = a + 3;
-    const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
-    const len = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
-    nx[i] = dx / len; ny[i] = dy / len; nz[i] = dz / len; cval[i] = len - SEG;
+  for (let it = 0; it < ITERS; it++) {
+    for (let i = 0; i < N; i++) solveLink(i);
+    for (let i = N - 1; i >= 0; i--) solveLink(i);
   }
-  for (let i = 0; i < N; i++) {
-    di[i] = wOf(i) + wOf(i + 1) + ALPHA;
-    up[i] = i < N - 1 ? -wOf(i + 1) * (nx[i] * nx[i + 1] + ny[i] * ny[i + 1] + nz[i] * nz[i + 1]) : 0;
-    lo[i] = i > 0 ? up[i - 1] : 0;
-    lam[i] = -cval[i];
-  }
-  for (let i = 1; i < N; i++) { const m = lo[i] / di[i - 1]; di[i] -= m * up[i - 1]; lam[i] -= m * lam[i - 1]; }
-  lam[N - 1] /= di[N - 1];
-  for (let i = N - 2; i >= 0; i--) lam[i] = (lam[i] - up[i] * lam[i + 1]) / di[i];
-  for (let i = 0; i < N; i++) {
-    const a = i * 3, b = a + 3, wa = wOf(i), wb = wOf(i + 1), l = lam[i];
-    pos[a] -= wa * l * nx[i]; pos[a + 1] -= wa * l * ny[i]; pos[a + 2] -= wa * l * nz[i];
-    pos[b] += wb * l * nx[i]; pos[b + 1] += wb * l * ny[i]; pos[b + 2] += wb * l * nz[i];
-  }
+  attach(0);
+  if (heldIndex > 0) attach(heldIndex);
 }
 
 let simTime = 0;
@@ -112,8 +113,7 @@ function substep(dt, handAlpha) {
     vel[k] *= f; vel[k + 1] *= f; vel[k + 2] *= f;
     pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
   }
-  // two Newton passes of the exact cord solve (the second removes what linearising left)
-  solveCord(); solveCord();
+  solveCord();
   // the floor
   for (let i = 1; i <= N; i++) { const r = i === N ? BOB_R : 0.01; if (pos[i * 3 + 1] < r) pos[i * 3 + 1] = r; }
   for (let i = 1; i <= N; i++) {
@@ -291,7 +291,7 @@ addEventListener('resize', () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 
-// ---- Loop: physics on a fixed clock of 1200 substeps a second, decoupled from the frame rate.
+// ---- Loop: physics on a fixed clock of 2400 substeps a second, decoupled from the frame rate.
 let acc = 0, last = performance.now();
 function frame(now) {
   acc += Math.min((now - last) / 1000, 0.1); last = now;
