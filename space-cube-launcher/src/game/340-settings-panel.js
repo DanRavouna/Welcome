@@ -1,4 +1,5 @@
   // ---- Settings panel ----
+  //  Used by other files: cfgEl, closeCfg
   const cfgEl = document.getElementById('cfg'),
     cfgList = document.getElementById('cfgList');
   function renderCfg() {
@@ -147,7 +148,7 @@
     tag.className = 'setHelp';
     tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-21 · 99';
+    tag.textContent = 'SCREEN 2026-12-21 · 100';
     try {
       if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion();
     } catch (e) {}
@@ -185,7 +186,7 @@
         const d = b.dataset.d;
         closeCfg();
         setTimeout(() => {
-          if (d === 'paths') showPaths = !showPaths;
+          if (d === 'paths') togglePaths();
           if (d === 'ship') spawnShip(true);
           if (d === 'ships') for (let i = 0; i < 5; i++) spawnShip(true);
           if (d === 'jump')
@@ -211,14 +212,7 @@
           const route = { whaleby: 'by', whalehead: 'head', whalecross: 'cross' }[d];
           if (route) {
             // replace any current whale right away
-            if (whale) {
-              shipLayer.remove(whale.g);
-              whale.g.traverse(o => {
-                if (o.geometry) o.geometry.dispose();
-                if (o.material) o.material.dispose();
-              });
-              whale = null;
-            }
+            if (whale) dropWhale();
             spawnWhale(route);
           }
         }, 350);

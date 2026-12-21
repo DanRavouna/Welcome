@@ -1,6 +1,8 @@
   // ---- THE WINDOW: one hologram window for the checklists, the calendar, event reminders, messages and the weather ----
   //  It opens from the ship's line (full width, then splitting and narrowing into place), fits what it shows,
   //  and folds back into a line that leaves with sparks. Only one thing at a time: what comes while it is busy waits.
+  //  Used by other files: rFrame, holo, holoBusy, dash, updateDash, routineBlocked, checkRoutines, openHolo, holoShow,
+  //    holoToggle, holoRefit, closeHolo, closeWindow, showRoutine
   const rWrap = document.getElementById('rWrap'),
     rLine = document.getElementById('rLine'),
     rFrame = document.getElementById('rFrame');
@@ -14,6 +16,47 @@
   let routineOpen = null,
     pendingRoutine = null; // routineOpen: which checklist the window shows
   var dash = null; // the ship crossing the screen
+  // The dashing ship: one of the passing-ship models, flown across just in front of the cubes
+  function startDash(yPx, done) {
+    const g = SHIP_MODELS[Math.floor(Math.random() * SHIP_MODELS.length)]();
+    const z = 1.6,
+      depth = camera.position.z - z;
+    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const halfW = tanH * depth * camera.aspect,
+      wy = (1 - (2 * yPx) / innerHeight) * tanH * depth;
+    g.scale.setScalar((2 * halfW * 0.2) / 1.5); // about a fifth of the screen wide
+    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); // nose to the right
+    g.rotateZ(0.25); // banked a little, like it's swooping in
+    g.traverse(o => {
+      o.renderOrder = 50;
+    });
+    scene.add(g);
+    dash = { g, t: 0, dur: 0.55, x0: -halfW - 1.5, x1: halfW + 1.5, y: wy, z, done };
+    rLine.classList.add('on');
+  }
+  const dashV = new THREE.Vector3();
+  function updateDash(dt) {
+    if (!dash) return;
+    dash.t += dt;
+    const p = Math.min(1, dash.t / dash.dur),
+      e = p * p * (3 - 2 * p) * 0.25 + p * 0.75; // fast, nearly even
+    dash.g.position.set(dash.x0 + (dash.x1 - dash.x0) * e, dash.y, dash.z);
+    dashV.copy(dash.g.position);
+    dashV.x -= 0.5 * dash.g.scale.x; // the line starts at the ship's tail
+    dashV.project(camera);
+    rLine.style.width = Math.max(0, Math.min(innerWidth, ((dashV.x + 1) / 2) * innerWidth)) + 'px';
+    if (p >= 1) {
+      rLine.style.width = '100%';
+      scene.remove(dash.g);
+      dash.g.traverse(o => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material && o.material.isSpriteMaterial) o.material.dispose();
+      });
+      const cb = dash.done;
+      dash = null;
+      cb();
+    }
+  }
   function routineBlocked() {
     return (
       paused ||

@@ -2,7 +2,10 @@
   //  THE PLANET YOU'RE AT: one real-scale scene, built from the catalogue for whichever planet it is
   //  (body, rings and moons if its data has them). You arrive PARK_RADII radii away from it.
   //  Its name tags and flight targets (HUD_TARGETS, NAV) are rebuilt with it.
+  //  Used by other files: k, moonObjs, BODY, bodyFrame, parkDir, clearBody, buildBody, updateField
   // =========================================================
+  let k = 1; // km -> scene units for the planet you're at (set by buildBody)
+  let moonObjs = []; // the moons of the planet you're at (filled by buildBody)
   const BODY = {
     sys: null,
     q: null,
@@ -83,29 +86,15 @@
       }
     });
     while (g.children.length) g.remove(g.children[0]);
-    HUD_TARGETS.forEach(t => t.g.remove());
-    HUD_TARGETS = [];
-    NAV.forEach(n => {
-      occluders.remove(n.occ);
-      nearOcc.remove(n.occNear);
-      n.occ.geometry.dispose();
-    });
-    NAV = [];
+    clearTags(); // its name tags and its moons' (120-hud-tags)
     moonObjs = [];
     BODY.sys = BODY.q = BODY.mesh = BODY.ringMat = null;
-    if (navLock && !navLock.deep) cancelLock();
-    travel = null;
-    nav.target = null;
-    navOffset.set(0, 0, 0);
-    shipPos.set(0, 0, 0);
-    sysWorld.position.set(0, 0, 0);
-    routePlan = null;
+    resetFlights(); // its flight targets, any flight under way, the ship's place in the scene (180-flights)
   }
   function buildBody(sys, q, dir) {
     clearBody();
     const eqKm = q.eqRKm || q.diamKm / 2,
       polKm = q.polRKm || eqKm,
-      pl = orbitPlane(sys),
       g = BODY.group;
     k = KM_SCENE / (PARK_RADII * eqKm);
     BODY.sys = sys;
@@ -245,8 +234,7 @@
     flyV = new THREE.Vector3();
   const invRig = new THREE.Quaternion(),
     helper = new THREE.Vector3();
-  let bornDirty = false,
-    warp = 1;
+  let bornDirty = false;
   function updateField(t, dt) {
     invRig.copy(spaceRig.quaternion).invert();
     flyDir.set(0, 0, 1).applyQuaternion(invRig); // toward the camera, in rig space

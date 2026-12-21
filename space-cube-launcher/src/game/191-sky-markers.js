@@ -1,4 +1,8 @@
   // ---- exoplanet markers: one glowing point per star ----
+  //  Used by other files: ACTIVE, SPRITED, MARK_R, PIC_FILL, CONE, sysMat, canvasTex, SUN_R_KM, LOCAL_PX, localLook,
+  //    sizeMarkers, GP, GC, GY, cloudTex, waves, refreshMarkers
+  let ACTIVE = [], // the places in warp range (and every always-reachable one): set by refreshMarkers
+    SPRITED = []; // ...of those, the ones drawn as pictures
   const SHELL = 950; // the sky shells (scene units): star dots at 950, pictures and planet dots just outside
   const MARK_R = 980,
     PIC_FILL = 0.6; // a picture's glow fills about 60% of its square

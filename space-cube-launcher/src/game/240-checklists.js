@@ -3,6 +3,7 @@
   //  Set in Settings (time + items). At that time the checklist window appears:
   //  a ship dashes across and leaves a line, the line opens into a hologram frame.
   //  On the phone, Android also rings a notification at that time (tap = open it here).
+  //  Used by other files: RNAMES, ROUTINES, RSTATE, saveRoutines, saveRState, stateFor, settleRoutine, dueRoutine
   // =========================================================
   const ROUTINE_KEY = 'spaceCubeRoutines.v1',
     RSTATE_KEY = 'spaceCubeRoutineState.v1';

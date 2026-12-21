@@ -12,8 +12,10 @@
   // =========================================================
   // Where you are: a place (a star system or a landmark) and, in a star system, the planet you're at.
   // Home is simply the home planet of our system: a place like any other.
-  var deep = window.CAT.state,
-    deepJump = null; // the one state (see the catalogue), plus what only the game needs:
+  //  Used by other files: deep, WARP_LY, reportSeen, inRange, SKY, DEG, satLon, EQX, EQY, eqDir, fmtLy, starColor,
+  //    hash, rng, SYSTEMS, LANDMARKS, SOL, ALL_DEEP, PLACE, LOCAL, distText, planetOf, localShip, setupLocal,
+  //    measureLocal, deepDist, relDir, deepFacts
+  var deep = window.CAT.state; // the one state (see the catalogue), plus what only the game needs:
   Object.defineProperties(deep, {
     atHome: { get: window.CAT.atHome },
     at: {
@@ -84,9 +86,7 @@
   // ---- inside a star system: its bodies (the star and every planet on its orbit, orbitPos), so from where you are you see the others
   //      in their true directions and sizes, and can lock on and jump between them. The same for every system, ours included.
   //      `local`: a body of the system you're in (q: its planet, or null for the star).
-  let LOCAL = [],
-    ACTIVE = [],
-    SPRITED = [];
+  let LOCAL = [];
   const distText = o => (o.distKm / KM_AU).toFixed(o.distKm < 10 * KM_AU ? 2 : 1) + ' AU';
   const planetOf = SKY.planetOf; // (the named planet, or null: the star)
   const localShip = new THREE.Vector3(); // where the ship is parked in the system you're in (km from its star)

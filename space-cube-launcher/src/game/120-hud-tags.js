@@ -2,6 +2,7 @@
   //  HUD NAME TAGS: a short line leaves each body at an angle, then runs
   //  flat under its name. Tags flip sides near screen edges and skip any
   //  that would overlap a more important one.
+  //  Used by other files: hudEl, SVGNS, tagW, HUD_TARGETS, clearTags, DLABELS, makeTag, setTagText, tagBox, drawTag
   // =========================================================
   const hudEl = document.getElementById('hud');
   const SVGNS = 'http://www.w3.org/2000/svg';
@@ -12,6 +13,11 @@
   };
   // Each tag has ONE fixed side (sx: 1 right / -1 left, sy: -1 up / 1 down), from the catalogue.
   let HUD_TARGETS = []; // the planet you're at and its moons (filled by buildBody)
+  // the planet scene is being rebuilt: its tags go
+  function clearTags() {
+    HUD_TARGETS.forEach(t => t.g.remove());
+    HUD_TARGETS = [];
+  }
   const DLABELS = []; // the tags of the sky places near the middle of your view (a small pool, made further down)
   // ONE name tag for everything: a small ring on the thing, a short line, the name on the line.
   function makeTag(t, parent) {

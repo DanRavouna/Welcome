@@ -1,5 +1,6 @@
   // =========================================================
   //  TUNABLE VALUES (one place to adjust the feel)
+  //  Used by other files: CFG, reloadScreen, renderer, scene, camera
   // =========================================================
   const CFG = {
     cubeSpinSensitivity: 0.008,
@@ -9,7 +10,7 @@
     cubeBobSpeed: 0.9,
     selectedScale: 1.18,
     cubeGlassOpacity: 1,
-    groupOpenSpeed: 5,
+    cubeShowSpeed: 5, // how fast a cube comes into the recent apps or the search results, or leaves them
     appOpenSeconds: 0.5,
     selectSeconds: 0.3, // how long a cube takes to jump up and settle when selected
     skyTurnSpeed: 0.015,

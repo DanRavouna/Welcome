@@ -4,6 +4,7 @@
   //  and whether Space Cube is on screen. The page records its own work per frame, by the minute, while it draws.
   //  Results: on screen against off screen (time, drain per hour, average draw from the charge counter), frame work, and a graph.
   //  Data: window.Launcher.bat* (app 1.6+), or window.__batSource (same methods, same JSON: the tests' stand-in).
+  //  Used by other files: batFrame, batCard
   // =========================================================
   const BAT_KEY = 'spaceCubeBattery.v1'; // { start, frames: { minute: [frames, work ms, worst work ms, gaps ms] } }
   const { src: batSrc, call: batCall, send: batSend } = appBridge('batStatus', '__batSource');

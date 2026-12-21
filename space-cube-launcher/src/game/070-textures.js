@@ -1,5 +1,6 @@
   // =========================================================
   //  TEXTURES
+  //  Used by other files: GLASS, appTexture, miniTexture, liveLabels, labelSprite
   // =========================================================
   function drawGlyph(x, kind, cx, cy) {
     x.fillStyle = '#fff';

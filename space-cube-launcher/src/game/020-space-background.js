@@ -4,6 +4,7 @@
   // One rig, centred on the camera, holds BOTH the far stars and the near dots.
   // Turning space rotates the rig, so everything turns together like looking around
   // from a ship; the near dots also fly toward you along the rig's own forward axis.
+  //  Used by other files: spaceRig, sysScene, sysRig, sysWorld, skyScene, skyRig, syncSysRig, glowTexture
   const spaceRig = new THREE.Group();
   scene.add(spaceRig);
   // The far things (the stars, the star you're near, the planet you're at and its moons) live in their own scene, drawn first:

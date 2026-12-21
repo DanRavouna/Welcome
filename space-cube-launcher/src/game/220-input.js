@@ -1,11 +1,12 @@
   // =========================================================
   //  INPUT
+  //  Used by other files: spin, selected, active, stopSkySpin, spinSky, dragging
+  //  Changed by other files: selected (the cube picked: a tap or an app opening picks it; search, the recent list and Back let go)
   // =========================================================
   const el = renderer.domElement;
   const raycaster = new THREE.Raycaster(),
     ndc = new THREE.Vector2();
   function pick(px, py) {
-    if (!appsVisible) return null;
     const items = currentItems().filter(it => it.vis > 0.6);
     ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
@@ -42,6 +43,18 @@
     samples = [];
   let skyVelY = 0.015,
     skyVelX = 0;
+  // a mover takes over the view (a flight, a jump, driving): the sky stops turning
+  function stopSkySpin() {
+    skyVelX = skyVelY = 0;
+  }
+  // every frame the sky is free (you're not dragging it, no flight or jump): it turns on and slows down; parked at a body, or
+  // driving, it doesn't drift
+  function spinSky(dt) {
+    spaceRig.rotation.y += skyVelY * dt;
+    spaceRig.rotation.x += skyVelX * dt;
+    skyVelY += ((nav.target || !BODY.q || driving() ? 0 : CFG.skyTurnSpeed) - skyVelY) * Math.min(0.6 * dt, 1);
+    skyVelX *= Math.pow(0.4, dt);
+  }
 
   el.addEventListener('pointerdown', e => {
     if (opening) return;
@@ -224,8 +237,6 @@
   el.addEventListener('pointerup', endPointer);
   el.addEventListener('pointercancel', endPointer);
 
-  let appsVisible = true,
-    appFade = 1;
   document.getElementById('usageAsk').addEventListener('click', () => {
     try {
       window.Launcher.openUsageAccess();

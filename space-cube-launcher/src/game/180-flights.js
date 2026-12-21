@@ -2,6 +2,10 @@
   //  FLIGHTS: tap the planet you're at or one of its moons (or its label) to lock on, tap again to go there.
   //  The ship turns to face it, warps across, and parks with it lit in front of you.
   //  You stay there (remembered across restarts).
+  //  Used by other files: shipPos, nav, navOffset, NAV, navLocal, navLock, travel, navWarp, sysNear, saveNav,
+  //    resetFlights, cancelLock, navTap, engage, routeTex, updateRoute, qFace, faceQuat, worldFov, setMotion,
+  //    restMotion, camMove, navUpdate, showFacts, hideFacts, navHud, occluders, occMat, nearOcc, occDir,
+  //    updateOccluders, streaks, updateStreaks, veilScene, veilCam, veilMat
   // =========================================================
   const shipPos = new THREE.Vector3(); // where the ship is, in the frame of the planet's system (0 = where you arrived)
   const nav = { target: null }; // name of the body we're parked at (null = the original spot)
@@ -80,6 +84,22 @@
       window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(14);
     } catch (e) {}
   }
+  // the planet scene is being rebuilt (clearBody): its flight targets go, any flight under way ends, the ship is at the centre
+  function resetFlights() {
+    NAV.forEach(n => {
+      occluders.remove(n.occ);
+      nearOcc.remove(n.occNear);
+      n.occ.geometry.dispose();
+    });
+    NAV = [];
+    if (navLock && !navLock.deep) cancelLock();
+    travel = null;
+    nav.target = null;
+    navOffset.set(0, 0, 0);
+    shipPos.set(0, 0, 0);
+    sysWorld.position.set(0, 0, 0);
+    routePlan = null;
+  }
   function cancelLock() {
     navLock = null;
     lockG.style.display = 'none';
@@ -135,13 +155,12 @@
     const plan = routePlan && routePlan.n === n ? routePlan : planRoute(n);
     cancelLock();
     if (nav.target === n.name) return; // already here
-    const { p0, p1, ctrl, ctrl2, len0 } = plan;
+    const { p0, p1, ctrl, ctrl2 } = plan;
     const len = p0.distanceTo(p1);
     const fly = 2.4 + 0.5 * Math.log10(1 + len);
     travel = { n, p0, p1, ctrl, ctrl2, t: 0, turn: 0.8, fly, dur: 0.8 + fly, settle: 0.6, plan };
     nav.target = null;
-    factsT = -1;
-    factsG.style.display = 'none';
+    hideFacts();
     routeShowT = performance.now();
   }
   // The route to a body: parking spot ~50 degrees off the Sun, a curve that leaves heading at it,
@@ -289,6 +308,16 @@
   };
   let worldFov = 55,
     travelV = 0; // wider view for the far/space layers while warping
+  // the motion effects, set by whichever mover owns the ship (a flight here, a far jump, driving): how fast space rushes
+  // past (navWarp, 1 at rest), the far layers' field of view (worldFov, 55 at rest), the warp streaks (travelV, 0 at rest)
+  function setMotion(w, fov, v) {
+    navWarp = w;
+    worldFov = fov;
+    travelV = v;
+  }
+  function restMotion() {
+    setMotion(1, 55, 0);
+  }
   // camera "body language" for the space layers only (your cubes stay level): bank into turns, nose lift, shake
   const camMove = { roll: 0, pitch: 0, shake: 0, prevFwd: null };
   function navUpdate(dt) {
@@ -331,11 +360,13 @@
             .multiplyScalar(Math.min(tr.plan.len0 * 0.01, 2.5) * k)
         );
       }
-      navWarp = tr.t < tr.turn ? 1 - 2.6 * ch : 1 + 70 * v;
-      travelV = v;
       // punch: the view snaps wide (a little past, then settles) and shakes for a moment
       const over = sinceGo >= 0 ? Math.max(0, 1 - sinceGo / 0.6) : 0;
-      worldFov = 55 + 20 * Math.pow(v, 0.8) + 6 * Math.sin(Math.min(1, sinceGo / 0.6) * Math.PI) * over - 6 * ch;
+      setMotion(
+        tr.t < tr.turn ? 1 - 2.6 * ch : 1 + 70 * v,
+        55 + 20 * Math.pow(v, 0.8) + 6 * Math.sin(Math.min(1, sinceGo / 0.6) * Math.PI) * over - 6 * ch,
+        v
+      );
       camMove.pitch = 0.035 * ch;
       if (sinceGo >= 0 && sinceGo < 0.05 && !tr.shook) {
         tr.shook = true;
@@ -368,7 +399,7 @@
         camMove.roll += (want - camMove.roll) * Math.min(1, dt * 4);
       }
       camMove.prevFwd = fwdNow;
-      skyVelX = skyVelY = 0;
+      stopSkySpin();
       if (tr.t >= tr.dur) {
         // there: hold still, finish turning smoothly
         shipPos.copy(tr.p1);
@@ -380,14 +411,11 @@
       if (tr.t >= tr.dur + tr.settle) {
         nav.target = tr.n.name;
         travel = null;
-        navWarp = 1;
-        worldFov = 55;
-        travelV = 0;
+        restMotion();
         camMove.prevFwd = null;
         navOffset.copy(shipPos).sub(navLocal(tr.n, new THREE.Vector3()));
         saveNav();
-        factsFor = tr.n;
-        factsT = performance.now();
+        showFacts(tr.n);
         try {
           window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(20);
         } catch (e) {}
@@ -415,7 +443,16 @@
       n.t.obj.getWorldPosition(navTmp2);
       nearest = Math.min(nearest, navTmp2.distanceTo(camera.position) - n.bodyR);
     });
-    sysNear = Math.max(0.0005, Math.min(0.1, nearest * 0.25));
+    sysNear = BODY.q ? Math.max(0.0005, Math.min(0.1, nearest * 0.25)) : 0.5; // (at a landmark there is no planet scene)
+  }
+  // the facts card about where you arrived (a body here, a place after a jump): shown for a while, then it fades
+  function showFacts(about) {
+    factsFor = about;
+    factsT = performance.now();
+  }
+  function hideFacts() {
+    factsT = -1;
+    factsG.style.display = 'none';
   }
   function navHud() {
     if (navLock) {
@@ -474,7 +511,7 @@
         factsG.style.display = 'none';
         return;
       }
-      const [x, y, r, front] = screenOf(factsFor);
+      const [, y, r, front] = screenOf(factsFor);
       if (!front) {
         factsG.style.display = 'none';
         return;
@@ -555,8 +592,6 @@
     streakCol.set([...c, 0, 0, 0.12 * s.b], i * 6);
     streakSeed.push(s); // head bright, tail fading out
   }
-  let warpDeep = 0,
-    warpVeil = 0; // set by the warp: hyperspace hold (0..1), dark veil over the far layers (0..1)
   function updateStreaks(dt) {
     streakMat.opacity = Math.min(0.9, Math.max(travelV * 1.2, warpVeil));
     streaks.visible = streakMat.opacity > 0.01;

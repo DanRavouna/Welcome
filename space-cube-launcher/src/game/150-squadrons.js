@@ -2,6 +2,7 @@
   //  SQUADRONS: 3-5 assault ships (Dart, Needle, Crescent, Trident) in a V.
   //  Sometimes they chase a target that weaves to dodge, firing twin laser bolts at it.
   //  When their time is up the target jumps to lightspeed first, and the squadron follows it in.
+  //  Used by other files: squad, bolts, spawnSquad, fireBolt, hitSpark, updateSquad
   // =========================================================
   const ASSAULT = [0, 3, 4, 7]; // indexes in SHIP_MODELS: dart, needle, trident, crescent
   const CIVIL = [1, 2, 5, 6]; // hauler, manta, shuttle, ringer
@@ -186,4 +187,84 @@
     sp.scale.set(size, size, 1);
     shipLayer.add(sp);
     hitFx.push({ sp, t: 0, dur, size });
+  }
+  // ---- the squadron, every frame: bolts in flight (yours too: they hit ships, 151-lasers), then its ships and target ----
+  function updateSquad(dt) {
+    // bolts in flight
+    for (let i = bolts.length - 1; i >= 0; i--) {
+      const b = bolts[i];
+      b.life -= dt;
+      b.g.position.addScaledVector(b.v, dt);
+      const tgt = squad && squad.target && !squad.target.phase ? squad.target : null;
+      if (b.shot && b.life > 0 && boltHitsShip(b, dt)) b.life = 0;
+      if (tgt && b.g.parent === shipLayer && b.g.position.distanceTo(tgt.g.position) < 1.3 * tgt.g.scale.x) {
+        hitSpark(b.g.position, 1.4);
+        b.life = 0;
+      }
+      if (b.life <= 0) {
+        b.g.parent && b.g.parent.remove(b.g);
+        bolts.splice(i, 1);
+      }
+    }
+    for (let i = hitFx.length - 1; i >= 0; i--) {
+      const h = hitFx[i];
+      h.t += dt;
+      const k = h.t / h.dur;
+      const z = h.size * (0.6 + 1.2 * k);
+      h.sp.scale.set(z, z, 1);
+      h.sp.material.opacity = 1 - k;
+      if (k >= 1) {
+        shipLayer.remove(h.sp);
+        h.sp.material.dispose();
+        hitFx.splice(i, 1);
+      }
+    }
+    const sq = squad;
+    if (!sq) return;
+    sq.t += dt;
+    const flying = sq.members.concat(sq.target ? [sq.target] : []).filter(sh => !sh.phase && ships.includes(sh));
+    if (!flying.length && !bolts.length) {
+      squad = null;
+      return;
+    }
+    if (sq.target && sq.target.squad) placeSquadShip(sq, sq.target, squadPath(sq, sq.t, 2.2, sqP), dt);
+    sq.members.forEach(sh => {
+      if (sh.phase || !sh.squad) return; // released: it flies on by itself now
+      squadPath(sq, sq.t - sq.lag, sq.chase ? 1.6 : 0.25, sqP)
+        .addScaledVector(sq.U, sh.off.x)
+        .addScaledVector(sq.V, sh.off.y)
+        .addScaledVector(sq.dir, sh.off.z);
+      placeSquadShip(sq, sh, sqP, dt);
+      // firing: short twin bursts at the target while it's ahead
+      if (sq.chase && sq.target && !sq.target.phase && sq.t > 0.5) {
+        sh.fireIn -= dt;
+        if (sh.fireIn <= 0) {
+          sqTmp.copy(sq.target.g.position).sub(sh.g.position);
+          if (sqTmp.dot(sh.dir) > 0 && sqTmp.length() < 40) {
+            const lead = sqTmp.length() / 70; // bolt flight time
+            const aim = sq.target.g.position.clone(); // bolts carry the shooter's speed, so lead by the difference
+            if (sq.target.vel) aim.addScaledVector(sq.target.vel, lead);
+            if (sh.vel) aim.addScaledVector(sh.vel, -lead);
+            fireBolt(
+              sh.g.position.clone().addScaledVector(sh.dir, 0.8 * sh.g.scale.x),
+              aim,
+              sh.g.scale.x,
+              sh.vel && sh.vel.clone()
+            );
+          }
+          sh.fireIn = Math.random() < 0.35 ? 0.12 : 0.45 + Math.random() * 0.9; // sometimes a quick double shot
+        }
+      }
+    });
+    // time's up: the target jumps first, the squadron follows it into lightspeed
+    if (!sq.released && sq.t >= sq.life) {
+      sq.released = true;
+      const order = (sq.target ? [sq.target] : []).concat(sq.members);
+      order.forEach((sh, i) => {
+        if (!sh.phase) {
+          sh.squad = null;
+          sh.life = sh.age + (sq.target ? 0.35 : 0) * Math.min(i, 1) + i * 0.12;
+        }
+      });
+    }
   }

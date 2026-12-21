@@ -1,16 +1,19 @@
   // =========================================================
   //  LOOP
+  //  Used by other files: warp, smooth, requestCoverHide, drawOneFrame, restartClock, pauseLoop, markResume, tick,
+  //    paused, mapOpen
   // =========================================================
   const clock = new THREE.Clock();
   let prev = performance.now();
+  let warp = 1; // how fast space rushes past (1 = at rest): set each frame from the arrival, flights, jumps and driving
   const tmp = new THREE.Vector3();
   const smooth = p => p * p * (3 - 2 * p);
 
   function updateItem(c, t, dt, f) {
-    // visibility transition (0 hidden, 1 shown) for entering/leaving a group
-    c.vis += (c.visTarget - c.vis) * Math.min(CFG.groupOpenSpeed * dt, 1);
+    // showing (0 hidden, 1 shown): a cube coming into the recent apps or the search results, or leaving them
+    c.vis += (c.visTarget - c.vis) * Math.min(CFG.cubeShowSpeed * dt, 1);
     if (Math.abs(c.visTarget - c.vis) < 0.002) c.vis = c.visTarget;
-    c.holder.visible = c.vis > 0.01 && appFade > 0.01;
+    c.holder.visible = c.vis > 0.01;
     if (!c.holder.visible) return;
     const v = smooth(c.vis);
 
@@ -46,14 +49,10 @@
         if (c.targetBase) c.base.copy(c.targetBase);
       }
     } else if (c.targetBase && opening !== c) c.base.lerp(c.targetBase, Math.min(10 * dt, 1)); // glide when the list re-orders (not while it's flying into the screen)
-    let s = c.scale * (0.6 + 0.4 * appFade) * (c.sizeMul || 1);
+    let s = c.scale * (c.sizeMul || 1);
 
-    // position: home cubes recede when hidden; search results emerge from the search bar
-    tmp.set(
-      c.base.x,
-      c.base.y + Math.sin(t * CFG.cubeBobSpeed + c.phase) * CFG.cubeBobHeight - (1 - appFade) * 0.6,
-      c.base.z + 0.5 * e
-    );
+    // position: bobbing gently, and forward while selected; search results emerge from the search bar
+    tmp.set(c.base.x, c.base.y + Math.sin(t * CFG.cubeBobSpeed + c.phase) * CFG.cubeBobHeight, c.base.z + 0.5 * e);
     if (!c.origin && recentCache.has(keyOf(c.data))) s *= 0.3 + 0.7 * v; // recent cubes pop in/out
     if (c.origin) {
       tmp.lerpVectors(c.origin, tmp, v);
@@ -95,7 +94,7 @@
     c.holder.position.copy(tmp);
     c.holder.scale.set(s, s, s);
 
-    const a = appFade * v * others;
+    const a = v * others;
     c.mesh.material.opacity = Math.min(1, c.frontOp * CFG.cubeGlassOpacity) * a;
     c.back.material.opacity = Math.min(1, c.backOp * CFG.cubeGlassOpacity) * a;
     c.label.material.opacity = a * (opening ? 1 - smooth(openP) : 1);
@@ -116,6 +115,25 @@
       oneFrame = false;
     }
   }
+  // the frame clock starts again from now (after a pause or a held fly-in, so the next frame is not one huge step)
+  function restartClock() {
+    prev = performance.now();
+  }
+  // an app comes in front or the screen goes off (true): stop drawing (saves battery); back (false): draw again.
+  // -> false when nothing changed
+  function pauseLoop(p) {
+    if (p === paused) return false;
+    paused = p;
+    if (!p) {
+      restartClock();
+      requestAnimationFrame(tick);
+    }
+    return true;
+  }
+  // back on screen: time how long the first frame takes (Settings > Restarts)
+  function markResume() {
+    if (paused) resumeAt = performance.now();
+  }
   function tick() {
     const tickW0 = performance.now(); // (the battery test measures each frame's work)
     if (resumeAt) {
@@ -125,8 +143,7 @@
     } // Settings > Restarts
     const t = clock.getElapsedTime();
     if (arrivalT < 1) {
-      if (!arrivalHeld)
-        arrivalT = Math.min(1, arrivalT + Math.min((performance.now() - prev) / 1000, 0.05) / ARRIVAL_S);
+      advanceArrival((performance.now() - prev) / 1000);
       const e = easeOutCubic(arrivalT);
       camera.position.z = camBaseZ + (1 - e) * 9; // start further back, glide forward to the ship
       spaceRig.position.copy(camera.position);
@@ -149,45 +166,15 @@
       BODY.ringMat.uniforms.ringN.value.copy(BODY.axis).applyQuaternion(spaceRig.quaternion);
     }
     updateMoons(dt);
-    if (active !== 'sky' && !travel && !deepJump) {
-      spaceRig.rotation.y += skyVelY * dt;
-      spaceRig.rotation.x += skyVelX * dt;
-      skyVelY += ((nav.target || !BODY.q || driving() ? 0 : CFG.skyTurnSpeed) - skyVelY) * Math.min(0.6 * dt, 1); // parked at a body, or driving: no slow drift
-      skyVelX *= Math.pow(0.4, dt);
-    }
-    appFade += ((appsVisible ? 1 : 0) - appFade) * Math.min(6 * dt, 1);
+    if (active !== 'sky' && !travel && !deepJump) spinSky(dt);
 
-    if (opening) {
-      openP = Math.max(0, Math.min(1, openP + (openDir * dt) / CFG.appOpenSeconds));
-      if (openDir > 0 && openP >= 0.85) {
-        if (opening.targetBase) opening.base.copy(opening.targetBase); // hidden behind the app: settle into its slot for the return
-        if (NATIVE) {
-          // hand over to the real app, then reset the animation behind it
-          if (!opening.launched) {
-            opening.launched = true;
-            opening.data.work && window.Launcher.launchAs
-              ? window.Launcher.launchAs(opening.data.pkg, opening.data.activity, opening.data.user)
-              : window.Launcher.launch(opening.data.pkg, opening.data.activity);
-            setTimeout(() => {
-              openDir = -1;
-            }, 450);
-          }
-        } else appScreen.classList.add('show');
-      }
-      placeEggFly();
-      if (openDir < 0 && openP <= 0) {
-        if (opening) opening.launched = false;
-        endEggFly(opening);
-        opening = null;
-        openDir = 0;
-      }
-    }
+    stepOpening(dt); // an app opening (200-search-and-keyboard)
 
     recentCache.forEach(c => updateItem(c, t, dt, f));
     resultCache.forEach(c => updateItem(c, t, dt, f));
 
-    // tags are softer while the cubes are showing, hidden while an app opens or a flight or jump runs
-    updateHud(opening || travel || deepJump ? 0 : 1 - (1 - CFG.tagOpacityWithCubes) * appFade);
+    // tags are softer than the cubes in front of them, hidden while an app opens or a flight or jump runs
+    updateHud(opening || travel || deepJump ? 0 : CFG.tagOpacityWithCubes);
     navHud();
     syncSysRig();
     updateOccluders();

@@ -5,6 +5,8 @@
   //  drawn here when the launcher is on screen (else Android shows a notification, which opens them here).
   //  Data: window.Launcher.cal* (app 1.5+), or window.__calSource (same methods, same JSON: the tests' stand-in).
   //  Event titles come from anyone who sends an invite: they only ever go into the page as text.
+  //  Used by other files: CAL_KEY, CAL_MN, CAL_WD, calCall, calSend, dot, dKey, calDayOf, calView, calSel, calPart,
+  //    calShow, renderCal, calNames, eventRow
   // =========================================================
   const CAL_KEY = 'spaceCubeCalendar.v1'; // { lastCal }: the calendar new events go into by default
   const CAL_MN = [
@@ -62,9 +64,7 @@
   let calView = 'month',
     calSel = dayOf(new Date()),
     calByDay = new Map(),
-    calPart = 'calMain',
-    calAllDay = false,
-    calPickId = null;
+    calPart = 'calMain';
   function calLoad(from, to) {
     // events between two days, filed by day
     calByDay = new Map();

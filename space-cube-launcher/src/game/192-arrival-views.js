@@ -1,4 +1,5 @@
   // ---- what you see where you arrive (artist's impressions from the real numbers) ----
+  //  Used by other files: destGroup, dest, solTexture, planetMesh, buildDest
   const destGroup = new THREE.Group();
   sysRig.add(destGroup);
   const destStar = new THREE.Group();

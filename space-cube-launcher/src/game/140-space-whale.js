@@ -1,6 +1,7 @@
   // =========================================================
   //  THE SPACE WHALE (1 in 20 spawns). An original low-poly whale ~50x a ship's size,
   //  far out, drifting across very slowly. It never warps: after a minute it dissolves into sparkles.
+  //  Used by other files: whale, WHALE_SCALE, ourSpeed, spawnWhale, updateWhale, dropWhale
   // =========================================================
   var whale = null;
   const whaleFx = [];
@@ -388,12 +389,14 @@
     w.spots.forEach(({ sp, ph }) => {
       sp.material.opacity = body * (0.45 + 0.35 * Math.sin(w.age * 1.4 + ph));
     });
-    if (w.done) {
-      shipLayer.remove(w.g);
-      w.g.traverse(o => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material) o.material.dispose();
-      });
-      whale = null;
-    }
+    if (w.done) dropWhale();
+  }
+  // the whale goes (swum off, left behind by a warp, or replaced from Debug): its model and materials are freed
+  function dropWhale() {
+    shipLayer.remove(whale.g);
+    whale.g.traverse(o => {
+      if (o.geometry) o.geometry.dispose();
+      if (o.material) o.material.dispose();
+    });
+    whale = null;
   }

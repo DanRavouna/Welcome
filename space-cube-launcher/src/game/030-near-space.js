@@ -6,6 +6,7 @@
   // =========================================================
   // The dots fill a full SPHERE around your viewpoint (not just a box in front),
   // so there are dots in every direction you can turn to.
+  //  Used by other files: FIELD_N, R, R2, fPos, fPhase, fSpeed, fSway, rnd, fGeo, fBorn, fMat, field
   const FIELD_N = 3000,
     R = 70,
     R2 = R * R;

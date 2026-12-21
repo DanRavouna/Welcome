@@ -1,4 +1,9 @@
   // ---- arriving somewhere ----
+  //  Used by other files: deepJump, warpDeep, warpVeil, updateDeepRoute, arriveAt, saveDeep, destOcc, deepGo,
+  //    deepJumpUpdate
+  let deepJump = null; // a jump in progress (to a place, or to a planet of the system you're in), else null
+  let warpDeep = 0, // a far jump's hold in hyperspace (0..1): more streaks, longer (180-flights draws them)
+    warpVeil = 0; // the dark veil over the far layers during a jump (0..1)
 
   // the route to a far destination: glowing dots from your nose straight out toward it (same look as the flight routes)
   const DEEP_ROUTE_N = 60;
@@ -150,13 +155,12 @@
       hold,
       a0
     };
-    factsT = -1;
-    factsG.style.display = 'none';
+    hideFacts();
   }
   function deepJumpUpdate(dt) {
     const j = deepJump;
     j.t += dt;
-    skyVelX = skyVelY = 0;
+    stopSkySpin();
     const H = j.hold || 0,
       T1 = j.turn,
       T2 = T1 + j.warp + H,
@@ -173,12 +177,13 @@
       v = u < 0.15 ? Math.pow(u / 0.15, 1.5) : 1;
     } // (u > 1 while holding in hyperspace: still full warp)
     else if (j.t >= T2) v = Math.pow(1 - Math.min(1, (j.t - T2) / j.arrive), 2.2);
-    navWarp = j.t < T1 ? 1 - 2.6 * ch : 1 + 70 * v;
-    travelV = v;
     const since = j.t - T1,
       over = since >= 0 ? Math.max(0, 1 - since / 0.6) : 0;
-    worldFov =
-      55 + 22 * Math.pow(v, 0.8) + 6 * Math.sin(Math.min(1, Math.max(0, since) / 0.6) * Math.PI) * over - 6 * ch;
+    setMotion(
+      j.t < T1 ? 1 - 2.6 * ch : 1 + 70 * v,
+      55 + 22 * Math.pow(v, 0.8) + 6 * Math.sin(Math.min(1, Math.max(0, since) / 0.6) * Math.PI) * over - 6 * ch,
+      v
+    );
     camMove.pitch = 0.035 * ch;
     if (since >= 0 && !j.shook) {
       j.shook = true;
@@ -257,9 +262,7 @@
     }
     if (j.t >= T3) {
       deepJump = null;
-      navWarp = 1;
-      worldFov = 55;
-      travelV = 0;
+      restMotion();
       warpVeil = warpDeep = 0;
       dest.group.scale.setScalar(1);
       deepBeacon.visible = false;
@@ -267,13 +270,12 @@
       setDestFade(1);
       if (dest && dest.pts) dest.pts.forEach(p => (p.m.size = p.s));
       saveDeep();
-      factsFor = {
+      showFacts({
         deep: true,
         center: true,
         name: deep.planet ? deep.planet.toUpperCase() : j.o.name,
         facts: deepFacts(j.o, deep.planet)
-      };
-      factsT = performance.now();
+      });
       try {
         window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(20);
       } catch (e) {}

@@ -2,6 +2,8 @@
   //  PASSING SHIPS: 8 original low-poly craft (flat-shaded, 90s style).
   //  Most cross far away; now and then one sweeps past close beside you.
   //  They fly in space's own frame, so they turn with the stars.
+  //  Used by other files: shipLayer, aimLayer, engineTex, wing, SHIP_MODELS, ships, qInv, shipTmp, FWD, spawnShip,
+  //    CHARGE_S, JUMP_S, JUMP_DIST, jumpFx, disposeShip, startJump, placeTrail, sparkleAt
   // =========================================================
   const shipLayer = new THREE.Group();
   spaceRig.add(shipLayer);
@@ -219,7 +221,6 @@
   ];
 
   const ships = [];
-  let nextShipIn = 2;
   const qInv = new THREE.Quaternion(),
     shipTmp = new THREE.Vector3(),
     FWD = new THREE.Vector3(0, 0, 1);

@@ -1,4 +1,5 @@
   // ---- screen helpers, picking ----
+  //  Used by other files: deepScreenOf, qInvTmp, deepPick, deepUpdate
   const dTmp = new THREE.Vector3(),
     dTmp2 = new THREE.Vector3(),
     camF = new THREE.Vector3();
@@ -137,7 +138,6 @@
       b.position.copy(camera.position).addScaledVector(occDir, 0.5 / dist);
       b.scale.setScalar((rs * 0.985 * 0.5) / dist);
     });
-    if (!BODY.q) sysNear = 0.5; // (no body scene: a landmark)
     updateDeepRoute();
     deepLabels();
   }

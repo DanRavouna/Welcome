@@ -3,6 +3,7 @@
   //  Dan saw a freeze coming back to the home screen; this tells which cause it was instead of guessing.
   // =========================================================
   // freezes that are not restarts, written to the same record: the 3D context lost, or a slow first frame on coming back
+  //  Used by other files: appNote, exitCard
   const { src: exitSrc, call: exitCall, send: exitSend } = appBridge('appExits', '__exitSource');
   const appNote = (what, ms) => exitSend('appNote', what, Math.round(ms || 0));
   renderer.domElement.addEventListener('webglcontextlost', () => appNote('gl-lost', 0));

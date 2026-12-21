@@ -1,6 +1,7 @@
   // =========================================================
   //  FAVOURITES IN THE EGGS: each egg holds one app, floating as a cube.
   //  Tap = launch. Long-press = choose which app lives there.
+  //  Used by other files: eggs, appIconURL, renderEggs, placeEggFly, endEggFly, picker
   // =========================================================
   const eggs = [...document.querySelectorAll('#console .egg')];
   const iconURLCache = new Map();
@@ -99,9 +100,7 @@
   }
 
   const picker = document.getElementById('favPicker');
-  let pickingFor = 0;
   function openPicker(i) {
-    pickingFor = i;
     showKbd(false);
     document.getElementById('favTitle').textContent = (i === 0 ? 'LEFT' : 'RIGHT') + ' EGG · CHOOSE AN APP';
     const list = document.getElementById('favList');

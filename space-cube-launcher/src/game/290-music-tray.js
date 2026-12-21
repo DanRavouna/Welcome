@@ -6,6 +6,7 @@
   //  into place and its songs drop in; a song: the disc loads out of the edge and the album plays from there, to its end.
   //  Data: window.Launcher.mus* (app 1.8+) or window.__musSource (same methods, same JSON: the tests' stand-in).
   //  Album and song names come from the files' tags: only ever shown as text.
+  //  Used by other files: nothing
   // =========================================================
   const { src: musSrc, call: musCall, send: musSend } = appBridge('musAlbums', '__musSource');
   const mEl = id => document.getElementById(id);
@@ -20,7 +21,6 @@
     mSwallowClick = false,
     mState = {},
     mAlbums = [],
-    mShown = null,
     mBusy = false;
   const mArt = new Map(); // album id -> cover (data URL, or '' for none)
   const mm2 = ms => {
@@ -218,7 +218,6 @@
     mMarkCur();
   }
   function mShowSongs(albumId) {
-    mShown = albumId;
     const a = mAlbums.find(x => String(x.id) === String(albumId)) || {};
     const hc = mEl('mHCov');
     hc.dataset.mcov = albumId;

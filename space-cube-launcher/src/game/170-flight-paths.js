@@ -3,7 +3,9 @@
   //  checks it against where the whale and the other ships will be, and bends its line around them.
   //  The whale is too big to dodge anything: everyone else goes around it.
   //  Debug > Ships > Show paths draws those lines.
+  //  Used by other files: showPaths, togglePaths, updateShips, startInEmptySky, updateHud
   // =========================================================
+  let nextShipIn = 2; // seconds until the next passing ship (counted down in updateShips)
   const AV_T = 3,
     AV_STEP = 0.2,
     WHALE_R = 1.5 * WHALE_SCALE,
@@ -84,6 +86,10 @@
     return avPush;
   }
   let showPaths = false;
+  // Settings > debug: show or hide the planned paths
+  function togglePaths() {
+    showPaths = !showPaths;
+  }
   const pathLines = [];
   function updateAvoid(dt) {
     if (window.__noAvoid) return;

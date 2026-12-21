@@ -9,6 +9,7 @@
   //    call(name, ...args)   ask for something: the answer as JSON (text starting with [ or {), other text as it is (a picture),
   //                          null when the answer is empty or there is none
   //    send(name, ...args)   ask the app to do something: what it returns (true / false, a number) or undefined; never throws
+  //  Used by other files: appBridge, two, hm, ymd, makeEl, safeColor
   function appBridge(probe, standIn) {
     const src = () => (window.Launcher && window.Launcher[probe] ? window.Launcher : window[standIn] || null);
     const send = (name, ...args) => {

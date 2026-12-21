@@ -7,6 +7,7 @@
   //  listed, and a chat is forgotten once opened here.
   //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
   //  from other people: only ever shown as text.
+  //  Used by other files: clockEl, msgBadge, msgCard
   // =========================================================
   const { src: msgSrc, call: msgCall, send: msgSend } = appBridge('msgChats', '__msgSource');
   const msgBadgeEl = document.getElementById('msgBadge'),

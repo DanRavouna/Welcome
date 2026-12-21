@@ -1,4 +1,5 @@
   // ---- search: by name, through everything the calendars hold; coming up first, then the past ----
+  //  Used by other files: nothing
   function calRunSearch() {
     const q = document.getElementById('calQ').value.trim(),
       box = document.getElementById('calResults'),
@@ -53,6 +54,8 @@
     renderCal();
   });
   // ---- adding an event ----
+  let calAllDay = false, // the form's ALL DAY switch
+    calPickId = null; // the calendar the new event goes into
   function calPaintAllDay() {
     const t = document.getElementById('calAllDay');
     t.textContent = calAllDay ? 'ON' : 'OFF';
@@ -171,8 +174,7 @@
     if (!pendingReminders.length) return false;
     if (holoBusy) return true;
     if (holo === 'calendar') {
-      holoNext = window.tryEventReminder;
-      closeHolo();
+      holoShow(window.tryEventReminder); // the calendar closes, then the reminder comes
       return true;
     }
     if (holo === 'reminder') return false; // the one showing stays until GOT IT; the next follows when it closes
@@ -221,11 +223,10 @@
   document.getElementById('remOpen').addEventListener('click', () => {
     calSel = new Date(+document.getElementById('remOpen').dataset.t);
     calView = 'month';
-    holoNext = () => {
+    holoShow(() => {
       renderCal();
       openHolo('calendar');
-    };
-    closeHolo();
+    });
   });
   window.__calDebug = () => ({
     holo,

@@ -10,7 +10,8 @@
 #   app     restarts                    Settings > Restarts: when and why the app restarted
 #   home    home                        the home screen: recent apps, search, the wells, the phone's app list (and the browser's)
 #   all     every test
-# One test: bash space-cube-launcher/tests/run.sh test_travel.py      Needs: pip install playwright==1.63.0 (and node, for the syntax check in the build)
+# One test: bash space-cube-launcher/tests/run.sh test_travel.py      Needs: pip install playwright==1.63.0, node (the build's syntax check)
+# and npm (the name check's parser, installed once into /tmp/acorn).
 cd "$(dirname "$0")" || exit 1
 declare -A G=(
   [core]="test_bridge.py"
@@ -33,6 +34,11 @@ done
 list=$(echo $list | tr ' ' '\n' | awk '!s[$0]++' | tr '\n' ' ')  # each test once
 missing=$(comm -23 <(ls test_*.py | sort) <(echo ${G[all]} | tr ' ' '\n' | sort))
 [ -n "$missing" ] && { echo "Tests in no group (add them to one): $missing"; exit 2; }
+# the name check first (tools/check_names.js: names, and each file's sharing lines); its parser is installed once, outside the repo
+N=/tmp/acorn/node_modules
+[ -d $N/acorn ] && [ -d $N/eslint-scope ] || npm --prefix /tmp/acorn install --no-audit --no-fund --silent acorn@8.12.1 eslint-scope@8.0.2 >/dev/null 2>&1
+if [ -d $N/eslint-scope ]; then NODE_PATH=$N node ../tools/check_names.js || { echo "NAME CHECK FAILED"; exit 1; }
+else echo "NOTE: name check skipped (could not install acorn and eslint-scope into /tmp/acorn)"; fi
 python3 ../tools/build.py || { echo "BUILD FAILED"; exit 1; }
 echo "Running: $list"
 fail=0
