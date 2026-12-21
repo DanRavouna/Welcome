@@ -20,10 +20,6 @@
       c.velY *= f;
       if (Math.abs(c.velY) < CFG.cubeIdleSpin) c.velY += (CFG.cubeIdleSpin - c.velY) * Math.min(1.2 * dt, 1);
     }
-    c.minis.forEach(m => {
-      m.rotation.x += m.userData.spin.x * dt;
-      m.rotation.y += m.userData.spin.y * dt;
-    });
 
     const isSel = selected === c;
     // selection runs on a 0..1 timeline with ease-in-out, so growing, moving forward
@@ -52,21 +48,16 @@
     } else if (c.targetBase && opening !== c) c.base.lerp(c.targetBase, Math.min(10 * dt, 1)); // glide when the list re-orders (not while it's flying into the screen)
     let s = c.scale * (0.6 + 0.4 * appFade) * (c.sizeMul || 1);
 
-    // position: home cubes recede when hidden; app cubes emerge from their group cube
+    // position: home cubes recede when hidden; search results emerge from the search bar
     tmp.set(
       c.base.x,
       c.base.y + Math.sin(t * CFG.cubeBobSpeed + c.phase) * CFG.cubeBobHeight - (1 - appFade) * 0.6,
       c.base.z + 0.5 * e
     );
-    if (c.kind === 'app' && !c.origin && !c.inGroup && recentCache.has(keyOf(c.data))) s *= 0.3 + 0.7 * v; // recent cubes pop in/out
-    if (c.kind === 'app' && c.origin) {
+    if (!c.origin && recentCache.has(keyOf(c.data))) s *= 0.3 + 0.7 * v; // recent cubes pop in/out
+    if (c.origin) {
       tmp.lerpVectors(c.origin, tmp, v);
       s *= 0.25 + 0.75 * v;
-    } else if (c.kind === 'group') {
-      const isOpened = openGroupIdx >= 0 && groupItems[openGroupIdx] === c;
-      if (isOpened)
-        s *= v * v; // opened group shrinks away where it stands
-      else tmp.z -= (1 - v) * 3; // the other groups fall back
     }
 
     // app opening animation
@@ -78,14 +69,6 @@
         tmp.lerp(new THREE.Vector3(0, 0, camera.position.z - 1.4), smooth(openP));
         s *= 1 + smooth(openP) * 1.6;
       } else others = 1 - smooth(openP);
-    }
-    // scrolling inside a big group: shift the list, fade cubes leaving the visible band
-    c.scrollFade = 1;
-    if (c.inGroup) {
-      tmp.y += groupScroll;
-      const band = scrollBand();
-      const over = Math.max(0, tmp.y - band.top, band.bottom - tmp.y);
-      c.scrollFade = Math.max(0, 1 - over / 0.6);
     }
     // drag & drop: follow the finger, then glide home with ease-in-out
     if (c.dragPos && (c.dragBlend > 0 || dragging === c)) {
@@ -112,10 +95,9 @@
     c.holder.position.copy(tmp);
     c.holder.scale.set(s, s, s);
 
-    const a = appFade * v * others * (c.scrollFade === undefined ? 1 : c.scrollFade);
+    const a = appFade * v * others;
     c.mesh.material.opacity = Math.min(1, c.frontOp * CFG.cubeGlassOpacity) * a;
     c.back.material.opacity = Math.min(1, c.backOp * CFG.cubeGlassOpacity) * a;
-    c.minis.forEach(m => (m.material.opacity = a));
     c.label.material.opacity = a * (opening ? 1 - smooth(openP) : 1);
     const ge = Math.min(1, Math.max(0, e));
     c.halo.material.opacity = (0.18 + ge * (0.67 + Math.sin(t * 4.2) * 0.15)) * a; // glow pulses in step with the cube
@@ -174,20 +156,6 @@
       skyVelX *= Math.pow(0.4, dt);
     }
     appFade += ((appsVisible ? 1 : 0) - appFade) * Math.min(6 * dt, 1);
-    if (openGroupIdx >= 0 && active !== 'sky') {
-      // scroll coasting + springing back from the ends
-      const max = appItemsFor(openGroupIdx).scrollMax || 0;
-      groupScroll += groupScrollVel * dt;
-      groupScrollVel *= Math.pow(0.04, dt);
-      if (groupScroll < 0) {
-        groupScroll += (0 - groupScroll) * Math.min(10 * dt, 1);
-        groupScrollVel = 0;
-      }
-      if (groupScroll > max) {
-        groupScroll += (max - groupScroll) * Math.min(10 * dt, 1);
-        groupScrollVel = 0;
-      }
-    }
 
     if (opening) {
       openP = Math.max(0, Math.min(1, openP + (openDir * dt) / CFG.appOpenSeconds));
@@ -215,14 +183,11 @@
       }
     }
 
-    groupItems.forEach(c => updateItem(c, t, dt, f));
     recentCache.forEach(c => updateItem(c, t, dt, f));
-    appItemsByGroup.forEach(list => list.forEach(c => updateItem(c, t, dt, f)));
     resultCache.forEach(c => updateItem(c, t, dt, f));
 
-    // tags are softer while the cubes are showing, hidden while an app or settings is open
-    const settingsOpen = settingsEl.classList.contains('show');
-    updateHud(opening || settingsOpen || travel || deepJump ? 0 : 1 - (1 - CFG.tagOpacityWithCubes) * appFade);
+    // tags are softer while the cubes are showing, hidden while an app opens or a flight or jump runs
+    updateHud(opening || travel || deepJump ? 0 : 1 - (1 - CFG.tagOpacityWithCubes) * appFade);
     navHud();
     syncSysRig();
     updateOccluders();
@@ -319,5 +284,4 @@
   document.getElementById('mapBtn').addEventListener('click', openMap);
   syncPhoneRecents();
   refreshRecents();
-  setHomeView('recent');
   playArrival(); // fly in when the launcher starts

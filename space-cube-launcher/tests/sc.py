@@ -5,7 +5,7 @@ served from a local web server) in a headless browser and offers small helpers. 
   __navList() / __navGo(NAME) / __navDebug()  flights inside the planet's system      __face('body'|'star')
   SpaceJump(id, planetName)  the map's jump      SpaceMap.debug() / selectId(id) / card() / groups()
 """
-import functools, http.server, os, pathlib, sys, threading
+import functools, http.server, json, os, pathlib, sys, threading
 from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 
@@ -39,9 +39,25 @@ class Game:
         if self.init: self.ctx.add_init_script(self.init)
         self.pg = self.ctx.new_page(); self.errors = []
         self.pg.on('pageerror', lambda e: self.errors.append(str(e)))
+        if os.environ.get('SC_COVERAGE'): self._cover_start()
         self.pg.goto(PAGE); self.pg.wait_for_timeout(1500)
         return self
+    # ---- optional: which functions ran (SC_COVERAGE=<file>: one JSON line per page load, from Chrome's precise coverage) ----
+    def _cover_start(self):
+        self.cdp = self.ctx.new_cdp_session(self.pg); self.scripts = {}
+        self.cdp.on('Debugger.scriptParsed', lambda e: self.scripts.__setitem__(e['scriptId'], e.get('length', 0)))
+        self.cdp.send('Debugger.enable'); self.cdp.send('Profiler.enable')
+        self.cdp.send('Profiler.startPreciseCoverage', {'callCount': True, 'detailed': False})
+    def _cover_take(self):
+        if not getattr(self, 'cdp', None): return
+        res = self.cdp.send('Profiler.takePreciseCoverage')['result']
+        with open(os.environ['SC_COVERAGE'], 'a') as f:
+            for sc in res:
+                if self.scripts.get(sc['scriptId'], 0) < 100000: continue          # only the home screen's script (the big one)
+                f.write(json.dumps({'test': os.path.basename(sys.argv[0]), 'len': self.scripts[sc['scriptId']],
+                                    'fns': [[fn['ranges'][0]['startOffset'], fn['ranges'][0]['count'], fn['functionName']] for fn in sc['functions']]}) + '\n')
     def __exit__(self, *a):
+        if os.environ.get('SC_COVERAGE'): self._cover_take()
         check('no page errors', not self.errors, self.errors if self.errors else '')
         self.b.close(); self.pw.stop()
     def js(self, code): return self.pg.evaluate(code)
@@ -51,7 +67,9 @@ class Game:
         self.js('localStorage.clear()')
         for k, v in (saves or {}).items(): self.pg.evaluate('([k, v]) => localStorage.setItem(k, JSON.stringify(v))', [k, v])
         self.reload()
-    def reload(self): self.pg.reload(); self.wait(4500)
+    def reload(self):
+        if os.environ.get('SC_COVERAGE'): self._cover_take()
+        self.pg.reload(); self.wait(4500)
     def where(self): d = self.js('window.__deepDebug()'); return (d['sys'], d['planet'])
     def wait_warp(self):
         for i in range(160):

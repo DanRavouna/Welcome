@@ -184,5 +184,3 @@
       else if (navigator.vibrate) navigator.vibrate(pattern);
     } catch (e) {}
   }
-  const MAX_GROUPS = 6;
-  const TINTS = ['#ff6fa8', '#9b6bff', '#5ce08a', '#6cc8ff', '#ffd25c', '#2fd3c4', '#ff9f5c', '#c46bff'];

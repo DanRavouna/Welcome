@@ -43,20 +43,6 @@ html {
   transition: opacity 0.3s;
   top: calc(var(--inset-top) + 4px);
 }
-#hideBtn {
-  right: 16px;
-  font-size: 18px;
-  padding: 0;
-}
-#groupBack {
-  left: 16px;
-  opacity: 0;
-  pointer-events: none;
-}
-#groupBack.show {
-  opacity: 1;
-  pointer-events: auto;
-}
 /* ---- HUD name tags for planets and moons (angled leader line + underline) ---- */
 #hud {
   position: fixed;
@@ -148,26 +134,6 @@ html {
 }
 #usageAsk[style*='none'] + p {
   display: none;
-}
-#groupTitle {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: calc(96px + var(--inset-top));
-  text-align: center;
-  z-index: 4;
-  color: #e8f1ff;
-  font:
-    italic 800 15px/1 system-ui,
-    sans-serif;
-  letter-spacing: 0.25em;
-  text-shadow: 0 0 12px rgba(80, 160, 255, 0.9);
-  opacity: 0;
-  transition: opacity 0.4s;
-  pointer-events: none;
-}
-#groupTitle.show {
-  opacity: 1;
 }
 #appScreen {
   position: fixed;
@@ -681,34 +647,6 @@ html {
   }
 }
 /* ---- Settings menu (chrome + cyan display style) ---- */
-#settingsBtn {
-  left: 16px;
-  font-size: 20px;
-  padding: 0;
-}
-#settingsBtn.hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-#settings {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  background: rgba(4, 8, 24, 0.82);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #e8f1ff;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s;
-  touch-action: pan-y;
-}
-#settings.show {
-  opacity: 1;
-  pointer-events: auto;
-}
 .setHead {
   padding: calc(16px + var(--inset-top)) 16px 8px;
   display: flex;
@@ -748,13 +686,6 @@ html {
   color: rgba(200, 220, 255, 0.75);
   min-height: 18px;
 }
-#groupList {
-  flex: 1;
-  overflow-y: auto;
-  touch-action: pan-y;
-  -webkit-overflow-scrolling: touch;
-  padding: 4px 14px 120px;
-}
 .gCard {
   margin: 10px 0;
   padding: 10px 12px 12px;
@@ -775,13 +706,6 @@ html {
   gap: 8px;
   margin-bottom: 8px;
 }
-.gDot {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 2px solid;
-  flex: none;
-}
 .gName {
   flex: 1;
   min-width: 0;
@@ -794,10 +718,6 @@ html {
     sans-serif;
   padding: 2px 0;
   outline: none;
-}
-.gCount {
-  font-size: 12px;
-  color: rgba(200, 220, 255, 0.6);
 }
 .gDel {
   background: none;
@@ -852,37 +772,10 @@ html {
   border-color: rgba(120, 230, 255, 0.9);
   background: rgba(80, 200, 255, 0.1);
 }
-.uName {
-  border-bottom: none;
-  color: rgba(220, 230, 250, 0.85);
-  font-style: italic;
-}
-.uNote {
-  font-size: 12px;
-  color: rgba(200, 220, 255, 0.5);
-  margin: -4px 0 8px;
-}
 .empty {
   font-size: 13px;
   color: rgba(200, 220, 255, 0.45);
   padding: 6px 2px;
-}
-#addGroup {
-  display: block;
-  margin: 14px auto 0;
-}
-#setFoot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 16px calc(20px + var(--inset-bottom));
-  display: flex;
-  gap: 10px;
-  background: linear-gradient(0deg, rgba(4, 8, 24, 0.95) 60%, transparent);
-}
-#setFoot .chromeBtn {
-  flex: 1;
 }
 .cfgFoot {
   position: absolute;
@@ -895,11 +788,6 @@ html {
 }
 .cfgFoot .chromeBtn {
   flex: 1;
-}
-/* ---- the old top buttons (groups, group sorting) are retired; groups stay saved ---- */
-#settingsBtn,
-#hideBtn {
-  display: none !important;
 }
 #cfgBtn {
   font-size: 20px;

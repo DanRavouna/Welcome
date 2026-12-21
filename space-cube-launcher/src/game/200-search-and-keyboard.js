@@ -60,7 +60,7 @@
 
   function resultItemFor(app) {
     if (!resultCache.has(app)) {
-      const it = makeItem('app', app, appTexture(app), 0.95, 0.45);
+      const it = makeItem(app, appTexture(app), 0.95, 0.45);
       it.sizeMul = RESULT_SIZE;
       it.targetBase = new THREE.Vector3();
       resultCache.set(app, it);
@@ -76,15 +76,7 @@
     searchActive = q.trim().length > 0;
 
     if (searchActive && !wasActive) {
-      // entering search: tuck away whatever was showing
-      if (openGroupIdx >= 0) {
-        appItemsFor(openGroupIdx).forEach(it => (it.visTarget = 0));
-        openGroupIdx = -1;
-        groupTitle.classList.remove('show');
-        groupBackBtn.classList.remove('show');
-        settingsBtn.classList.remove('hidden');
-      }
-      groupItems.forEach(it => (it.visTarget = 0));
+      // entering search: the recent apps step aside
       recentItems.forEach(it => (it.visTarget = 0));
       selected = null;
     }
@@ -114,9 +106,8 @@
     });
     resultItems = next;
     if (!searchActive) {
-      // cleared: the home view comes back
-      if (homeView === 'groups') groupItems.forEach(it => (it.visTarget = 1));
-      else recentItems.forEach(it => (it.visTarget = 1));
+      // cleared: the recent apps come back
+      recentItems.forEach(it => (it.visTarget = 1));
     }
     updateEmptyHint();
 

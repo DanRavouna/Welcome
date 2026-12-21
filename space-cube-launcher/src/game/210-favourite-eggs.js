@@ -26,7 +26,6 @@
   function launchFromEgg(app, eggEl) {
     if (opening) return;
     closeEverything();
-    if (homeView !== 'recent') setHomeView('recent');
     const k = keyOf(app),
       had = RECENTS.some(r => r.key === k);
     noteAppUsed(app);

@@ -53,20 +53,6 @@ html {
   transition: opacity 0.3s;
   top: calc(var(--inset-top) + 4px);
 }
-#hideBtn {
-  right: 16px;
-  font-size: 18px;
-  padding: 0;
-}
-#groupBack {
-  left: 16px;
-  opacity: 0;
-  pointer-events: none;
-}
-#groupBack.show {
-  opacity: 1;
-  pointer-events: auto;
-}
 /* ---- HUD name tags for planets and moons (angled leader line + underline) ---- */
 #hud {
   position: fixed;
@@ -158,26 +144,6 @@ html {
 }
 #usageAsk[style*='none'] + p {
   display: none;
-}
-#groupTitle {
-  position: fixed;
-  left: 0;
-  right: 0;
-  top: calc(96px + var(--inset-top));
-  text-align: center;
-  z-index: 4;
-  color: #e8f1ff;
-  font:
-    italic 800 15px/1 system-ui,
-    sans-serif;
-  letter-spacing: 0.25em;
-  text-shadow: 0 0 12px rgba(80, 160, 255, 0.9);
-  opacity: 0;
-  transition: opacity 0.4s;
-  pointer-events: none;
-}
-#groupTitle.show {
-  opacity: 1;
 }
 #appScreen {
   position: fixed;
@@ -691,34 +657,6 @@ html {
   }
 }
 /* ---- Settings menu (chrome + cyan display style) ---- */
-#settingsBtn {
-  left: 16px;
-  font-size: 20px;
-  padding: 0;
-}
-#settingsBtn.hidden {
-  opacity: 0;
-  pointer-events: none;
-}
-#settings {
-  position: fixed;
-  inset: 0;
-  z-index: 20;
-  display: flex;
-  flex-direction: column;
-  background: rgba(4, 8, 24, 0.82);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  color: #e8f1ff;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.3s;
-  touch-action: pan-y;
-}
-#settings.show {
-  opacity: 1;
-  pointer-events: auto;
-}
 .setHead {
   padding: calc(16px + var(--inset-top)) 16px 8px;
   display: flex;
@@ -758,13 +696,6 @@ html {
   color: rgba(200, 220, 255, 0.75);
   min-height: 18px;
 }
-#groupList {
-  flex: 1;
-  overflow-y: auto;
-  touch-action: pan-y;
-  -webkit-overflow-scrolling: touch;
-  padding: 4px 14px 120px;
-}
 .gCard {
   margin: 10px 0;
   padding: 10px 12px 12px;
@@ -785,13 +716,6 @@ html {
   gap: 8px;
   margin-bottom: 8px;
 }
-.gDot {
-  width: 14px;
-  height: 14px;
-  border-radius: 4px;
-  border: 2px solid;
-  flex: none;
-}
 .gName {
   flex: 1;
   min-width: 0;
@@ -804,10 +728,6 @@ html {
     sans-serif;
   padding: 2px 0;
   outline: none;
-}
-.gCount {
-  font-size: 12px;
-  color: rgba(200, 220, 255, 0.6);
 }
 .gDel {
   background: none;
@@ -862,37 +782,10 @@ html {
   border-color: rgba(120, 230, 255, 0.9);
   background: rgba(80, 200, 255, 0.1);
 }
-.uName {
-  border-bottom: none;
-  color: rgba(220, 230, 250, 0.85);
-  font-style: italic;
-}
-.uNote {
-  font-size: 12px;
-  color: rgba(200, 220, 255, 0.5);
-  margin: -4px 0 8px;
-}
 .empty {
   font-size: 13px;
   color: rgba(200, 220, 255, 0.45);
   padding: 6px 2px;
-}
-#addGroup {
-  display: block;
-  margin: 14px auto 0;
-}
-#setFoot {
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  padding: 14px 16px calc(20px + var(--inset-bottom));
-  display: flex;
-  gap: 10px;
-  background: linear-gradient(0deg, rgba(4, 8, 24, 0.95) 60%, transparent);
-}
-#setFoot .chromeBtn {
-  flex: 1;
 }
 .cfgFoot {
   position: absolute;
@@ -905,11 +798,6 @@ html {
 }
 .cfgFoot .chromeBtn {
   flex: 1;
-}
-/* ---- the old top buttons (groups, group sorting) are retired; groups stay saved ---- */
-#settingsBtn,
-#hideBtn {
-  display: none !important;
 }
 #cfgBtn {
   font-size: 20px;
@@ -3184,16 +3072,12 @@ body:has(#kbd.show) #hud {
   </div></div></div>
 </div>
 <svg id="hud" aria-hidden="true"></svg>
-<div id="groupTitle"></div>
-<button id="groupBack" class="roundBtn" aria-label="Back to groups">←</button>
-<button id="hideBtn" class="roundBtn" aria-label="Show groups">▦</button>
 <div id="recentEmpty"><button id="usageAsk" class="chromeBtn" style="display:none">Allow usage access</button><p id="usageWhy" >So apps you open anywhere show up here</p></div>
 <div id="appScreen">
   <button id="backBtn">← Back</button>
   <div id="appName">App</div>
   <p>Stand-in app screen — the real launcher opens the actual app here</p>
 </div>
-<button id="settingsBtn" class="roundBtn" aria-label="Settings">⚙</button>
 <button id="cfgBtn" class="roundBtn" aria-label="Settings">⚙</button>
 <button id="mapBtn" class="roundBtn" aria-label="Star map"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="currentColor" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="8.5" ry="3.2" fill="none" stroke="currentColor" stroke-width="1.1" opacity=".7"/><circle cx="9" cy="10.5" r="1.4" fill="currentColor"/><circle cx="15.5" cy="13.5" r="1" fill="currentColor"/><circle cx="13" cy="8" r=".8" fill="currentColor"/></svg></button>
 <div id="cfg" aria-label="Settings">
@@ -3275,17 +3159,6 @@ body:has(#kbd.show) #hud {
         <div class="rFoot"><button class="rBtn" id="remOpen">OPEN DAY</button><button class="rBtn" id="remOk">GOT IT</button></div>
       </div>
     </div>
-  </div>
-</div>
-<div id="settings" aria-label="Settings">
-  <div class="setHead">
-    <div class="bezel"><div class="lcd">SETTINGS · GROUPS</div></div>
-  </div>
-  <p class="setHelp" id="setHelp">Tap an app, then tap the group to move it into.</p>
-  <div id="groupList"></div>
-  <div id="setFoot">
-    <button class="chromeBtn" id="resetGroups">Reset</button>
-    <button class="chromeBtn" id="doneSettings">Done</button>
   </div>
 </div>
 <div id="console">
@@ -4871,8 +4744,6 @@ window.CAT = (() => {
       else if (navigator.vibrate) navigator.vibrate(pattern);
     } catch (e) {}
   }
-  const MAX_GROUPS = 6;
-  const TINTS = ['#ff6fa8', '#9b6bff', '#5ce08a', '#6cc8ff', '#ffd25c', '#2fd3c4', '#ff9f5c', '#c46bff'];
   // =========================================================
   //  TEXTURES
   // =========================================================
@@ -5058,26 +4929,6 @@ window.CAT = (() => {
     return new THREE.CanvasTexture(c);
   }
   // Group cube face: clear tinted glass, bright border, nothing else
-  function groupTexture(tint) {
-    const S = 512,
-      c = document.createElement('canvas');
-    c.width = c.height = S;
-    const x = c.getContext('2d');
-    x.fillStyle = tintRGBA(GLASS, 0.144);
-    x.fillRect(0, 0, S, S); // clock-cyan glass (10% lighter than before)
-    const g = x.createLinearGradient(0, 0, S, S);
-    g.addColorStop(0, 'rgba(255,255,255,0.18)');
-    g.addColorStop(0.5, 'rgba(255,255,255,0)');
-    x.fillStyle = g;
-    x.fillRect(0, 0, S, S); // subtle glass sheen
-    x.strokeStyle = GLASS;
-    x.globalAlpha = 0.75;
-    x.lineWidth = 12;
-    x.strokeRect(6, 6, S - 12, S - 12);
-    const t = new THREE.CanvasTexture(c);
-    t.anisotropy = renderer.capabilities.getMaxAnisotropy();
-    return t;
-  }
 
   // Cube names use the same HUD look as the planet tags: Orbitron, uppercase,
   // wide letter spacing, mint green with a soft glow.
@@ -5156,13 +5007,11 @@ window.CAT = (() => {
   }
   const CUBE = 0.95;
   const geo = roundedBox(CUBE, CUBE * 0.14, 20);
-  const MINI = 0.24;
-  const miniGeo = roundedBox(MINI, MINI * 0.18, 6);
   const haloTex = glowTexture('rgba(110,190,255,0.6)');
   const appLayer = new THREE.Group();
   scene.add(appLayer);
 
-  // Builds one cube "item" (group or app). Opacity values are the item's full-visibility levels.
+  // Builds one app cube "item". Opacity values are the item's full-visibility levels.
   // Inside walls of an app cube: plain glass only. Showing the icons on the inside walls
   // made dark, mirrored "shadow" copies of the icons visible through the front.
   function glassBackTexture() {
@@ -5176,7 +5025,7 @@ window.CAT = (() => {
   }
   const appBackTex = glassBackTexture();
 
-  function makeItem(kind, data, tex, frontOp, backOp) {
+  function makeItem(data, tex, frontOp, backOp) {
     const glass = {
       map: tex,
       transparent: true,
@@ -5185,13 +5034,13 @@ window.CAT = (() => {
       roughness: 0.1,
       emissive: 0xffffff,
       emissiveMap: tex,
-      emissiveIntensity: kind === 'group' ? 0.25 : 0.4
+      emissiveIntensity: 0.4
     };
     const front = new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial(Object.assign({ side: THREE.FrontSide, opacity: frontOp }, glass))
     );
-    const backTex = kind === 'app' ? appBackTex : tex;
+    const backTex = appBackTex;
     const back = new THREE.Mesh(
       geo,
       new THREE.MeshStandardMaterial(
@@ -5200,8 +5049,8 @@ window.CAT = (() => {
           opacity: backOp,
           map: backTex,
           emissiveMap: backTex,
-          color: kind === 'app' ? new THREE.Color(GLASS) : new THREE.Color(0xffffff),
-          emissive: kind === 'app' ? new THREE.Color(GLASS) : new THREE.Color(0xffffff)
+          color: new THREE.Color(GLASS),
+          emissive: new THREE.Color(GLASS)
         })
       )
     );
@@ -5230,7 +5079,6 @@ window.CAT = (() => {
     appLayer.add(holder);
 
     return {
-      kind,
       data,
       holder,
       mesh: front,
@@ -5239,7 +5087,6 @@ window.CAT = (() => {
       label,
       frontOp,
       backOp,
-      minis: [],
       velX: (Math.random() - 0.5) * 0.4,
       velY: 0.15 + Math.random() * 0.2,
       phase: Math.random() * Math.PI * 2,
@@ -5252,40 +5099,6 @@ window.CAT = (() => {
     };
   }
 
-  // Small app cubes floating inside each group cube (up to 4, arranged like a tetrahedron)
-  const MINI_SPOTS = [
-    [-1, -1, -1],
-    [1, 1, -1],
-    [1, -1, 1],
-    [-1, 1, 1]
-  ].map(p => new THREE.Vector3(...p).multiplyScalar(0.16));
-  let groupItems = [];
-  const appItemsByGroup = new Map(); // built the first time a group is opened
-  function buildGroupItem(g) {
-    const it = makeItem('group', g, groupTexture(g.tint), 0.55, 0.3);
-    g.apps.slice(0, 4).forEach((app, k) => {
-      const tex = miniTexture(app);
-      const m = new THREE.Mesh(
-        miniGeo,
-        new THREE.MeshStandardMaterial({
-          map: tex,
-          emissive: 0xffffff,
-          emissiveMap: tex,
-          emissiveIntensity: 0.35,
-          metalness: 0.2,
-          roughness: 0.4,
-          transparent: true,
-          opacity: 1
-        })
-      );
-      m.position.copy(MINI_SPOTS[k]);
-      m.renderOrder = 2; // between the group's back and front glass
-      m.userData.spin = new THREE.Vector3(Math.random(), Math.random(), Math.random()).multiplyScalar(0.8);
-      it.mesh.add(m);
-      it.minis.push(m);
-    });
-    return it;
-  }
   function disposeItem(it) {
     liveLabels.delete(it.label);
     it.holder.traverse(o => {
@@ -5296,43 +5109,6 @@ window.CAT = (() => {
     });
     appLayer.remove(it.holder);
   }
-  // Rebuild every cube from GROUPS (called after the settings menu changes things)
-  function rebuildCubes() {
-    groupItems.forEach(disposeItem);
-    appItemsByGroup.forEach(list => list.forEach(disposeItem));
-    appItemsByGroup.clear();
-    groupItems = GROUPS.map(buildGroupItem);
-    let hv = 'groups';
-    try {
-      hv = homeView;
-    } catch (e) {}
-    groupItems.forEach(it => {
-      it.visTarget = hv === 'groups' ? 1 : 0;
-      it.vis = 0;
-    });
-    layout();
-    try {
-      recentCache.forEach(disposeItem);
-      recentCache.clear();
-      recentItems = [];
-      refreshRecents();
-    } catch (e) {}
-  }
-  function appItemsFor(gi) {
-    if (!appItemsByGroup.has(gi)) {
-      appItemsByGroup.set(
-        gi,
-        GROUPS[gi].apps.map(a => {
-          const it = makeItem('app', a, appTexture(a), 0.95, 0.45);
-          it.inGroup = true;
-          return it;
-        })
-      );
-      layout();
-    }
-    return appItemsByGroup.get(gi);
-  }
-
   // Grid layout: 2 columns in portrait, 3 in landscape. Camera fits a 6-cube grid.
   // ---- Arrival: the fly-in played on unlock (and when the launcher first starts) ----
   let camBaseZ = 0,
@@ -5360,42 +5136,27 @@ window.CAT = (() => {
   let CONSOLE_SPACE = CONSOLE_BASE; // empty band kept at the bottom for the Saturn-style console (coming next)
   function gridPositions(items) {
     const aspect = innerWidth / innerHeight;
-    const cols6 = aspect < 1 ? 2 : 3;
+    const cols = aspect < 1 ? 2 : 3;
     const n = items.length;
-    const big = n > 6 && items[0] && items[0].inGroup; // a group with lots of apps
-    // up to 6: the normal big cubes. More: 3 or 4 per row, smaller, and the list scrolls.
-    const cols = big ? (n <= 12 ? cols6 + 1 : cols6 + 2) : cols6;
-    const size = big ? (cols === cols6 + 1 ? 0.72 : 0.56) : 1;
-    const gx = ((1.7 * (cols6 + 0.15)) / (cols + 0.15)) * (big ? 1 : 1),
-      gy = big ? 1.75 * size + 0.18 : 1.75;
-    const rows6 = Math.ceil(6 / cols6);
+    const gx = 1.7,
+      gy = 1.75;
+    const rows6 = Math.ceil(6 / cols);
     const topY = ((rows6 - 1) / 2) * 1.75 + 0.1 - CLOCK_SPACE / 2 + CONSOLE_SPACE / 2;
     const usedRows = Math.ceil(n / cols);
     items.forEach((c, i) => {
       const row = Math.floor(i / cols),
         inRow = Math.min(cols, n - row * cols),
         col = i % cols;
-      c.sizeMul = c.inGroup ? size : c.sizeMul || 1;
+      c.sizeMul = c.sizeMul || 1;
       c.arrIdx = i;
-      if (big) c.base.set((col - (inRow - 1) / 2) * gx, topY - row * gy, 0);
-      else
-        c.base.set((col - (inRow - 1) / 2) * gx, ((usedRows - 1) / 2 - row) * gy + topY - ((rows6 - 1) / 2) * 1.75, 0);
+      c.base.set((col - (inRow - 1) / 2) * gx, ((usedRows - 1) / 2 - row) * gy + topY - ((rows6 - 1) / 2) * 1.75, 0);
     });
-    if (items[0] && items[0].inGroup) items.scrollMax = big ? Math.max(0, (usedRows - 1) * gy - (rows6 - 1) * 1.75) : 0;
   }
-  // visible band for a scrolling group (cubes outside it fade out under the clock / console)
-  function scrollBand() {
-    const rows6 = 3,
-      topY = ((rows6 - 1) / 2) * 1.75 + 0.1 - CLOCK_SPACE / 2 + CONSOLE_SPACE / 2;
-    return { top: topY + 0.75, bottom: topY - (rows6 - 1) * 1.75 - 0.75 };
-  }
-  let groupScroll = 0,
-    groupScrollVel = 0;
   function layout() {
     const aspect = innerWidth / innerHeight;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    const most = 6; // fixed zoom; big groups scroll instead
+    const most = 6; // fixed zoom: the grid of 6 recent apps
     const cols = aspect < 1 ? 2 : 3,
       rows = Math.ceil(most / cols);
     const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
@@ -5416,8 +5177,6 @@ window.CAT = (() => {
     spaceRig.position.copy(camera.position);
     syncSysRig();
     camBaseZ = camera.position.z;
-    gridPositions(groupItems);
-    appItemsByGroup.forEach(list => gridPositions(list));
     try {
       if (recentItems.length) {
         gridPositions(recentItems);
@@ -5428,9 +5187,8 @@ window.CAT = (() => {
   // =========================================================
   //  RECENT APPS: the home screen shows a cube for each app you're using (max 6).
   //  A cube appears when an app is used and stays until you flick it away (upward).
-  //  The groups live on a second screen (button at the top right).
+  //  (The apps' groups are still saved, GROUPS: they list every app for search and the wells; no screen shows them.)
   // =========================================================
-  let homeView = 'recent'; // 'recent' | 'groups'
   // Slots are made only by launching: the list starts empty, a launch adds a cube in the next slot,
   // re-opening an app keeps its slot, and when all 6 are taken the least recently used one gives up its slot.
   const RECENT_MAX = 6,
@@ -5470,7 +5228,7 @@ window.CAT = (() => {
   const findAppByKey = key => allApps().find(a => keyOf(a) === key);
   function recentItemFor(app) {
     const k = keyOf(app);
-    if (!recentCache.has(k)) recentCache.set(k, makeItem('app', app, appTexture(app), 0.95, 0.45));
+    if (!recentCache.has(k)) recentCache.set(k, makeItem(app, appTexture(app), 0.95, 0.45));
     return recentCache.get(k);
   }
   function recentsShowing() {
@@ -5478,8 +5236,20 @@ window.CAT = (() => {
     try {
       s = searchActive;
     } catch (e) {}
-    return homeView === 'recent' && !s;
+    return !s;
   } // (search may not exist yet at startup)
+  // the cubes the home screen shows now: search results while searching, else the recent apps
+  function currentItems() {
+    return searchActive ? resultItems : recentItems;
+  }
+  // Rebuild the recent apps' cubes (at the start, and when the phone's app list changed)
+  function rebuildCubes() {
+    layout();
+    recentCache.forEach(disposeItem);
+    recentCache.clear();
+    recentItems = [];
+    refreshRecents();
+  }
   // Rebuild the recent grid from RECENTS; cubes glide to their new spots, new ones pop in, closed ones leave
   function refreshRecents() {
     const apps = RECENTS.map(r => findAppByKey(r.key))
@@ -5551,21 +5321,6 @@ window.CAT = (() => {
     if (changed) refreshRecents();
   }
 
-  // Switch between the recent-apps screen and the groups screen
-  function setHomeView(v) {
-    if (v === homeView && !(v === 'groups' && openGroupIdx >= 0)) return;
-    if (openGroupIdx >= 0) leaveGroup();
-    homeView = v;
-    selected = null;
-    groupItems.forEach(it => (it.visTarget = v === 'groups' ? 1 : 0));
-    recentItems.forEach(it => (it.visTarget = v === 'recent' ? 1 : 0));
-    const viewBtn = document.getElementById('hideBtn');
-    viewBtn.textContent = v === 'groups' ? '◈' : '▦';
-    viewBtn.setAttribute('aria-label', v === 'groups' ? 'Show open apps' : 'Show groups');
-    groupTitle.textContent = v === 'groups' ? 'GROUPS' : '';
-    groupTitle.classList.toggle('show', v === 'groups');
-    updateEmptyHint();
-  }
   function updateEmptyHint() {
     const el = document.getElementById('recentEmpty');
     if (!el) return;
@@ -5589,238 +5344,29 @@ window.CAT = (() => {
   const rimB = new THREE.PointLight(0x7fd4ff, 1.0, 30);
   rimB.position.set(4, -1, 4);
   scene.add(rimB);
-  // =========================================================
-  //  NAVIGATION: home (groups) <-> inside a group (apps)
-  // =========================================================
-  let openGroupIdx = -1; // -1 = home screen
-  const groupBackBtn = document.getElementById('groupBack');
-  const groupTitle = document.getElementById('groupTitle');
-
-  function currentItems() {
-    if (searchActive) return resultItems;
-    if (homeView === 'recent') return recentItems;
-    return openGroupIdx < 0 ? groupItems : appItemsFor(openGroupIdx);
-  }
-
-  function enterGroup(gi) {
-    const g = groupItems[gi];
-    openGroupIdx = gi;
-    selected = null;
-    groupScroll = 0;
-    groupScrollVel = 0;
-    groupItems.forEach(it => (it.visTarget = 0));
-    appItemsFor(gi).forEach(it => {
-      it.origin = g.base.clone(); // apps burst out of the group cube
-      it.vis = 0;
-      it.visTarget = 1;
-      it.velY = 6 + Math.random() * 4; // spin as they emerge
-    });
-    g.velY = 10;
-    groupTitle.textContent = g.data.name.toUpperCase();
-    groupTitle.classList.add('show');
-    groupBackBtn.classList.add('show');
-    settingsBtn.classList.add('hidden');
-  }
-  function leaveGroup() {
-    if (openGroupIdx < 0) return;
-    appItemsFor(openGroupIdx).forEach(it => (it.visTarget = 0)); // fly back into the group cube
-    groupItems.forEach(it => (it.visTarget = 1));
-    selected = groupItems[openGroupIdx];
-    openGroupIdx = -1;
-    groupBackBtn.classList.remove('show');
-    settingsBtn.classList.remove('hidden');
-    groupTitle.textContent = homeView === 'groups' ? 'GROUPS' : '';
-    groupTitle.classList.toggle('show', homeView === 'groups');
-  }
-  groupBackBtn.addEventListener('click', leaveGroup);
-  // =========================================================
-  //  SETTINGS: sort apps into groups
-  // =========================================================
-  const settingsEl = document.getElementById('settings');
-  const settingsBtn = document.getElementById('settingsBtn');
-  const listEl = document.getElementById('groupList');
-  const helpEl = document.getElementById('setHelp');
-  let picked = null; // { gi, ai } of the app chosen to move; gi = -1 means Unsorted
-  const UNS = -1;
-  const appsOf = gi => (gi === UNS ? UNSORTED : GROUPS[gi].apps);
-
-  function setHelp() {
-    helpEl.textContent = picked
-      ? 'Now tap where \u201c' + appsOf(picked.gi)[picked.ai].name + '\u201d should go.'
-      : 'Tap an app, then tap the group to move it into.';
-  }
-
-  function moveInto(gi) {
-    const [app] = appsOf(picked.gi).splice(picked.ai, 1);
-    appsOf(gi).push(app);
-    picked = null;
-    setHelp();
-    renderSettings();
-  }
-
-  function chipsFor(gi) {
-    const apps = appsOf(gi);
-    const chips = document.createElement('div');
-    chips.className = 'chips';
-    if (!apps.length) {
-      const em = document.createElement('div');
-      em.className = 'empty';
-      em.textContent = gi === UNS ? 'All apps are sorted' : 'Empty — tap an app, then tap here';
-      chips.append(em);
-    }
-    apps.forEach((a, ai) => {
-      const chip = document.createElement('button');
-      chip.className = 'chip';
-      if (picked && picked.gi === gi && picked.ai === ai) chip.classList.add('picked');
-      const sw = document.createElement('i');
-      sw.style.background = a.icon
-        ? `center/cover url(${a.icon})`
-        : 'linear-gradient(135deg,' + a.c1 + ',' + a.c2 + ')';
-      chip.append(sw, document.createTextNode(a.name));
-      chip.addEventListener('click', e => {
-        e.stopPropagation();
-        // an app is already picked from elsewhere: tapping anything in this section moves it here
-        if (picked && picked.gi !== gi) {
-          moveInto(gi);
-          return;
-        }
-        picked = picked && picked.gi === gi && picked.ai === ai ? null : { gi, ai };
-        setHelp();
-        renderSettings();
-      });
-      chips.append(chip);
-    });
-    return chips;
-  }
-
-  function cardFor(gi) {
-    const card = document.createElement('div');
-    card.className = 'gCard' + (gi === UNS ? ' unsorted' : '') + (picked && picked.gi !== gi ? ' target' : '');
-    card.addEventListener('click', () => {
-      if (picked && picked.gi !== gi) moveInto(gi);
-    });
-    return card;
-  }
-
-  function renderSettings() {
-    listEl.innerHTML = '';
-
-    // --- Unsorted (hidden from the home screen) ---
-    const uCard = cardFor(UNS);
-    const uTop = document.createElement('div');
-    uTop.className = 'gTop';
-    const uName = document.createElement('span');
-    uName.className = 'gName uName';
-    uName.textContent = 'Unsorted';
-    const uCount = document.createElement('span');
-    uCount.className = 'gCount';
-    uCount.textContent = UNSORTED.length + (UNSORTED.length === 1 ? ' app' : ' apps');
-    uTop.append(uName, uCount);
-    const uNote = document.createElement('div');
-    uNote.className = 'uNote';
-    uNote.textContent = 'Not shown on the home screen';
-    uCard.append(uTop, uNote, chipsFor(UNS));
-    listEl.append(uCard);
-
-    // --- Visible groups ---
-    GROUPS.forEach((g, gi) => {
-      const card = cardFor(gi);
-      const top = document.createElement('div');
-      top.className = 'gTop';
-      const dot = document.createElement('span');
-      dot.className = 'gDot';
-      dot.style.borderColor = g.tint;
-      dot.style.background = g.tint + '33';
-      const name = document.createElement('input');
-      name.className = 'gName';
-      name.value = g.name;
-      name.maxLength = 14;
-      name.setAttribute('aria-label', 'Group name');
-      name.addEventListener('input', () => {
-        g.name = name.value || 'Group';
-      });
-      name.addEventListener('click', e => {
-        e.stopPropagation();
-        if (picked && picked.gi !== gi) {
-          name.blur();
-          moveInto(gi);
-        } // moving an app: the name counts as part of the card
-      });
-      const count = document.createElement('span');
-      count.className = 'gCount';
-      count.textContent = g.apps.length + (g.apps.length === 1 ? ' app' : ' apps');
-      const del = document.createElement('button');
-      del.className = 'gDel';
-      del.textContent = 'Delete';
-      del.disabled = GROUPS.length <= 1;
-      del.title = 'Delete this group (its apps go to Unsorted)';
-      del.addEventListener('click', e => {
-        e.stopPropagation();
-        UNSORTED.push(...g.apps); // nothing is lost: apps fall back to Unsorted
-        GROUPS.splice(gi, 1);
-        picked = null;
-        setHelp();
-        renderSettings();
-      });
-      top.append(dot, name, count, del);
-      card.append(top, chipsFor(gi));
-      listEl.append(card);
-    });
-
-    if (GROUPS.length < MAX_GROUPS) {
-      const add = document.createElement('button');
-      add.className = 'chromeBtn';
-      add.id = 'addGroup';
-      add.textContent = '+ New group';
-      add.addEventListener('click', () => {
-        const used = GROUPS.map(g => g.tint);
-        const tint = TINTS.find(t => !used.includes(t)) || TINTS[GROUPS.length % TINTS.length];
-        GROUPS.push({ name: 'Group ' + (GROUPS.length + 1), tint, apps: [] });
-        renderSettings();
-        listEl.scrollTop = listEl.scrollHeight;
-      });
-      listEl.append(add);
-    }
-  }
-
-  function openSettings() {
-    if (opening) return;
-    if (searchInput.value) {
-      searchInput.value = '';
-      runSearch();
-    }
-    showKbd(false);
-    leaveGroup();
-    selected = null;
-    picked = null;
-    setHelp();
-    renderSettings();
-    settingsEl.classList.add('show');
-  }
-  function closeSettings() {
-    GROUPS.forEach(g => {
-      g.name = (g.name || '').trim() || 'Group';
-    });
-    saveGroups();
-    settingsEl.classList.remove('show');
-    rebuildCubes(); // cubes re-form with the new arrangement
-    renderEggs();
-  }
-  settingsBtn.addEventListener('click', openSettings);
-  document.getElementById('doneSettings').addEventListener('click', closeSettings);
-  document.getElementById('resetGroups').addEventListener('click', () => {
-    if (NATIVE) {
-      const d = autoSortNative();
-      GROUPS = d.groups;
-      UNSORTED = d.unsorted;
-    } else {
-      GROUPS = copy(DEFAULT_GROUPS);
-      UNSORTED = copy(DEFAULT_UNSORTED);
-    }
-    picked = null;
-    setHelp();
-    renderSettings();
+  // ---- test hooks: what the home screen shows (names), and where a cube is on screen ----
+  window.__homeDebug = () => ({
+    items: currentItems()
+      .filter(c => c.visTarget > 0)
+      .map(c => c.data.name), // the cubes on screen now
+    recents: RECENTS.map(r => r.key),
+    groups: GROUPS.map(g => g.name),
+    groupApps: GROUPS.map(g => g.apps.map(keyOf)), // each group's apps (keys)
+    unsorted: UNSORTED.map(keyOf),
+    favs: FAVS.slice(),
+    selected: selected ? selected.data.name : null,
+    opening: opening ? opening.data.name : null,
+    search: searchActive,
+    kbd: kbdOpen,
+    appScreen: document.getElementById('appScreen').classList.contains('show')
   });
+  const cubeScrTmp = new THREE.Vector3();
+  window.__cubeScr = name => {
+    const c = currentItems().find(it => it.data.name === name && it.holder.visible);
+    if (!c) return null;
+    c.holder.getWorldPosition(cubeScrTmp).project(camera);
+    return [((cubeScrTmp.x + 1) / 2) * innerWidth, ((1 - cubeScrTmp.y) / 2) * innerHeight];
+  };
   // =========================================================
   //  HUD NAME TAGS: a short line leaves each body at an angle, then runs
   //  flat under its name. Tags flip sides near screen edges and skip any
@@ -9756,7 +9302,7 @@ window.CAT = (() => {
 
   function resultItemFor(app) {
     if (!resultCache.has(app)) {
-      const it = makeItem('app', app, appTexture(app), 0.95, 0.45);
+      const it = makeItem(app, appTexture(app), 0.95, 0.45);
       it.sizeMul = RESULT_SIZE;
       it.targetBase = new THREE.Vector3();
       resultCache.set(app, it);
@@ -9772,15 +9318,7 @@ window.CAT = (() => {
     searchActive = q.trim().length > 0;
 
     if (searchActive && !wasActive) {
-      // entering search: tuck away whatever was showing
-      if (openGroupIdx >= 0) {
-        appItemsFor(openGroupIdx).forEach(it => (it.visTarget = 0));
-        openGroupIdx = -1;
-        groupTitle.classList.remove('show');
-        groupBackBtn.classList.remove('show');
-        settingsBtn.classList.remove('hidden');
-      }
-      groupItems.forEach(it => (it.visTarget = 0));
+      // entering search: the recent apps step aside
       recentItems.forEach(it => (it.visTarget = 0));
       selected = null;
     }
@@ -9810,9 +9348,8 @@ window.CAT = (() => {
     });
     resultItems = next;
     if (!searchActive) {
-      // cleared: the home view comes back
-      if (homeView === 'groups') groupItems.forEach(it => (it.visTarget = 1));
-      else recentItems.forEach(it => (it.visTarget = 1));
+      // cleared: the recent apps come back
+      recentItems.forEach(it => (it.visTarget = 1));
     }
     updateEmptyHint();
 
@@ -10023,7 +9560,6 @@ window.CAT = (() => {
   function launchFromEgg(app, eggEl) {
     if (opening) return;
     closeEverything();
-    if (homeView !== 'recent') setHomeView('recent');
     const k = keyOf(app),
       had = RECENTS.some(r => r.key === k);
     noteAppUsed(app);
@@ -10177,7 +9713,7 @@ window.CAT = (() => {
     ndc = new THREE.Vector2();
   function pick(px, py) {
     if (!appsVisible) return null;
-    const items = currentItems().filter(it => it.vis > 0.6 && (it.scrollFade === undefined || it.scrollFade > 0.5));
+    const items = currentItems().filter(it => it.vis > 0.6);
     ndc.set((px / innerWidth) * 2 - 1, -(py / innerHeight) * 2 + 1);
     raycaster.setFromCamera(ndc, camera);
     const hits = raycaster.intersectObjects(
@@ -10228,7 +9764,7 @@ window.CAT = (() => {
     }
     // hold an APP cube still for a moment to pick it up and drag it (e.g. into an egg)
     clearTimeout(liftTimer);
-    if (hit && hit.kind === 'app')
+    if (hit)
       liftTimer = setTimeout(() => {
         if (active === hit && Math.hypot(lastX - downX, lastY - downY) < TAP_MOVE) startDrag(hit, lastX, lastY);
       }, LIFT_MS);
@@ -10243,15 +9779,8 @@ window.CAT = (() => {
     const dx = e.clientX - lastX,
       dy = e.clientY - lastY;
     if (active === 'sky') {
-      const list = openGroupIdx >= 0 && !searchActive ? appItemsFor(openGroupIdx) : null;
-      if (list && list.scrollMax > 0) {
-        // big group: up/down scrolls the apps, sideways turns space
-        groupScroll = Math.max(-0.4, Math.min(list.scrollMax + 0.4, groupScroll - dy * worldPerPx()));
-        spaceRig.rotation.y += dx * CFG.skyDragSensitivity;
-      } else {
-        spaceRig.rotation.y += dx * CFG.skyDragSensitivity;
-        spaceRig.rotation.x += dy * CFG.skyDragSensitivity;
-      }
+      spaceRig.rotation.y += dx * CFG.skyDragSensitivity;
+      spaceRig.rotation.x += dy * CFG.skyDragSensitivity;
     } else spin(active.mesh, dx * CFG.cubeSpinSensitivity, dy * CFG.cubeSpinSensitivity);
     lastX = e.clientX;
     lastY = e.clientY;
@@ -10260,9 +9789,6 @@ window.CAT = (() => {
     while (samples.length > 2 && now - samples[0].t > WINDOW_MS) samples.shift();
   });
 
-  function worldPerPx() {
-    return (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * camera.position.z) / innerHeight;
-  }
   function endPointer(e) {
     clearTimeout(liftTimer);
     if (dragging) {
@@ -10278,10 +9804,8 @@ window.CAT = (() => {
     if (active !== 'sky' && isTap) {
       // 1st tap selects; tapping the selected cube again opens it
       const c = active;
-      if (selected === c) {
-        if (c.kind === 'group') enterGroup(groupItems.indexOf(c));
-        else openApp(c);
-      } else selected = c;
+      if (selected === c) openApp(c);
+      else selected = c;
       active = null;
       return;
     }
@@ -10307,14 +9831,8 @@ window.CAT = (() => {
       vy = (last.y - first.y) / dt;
     }
     if (active === 'sky') {
-      const list = openGroupIdx >= 0 && !searchActive ? appItemsFor(openGroupIdx) : null;
-      if (list && list.scrollMax > 0) {
-        groupScrollVel = -vy * worldPerPx();
-        skyVelY = vx * CFG.skyDragSensitivity;
-      } else {
-        skyVelY = vx * CFG.skyDragSensitivity;
-        skyVelX = vy * CFG.skyDragSensitivity;
-      }
+      skyVelY = vx * CFG.skyDragSensitivity;
+      skyVelX = vy * CFG.skyDragSensitivity;
     } else if (recentItems.includes(active) && vy < -900 && Math.abs(vy) > Math.abs(vx) * 1.4) {
       dismissRecent(active); // flicked up: close it, like swiping away in Recents
     } else {
@@ -10415,8 +9933,6 @@ window.CAT = (() => {
 
   let appsVisible = true,
     appFade = 1;
-  const viewBtn = document.getElementById('hideBtn');
-  viewBtn.addEventListener('click', () => setHomeView(homeView === 'recent' ? 'groups' : 'recent'));
   document.getElementById('usageAsk').addEventListener('click', () => {
     try {
       window.Launcher.openUsageAccess();
@@ -10444,10 +9960,6 @@ window.CAT = (() => {
       c.velY *= f;
       if (Math.abs(c.velY) < CFG.cubeIdleSpin) c.velY += (CFG.cubeIdleSpin - c.velY) * Math.min(1.2 * dt, 1);
     }
-    c.minis.forEach(m => {
-      m.rotation.x += m.userData.spin.x * dt;
-      m.rotation.y += m.userData.spin.y * dt;
-    });
 
     const isSel = selected === c;
     // selection runs on a 0..1 timeline with ease-in-out, so growing, moving forward
@@ -10476,21 +9988,16 @@ window.CAT = (() => {
     } else if (c.targetBase && opening !== c) c.base.lerp(c.targetBase, Math.min(10 * dt, 1)); // glide when the list re-orders (not while it's flying into the screen)
     let s = c.scale * (0.6 + 0.4 * appFade) * (c.sizeMul || 1);
 
-    // position: home cubes recede when hidden; app cubes emerge from their group cube
+    // position: home cubes recede when hidden; search results emerge from the search bar
     tmp.set(
       c.base.x,
       c.base.y + Math.sin(t * CFG.cubeBobSpeed + c.phase) * CFG.cubeBobHeight - (1 - appFade) * 0.6,
       c.base.z + 0.5 * e
     );
-    if (c.kind === 'app' && !c.origin && !c.inGroup && recentCache.has(keyOf(c.data))) s *= 0.3 + 0.7 * v; // recent cubes pop in/out
-    if (c.kind === 'app' && c.origin) {
+    if (!c.origin && recentCache.has(keyOf(c.data))) s *= 0.3 + 0.7 * v; // recent cubes pop in/out
+    if (c.origin) {
       tmp.lerpVectors(c.origin, tmp, v);
       s *= 0.25 + 0.75 * v;
-    } else if (c.kind === 'group') {
-      const isOpened = openGroupIdx >= 0 && groupItems[openGroupIdx] === c;
-      if (isOpened)
-        s *= v * v; // opened group shrinks away where it stands
-      else tmp.z -= (1 - v) * 3; // the other groups fall back
     }
 
     // app opening animation
@@ -10502,14 +10009,6 @@ window.CAT = (() => {
         tmp.lerp(new THREE.Vector3(0, 0, camera.position.z - 1.4), smooth(openP));
         s *= 1 + smooth(openP) * 1.6;
       } else others = 1 - smooth(openP);
-    }
-    // scrolling inside a big group: shift the list, fade cubes leaving the visible band
-    c.scrollFade = 1;
-    if (c.inGroup) {
-      tmp.y += groupScroll;
-      const band = scrollBand();
-      const over = Math.max(0, tmp.y - band.top, band.bottom - tmp.y);
-      c.scrollFade = Math.max(0, 1 - over / 0.6);
     }
     // drag & drop: follow the finger, then glide home with ease-in-out
     if (c.dragPos && (c.dragBlend > 0 || dragging === c)) {
@@ -10536,10 +10035,9 @@ window.CAT = (() => {
     c.holder.position.copy(tmp);
     c.holder.scale.set(s, s, s);
 
-    const a = appFade * v * others * (c.scrollFade === undefined ? 1 : c.scrollFade);
+    const a = appFade * v * others;
     c.mesh.material.opacity = Math.min(1, c.frontOp * CFG.cubeGlassOpacity) * a;
     c.back.material.opacity = Math.min(1, c.backOp * CFG.cubeGlassOpacity) * a;
-    c.minis.forEach(m => (m.material.opacity = a));
     c.label.material.opacity = a * (opening ? 1 - smooth(openP) : 1);
     const ge = Math.min(1, Math.max(0, e));
     c.halo.material.opacity = (0.18 + ge * (0.67 + Math.sin(t * 4.2) * 0.15)) * a; // glow pulses in step with the cube
@@ -10598,20 +10096,6 @@ window.CAT = (() => {
       skyVelX *= Math.pow(0.4, dt);
     }
     appFade += ((appsVisible ? 1 : 0) - appFade) * Math.min(6 * dt, 1);
-    if (openGroupIdx >= 0 && active !== 'sky') {
-      // scroll coasting + springing back from the ends
-      const max = appItemsFor(openGroupIdx).scrollMax || 0;
-      groupScroll += groupScrollVel * dt;
-      groupScrollVel *= Math.pow(0.04, dt);
-      if (groupScroll < 0) {
-        groupScroll += (0 - groupScroll) * Math.min(10 * dt, 1);
-        groupScrollVel = 0;
-      }
-      if (groupScroll > max) {
-        groupScroll += (max - groupScroll) * Math.min(10 * dt, 1);
-        groupScrollVel = 0;
-      }
-    }
 
     if (opening) {
       openP = Math.max(0, Math.min(1, openP + (openDir * dt) / CFG.appOpenSeconds));
@@ -10639,14 +10123,11 @@ window.CAT = (() => {
       }
     }
 
-    groupItems.forEach(c => updateItem(c, t, dt, f));
     recentCache.forEach(c => updateItem(c, t, dt, f));
-    appItemsByGroup.forEach(list => list.forEach(c => updateItem(c, t, dt, f)));
     resultCache.forEach(c => updateItem(c, t, dt, f));
 
-    // tags are softer while the cubes are showing, hidden while an app or settings is open
-    const settingsOpen = settingsEl.classList.contains('show');
-    updateHud(opening || settingsOpen || travel || deepJump ? 0 : 1 - (1 - CFG.tagOpacityWithCubes) * appFade);
+    // tags are softer while the cubes are showing, hidden while an app opens or a flight or jump runs
+    updateHud(opening || travel || deepJump ? 0 : 1 - (1 - CFG.tagOpacityWithCubes) * appFade);
     navHud();
     syncSysRig();
     updateOccluders();
@@ -10743,7 +10224,6 @@ window.CAT = (() => {
   document.getElementById('mapBtn').addEventListener('click', openMap);
   syncPhoneRecents();
   refreshRecents();
-  setHomeView('recent');
   playArrival(); // fly in when the launcher starts
   // =========================================================
   //  SLEEP / WAKE-UP CHECKLISTS
@@ -10851,7 +10331,6 @@ window.CAT = (() => {
       document.body.classList.contains('arriving') ||
       arrivalT < 1 ||
       cfgEl.classList.contains('show') ||
-      settingsEl.classList.contains('show') ||
       opening
     );
   }
@@ -13103,7 +12582,7 @@ window.CAT = (() => {
     if (drive.listening && !driving()) gyroListen(false);
     if (drive.listening) gyroNoteEl.hidden = drive.gyroSeen || now - drive.since < 2000;
     reticleEl.classList.toggle('on', now < drive.shotUntil);
-    const hide = openGroupIdx >= 0 || kbdOpen || !!searchInput.value || homeView === 'groups'; // only on the plain home view: never over app cubes
+    const hide = kbdOpen || !!searchInput.value; // only on the plain home view: never over search results
     if (hide !== document.body.classList.contains('driveHide')) {
       document.body.classList.toggle('driveHide', hide);
       if (hide) {
@@ -13435,7 +12914,7 @@ window.CAT = (() => {
     tag.className = 'setHelp';
     tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-19 · 98';
+    tag.textContent = 'SCREEN 2026-12-21 · 99';
     try {
       if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion();
     } catch (e) {}
@@ -13555,13 +13034,11 @@ window.CAT = (() => {
     if (window.SpaceMap && window.SpaceMap.isOpen) window.SpaceMap.close();
     if (typeof cfgEl !== 'undefined' && cfgEl.classList.contains('show')) closeCfg();
     picker.classList.remove('show');
-    if (settingsEl.classList.contains('show')) closeSettings();
     showKbd(false);
     if (searchInput.value) {
       searchInput.value = '';
       runSearch();
     }
-    leaveGroup();
     selected = null;
   }
   // Back: close the top-most thing that's open, one step at a time
@@ -13590,10 +13067,6 @@ window.CAT = (() => {
       picker.classList.remove('show');
       return true;
     }
-    if (settingsEl.classList.contains('show')) {
-      closeSettings();
-      return true;
-    }
     if (kbdOpen) {
       showKbd(false);
       return true;
@@ -13603,25 +13076,16 @@ window.CAT = (() => {
       runSearch();
       return true;
     }
-    if (openGroupIdx >= 0) {
-      leaveGroup();
-      return true;
-    }
-    if (homeView === 'groups') {
-      setHomeView('recent');
-      return true;
-    }
     if (selected) {
       selected = null;
       return true;
     }
     return false;
   };
-  // Home pressed while already home: back to the groups
+  // Home pressed while already home: everything closes, the recent apps show
   window.goHome = () => {
     closeEverything();
     appsVisible = true;
-    setHomeView('recent');
   };
   // Another app is in front: stop drawing (saves battery). Back home: start again.
   window.setInsets = (top, bottom) => {
@@ -13703,7 +13167,6 @@ window.CAT = (() => {
     GROUPS = d.groups;
     UNSORTED = d.unsorted;
     FAVS = d.favs;
-    if (openGroupIdx >= 0) leaveGroup();
     rebuildCubes();
     renderEggs();
     resultCache.forEach(disposeItem);
