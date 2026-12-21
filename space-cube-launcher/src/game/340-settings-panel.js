@@ -1,153 +1,74 @@
   // ---- Settings panel ----
+  //  Used by other files: cfgEl, closeCfg
   const cfgEl = document.getElementById('cfg'),
     cfgList = document.getElementById('cfgList');
+  // Settings: its cards, in order. A section with a card of its own builds it there (routineCard in 240-checklists,
+  // deepSkyCard in 190-deep-sky, msgCard, batCard, exitCard); the others are built below.
   function renderCfg() {
     cfgList.innerHTML = '';
     [
       ['sleep', 'SLEEP', 'Bedtime checklist'],
       ['wake', 'WAKE-UP', 'Morning checklist']
-    ].forEach(([k, title, note]) => {
-      const r = ROUTINES[k];
-      const card = document.createElement('div');
-      card.className = 'gCard';
-      card.innerHTML = `<div class="gTop"><span class="rcTitle">${title}</span><input type="time" class="rcTime"><button class="chromeBtn rcOn"></button></div>
-        <div class="rcNote">${note}: appears at this time every day</div><div class="rcItems"></div>
-        <div class="rcAdd"><input class="gName rcNew" placeholder="Add an item" enterkeyhint="done"><button class="chromeBtn rcPlus">+</button></div>
-        <div class="rcFoot"><button class="chromeBtn rcPrev">Preview</button></div>`;
-      const time = card.querySelector('.rcTime'),
-        on = card.querySelector('.rcOn'),
-        items = card.querySelector('.rcItems');
-      time.value = r.time;
-      time.addEventListener('change', () => {
-        if (time.value) {
-          r.time = time.value;
-          settleRoutine(k);
-          saveRoutines();
-        }
-      });
-      const paintOn = () => {
-        on.textContent = r.on ? 'ON' : 'OFF';
-        on.classList.toggle('off', !r.on);
-      };
-      paintOn();
-      on.addEventListener('click', () => {
-        r.on = !r.on;
-        paintOn();
-        if (r.on) settleRoutine(k);
-        saveRoutines();
-        if (r.on && NATIVE && window.Launcher.askNotifications)
-          try {
-            window.Launcher.askNotifications();
-          } catch (e) {}
-      });
-      const paintItems = () => {
-        items.innerHTML = r.items.length ? '' : '<div class="empty">No items yet</div>';
-        r.items.forEach((txt, i) => {
-          const row = document.createElement('div');
-          row.className = 'rcRow';
-          row.innerHTML =
-            '<span></span><button class="rcUp" aria-label="Move up">▲</button><button class="gDel" aria-label="Delete">✕</button>';
-          row.querySelector('span').textContent = txt;
-          const up = row.querySelector('.rcUp');
-          up.disabled = i === 0;
-          up.addEventListener('click', () => {
-            [r.items[i - 1], r.items[i]] = [r.items[i], r.items[i - 1]];
-            resetDone(k);
-            saveRoutines();
-            paintItems();
-          });
-          row.querySelector('.gDel').addEventListener('click', () => {
-            r.items.splice(i, 1);
-            resetDone(k);
-            saveRoutines();
-            paintItems();
-          });
-          items.appendChild(row);
-        });
-      };
-      paintItems();
-      const inp = card.querySelector('.rcNew');
-      const add = () => {
-        const v = inp.value.trim();
-        if (!v) return;
-        r.items.push(v);
-        inp.value = '';
-        saveRoutines();
-        paintItems();
-      };
-      card.querySelector('.rcPlus').addEventListener('click', add);
-      inp.addEventListener('keydown', e => {
-        if (e.key === 'Enter') {
-          add();
-          inp.blur();
-        }
-      });
-      inp.addEventListener('focus', () =>
-        setTimeout(() => inp.scrollIntoView({ block: 'start', behavior: 'smooth' }), 350)
-      ); // keep it above the keyboard
-      card.querySelector('.rcPrev').addEventListener('click', () => {
-        closeCfg();
-        setTimeout(() => showRoutine(k, true), 450);
-      });
-      cfgList.appendChild(card);
+    ].forEach(([k, title, note]) => cfgList.appendChild(routineCard(k, title, note)));
+    if (NATIVE && window.Launcher.setLiveWallpaper) cfgList.appendChild(wallpaperCard()); // (APK 1.3+)
+    if (SKY) cfgList.appendChild(deepSkyCard());
+    cfgList.appendChild(screenCard());
+    cfgList.appendChild(msgCard());
+    cfgList.appendChild(batCard());
+    cfgList.appendChild(exitCard());
+    const tag = versionLine();
+    cfgList.appendChild(tag);
+    const dbg = debugCard();
+    cfgList.appendChild(dbg);
+    let taps = [];
+    tag.addEventListener('click', () => {
+      // 5 quick taps on the version line
+      const now = Date.now();
+      taps = taps.filter(x => now - x < 4000);
+      taps.push(now);
+      if (taps.length >= 5) {
+        taps = [];
+        debugOpen = !debugOpen;
+        dbg.style.display = debugOpen ? '' : 'none';
+        if (debugOpen) dbg.scrollIntoView({ behavior: 'smooth' });
+      }
     });
-    if (NATIVE && window.Launcher.setLiveWallpaper) {
-      // live wallpaper (APK 1.3+)
-      const wc = document.createElement('div');
-      wc.className = 'gCard';
-      let on = false;
-      try {
-        on = window.Launcher.isLiveWallpaperOn();
-      } catch (e) {}
-      wc.innerHTML = `<div class="gTop"><span class="rcTitle">WALLPAPER</span><button class="chromeBtn" id="lwBtn"></button></div>
+  }
+  // the live wallpaper: whether it is on, and a button that opens Android's preview to set it
+  function wallpaperCard() {
+    const wc = document.createElement('div');
+    wc.className = 'gCard';
+    let on = false;
+    try {
+      on = window.Launcher.isLiveWallpaperOn();
+    } catch (e) {}
+    wc.innerHTML = `<div class="gTop"><span class="rcTitle">WALLPAPER</span><button class="chromeBtn" id="lwBtn"></button></div>
         <div class="rcNote">Flying space on your lock screen and behind recent apps. In the preview, tap Set wallpaper, then Home and lock screens.</div>`;
-      const btn = wc.querySelector('#lwBtn');
-      btn.textContent = on ? 'ACTIVE' : 'SET';
-      btn.addEventListener('click', () => {
-        try {
-          window.Launcher.setLiveWallpaper();
-        } catch (e) {}
-      });
-      cfgList.appendChild(wc);
-    }
-    if (SKY) {
-      // deep sky: how far out to show exoplanets
-      const dc = document.createElement('div');
-      dc.className = 'gCard';
-      dc.innerHTML = `<div class="gTop"><span class="rcTitle">DEEP SKY</span><span class="dsVal" style="margin-left:auto;font-size:12px;opacity:.8"></span></div>
-        <div class="rcNote">Stars with known planets are drawn as dots out to this distance, fainter the farther they are. You can lock on and jump to the ones within ${WARP_LY} light-years.</div>
-        <input type="range" class="dsRange" min="${WARP_LY}" max="170" step="5" style="width:100%;accent-color:#7dffc6;margin:10px 0 4px">
-        <div class="rcNote" style="opacity:.6">Data: NASA Exoplanet Archive, ${SKY.planetCount} nearest planets (${SKY.fetched}). Positions: CDS Sesame.</div>`;
-      const rg = dc.querySelector('.dsRange'),
-        val = dc.querySelector('.dsVal');
-      const paint = () => {
-        const n = SYSTEMS.filter(o => o.ly <= deep.limit).reduce((a, o) => a + o.planets.length, 0);
-        val.textContent = deep.limit + ' LY · ' + n + ' PLANETS';
-      };
-      deep.limit = Math.max(deep.limit, WARP_LY);
-      rg.value = deep.limit;
-      paint();
-      rg.addEventListener('input', () => {
-        deep.limit = +rg.value;
-        paint();
-        saveDeep();
-      });
-      cfgList.appendChild(dc);
-    }
+    const btn = wc.querySelector('#lwBtn');
+    btn.textContent = on ? 'ACTIVE' : 'SET';
+    btn.addEventListener('click', () => {
+      try {
+        window.Launcher.setLiveWallpaper();
+      } catch (e) {}
+    });
+    return wc;
+  }
+  // the screen: RELOAD fetches the newest version of this page
+  function screenCard() {
     const rc = document.createElement('div');
     rc.className = 'gCard';
     rc.innerHTML = `<div class="gTop"><span class="rcTitle">SCREEN</span><button class="chromeBtn" id="reloadBtn">RELOAD</button></div>
       <div class="rcNote">Fetch the newest version of this screen.</div>`;
     rc.querySelector('#reloadBtn').addEventListener('click', reloadScreen);
-    cfgList.appendChild(rc);
-    cfgList.appendChild(msgCard());
-    cfgList.appendChild(batCard());
-    cfgList.appendChild(exitCard());
+    return rc;
+  }
+  // the version line at the bottom: the build tag (bump it with every change), the app's version, where the page came from
+  function versionLine() {
     const tag = document.createElement('p');
     tag.className = 'setHelp';
     tag.id = 'buildTag';
     tag.style.cssText = 'opacity:.5;font-size:11px;text-align:center;margin-top:18px';
-    tag.textContent = 'SCREEN 2026-12-21 · 99';
+    tag.textContent = 'SCREEN 2026-12-21 · 100';
     try {
       if (NATIVE && window.Launcher.appVersion) tag.textContent += ' · APP ' + window.Launcher.appVersion();
     } catch (e) {}
@@ -156,7 +77,11 @@
       const s = NATIVE && window.Launcher.pageSource ? window.Launcher.pageSource() : '';
       if (s) tag.textContent += s === 'saved' ? ' (SAVED COPY)' : ' (FROM THE WEBSITE)';
     } catch (e) {}
-    cfgList.appendChild(tag);
+    return tag;
+  }
+  let debugOpen = false;
+  // the debug card (5 quick taps on the version line open it): ships, squadrons and whales on demand, the ships' paths
+  function debugCard() {
     const dbg = document.createElement('div');
     dbg.className = 'gCard';
     dbg.id = 'dbgCard';
@@ -185,7 +110,7 @@
         const d = b.dataset.d;
         closeCfg();
         setTimeout(() => {
-          if (d === 'paths') showPaths = !showPaths;
+          if (d === 'paths') togglePaths();
           if (d === 'ship') spawnShip(true);
           if (d === 'ships') for (let i = 0; i < 5; i++) spawnShip(true);
           if (d === 'jump')
@@ -211,41 +136,14 @@
           const route = { whaleby: 'by', whalehead: 'head', whalecross: 'cross' }[d];
           if (route) {
             // replace any current whale right away
-            if (whale) {
-              shipLayer.remove(whale.g);
-              whale.g.traverse(o => {
-                if (o.geometry) o.geometry.dispose();
-                if (o.material) o.material.dispose();
-              });
-              whale = null;
-            }
+            if (whale) dropWhale();
             spawnWhale(route);
           }
         }, 350);
       })
     );
-    cfgList.appendChild(dbg);
-    let taps = [];
-    tag.addEventListener('click', () => {
-      // 5 quick taps on the version line
-      const now = Date.now();
-      taps = taps.filter(x => now - x < 4000);
-      taps.push(now);
-      if (taps.length >= 5) {
-        taps = [];
-        debugOpen = !debugOpen;
-        dbg.style.display = debugOpen ? '' : 'none';
-        if (debugOpen) dbg.scrollIntoView({ behavior: 'smooth' });
-      }
-    });
+    return dbg;
   }
-  let debugOpen = false;
-  function resetDone(k) {
-    if (RSTATE[k]) {
-      RSTATE[k].done = [];
-      saveRState();
-    }
-  } // items moved: old ticks no longer line up
   function openCfg() {
     closeEverything();
     renderCfg();

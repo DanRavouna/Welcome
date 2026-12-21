@@ -12,8 +12,10 @@ Find a section by searching for its title (the words in capitals); line numbers 
 | `src/map.js` (300 lines) | The star map, `window.SpaceMap`. Its own three.js scene on its own canvas. |
 | `tools/build.py` | The build. Also runs `build_catalog.py` and syntax-checks each script with node. |
 | `tools/styledump.py` | Proof for a style-only change: every element's computed style in 10 app states, 3 sizes, with and without system bars, before and after (how to run it is at its top). |
+| `tools/buildprobe.py`, `tools/buildprobe.js` | Proof that a refactor changed nothing that gets built: `python3 space-cube-launcher/tools/buildprobe.py [commit]` builds that commit and the working files in temporary folders with the recorder added, records every arrival view and planet, whales, ships, the Milky Way, Settings and the calendar (seeded random, fixed clock) and compares them (about 3 minutes). |
+| `tools/splitcheck.js` | Whether a block of lines can move out of its function unchanged: what it needs, what it would change, what escapes, template lines to leave alone (how to run it is at its top). |
 | `tools/format.js`, `.prettierrc.json` | Formats the scripts with Prettier and proves their syntax trees did not change (how to run it is at its top). |
-| `tools/check_names.js` | Optional check of `src/game/` with the acorn parser (installed outside the repo): names read but declared nowhere (the page would throw on that line), names declared but never read. |
+| `tools/check_names.js` | Checks `src/game/` with acorn and eslint-scope (installed outside the repo, into `/tmp/acorn`; `tests/run.sh` installs them and runs it first): names read but declared nowhere (the page would throw on that line), names declared twice, names never read, each file's `Used by other files:` line, and state changed outside its section only where its owner's `Changed by other files:` line says so. `--write` rewrites the `Used by` lines. See `src/game/README.md`. |
 | `tests/` | `run.sh` builds and runs a group (core, saves, space, window, music, app, home, all) or single tests; the groups are listed at its top; `sc.py` is the shared helper (it serves the built page from a local web server: opened as a file, the browser sometimes started a reloaded page with nothing saved). |
 | `app/` | The Android shell (Kotlin): `MainActivity.kt` hosts the page, `LauncherBridge.kt` is `window.Launcher`, `Routines.kt` (checklist alarms, and the one receiver for all alarms), `Calendars.kt` (`PhoneCalendars`: Android's calendar store; `EventReminders`: one alarm for the next reminder, notification or page), `BatteryLog.kt` (the battery test's readings), `Music.kt` (`MusicLibrary`: albums and songs from the media store, covers; `PlaybackService`: Media3 playback; `MusicPlayer`: the controller, used on the main thread, with a snapshot the page reads), `Messages.kt` (`MessageListener`: notification access; `MessageStore`: the saved conversations, answering through a notification's Reply action; the app list is `MessageStore.APPS`), `Stability.kt` (`LivePage`: the website's page kept on the phone and served at the website's address, refreshed in the background, three.js and fonts from the app; `Restarts`: starts from scratch, renderer losses and Android's record of why the app ended, for Settings > Restarts), `SpaceWallpaper.kt`. A lost WebView renderer (`onRenderProcessGone`) rebuilds the activity instead of taking the app down. See `README.md`. |
 
@@ -22,33 +24,33 @@ How the folder works (order, numbers, shared scope, formatting): `src/game/READM
 
 | File | What is in it |
 |---|---|
-| `000-shared` | Tools every section uses: **`appBridge(probe, standIn)`**, the one way a feature talks to the Android app (`call` to ask, `send` to tell, `src` to know the app has it; each feature makes its own: `calCall`, `wxSend`, `musCall`...); `two`, `hm`, `ymd` (times and dates as text); `makeEl`, `safeColor` |
+| `000-shared` | Tools every section uses: **`appBridge(probe, standIn)`**, the one way a feature talks to the Android app (`call` to ask, `send` to tell, `src` to know the app has it; each feature makes its own: `calCall`, `wxSend`, `musCall`...); `two`, `hm`, `ymd` (times and dates as text); `makeEl`, `safeColor`; `hash32`, `rng` (from the catalogue) |
 | `010-tuning-and-clock` | `CFG` (the feel's numbers), the clock |
 | `020-space-background` | The three scenes and rigs (below), the star backdrop |
 | `030-near-space` | The flying dots around the cubes |
 | `040-star-system` | Constants (`KM_SCENE`, `PARK_RADII`, `k`), the frame of our system (`N` ecliptic north, `S` the Sun seen from the home planet, `T`, `side`), painted textures (`saturnTexture`, `ringTexture`, `moonTexture`), `updateMoons`, `orbitPlane`, `orbitPos` |
-| `050-planet-scene` | `BODY`, `bodyFrame`, `parkDir`, `clearBody`, **`buildBody(sys, q, dir)`**: body, rings, moons, their tags (`HUD_TARGETS`) and flight targets (`NAV`) |
-| `060-apps-data` | The apps (placeholders in a browser, the phone's own apps in the app), kept in saved groups by category (no screen shows the groups: they hold every app for search and the wells) |
-| `070-textures`, `080-cubes` | App icons on cubes; the cube items; the fly-in on unlock |
+| `050-planet-scene` | `BODY`, `k`, `moonObjs`, `bodyFrame`, `parkDir`, `clearBody` (calls `clearTags` and `resetFlights`), **`buildBody(sys, q, dir)`**: the body, then `addRings`, `addMoons`, `addTargets` (their tags, `HUD_TARGETS`, and flight targets, `NAV`) |
+| `060-apps-data` | `buzz(pattern)`, the one way to vibrate. The apps (placeholders in a browser, the phone's own apps in the app), kept in saved groups by category (no screen shows the groups: they hold every app for search and the wells) |
+| `070-textures`, `080-cubes` | App icons on cubes; the cube items; the fly-in on unlock (`playArrival`, `holdArrival` when the screen goes off, `releaseArrival`, `advanceArrival`) |
 | `090-recent-apps` | The home screen's recent apps; `currentItems()` (the cubes showing: search results while searching, else the recents), `rebuildCubes()` |
 | `120-hud-tags` | `makeTag`, `setTagText`, `tagBox`, `drawTag`, `updateHud` (tags of the planet and moons) |
-| `130-passing-ships`, `140-space-whale`, `150-squadrons` | Ambient traffic: ships, the whale, squadrons |
+| `130-passing-ships`, `140-space-whale`, `150-squadrons` | Ambient traffic: ships (`shipRecord`: what every ship has), the whale (`makeWhale` = `whaleModel` + `whaleGlow`, `dropWhale`), squadrons (`updateSquad`: their bolts and flight) |
 | `151-lasers` | Your lasers against the ships: hits, `explodeShip`, the debris |
-| `160-left-behind`, `170-flight-paths` | What warps leave behind; how the traffic avoids things |
-| `180-flights` | `navTap` (every tap on space lands here), `lockOn`, `engage`, `planRoute`, `navUpdate`, `navHud` (lock brackets, arrival facts), occluders, warp streaks |
+| `160-left-behind`, `170-flight-paths` | What warps leave behind; how the traffic avoids things; `updateShips` (`flyShips`, `updateJumpFx`) |
+| `180-flights` | `navTap` (every tap on space lands here), `lockOn`, `engage`, `planRoute`, `navUpdate` (`flightStep`: a flight's frame), `navHud` (lock brackets, the facts card: `showFacts` / `hideFacts`), `resetFlights`, `routeDot` (the route look, jumps too), `warpPunch`, **`setMotion` / `restMotion`** (the motion effects `navWarp`, `worldFov`, `travelV`: flights, jumps and driving set them only through these), occluders, warp streaks |
 | `190-deep-sky` | The sky around you: the catalogue, the bodies of the system you are in (`setupLocal`, `LOCAL`) |
 | `191-sky-markers` | Exoplanet markers, landmark pictures, the Milky Way |
-| `192-arrival-views` | What you see where you arrive (`buildDest`: planets, stars, landmarks, artist's impressions from real numbers) |
-| `193-arriving` | Arriving somewhere: warps and jumps (`arriveAt`, `deepJumpUpdate`) |
+| `192-arrival-views` | What you see where you arrive (`buildDest`: planets and stars, then a landmark by kind: `buildBlackHole`, `buildGalaxy`, `buildNebula`; artist's impressions from real numbers; `dotCloud`, `glowSprite`) |
+| `193-arriving` | Arriving somewhere: warps and jumps (`arriveAt`, `deepJump`, `deepJumpUpdate`: `jumpSwap`, `jumpRushIn`, `jumpEnd`; `warpDeep`, `warpVeil`) |
 | `194-sky-labels-and-frame` | Screen helpers and picking, labels near the middle of the view, the sky's every frame (`deepUpdate`), back where you left off |
-| `200-search-and-keyboard`, `210-favourite-eggs` | Search, the app's own keyboard, opening an app; the two wells and their cubes |
-| `220-input`, `230-loop` | Touches on the 3D view; `animate`, the frame loop (search for `renderer.autoClear = false`) |
+| `200-search-and-keyboard`, `210-favourite-eggs` | Search, the app's own keyboard, opening an app (`openApp`, `stepOpening` each frame); the two wells and their cubes |
+| `220-input`, `230-loop` | Touches on the 3D view, `selected`, the sky's turn (`spinSky`, `stopSkySpin`); `tick`, the frame loop (search for `renderer.autoClear = false`), `pauseLoop`, `restartClock`, `markResume` |
 | `240-checklists`, `250-window` | Sleep / wake-up checklists; the shared hologram window (`openHolo`, `closeHolo`, `holoBusy`, `holoNext`; **`holoShow(open)`** shows something, closing what was there first; **`holoToggle(who, open)`** for the taps that open and close a part: the clock's calendar and weather, the message badge) |
-| `260-calendar`, `270-calendar-search-add-reminders`, `280-weather` | The calendar; its search, adding events, event reminders; the weather in the clock and its week |
+| `260-calendar`, `261-calendar-search-add-reminders`, `280-weather` | The calendar (`renderCal`: `calMonthView`, `calWeekView`, `calYearView`, `calDayView`); its search, adding events, event reminders; the weather in the clock and its week |
 | `290-music-tray`, `300-messages` | The CD tray under the clock; messages and their badge |
 | `310-battery-test`, `320-restarts` | Settings' battery test (its card included) and restart record |
 | `330-driving` | Throttle, fire, gyro steering, driving to far planets |
-| `340-settings-panel` | Settings; **the build tag** (`SCREEN <date> · <n>`) |
+| `340-settings-panel` | Settings (`renderCfg` lists the cards; `wallpaperCard`, `screenCard`, `debugCard`); **the build tag** in `versionLine` (`SCREEN <date> · <n>`) |
 | `350-phone-hooks` | What the Android app calls: `handleBack`, `goHome`, `setInsets`, `onScreenOff`, `onUnlock`, `setPaused`, `onAppsChanged` |
 
 ### The three scenes (drawn in this order every frame)
@@ -62,7 +64,7 @@ How the folder works (order, numbers, shared scope, formatting): `src/game/READM
 - **Objects**: `SOL`, `SYSTEMS` (642), `LANDMARKS`, `ALL_DEEP`, `PLACE` (id to object). `LOCAL`: the other bodies of the system you are in, each marked `local: true` with `dirLocal`, `distKm` and `q` (its planet, or null for the star, `kind: 'star'`, id `star:<system id>`, no sprite: its glow is `destStar`), rebuilt by `setupLocal()`. Every rule about "a body of this system" checks `o.local`, never a kind. `ACTIVE` / `SPRITED`: the short lists checked every frame, rebuilt by `refreshMarkers()`.
 - **Rules of the sky**: `inRange(o)`, `deepVis(o)` (how visible a marker is), `relDir(o)`, `sizeMarkers()` (true angular size, 9 px floor).
 - **Arriving**: `arriveAt(o, dir, planetName)` = `CAT.arrive` + `setupLocal` + `buildDest` + `refreshMarkers`. `buildDest` either draws the star's glow and calls `buildBody` (a planet), calls `buildBody` with the star as the body (`q.star`: drawn by `starMesh`, radius `strad` x the Sun's, no planet name), or builds a landmark close-up by `kind` and `look` in `destGroup`. `dest.group` / `dest.D` say what rushes in on arrival and how far it ends up.
-- **Warping**: `deepGo(o, planetName)` starts it; `deepJumpUpdate(dt)` runs it: turn, charge, warp, white hold, the swap (`arriveAt`) in the middle of the white, then the growth from the size it had before the jump. At the swap a planet's direction becomes `parkDir(...)` and the view snaps to face it.
+- **Warping**: `deepGo(o, planetName)` starts it; `deepJumpUpdate(dt)` runs it: turn, charge, warp (a far jump holds in hyperspace), the swap (`jumpSwap`: `arriveAt`) halfway through hyperspace, then the growth from the size it had before the jump (`jumpRushIn`), then `jumpEnd`. At the swap a planet's direction becomes `parkDir(...)` and the view snaps to face it.
 - **Tags of sky places**: `deepLabels()` (a pool of 6, `DLABELS`); it also tags the star you are near and reports "seen" to the catalogue.
 - `deepUpdate(dt)` is the per-frame entry. `window.SpaceJump(id, planetName)` is what the map calls.
 - "back where you left off" (end of the section): the first `arriveAt` of the page, then the saved flight spot.
@@ -70,14 +72,14 @@ How the folder works (order, numbers, shared scope, formatting): `src/game/READM
 ### THE WINDOW and THE CALENDAR (after the checklists)
 - One hologram window (`rWrap` / `rFrame` / `rInner`) for three things: a checklist (`rRoutine`), the calendar (`rCal`), an event reminder (`rRemind`). `holo` = what it shows, `holoBusy` while it opens or closes, `holoNext` = what opens once it has closed. `openHolo(who)`, `closeHolo()`, `holoRefit()` (content changed size), `closeWindow()` (a checklist also records it was closed). It fits its content and sits below the clock.
 - Only one at a time: a checklist or reminder that comes while something else shows waits (`routineBlocked`, `checkRoutines` every 15 s and when the window closes); a reminder closes the calendar to show itself.
-- Calendar data: `calCall(name, ...)` on `window.Launcher` (app 1.5+) or `window.__calSource`. No source, or no access: a note in the window (with ALLOW). Event titles only ever go in as text (`calEl`, `textContent`); colours are checked (`safeColor`).
+- Calendar data: `calCall(name, ...)` on `window.Launcher` (app 1.5+) or `window.__calSource`. No source, or no access: a note in the window (with ALLOW). Event titles only ever go in as text (`makeEl`, `textContent`); colours are checked (`safeColor`).
 
 ### DRIVING (after the battery test)
-- `drive` state; `driveUpdate(dt)` runs first every frame: throttle, moving `shipPos` along the view (speed from what's ahead: a scene body, or a far planet near the reticle, flown at straight and arrived at with `driveArrive` = `arriveAt`; never into a body), `measureLocal` (the system's planets measured from the ship), the gyro switching off 10 s after the last use, the reticle, hiding the buttons off the plain home view. It writes `navWarp` / `travelV` / `worldFov` only when no flight or warp owns them, and restores them.
+- `drive` state; `driveUpdate(dt)` runs first every frame: throttle, moving `shipPos` along the view (speed from what's ahead: a scene body, or a far planet near the reticle, flown at straight and arrived at with `driveArrive` = `arriveAt`; never into a body), `measureLocal` (the system's planets measured from the ship), the gyro switching off 10 s after the last use, the reticle, hiding the buttons off the plain home view. It sets the motion effects (`setMotion`) only when no flight or warp owns them, and puts them back (`restMotion`).
 - Gyro: `devicemotion` listened to only while driving; `GYRO` holds the gain and the signs (one place to flip a direction). `driveRelease()` (from `closeEverything`, pause, screen off) lets go of both buttons.
 
-### Every frame (`animate`)
-`updateField`, `updateShips`, `updateDash`, `navUpdate` (flights, `sysWorld` position, near plane), star light and ring uniforms, `updateMoons`, sky drift, cubes, `updateHud`, `navHud`, `syncSysRig`, `updateOccluders`, `deepUpdate`, `updateStreaks`, `updateRoute`, then the render passes.
+### Every frame (`tick`, `230-loop`)
+The fly-in (`advanceArrival`), `driveUpdate`, `updateField`, `updateShips`, `updateDash`, `navUpdate` (flights, `sysWorld` position, near plane), star light and ring uniforms, `updateMoons`, the sky's turn (`spinSky`), an app opening (`stepOpening`), the cubes (`updateItem`), `updateHud`, `navHud`, `syncSysRig`, `updateOccluders`, `deepUpdate`, `updateStreaks`, `updateRoute`, then the render passes and the battery test's frame timing (`batFrame`).
 
 ## The catalogue's API (`window.CAT`)
 `systems, sol, landmarks, byId, starCats, warpLy, planetCount, KM_AU, fmtLy, starRGB, starCat, planetClass, CLASS_NAME, CLASS_LONG` (data and helpers);

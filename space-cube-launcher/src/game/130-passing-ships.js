@@ -2,6 +2,8 @@
   //  PASSING SHIPS: 8 original low-poly craft (flat-shaded, 90s style).
   //  Most cross far away; now and then one sweeps past close beside you.
   //  They fly in space's own frame, so they turn with the stars.
+  //  Used by other files: shipLayer, aimLayer, engineTex, wing, glow, SHIP_MODELS, ships, shipRecord, qInv, shipTmp,
+  //    FWD, spawnShip, CHARGE_S, JUMP_S, JUMP_DIST, jumpFx, disposeShip, startJump, placeTrail, sparkleAt
   // =========================================================
   const shipLayer = new THREE.Group();
   spaceRig.add(shipLayer);
@@ -219,7 +221,11 @@
   ];
 
   const ships = [];
-  let nextShipIn = 2;
+  // a ship of the traffic: what every one of them has (its model, heading, speed, seconds to live, age, how much it banks,
+  // its resting turn and a wobble phase). A squadron's ships add their place in it; the lasers' test ship is marked.
+  function shipRecord(g, dir, speed, life, bank, wob) {
+    return { g, dir, speed, life, age: 0, bank, base: g.quaternion.clone(), wob };
+  }
   const qInv = new THREE.Quaternion(),
     shipTmp = new THREE.Vector3(),
     FWD = new THREE.Vector3(0, 0, 1);
@@ -252,16 +258,7 @@
     g.scale.setScalar(s);
     g.position.copy(start);
     shipLayer.add(g);
-    ships.push({
-      g,
-      dir,
-      speed,
-      life: 10 + Math.random() * 20,
-      age: 0,
-      bank: (Math.random() - 0.5) * 0.6,
-      base: g.quaternion.clone(),
-      wob: Math.random() * 6
-    }); // leaves after 10-30 s
+    ships.push(shipRecord(g, dir, speed, 10 + Math.random() * 20, (Math.random() - 0.5) * 0.6, Math.random() * 6)); // leaves after 10-30 s
   }
   // A ship coming from behind you, flying the same way you are (into the screen) but faster:
   // it appears big at a screen edge, then shrinks away toward the distance.
@@ -286,16 +283,7 @@
     g.scale.setScalar(0.8 + Math.random() * 0.3);
     g.position.copy(start);
     shipLayer.add(g);
-    ships.push({
-      g,
-      dir,
-      speed,
-      life: 10 + Math.random() * 20,
-      age: 0,
-      bank: (Math.random() - 0.5) * 0.5,
-      base: g.quaternion.clone(),
-      wob: Math.random() * 6
-    }); // leaves after 10-30 s
+    ships.push(shipRecord(g, dir, speed, 10 + Math.random() * 20, (Math.random() - 0.5) * 0.5, Math.random() * 6)); // leaves after 10-30 s
   }
   // Ships never just vanish: at the end of their run they charge up, jump to lightspeed
   // leaving a streak, and flash into a sparkle far away (like slipping through a portal).

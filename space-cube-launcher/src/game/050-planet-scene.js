@@ -2,7 +2,10 @@
   //  THE PLANET YOU'RE AT: one real-scale scene, built from the catalogue for whichever planet it is
   //  (body, rings and moons if its data has them). You arrive PARK_RADII radii away from it.
   //  Its name tags and flight targets (HUD_TARGETS, NAV) are rebuilt with it.
+  //  Used by other files: k, moonObjs, BODY, bodyFrame, parkDir, clearBody, buildBody, updateField
   // =========================================================
+  let k = 1; // km -> scene units for the planet you're at (set by buildBody)
+  let moonObjs = []; // the moons of the planet you're at (filled by buildBody)
   const BODY = {
     sys: null,
     q: null,
@@ -53,19 +56,7 @@
     [
       [2.6, 0.9],
       [7, 0.35]
-    ].forEach(([s, op]) => {
-      const sp = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: pointTexture(rgb),
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending,
-          opacity: op
-        })
-      );
-      sp.scale.set(r * s * 2, r * s * 2, 1);
-      m.add(sp);
-    });
+    ].forEach(([s, op]) => m.add(glowSprite(rgb, r * s * 2, op)));
     return m;
   }
   function bodyTexture(q) {
@@ -83,29 +74,15 @@
       }
     });
     while (g.children.length) g.remove(g.children[0]);
-    HUD_TARGETS.forEach(t => t.g.remove());
-    HUD_TARGETS = [];
-    NAV.forEach(n => {
-      occluders.remove(n.occ);
-      nearOcc.remove(n.occNear);
-      n.occ.geometry.dispose();
-    });
-    NAV = [];
+    clearTags(); // its name tags and its moons' (120-hud-tags)
     moonObjs = [];
     BODY.sys = BODY.q = BODY.mesh = BODY.ringMat = null;
-    if (navLock && !navLock.deep) cancelLock();
-    travel = null;
-    nav.target = null;
-    navOffset.set(0, 0, 0);
-    shipPos.set(0, 0, 0);
-    sysWorld.position.set(0, 0, 0);
-    routePlan = null;
+    resetFlights(); // its flight targets, any flight under way, the ship's place in the scene (180-flights)
   }
   function buildBody(sys, q, dir) {
     clearBody();
     const eqKm = q.eqRKm || q.diamKm / 2,
       polKm = q.polRKm || eqKm,
-      pl = orbitPlane(sys),
       g = BODY.group;
     k = KM_SCENE / (PARK_RADII * eqKm);
     BODY.sys = sys;
@@ -125,27 +102,34 @@
     mesh.scale.y = polKm / eqKm; // flattened at the poles, where the data says so
     g.add(mesh);
     BODY.mesh = mesh;
-    if (q.rings) {
-      const RING = q.rings;
-      BODY.fitKm = RING.A1;
-      BODY.ringMat = new THREE.ShaderMaterial({
-        transparent: true,
-        depthWrite: false,
-        side: THREE.DoubleSide,
-        uniforms: {
-          map: { value: ringTexture(RING) },
-          sunDir: sunDirU,
-          r0: { value: RING.C0 * k },
-          r1: { value: RING.A1 * k },
-          center: { value: new THREE.Vector3() },
-          pR: { value: eqKm * k },
-          ringN: { value: BODY.axis.clone() }
-        },
-        vertexShader: `
+    if (q.rings) addRings(g, q, eqKm);
+    addMoons(g, q);
+    addTargets(g, q, eqKm);
+    updateMoons(0);
+    g.updateMatrixWorld(true);
+  }
+  // its rings (the ring data's real radii), in its equator plane: a shader lights them, and the planet's shadow falls on them
+  function addRings(g, q, eqKm) {
+    const RING = q.rings;
+    BODY.fitKm = RING.A1;
+    BODY.ringMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+      uniforms: {
+        map: { value: ringTexture(RING) },
+        sunDir: sunDirU,
+        r0: { value: RING.C0 * k },
+        r1: { value: RING.A1 * k },
+        center: { value: new THREE.Vector3() },
+        pR: { value: eqKm * k },
+        ringN: { value: BODY.axis.clone() }
+      },
+      vertexShader: `
           varying vec2 vP; varying vec3 vW;
           void main() { vP = position.xy; vW = (modelMatrix * vec4(position, 1.0)).xyz;
             gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-        fragmentShader: `
+      fragmentShader: `
           uniform sampler2D map; uniform vec3 sunDir; uniform float r0; uniform float r1;
           uniform vec3 center; uniform float pR; uniform vec3 ringN;
           varying vec2 vP; varying vec3 vW;
@@ -159,13 +143,14 @@
             if (along < 0.0 && length(q - along * s) < pR) lit *= 0.12;
             gl_FragColor = vec4(c.rgb * lit, c.a);
           }`
-      });
-      const rings = new THREE.Mesh(new THREE.RingGeometry(RING.C0 * k, RING.A1 * k, 256, 1), BODY.ringMat);
-      rings.rotation.x = -Math.PI / 2; // ring plane = the planet's equator
-      g.add(rings);
-    }
-    // moons: on circles in the planet's equator plane. Time is sped up a lot when they're set to move:
-    // the main moon goes round in ~30 min, the others faster or slower by Kepler's law.
+    });
+    const rings = new THREE.Mesh(new THREE.RingGeometry(RING.C0 * k, RING.A1 * k, 256, 1), BODY.ringMat);
+    rings.rotation.x = -Math.PI / 2; // ring plane = the planet's equator
+    g.add(rings);
+  }
+  // its moons, on circles in the planet's equator plane. Time is sped up a lot when they're set to move:
+  // the main moon goes round in ~30 min, the others faster or slower by Kepler's law.
+  function addMoons(g, q) {
     const moons = (q.moons || []).map(m => ({
       name: m.name,
       ph: m.ph,
@@ -198,7 +183,9 @@
       const th0 = (m.ph * Math.PI) / 180; // where it is today (the catalogue's time model)
       return { m, holder, glow, body, th: th0, w: ((m.retro ? -2 : 2) * Math.PI) / period };
     });
-    // name tags and flight targets: the planet, its main moon, then the rest
+  }
+  // name tags and flight targets: the planet, its main moon, then the rest
+  function addTargets(g, q, eqKm) {
     const km = v => Math.round(v).toLocaleString('en-US') + ' KM';
     const add = (name, obj, mo, side, minor) => {
       const t = {
@@ -233,8 +220,6 @@
     add(q.name.toUpperCase(), g, null, q.side, false);
     moonObjs.filter(o => o.m.major).forEach(o => add(o.m.name.toUpperCase(), o.holder, o, o.m.side, false));
     moonObjs.filter(o => !o.m.major).forEach(o => add(o.m.name.toUpperCase(), o.holder, o, o.m.side, true));
-    updateMoons(0);
-    g.updateMatrixWorld(true);
   }
 
   // Flight direction = straight at the screen, whatever way space has been turned.
@@ -245,8 +230,7 @@
     flyV = new THREE.Vector3();
   const invRig = new THREE.Quaternion(),
     helper = new THREE.Vector3();
-  let bornDirty = false,
-    warp = 1;
+  let bornDirty = false;
   function updateField(t, dt) {
     invRig.copy(spaceRig.quaternion).invert();
     flyDir.set(0, 0, 1).applyQuaternion(invRig); // toward the camera, in rig space

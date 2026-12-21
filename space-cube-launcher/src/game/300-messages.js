@@ -7,6 +7,7 @@
   //  listed, and a chat is forgotten once opened here.
   //  Data: window.Launcher.msg* or window.__msgSource (same methods, same JSON: the tests' stand-in). Message text comes
   //  from other people: only ever shown as text.
+  //  Used by other files: clockEl, msgBadge, msgCard
   // =========================================================
   const { src: msgSrc, call: msgCall, send: msgSend } = appBridge('msgChats', '__msgSource');
   const msgBadgeEl = document.getElementById('msgBadge'),
@@ -199,13 +200,7 @@
     if (!fresh || holo || routineBlocked()) return; // something else is showing: the badge waits for you
     const c = chats.find(x => x.unread > 0);
     if (!c) return;
-    [0, 250].forEach(t =>
-      setTimeout(() => {
-        try {
-          window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(120);
-        } catch (x) {}
-      }, t)
-    );
+    [0, 250].forEach(t => setTimeout(() => buzz(120), t));
     msgOpenWindow(() => msgFillChat(c.id));
   };
   function msgCard() {

@@ -4,10 +4,11 @@
   //  radii away the planet you're at is a clear disk (with its rings, if it has any); the other
   //  planets and the star are so far away they show up as points of light. Where each one is
   //  comes from the catalogue's time model (our planets: where they really are today).
+  //  Used by other files: KM_SCENE, PARK_RADII, V, P, N, S, saturnTexture, ringTexture, sunDirU, MAIN_MOON_PERIOD_S,
+  //    moonMat, moonTexture, moonGlowTex, hazeGlowTex, updateMoons, pointTexture, KM_AU, orbitPlane, orbitPos
   // =========================================================
   const KM_SCENE = 400; // how far the planet you're at sits from you when you arrive (scene units)
   const PARK_RADII = 25; // ...which stands for 25 of its own radii: a clear disk, rings and all
-  let k = 1; // km -> scene units for the planet you're at (set by buildBody)
 
   const V = (x, y, z) => new THREE.Vector3(x, y, z);
   const P = V(-0.05, 0.3, -1).normalize(); // where the home planet sits on a first start (near the top of the screen)
@@ -59,8 +60,7 @@
     c.height = 1;
     const x = c.getContext('2d');
     const r0 = RING.C0,
-      r1 = RING.A1,
-      at = km => ((km - r0) / (r1 - r0)) * W;
+      r1 = RING.A1;
     for (let px = 0; px < W; px++) {
       const km = r0 + (px / W) * (r1 - r0);
       let a, col;
@@ -239,8 +239,6 @@
     return out.set(Math.cos(th) * a * k, 0, Math.sin(th) * a * k);
   }
 
-  let moonObjs = []; // the moons of the planet you're at (filled by buildBody)
-
   function updateMoons(dt) {
     moonObjs.forEach(o => {
       if (CFG.moonsMove) o.th += o.w * (MAIN_MOON_PERIOD_S / CFG.titanOrbitSec) * dt;
@@ -285,11 +283,7 @@
       if (sys.ecliptic)
         pl = { u: S.clone().negate(), v: T.clone().negate(), n: N.clone(), tilt: side.clone() }; // angle counted the way the planets move, from the Sun -> home planet line
       else {
-        let hsh = 2166136261;
-        for (let i = 0; i < sys.id.length; i++) {
-          hsh ^= sys.id.charCodeAt(i);
-          hsh = Math.imul(hsh, 16777619);
-        }
+        const hsh = hash32(sys.id);
         const f = k => (Math.imul(hsh ^ k, 2654435761) >>> 0) / 4294967296 - 0.5,
           n = new THREE.Vector3(f(1), f(2), f(3)).normalize();
         const u = new THREE.Vector3(1, 0, 0).cross(n);

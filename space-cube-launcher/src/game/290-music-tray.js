@@ -6,6 +6,7 @@
   //  into place and its songs drop in; a song: the disc loads out of the edge and the album plays from there, to its end.
   //  Data: window.Launcher.mus* (app 1.8+) or window.__musSource (same methods, same JSON: the tests' stand-in).
   //  Album and song names come from the files' tags: only ever shown as text.
+  //  Used by other files: nothing
   // =========================================================
   const { src: musSrc, call: musCall, send: musSend } = appBridge('musAlbums', '__musSource');
   const mEl = id => document.getElementById(id);
@@ -20,22 +21,13 @@
     mSwallowClick = false,
     mState = {},
     mAlbums = [],
-    mShown = null,
     mBusy = false;
   const mArt = new Map(); // album id -> cover (data URL, or '' for none)
   const mm2 = ms => {
     const s = Math.max(0, Math.floor(ms / 1000));
     return Math.floor(s / 60) + ':' + two(s % 60);
   };
-  const mHue = id => {
-    let h = 2166136261;
-    const k = String(id);
-    for (let i = 0; i < k.length; i++) {
-      h ^= k.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return (h >>> 0) % 360;
-  };
+  const mHue = id => hash32(String(id)) % 360; // an album's own colour (when it has no cover)
   const mSafeArt = u => (typeof u === 'string' && /^data:image\/(jpeg|png);base64,[A-Za-z0-9+/=]+$/.test(u) ? u : '');
   function mCover(el, id) {
     // the album's own cover, or a colour of its own
@@ -218,7 +210,6 @@
     mMarkCur();
   }
   function mShowSongs(albumId) {
-    mShown = albumId;
     const a = mAlbums.find(x => String(x.id) === String(albumId)) || {};
     const hc = mEl('mHCov');
     hc.dataset.mcov = albumId;

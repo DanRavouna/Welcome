@@ -4,6 +4,7 @@
   //  window.__wxSource in tests), rounded to 2 decimals before it leaves the phone. What: Open-Meteo's forecast, fetched by the page
   //  (free for non-commercial use; CC BY 4.0, credited with a link in the week). The last reading is kept (WX_KEY), refreshed every
   //  30 min and on coming back, and hidden after 3 h without a new one. An app without wx* keeps TIME.
+  //  Used by other files: wxRefresh
   // =========================================================
   const WX_KEY = 'spaceCube.weather.v1',
     WX_ASKED = 'spaceCube.weatherAsked',

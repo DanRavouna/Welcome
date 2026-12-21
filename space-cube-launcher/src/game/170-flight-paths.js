@@ -3,7 +3,9 @@
   //  checks it against where the whale and the other ships will be, and bends its line around them.
   //  The whale is too big to dodge anything: everyone else goes around it.
   //  Debug > Ships > Show paths draws those lines.
+  //  Used by other files: showPaths, togglePaths, updateShips, startInEmptySky, updateHud
   // =========================================================
+  let nextShipIn = 2; // seconds until the next passing ship (counted down in updateShips)
   const AV_T = 3,
     AV_STEP = 0.2,
     WHALE_R = 1.5 * WHALE_SCALE,
@@ -84,6 +86,10 @@
     return avPush;
   }
   let showPaths = false;
+  // Settings > debug: show or hide the planned paths
+  function togglePaths() {
+    showPaths = !showPaths;
+  }
   const pathLines = [];
   function updateAvoid(dt) {
     if (window.__noAvoid) return;
@@ -144,6 +150,12 @@
       spawnShip();
       nextShipIn = 2 + Math.random() * 4;
     } // avg every 4 s; up to 9 at once now that they stay 10-30 s
+    flyShips(dt);
+    updateJumpFx(dt);
+  }
+  // every ship, every frame: it cruises; when its time is up it charges (slows, engines swell, a shiver), then jumps to
+  // lightspeed (stretching away, leaving a streak); all the while it banks a little, like it is piloted
+  function flyShips(dt) {
     for (let i = ships.length - 1; i >= 0; i--) {
       const sh = ships[i];
       sh.age += dt;
@@ -207,6 +219,10 @@
         .copy(sh.base)
         .multiply(new THREE.Quaternion().setFromAxisAngle(shipTmp, sh.bank + Math.sin(sh.age * 0.8 + sh.wob) * 0.15));
     }
+  }
+  // what a lightspeed jump leaves: the streak (it thins and fades, its tail catching up) and the sparkle (a quick swell,
+  // specks drifting out and twinkling away)
+  function updateJumpFx(dt) {
     for (let i = jumpFx.length - 1; i >= 0; i--) {
       const fx = jumpFx[i];
       fx.t += dt;

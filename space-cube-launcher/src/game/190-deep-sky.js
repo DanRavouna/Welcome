@@ -12,8 +12,10 @@
   // =========================================================
   // Where you are: a place (a star system or a landmark) and, in a star system, the planet you're at.
   // Home is simply the home planet of our system: a place like any other.
-  var deep = window.CAT.state,
-    deepJump = null; // the one state (see the catalogue), plus what only the game needs:
+  //  Used by other files: deep, WARP_LY, reportSeen, inRange, SKY, DEG, satLon, EQX, EQY, eqDir, fmtLy, starColor,
+  //    SYSTEMS, LANDMARKS, SOL, ALL_DEEP, PLACE, LOCAL, distText, planetOf, localShip, setupLocal, measureLocal,
+  //    deepDist, relDir, deepFacts, deepSkyCard
+  var deep = window.CAT.state; // the one state (see the catalogue), plus what only the game needs:
   Object.defineProperties(deep, {
     atHome: { get: window.CAT.atHome },
     at: {
@@ -52,21 +54,6 @@
   }
   const fmtLy = SKY.fmtLy,
     starColor = teff => new THREE.Color(...SKY.starRGB(teff));
-  const hash = s => {
-    let h = 2166136261;
-    for (let i = 0; i < s.length; i++) {
-      h ^= s.charCodeAt(i);
-      h = Math.imul(h, 16777619);
-    }
-    return h >>> 0;
-  };
-  const rng = seed => () => {
-    seed |= 0;
-    seed = (seed + 0x6d2b79f5) | 0;
-    let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
 
   // ---- the catalogue ----
   const SYSTEMS = [],
@@ -84,9 +71,7 @@
   // ---- inside a star system: its bodies (the star and every planet on its orbit, orbitPos), so from where you are you see the others
   //      in their true directions and sizes, and can lock on and jump between them. The same for every system, ours included.
   //      `local`: a body of the system you're in (q: its planet, or null for the star).
-  let LOCAL = [],
-    ACTIVE = [],
-    SPRITED = [];
+  let LOCAL = [];
   const distText = o => (o.distKm / KM_AU).toFixed(o.distKm < 10 * KM_AU ? 2 : 1) + ' AU';
   const planetOf = SKY.planetOf; // (the named planet, or null: the star)
   const localShip = new THREE.Vector3(); // where the ship is parked in the system you're in (km from its star)
@@ -183,3 +168,27 @@
     return q ? [...SKY.placeFacts(o), ...SKY.planetFacts(q)] : SKY.placeFacts(o);
   }
   ALL_DEEP.forEach(o => (o.facts = deepFacts(o)));
+  // the deep sky's card in Settings: how far out the stars with known planets are drawn
+  function deepSkyCard() {
+    const dc = document.createElement('div');
+    dc.className = 'gCard';
+    dc.innerHTML = `<div class="gTop"><span class="rcTitle">DEEP SKY</span><span class="dsVal" style="margin-left:auto;font-size:12px;opacity:.8"></span></div>
+        <div class="rcNote">Stars with known planets are drawn as dots out to this distance, fainter the farther they are. You can lock on and jump to the ones within ${WARP_LY} light-years.</div>
+        <input type="range" class="dsRange" min="${WARP_LY}" max="170" step="5" style="width:100%;accent-color:#7dffc6;margin:10px 0 4px">
+        <div class="rcNote" style="opacity:.6">Data: NASA Exoplanet Archive, ${SKY.planetCount} nearest planets (${SKY.fetched}). Positions: CDS Sesame.</div>`;
+    const rg = dc.querySelector('.dsRange'),
+      val = dc.querySelector('.dsVal');
+    const paint = () => {
+      const n = SYSTEMS.filter(o => o.ly <= deep.limit).reduce((a, o) => a + o.planets.length, 0);
+      val.textContent = deep.limit + ' LY · ' + n + ' PLANETS';
+    };
+    deep.limit = Math.max(deep.limit, WARP_LY);
+    rg.value = deep.limit;
+    paint();
+    rg.addEventListener('input', () => {
+      deep.limit = +rg.value;
+      paint();
+      saveDeep();
+    });
+    return dc;
+  }

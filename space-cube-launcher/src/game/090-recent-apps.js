@@ -5,6 +5,8 @@
   // =========================================================
   // Slots are made only by launching: the list starts empty, a launch adds a cube in the next slot,
   // re-opening an app keeps its slot, and when all 6 are taken the least recently used one gives up its slot.
+  //  Used by other files: RECENTS, recentCache, recentItems, recentItemFor, currentItems, rebuildCubes,
+  //    refreshRecents, noteAppUsed, dismissRecent, syncPhoneRecents, updateEmptyHint
   const RECENT_MAX = 6,
     RECENT_KEY = NATIVE ? 'spaceCubeRecents.phone.v2' : 'spaceCubeRecents.v2';
   let RECENTS = [],
@@ -73,9 +75,7 @@
     recentItems.forEach(it => {
       if (!next.includes(it)) {
         it.visTarget = 0;
-        try {
-          if (selected === it) selected = null;
-        } catch (e) {}
+        if (selected === it) selected = null;
       }
     });
     const olds = next.map(it => it.base.clone());
@@ -172,7 +172,9 @@
     opening: opening ? opening.data.name : null,
     search: searchActive,
     kbd: kbdOpen,
-    appScreen: document.getElementById('appScreen').classList.contains('show')
+    appScreen: document.getElementById('appScreen').classList.contains('show'),
+    arrival: arrivalT, // the fly-in: 0 to 1 (1 = done)
+    held: arrivalHeld // ...waiting at its first frame (the screen is off)
   });
   const cubeScrTmp = new THREE.Vector3();
   window.__cubeScr = name => {

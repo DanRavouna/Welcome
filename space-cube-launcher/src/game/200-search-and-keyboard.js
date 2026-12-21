@@ -1,5 +1,8 @@
   // =========================================================
   //  SEARCH: type in the console; matching apps appear as cubes (max 8, 4 x 2)
+  //  Used by other files: searchInput, consoleEl, searchActive, resultItems, searchFocused, resultCache, clearResults,
+  //    allApps, resultSpot, runSearch, placeConsole, kbdOpen, kbdTarget, kbdLift, showKbd, opening, openP,
+  //    stepOpening, openApp
   // =========================================================
   const searchInput = document.getElementById('searchInput');
   const searchClear = document.getElementById('searchClear');
@@ -12,6 +15,12 @@
     searchFocused = false,
     resultsCount = 0;
   const resultCache = new Map(); // app object -> its result cube (built once)
+  // the phone's app list changed: the result cubes go (the next search builds them from the new list)
+  function clearResults() {
+    resultCache.forEach(disposeItem);
+    resultCache.clear();
+    resultItems = [];
+  }
 
   function allApps() {
     const list = [];
@@ -122,9 +131,6 @@
   searchInput.addEventListener('input', runSearch);
   searchInput.addEventListener('focus', () => {
     searchFocused = true;
-    if (!appsVisible) {
-      appsVisible = true;
-    }
   });
   searchInput.addEventListener('blur', () => {
     searchFocused = false;
@@ -272,6 +278,33 @@
   let opening = null,
     openP = 0,
     openDir = 0;
+  // every frame: an app opening runs on (its cube flies at you, the app starts), or comes back (it settles into its slot)
+  function stepOpening(dt) {
+    if (!opening) return;
+    openP = Math.max(0, Math.min(1, openP + (openDir * dt) / CFG.appOpenSeconds));
+    if (openDir > 0 && openP >= 0.85) {
+      if (opening.targetBase) opening.base.copy(opening.targetBase); // hidden behind the app: settle into its slot for the return
+      if (NATIVE) {
+        // hand over to the real app, then reset the animation behind it
+        if (!opening.launched) {
+          opening.launched = true;
+          opening.data.work && window.Launcher.launchAs
+            ? window.Launcher.launchAs(opening.data.pkg, opening.data.activity, opening.data.user)
+            : window.Launcher.launch(opening.data.pkg, opening.data.activity);
+          setTimeout(() => {
+            openDir = -1;
+          }, 450);
+        }
+      } else appScreen.classList.add('show');
+    }
+    placeEggFly();
+    if (openDir < 0 && openP <= 0) {
+      if (opening) opening.launched = false;
+      endEggFly(opening);
+      opening = null;
+      openDir = 0;
+    }
+  }
   function openApp(c, fromEgg) {
     if (opening) return;
     noteAppUsed(c.data);

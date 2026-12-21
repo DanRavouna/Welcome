@@ -1,4 +1,5 @@
   // ---- what you see where you arrive (artist's impressions from the real numbers) ----
+  //  Used by other files: destGroup, dest, solTexture, planetMesh, glowSprite, buildDest
   const destGroup = new THREE.Group();
   sysRig.add(destGroup);
   const destStar = new THREE.Group();
@@ -84,7 +85,7 @@
   }
   function solTexture(look) {
     // well-known looks, painted (a planet's `look` in the catalogue)
-    const R = rng(hash(look)),
+    const R = rng(hash32(look)),
       W = 512,
       H = 256,
       c = document.createElement('canvas');
@@ -186,7 +187,7 @@
       new THREE.SphereGeometry(r, 64, 40),
       new THREE.ShaderMaterial({
         uniforms: {
-          map: { value: p.tex || planetTexture(cls, p.eqt, hash(p.name)) },
+          map: { value: p.tex || planetTexture(cls, p.eqt, hash32(p.name)) },
           sunDir: lightU,
           hot: { value: hot }
         },
@@ -224,6 +225,28 @@
     m.add(atm);
     return m;
   }
+  // a cloud of n glowing dots of one colour: dot i at place(i), asked in order (so seeded numbers come out the same)
+  function dotCloud(n, place, size, color, opacity) {
+    const pp = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) {
+      const v = place(i);
+      pp.set([v.x, v.y, v.z], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    return new THREE.Points(
+      g,
+      new THREE.PointsMaterial({
+        size,
+        color,
+        map: pointTexture('255,255,255'),
+        transparent: true,
+        opacity,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+  }
   function glowSprite(rgb, size, op) {
     const sp = new THREE.Sprite(
       new THREE.SpriteMaterial({
@@ -258,7 +281,7 @@
   function buildDest(o, dir, planetName) {
     clearDest();
     const q0 = planetOf(o, planetName);
-    const R = rng(hash(o.id));
+    const R = rng(hash32(o.id));
     const fw = dir.clone().normalize();
     const upL = new THREE.Vector3(0, 1, 0).applyQuaternion(spaceRig.quaternion.clone().invert());
     const rt = new THREE.Vector3().crossVectors(fw, upL).normalize(),
@@ -304,286 +327,245 @@
     }
     destGroup.position.copy(fw).multiplyScalar(DEST_D);
     destGroup.scale.setScalar(1);
-    if (o.planets) {
-    } // (a star system: its body scene is built above)
-    else if (o.kind === 'blackhole') {
-      const bh = new THREE.Group();
-      bh.position.copy(at(0, 0, 90));
-      destGroup.add(bh);
-      const hole = new THREE.Mesh(
-        new THREE.SphereGeometry(7, 48, 32),
-        new THREE.MeshBasicMaterial({ color: 0x000000 })
-      );
-      bh.add(hole);
-      dest.solids.push({ mesh: hole, r: 7 });
-      dest.r = 14;
-      dest.ext = 34;
-      dest.off = 90;
-      const tU = { value: 0 };
-      const disk = new THREE.Mesh(
-        new THREE.RingGeometry(8.5, 34, 160, 1),
-        new THREE.ShaderMaterial({
-          uniforms: { uT: tU, uFade: { value: 1 } },
-          vertexShader: `varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
-          fragmentShader: `uniform float uT, uFade; varying vec3 vP;
+    // a landmark: its close-up, by kind (a star system's scene is built above). R: its own random numbers, used in order
+    if (o.planets) return;
+    const frame = { fw, rt, up, at }; // where you arrive: forward, right and up; at(x, y, z): a point in that frame
+    if (o.kind === 'blackhole') buildBlackHole(o, R, frame);
+    else if (o.kind === 'galaxy') buildGalaxy(o, R, frame);
+    else buildNebula(o, R, frame);
+  }
+  // ---- the landmarks' close-ups (artist's impressions from the real numbers), built by buildDest ----
+  // a black hole: the dark sphere, its glowing disk and bright ring; then what its look adds (a jet, a companion star
+  // feeding it, crowded stars around it)
+  function buildBlackHole(o, R, { fw, up, at }) {
+    const bh = new THREE.Group();
+    bh.position.copy(at(0, 0, 90));
+    destGroup.add(bh);
+    const hole = new THREE.Mesh(new THREE.SphereGeometry(7, 48, 32), new THREE.MeshBasicMaterial({ color: 0x000000 }));
+    bh.add(hole);
+    dest.solids.push({ mesh: hole, r: 7 });
+    dest.r = 14;
+    dest.ext = 34;
+    dest.off = 90;
+    const tU = { value: 0 };
+    const disk = new THREE.Mesh(
+      new THREE.RingGeometry(8.5, 34, 160, 1),
+      new THREE.ShaderMaterial({
+        uniforms: { uT: tU, uFade: { value: 1 } },
+        vertexShader: `varying vec3 vP; void main() { vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+        fragmentShader: `uniform float uT, uFade; varying vec3 vP;
           void main() { float r = length(vP.xy), a = atan(vP.y, vP.x), x = (r - 8.5) / 25.5;
             float n = 0.5 + 0.5 * sin(a * 6.0 - uT * 1.4 + r * 0.9); n = mix(n, 0.5 + 0.5 * sin(a * 13.0 + uT * 2.1 - r * 1.7), 0.5);
             vec3 c = mix(vec3(1.0, 0.95, 0.85), vec3(1.0, 0.55, 0.15), smoothstep(0.0, 0.4, x)); c = mix(c, vec3(0.55, 0.1, 0.04), smoothstep(0.4, 1.0, x));
             float b = pow(1.0 - x, 1.5) * (0.55 + 0.45 * n) * (1.0 + 0.75 * sin(a)) * smoothstep(0.0, 0.05, x) * (1.0 - smoothstep(0.8, 1.0, x));
             gl_FragColor = vec4(c * b * 1.7 * uFade, 1.0); }`,
-          side: THREE.DoubleSide,
+        side: THREE.DoubleSide,
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    const n = up
+      .clone()
+      .multiplyScalar(Math.cos(14 * DEG))
+      .addScaledVector(fw, -Math.sin(14 * DEG))
+      .normalize();
+    disk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
+    bh.add(disk);
+    const ring = new THREE.Sprite(
+      new THREE.SpriteMaterial({
+        map: canvasTex(256, (x, s) => {
+          x.lineWidth = 7;
+          x.strokeStyle = 'rgba(255,215,160,0.95)';
+          x.shadowColor = 'rgba(255,160,70,1)';
+          x.shadowBlur = 22;
+          x.beginPath();
+          x.arc(s / 2, s / 2, s * 0.3, 0, Math.PI * 2);
+          x.stroke();
+        }),
+        transparent: true,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending
+      })
+    );
+    ring.scale.set(31, 31, 1);
+    bh.add(ring);
+    bh.add(glowSprite('255,140,60', 160, 0.22));
+    dest.anim.push(dt => (tU.value += dt));
+    if (o.look.jet) {
+      // a jet
+      const jet = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.25, 1.6, 160, 16, 1, true),
+        new THREE.MeshBasicMaterial({
+          color: 0x6fa8ff,
           transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      const n = up
-        .clone()
-        .multiplyScalar(Math.cos(14 * DEG))
-        .addScaledVector(fw, -Math.sin(14 * DEG))
-        .normalize();
-      disk.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n);
-      bh.add(disk);
-      const ring = new THREE.Sprite(
-        new THREE.SpriteMaterial({
-          map: canvasTex(256, (x, s) => {
-            x.lineWidth = 7;
-            x.strokeStyle = 'rgba(255,215,160,0.95)';
-            x.shadowColor = 'rgba(255,160,70,1)';
-            x.shadowBlur = 22;
-            x.beginPath();
-            x.arc(s / 2, s / 2, s * 0.3, 0, Math.PI * 2);
-            x.stroke();
-          }),
-          transparent: true,
-          depthWrite: false,
-          blending: THREE.AdditiveBlending
-        })
-      );
-      ring.scale.set(31, 31, 1);
-      bh.add(ring);
-      bh.add(glowSprite('255,140,60', 160, 0.22));
-      dest.anim.push(dt => (tU.value += dt));
-      if (o.look.jet) {
-        // a jet
-        const jet = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.25, 1.6, 160, 16, 1, true),
-          new THREE.MeshBasicMaterial({
-            color: 0x6fa8ff,
-            transparent: true,
-            opacity: 0.16,
-            blending: THREE.AdditiveBlending,
-            depthWrite: false,
-            side: THREE.DoubleSide
-          })
-        );
-        jet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
-        jet.position.addScaledVector(n, 82);
-        bh.add(jet);
-      }
-      if (o.look.companion) {
-        // the bright star it pulls gas from
-        const sAt = at(-30, 15, 10),
-          s1 = glowSprite('200,220,255', 26, 1),
-          s2 = glowSprite('120,160,255', 120, 0.35);
-        s1.position.copy(sAt);
-        s2.position.copy(sAt);
-        bh.add(s2, s1);
-        const Ns = 240,
-          pp = new Float32Array(Ns * 3);
-        for (let i = 0; i < Ns; i++) {
-          const u = i / Ns;
-          const v = sAt
-            .clone()
-            .multiplyScalar(1 - u)
-            .addScaledVector(at(0, 0, 0), u)
-            .add(at(Math.sin(u * 9) * 6 * (1 - u), (R() - 0.5) * 2, 0));
-          pp.set([v.x, v.y, v.z], i * 3);
-        }
-        const sg = new THREE.BufferGeometry();
-        sg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-        bh.add(
-          new THREE.Points(
-            sg,
-            new THREE.PointsMaterial({
-              size: 1.6,
-              color: 0x9fc0ff,
-              map: pointTexture('255,255,255'),
-              transparent: true,
-              opacity: 0.6,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false
-            })
-          )
-        );
-      }
-      if (o.look.crowd) {
-        // crowded stars around it
-        const Ns = 400,
-          pp = new Float32Array(Ns * 3);
-        for (let i = 0; i < Ns; i++) {
-          const v = new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5)
-            .normalize()
-            .multiplyScalar(30 + Math.pow(R(), 0.5) * 160);
-          pp.set([v.x, v.y, v.z], i * 3);
-        }
-        const sg = new THREE.BufferGeometry();
-        sg.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-        bh.add(
-          new THREE.Points(
-            sg,
-            new THREE.PointsMaterial({
-              size: 3,
-              color: 0xfff0d8,
-              map: pointTexture('255,255,255'),
-              transparent: true,
-              opacity: 0.9,
-              blending: THREE.AdditiveBlending,
-              depthWrite: false
-            })
-          )
-        );
-      }
-    } else if (o.kind === 'galaxy') {
-      const lmc = !!o.look.irregular; // (an irregular galaxy: a bar and loose clouds, no spiral arms)
-      dest.r = 60;
-      dest.ext = lmc ? 110 : 150;
-      dest.off = lmc ? 380 : 430;
-      const Ng = 9000,
-        pp = new Float32Array(Ng * 3),
-        cc = new Float32Array(Ng * 3);
-      for (let i = 0; i < Ng; i++) {
-        let x, y;
-        const r0 = R();
-        if (lmc) {
-          const g = () => (R() + R() + R() + R() - 2) / 0.58;
-          if (r0 < 0.35) {
-            x = g() * 40;
-            y = g() * 9 + x * 0.15;
-          } else if (r0 < 0.42) {
-            x = -55 + g() * 8;
-            y = 35 + g() * 8;
-          } else {
-            x = g() * 75;
-            y = g() * 58;
-          }
-        } else if (r0 < 0.45) {
-          const rr = (150 * -Math.log(1 - R() * 0.95)) / 3,
-            a = R() * Math.PI * 2;
-          x = Math.cos(a) * rr;
-          y = Math.sin(a) * rr;
-        } else {
-          const arm = i % 2,
-            rr = 8 + Math.pow(R(), 0.75) * 145,
-            a = arm * Math.PI + Math.log(rr / 8) * 2.0 + (R() - 0.5) * 1.1;
-          x = Math.cos(a) * rr + (R() - 0.5) * 12;
-          y = Math.sin(a) * rr + (R() - 0.5) * 12;
-        }
-        const z = (R() - 0.5) * 6,
-          rr2 = Math.hypot(x, y) / 150;
-        pp.set([x, y, z], i * 3);
-        const pink = lmc && r0 >= 0.35 && r0 < 0.42 ? true : R() < 0.05,
-          core = Math.max(0, 1 - rr2 * 3);
-        cc.set(pink ? [1, 0.45, 0.7] : [0.75 + 0.25 * core, 0.78 + 0.12 * core, 1 - 0.35 * core], i * 3);
-      }
-      const g = new THREE.BufferGeometry();
-      g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
-      g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
-      const gal = new THREE.Points(
-        g,
-        new THREE.PointsMaterial({
-          size: 3,
-          vertexColors: true,
-          map: pointTexture('255,255,255'),
-          transparent: true,
-          opacity: 0.85,
+          opacity: 0.16,
           blending: THREE.AdditiveBlending,
-          depthWrite: false
+          depthWrite: false,
+          side: THREE.DoubleSide
         })
       );
-      const tilt = (o.look.tilt || 45) * DEG; // how tilted we see it (catalogue; Andromeda about 77 deg, NASA)
-      gal.quaternion.setFromRotationMatrix(
-        new THREE.Matrix4().makeBasis(
-          rt,
-          up.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(fw, Math.sin(tilt)),
-          up.clone().multiplyScalar(-Math.sin(tilt)).addScaledVector(fw, Math.cos(tilt))
-        )
-      );
-      const holder = new THREE.Group();
-      holder.position.copy(at(0, 0, lmc ? 380 : 430));
-      holder.add(gal);
-      destGroup.add(holder);
-      const coreG = glowSprite('255,230,190', lmc ? 120 : 170, 0.8);
-      coreG.position.copy(holder.position);
-      destGroup.add(coreG);
-      dest.anim.push(dt => gal.rotateZ(dt * 0.01));
-    } else {
-      // nebulae and the Pleiades
-      dest.r = 40;
-      const pal = o.pal || ['200,120,255'],
-        ring = !!o.look.ring,
-        cl = o.kind === 'cluster';
-      dest.ext = ring ? 30 : cl ? 120 : 130;
-      dest.off = ring ? 150 : cl ? 150 : 210;
-      const nC = cl ? 22 : ring ? 70 : 60;
-      for (let i = 0; i < nC; i++) {
-        const hue = pal[ring ? (i % 3 === 0 ? 0 : 1) : i % pal.length].split(',').map(v => v / 255);
-        const sp = new THREE.Sprite(
-          new THREE.SpriteMaterial({
-            map: cloudTex[i % 3],
-            color: new THREE.Color(hue[0], hue[1], hue[2]),
-            transparent: true,
-            depthWrite: false,
-            blending: THREE.AdditiveBlending,
-            opacity: cl ? 0.12 : (o.look.dim || 0.2) + R() * 0.16
-          })
-        );
-        if (ring) {
-          const a = R() * Math.PI * 2,
-            rr = (i % 3 === 0 ? 8 : 22) + (R() - 0.5) * 5;
-          sp.position.copy(at(Math.cos(a) * rr * 1.1, Math.sin(a) * rr * 0.9, 150 + (R() - 0.5) * 6));
-        } else sp.position.copy(at((R() - 0.5) * 260, (R() - 0.5) * 200, 90 + R() * 240));
-        const s = (ring ? 16 : 70) + R() * (ring ? 16 : 100);
-        sp.scale.set(s, s, 1);
-        sp.material.rotation = R() * 6.28;
-        sp.userData = { ph: R() * 6.28, base: sp.material.opacity };
-        destGroup.add(sp);
-        dest.anim.push(
-          (dt, t) =>
-            (sp.material.opacity =
-              sp.userData.base *
-              (0.8 + 0.2 * Math.sin(t * 0.4 + sp.userData.ph)) *
-              (dest.fadeK == null ? 1 : dest.fadeK))
-        );
+      jet.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), n);
+      jet.position.addScaledVector(n, 82);
+      bh.add(jet);
+    }
+    if (o.look.companion) {
+      // the bright star it pulls gas from
+      const sAt = at(-30, 15, 10),
+        s1 = glowSprite('200,220,255', 26, 1),
+        s2 = glowSprite('120,160,255', 120, 0.35);
+      s1.position.copy(sAt);
+      s2.position.copy(sAt);
+      bh.add(s2, s1);
+      // ...and the gas, a wavering stream from it to the hole
+      const stream = i => {
+        const u = i / 240;
+        return sAt
+          .clone()
+          .multiplyScalar(1 - u)
+          .addScaledVector(at(0, 0, 0), u)
+          .add(at(Math.sin(u * 9) * 6 * (1 - u), (R() - 0.5) * 2, 0));
+      };
+      bh.add(dotCloud(240, stream, 1.6, 0x9fc0ff, 0.6));
+    }
+    if (o.look.crowd) {
+      // crowded stars around it
+      const around = () =>
+        new THREE.Vector3(R() - 0.5, R() - 0.5, R() - 0.5).normalize().multiplyScalar(30 + Math.pow(R(), 0.5) * 160);
+      bh.add(dotCloud(400, around, 3, 0xfff0d8, 0.9));
+    }
+  }
+  // a galaxy: 9,000 coloured stars in spiral arms (irregular: a bar and loose clouds) around a glowing core, turning slowly
+  function buildGalaxy(o, R, { fw, rt, up, at }) {
+    const lmc = !!o.look.irregular; // (an irregular galaxy: a bar and loose clouds, no spiral arms)
+    dest.r = 60;
+    dest.ext = lmc ? 110 : 150;
+    dest.off = lmc ? 380 : 430;
+    const Ng = 9000,
+      pp = new Float32Array(Ng * 3),
+      cc = new Float32Array(Ng * 3);
+    for (let i = 0; i < Ng; i++) {
+      let x, y;
+      const r0 = R();
+      if (lmc) {
+        const g = () => (R() + R() + R() + R() - 2) / 0.58;
+        if (r0 < 0.35) {
+          x = g() * 40;
+          y = g() * 9 + x * 0.15;
+        } else if (r0 < 0.42) {
+          x = -55 + g() * 8;
+          y = 35 + g() * 8;
+        } else {
+          x = g() * 75;
+          y = g() * 58;
+        }
+      } else if (r0 < 0.45) {
+        const rr = (150 * -Math.log(1 - R() * 0.95)) / 3,
+          a = R() * Math.PI * 2;
+        x = Math.cos(a) * rr;
+        y = Math.sin(a) * rr;
+      } else {
+        const arm = i % 2,
+          rr = 8 + Math.pow(R(), 0.75) * 145,
+          a = arm * Math.PI + Math.log(rr / 8) * 2.0 + (R() - 0.5) * 1.1;
+        x = Math.cos(a) * rr + (R() - 0.5) * 12;
+        y = Math.sin(a) * rr + (R() - 0.5) * 12;
       }
-      const nS = cl ? 9 : ring ? 1 : 30;
-      for (let i = 0; i < nS; i++) {
-        const st = glowSprite(cl ? '170,200,255' : '255,245,230', cl ? 22 + R() * 14 : ring ? 6 : 3 + R() * 6, 1);
-        st.position.copy(
-          ring
-            ? at(0, 0, 150)
-            : cl
-              ? at((R() - 0.5) * 120, (R() - 0.5) * 70, 40 + R() * 80)
-              : at((R() - 0.5) * 240, (R() - 0.5) * 180, 90 + R() * 220)
-        );
+      const z = (R() - 0.5) * 6,
+        rr2 = Math.hypot(x, y) / 150;
+      pp.set([x, y, z], i * 3);
+      const pink = lmc && r0 >= 0.35 && r0 < 0.42 ? true : R() < 0.05,
+        core = Math.max(0, 1 - rr2 * 3);
+      cc.set(pink ? [1, 0.45, 0.7] : [0.75 + 0.25 * core, 0.78 + 0.12 * core, 1 - 0.35 * core], i * 3);
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(pp, 3));
+    g.setAttribute('color', new THREE.BufferAttribute(cc, 3));
+    const gal = new THREE.Points(
+      g,
+      new THREE.PointsMaterial({
+        size: 3,
+        vertexColors: true,
+        map: pointTexture('255,255,255'),
+        transparent: true,
+        opacity: 0.85,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    const tilt = (o.look.tilt || 45) * DEG; // how tilted we see it (catalogue; Andromeda about 77 deg, NASA)
+    gal.quaternion.setFromRotationMatrix(
+      new THREE.Matrix4().makeBasis(
+        rt,
+        up.clone().multiplyScalar(Math.cos(tilt)).addScaledVector(fw, Math.sin(tilt)),
+        up.clone().multiplyScalar(-Math.sin(tilt)).addScaledVector(fw, Math.cos(tilt))
+      )
+    );
+    const holder = new THREE.Group();
+    holder.position.copy(at(0, 0, lmc ? 380 : 430));
+    holder.add(gal);
+    destGroup.add(holder);
+    const coreG = glowSprite('255,230,190', lmc ? 120 : 170, 0.8);
+    coreG.position.copy(holder.position);
+    destGroup.add(coreG);
+    dest.anim.push(dt => gal.rotateZ(dt * 0.01));
+  }
+  // nebulae and the Pleiades: coloured clouds (in a ring, for a ring nebula) with stars in and around them; a pulsar at
+  // the heart when its look has one
+  function buildNebula(o, R, { at }) {
+    dest.r = 40;
+    const pal = o.pal || ['200,120,255'],
+      ring = !!o.look.ring,
+      cl = o.kind === 'cluster';
+    dest.ext = ring ? 30 : cl ? 120 : 130;
+    dest.off = ring ? 150 : cl ? 150 : 210;
+    const nC = cl ? 22 : ring ? 70 : 60;
+    for (let i = 0; i < nC; i++) {
+      const tint = rgbColor(pal[ring ? (i % 3 === 0 ? 0 : 1) : i % pal.length]);
+      const sp = cloudSprite(i, tint, cl ? 0.12 : (o.look.dim || 0.2) + R() * 0.16);
+      if (ring) {
+        const a = R() * Math.PI * 2,
+          rr = (i % 3 === 0 ? 8 : 22) + (R() - 0.5) * 5;
+        sp.position.copy(at(Math.cos(a) * rr * 1.1, Math.sin(a) * rr * 0.9, 150 + (R() - 0.5) * 6));
+      } else sp.position.copy(at((R() - 0.5) * 260, (R() - 0.5) * 200, 90 + R() * 240));
+      const s = (ring ? 16 : 70) + R() * (ring ? 16 : 100);
+      sp.scale.set(s, s, 1);
+      sp.material.rotation = R() * 6.28;
+      sp.userData = { ph: R() * 6.28, base: sp.material.opacity };
+      destGroup.add(sp);
+      dest.anim.push(
+        (dt, t) =>
+          (sp.material.opacity =
+            sp.userData.base * (0.8 + 0.2 * Math.sin(t * 0.4 + sp.userData.ph)) * (dest.fadeK == null ? 1 : dest.fadeK))
+      );
+    }
+    const nS = cl ? 9 : ring ? 1 : 30;
+    for (let i = 0; i < nS; i++) {
+      const st = glowSprite(cl ? '170,200,255' : '255,245,230', cl ? 22 + R() * 14 : ring ? 6 : 3 + R() * 6, 1);
+      st.position.copy(
+        ring
+          ? at(0, 0, 150)
+          : cl
+            ? at((R() - 0.5) * 120, (R() - 0.5) * 70, 40 + R() * 80)
+            : at((R() - 0.5) * 240, (R() - 0.5) * 180, 90 + R() * 220)
+      );
+      destGroup.add(st);
+    }
+    if (cl)
+      for (let i = 0; i < 140; i++) {
+        const st = glowSprite('200,220,255', 2 + R() * 3, 0.8);
+        st.position.copy(at((R() - 0.5) * 260, (R() - 0.5) * 180, 30 + R() * 200));
         destGroup.add(st);
       }
-      if (cl)
-        for (let i = 0; i < 140; i++) {
-          const st = glowSprite('200,220,255', 2 + R() * 3, 0.8);
-          st.position.copy(at((R() - 0.5) * 260, (R() - 0.5) * 180, 30 + R() * 200));
-          destGroup.add(st);
-        }
-      if (o.look.pulsar) {
-        // a pulsar at its heart
-        const pu = glowSprite('190,215,255', 14, 1);
-        pu.position.copy(at(0, 0, 160));
-        destGroup.add(pu);
-        dest.anim.push(
-          (dt, t) =>
-            (pu.material.opacity =
-              (0.35 + 0.65 * (Math.sin(t * 40) > 0.6 ? 1 : 0.2)) * (dest.fadeK == null ? 1 : dest.fadeK))
-        );
-      }
+    if (o.look.pulsar) {
+      // a pulsar at its heart
+      const pu = glowSprite('190,215,255', 14, 1);
+      pu.position.copy(at(0, 0, 160));
+      destGroup.add(pu);
+      dest.anim.push(
+        (dt, t) =>
+          (pu.material.opacity =
+            (0.35 + 0.65 * (Math.sin(t * 40) > 0.6 ? 1 : 0.2)) * (dest.fadeK == null ? 1 : dest.fadeK))
+      );
     }
   }

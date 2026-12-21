@@ -1,6 +1,7 @@
   // =========================================================
   //  LEFT BEHIND: when we warp, everything flying around us slides back past us at our extra speed
   //  (the same speed the dots stream by), and is gone once it's well behind. Nothing new arrives mid-warp.
+  //  Used by other files: cruising, warping, leaveBehind
   // =========================================================
   const lbFwd = new THREE.Vector3(),
     lbD = new THREE.Vector3();
@@ -8,14 +9,6 @@
   // past you at the dots' extra speed (leaveBehind), so at a low throttle you slowly gain on a ship ahead, at a high one you pass them.
   const cruising = () => drive.owning && !travel && !deepJump;
   const warping = () => !!(travel || deepJump) || (warp > 1.5 && !cruising());
-  function dropWhale() {
-    shipLayer.remove(whale.g);
-    whale.g.traverse(o => {
-      if (o.geometry) o.geometry.dispose();
-      if (o.material) o.material.dispose();
-    });
-    whale = null;
-  }
   function leaveBehind(dt) {
     const extra = ourSpeed() * (warp - 1);
     if (Math.abs(extra) < 0.01) return;

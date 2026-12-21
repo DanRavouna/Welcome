@@ -1,5 +1,7 @@
   // =========================================================
   //  CUBES
+  //  Used by other files: appLayer, makeItem, disposeItem, camBaseZ, arrivalT, arrivalHeld, easeOutCubic, easeOutBack,
+  //    holdArrival, releaseArrival, advanceArrival, playArrival, INSETS, gridPositions, layout
   // =========================================================
   function roundedBox(size, radius, seg) {
     const g = new THREE.BoxGeometry(size, size, size, seg, seg, seg);
@@ -140,6 +142,24 @@
       p = x - 1;
     return 1 + (k + 1) * p * p * p + k * p * p;
   };
+  // the screen goes off: the next unlock plays the fly-in from its first frame (drawn now, held until then)
+  function holdArrival() {
+    arrivalT = 0;
+    arrivalHeld = true;
+    document.body.classList.add('arriving');
+  }
+  // unlocked (or back on screen after it was prepared): the held fly-in plays
+  function releaseArrival() {
+    if (!arrivalHeld) return;
+    arrivalHeld = false;
+    restartClock();
+    requestCoverHide();
+    requestAnimationFrame(() => requestAnimationFrame(() => document.body.classList.remove('arriving')));
+  }
+  // every frame: the fly-in moves on (not while it is held); seconds: the time since the last frame
+  function advanceArrival(seconds) {
+    if (!arrivalHeld) arrivalT = Math.min(1, arrivalT + Math.min(seconds, 0.05) / ARRIVAL_S);
+  }
   function playArrival() {
     arrivalT = 0;
     if (typeof requestCoverHide === 'function') requestCoverHide();

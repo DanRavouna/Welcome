@@ -7,6 +7,7 @@
   //  The pedal flies through the planet scene you're at (never into a body); at a landmark there is no scene to fly
   //  through, so it only gives the feeling of thrust. A free position is not saved: a reload brings you back to where you
   //  last arrived or flew to.
+  //  Used by other files: drive, driving, driveRelease, driveUpdate
   // =========================================================
   const DRIVE_HOLD_MS = 10000; // driving (gyro, reticle) lasts this long after the last use
   // Which motion value turns space about each of the camera's axes, and which way (space turns opposite to the phone).
@@ -42,6 +43,8 @@
     drive.held || drive.firing || (drive.last > 0 && performance.now() - drive.last < DRIVE_HOLD_MS);
   const gyroQ = new THREE.Quaternion(),
     gyroE = new THREE.Euler();
+  const driveFwd = new THREE.Vector3(),
+    driveQ = new THREE.Quaternion(); // (scratch: where the ship points, in the system's frame)
   function onGyro(e) {
     const r = e.rotationRate;
     if (!r || ![r.alpha, r.beta, r.gamma].some(v => typeof v === 'number')) return; // (events without numbers: no gyro)
@@ -54,7 +57,7 @@
     const rate = a => GYRO[a][1] * (r[GYRO[a][0]] || 0) * k;
     gyroE.set(rate('x'), rate('y'), rate('z'), 'XYZ');
     spaceRig.quaternion.premultiply(gyroQ.setFromEuler(gyroE));
-    skyVelX = skyVelY = 0;
+    stopSkySpin();
     syncSysRig();
   }
   function gyroListen(on) {
@@ -93,9 +96,7 @@
     drive.shots++;
     drive.shotUntil = performance.now() + DRIVE_HOLD_MS;
     reticleEl.classList.add('on');
-    try {
-      window.Launcher && window.Launcher.vibrate && window.Launcher.vibrate(12);
-    } catch (e) {}
+    buzz(12);
   }
   const hold = (el, down, up) => {
     el.addEventListener('pointerdown', e => {
@@ -249,9 +250,7 @@
       drive.thr = 0;
       if (drive.owning) {
         drive.owning = false;
-        navWarp = 1;
-        travelV = 0;
-        worldFov = 55;
+        restMotion();
       }
       return;
     }
@@ -262,15 +261,13 @@
     } // a flight or a warp owns the ship and the view (and stops the throttle: you arrive and stay)
     drive.owning = true;
     const vis = Math.min(2, Math.sqrt(10 * drive.thr)); // the dots and the view: as before up to the old full speed, a little more beyond
-    navWarp = 1 + 5 * vis;
-    travelV = 0.35 * vis;
-    worldFov = 55 + 6 * vis;
+    setMotion(1 + 5 * vis, 55 + 6 * vis, 0.35 * vis);
     if (!BODY.q) return; // a landmark: no scene to fly through
     if (nav.target) {
       nav.target = null;
       navOffset.set(0, 0, 0);
     } // leaving the spot you flew to
-    const fwd = navTmp2.set(0, 0, -1).applyQuaternion(qInvTmp.copy(spaceRig.quaternion).invert());
+    const fwd = driveFwd.set(0, 0, -1).applyQuaternion(driveQ.copy(spaceRig.quaternion).invert());
     // Speed comes from what you're heading for (Dan, 2026-12-10): a body of this scene, or a far planet of the system, that lies
     // on your path; heading for nothing, from the nearest body (as before, at most 2000). Every step stays well short of any surface.
     let nearest = Infinity,
@@ -376,45 +373,3 @@
         })()
       : null
   });
-
-  // The dashing ship: one of the passing-ship models, flown across just in front of the cubes
-  function startDash(yPx, done) {
-    const g = SHIP_MODELS[Math.floor(Math.random() * SHIP_MODELS.length)]();
-    const z = 1.6,
-      depth = camera.position.z - z;
-    const tanH = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
-    const halfW = tanH * depth * camera.aspect,
-      wy = (1 - (2 * yPx) / innerHeight) * tanH * depth;
-    g.scale.setScalar((2 * halfW * 0.2) / 1.5); // about a fifth of the screen wide
-    g.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)); // nose to the right
-    g.rotateZ(0.25); // banked a little, like it's swooping in
-    g.traverse(o => {
-      o.renderOrder = 50;
-    });
-    scene.add(g);
-    dash = { g, t: 0, dur: 0.55, x0: -halfW - 1.5, x1: halfW + 1.5, y: wy, z, done };
-    rLine.classList.add('on');
-  }
-  const dashV = new THREE.Vector3();
-  function updateDash(dt) {
-    if (!dash) return;
-    dash.t += dt;
-    const p = Math.min(1, dash.t / dash.dur),
-      e = p * p * (3 - 2 * p) * 0.25 + p * 0.75; // fast, nearly even
-    dash.g.position.set(dash.x0 + (dash.x1 - dash.x0) * e, dash.y, dash.z);
-    dashV.copy(dash.g.position);
-    dashV.x -= 0.5 * dash.g.scale.x; // the line starts at the ship's tail
-    dashV.project(camera);
-    rLine.style.width = Math.max(0, Math.min(innerWidth, ((dashV.x + 1) / 2) * innerWidth)) + 'px';
-    if (p >= 1) {
-      rLine.style.width = '100%';
-      scene.remove(dash.g);
-      dash.g.traverse(o => {
-        if (o.geometry) o.geometry.dispose();
-        if (o.material && o.material.isSpriteMaterial) o.material.dispose();
-      });
-      const cb = dash.done;
-      dash = null;
-      cb();
-    }
-  }

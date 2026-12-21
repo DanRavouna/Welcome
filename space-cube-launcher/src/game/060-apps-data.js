@@ -1,5 +1,6 @@
   // =========================================================
   //  DATA: groups and their apps (placeholder names + original icons)
+  //  Used by other files: NATIVE, keyOf, NATIVE_APPS, reloadNativeApps, saveGroups, GROUPS, UNSORTED, FAVS, buzz
   // =========================================================
   const DEFAULT_GROUPS = [
     {
@@ -159,6 +160,19 @@
     });
     const favs = (d.favs || ['', '']).map(k => (NATIVE_APPS.has(k) ? k : ''));
     return { groups, unsorted, favs };
+  }
+  // the phone's app list changed (an install, a removal): keep the current arrangement, then match it to the new list
+  function reloadNativeApps() {
+    saveGroups();
+    let stored = null;
+    try {
+      stored = JSON.parse(localStorage.getItem(STORE_KEY));
+    } catch (e) {}
+    loadNativeApps();
+    const d = stored ? reconcile(stored) : autoSortNative();
+    GROUPS = d.groups;
+    UNSORTED = d.unsorted;
+    FAVS = d.favs;
   }
   function saveGroups() {
     try {
