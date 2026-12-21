@@ -38,6 +38,14 @@ import { OrbitControls } from './vendor/OrbitControls.js';
 const G = 9.81, L = 1.6, N = 24, SEG = L / N;
 const BALL_MASS = 5.0, CORD_MASS = 0.03, BOB_R = 0.14;
 const SUBSTEP = 1 / 2400, ITERS = 4;
+// Internal damping: a real cord loses energy to its own fibres when it bends, so ripples die out. Modelled as viscous
+// friction between neighbouring joints: each joint's velocity is pulled towards the mean of its two neighbours'.
+// A straight cord swinging about the pivot has velocities in proportion to distance, which this leaves untouched,
+// so only bending motion (ripples, wobble) is damped, not the swing.
+const BEND_DAMP = 150;                                        // per second
+// The hand: a firm but not infinite grip. The held point follows the pointer with a time constant of HAND_TAU and
+// has HAND_MASS for the cord to pull against, so the cord and the hand never fight to the point of trembling.
+const HAND_TAU = 0.025, HAND_MASS = 20;
 // Air drag, F = 1/2 rho Cd A v^2 against the motion: air at 1.2 kg/m^3; the ball a smooth sphere (Cd 0.47) of
 // cross-section pi r^2; each cord joint carries one link's worth of a 14 mm cord across the flow (cylinder, Cd 1.2).
 const RHO = 1.2, CORD_D = 0.014;
@@ -64,7 +72,7 @@ hangStraight(0, -1, 0);
 
 // Link lengths: Gauss-Seidel projections, link by link, sweeping down then up (each one exact for its own link,
 // weighted by the two joints' masses, so it can never blow up).
-const wOf = i => (i === 0 || i === heldIndex) ? 0 : invMass[i];
+const wOf = i => i === 0 ? 0 : i === heldIndex ? 1 / HAND_MASS : invMass[i];
 function solveLink(i) {
   const a = i * 3, b = a + 3, wa = wOf(i), wb = wOf(i + 1), w = wa + wb;
   if (w === 0) return;
@@ -101,10 +109,13 @@ function substep(dt, handAlpha) {
     const k = i * 3;
     prev[k] = pos[k]; prev[k + 1] = pos[k + 1]; prev[k + 2] = pos[k + 2];
     if (i === heldIndex) {
-      // the hand moves its joint smoothly from where it was to where the pointer is over the frame
-      pos[k] = handFrom.x + (handTarget.x - handFrom.x) * handAlpha;
-      pos[k + 1] = handFrom.y + (handTarget.y - handFrom.y) * handAlpha;
-      pos[k + 2] = handFrom.z + (handTarget.z - handFrom.z) * handAlpha;
+      // the hand's aim moves smoothly from the last pointer position to the new one over the frame,
+      // and the held point closes on that aim with time constant HAND_TAU (then the cord may pull it back a little)
+      const tx = handFrom.x + (handTarget.x - handFrom.x) * handAlpha;
+      const ty = handFrom.y + (handTarget.y - handFrom.y) * handAlpha;
+      const tz = handFrom.z + (handTarget.z - handFrom.z) * handAlpha;
+      const g = 1 - Math.exp(-dt / HAND_TAU);
+      pos[k] += (tx - pos[k]) * g; pos[k + 1] += (ty - pos[k + 1]) * g; pos[k + 2] += (tz - pos[k + 2]) * g;
       continue;
     }
     vel[k + 1] -= G * dt;
@@ -119,6 +130,16 @@ function substep(dt, handAlpha) {
   for (let i = 1; i <= N; i++) {
     const k = i * 3;
     vel[k] = (pos[k] - prev[k]) / dt; vel[k + 1] = (pos[k + 1] - prev[k + 1]) / dt; vel[k + 2] = (pos[k + 2] - prev[k + 2]) / dt;
+  }
+  // internal damping of bending (see BEND_DAMP); the pivot is still, the ball is too heavy to be moved by its cord's fibres
+  const b = BEND_DAMP * dt;
+  for (let c = 0; c < 3; c++) {
+    let left = 0;                                               // velocity of joint i-1 before this pass changed it
+    for (let i = 1; i < N; i++) {
+      const k = i * 3 + c, here = vel[k];
+      if (i !== heldIndex) vel[k] += b * ((left + vel[k + 3]) / 2 - here);
+      left = here;
+    }
   }
   simTime += dt;
 }
@@ -248,7 +269,7 @@ function grab(i) {
 }
 function moveHand() {
   if (!raycaster.ray.intersectPlane(dragPlane, hit)) return;
-  const reach = SEG * heldIndex, d = hit.clone().sub(PIVOT);
+  const reach = SEG * heldIndex * 0.995, d = hit.clone().sub(PIVOT);
   if (d.length() > reach) d.setLength(reach);
   handTarget.copy(PIVOT).add(d);
   if (handTarget.y < 0.02) handTarget.y = 0.02;
@@ -296,8 +317,8 @@ let acc = 0, last = performance.now();
 function frame(now) {
   acc += Math.min((now - last) / 1000, 0.1); last = now;
   const n = Math.floor(acc / SUBSTEP);
-  if (heldIndex > 0) { const k = heldIndex * 3; handFrom.set(pos[k], pos[k + 1], pos[k + 2]); }
   for (let s = 1; s <= n; s++) substep(SUBSTEP, s / n);
+  if (n > 0) handFrom.copy(handTarget);                       // next frame's aim starts where this one ended
   acc -= n * SUBSTEP;
   placeModels();
   trailTimer += 1;
