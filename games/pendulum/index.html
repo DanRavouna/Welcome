@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Pendulum</title>
+<meta name="claude:search" content="A 3D physics toy: a brass ball hangs from a wooden frame on a cord. Grab the ball or the cord, lift it, let go, and watch it fall, snap the cord tight and swing in any direction, with a gold trail tracing its path. Turn the camera to see the swing from any side.">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #15171c; font-family: system-ui, sans-serif; }
+  canvas { display: block; touch-action: none; }
+  #hud { position: fixed; left: 0; right: 0; top: 0; display: flex; justify-content: space-between; align-items: center;
+         padding: 12px 14px; pointer-events: none; color: #d9d4c7; font-size: 14px; gap: 10px; }
+  #hint { opacity: .8; transition: opacity 1s; }
+  #buttons { display: flex; gap: 8px; pointer-events: auto; flex: none; }
+  button { background: #2a2d35; color: #d9d4c7; border: 1px solid #444852; border-radius: 6px; padding: 7px 12px; font: inherit; cursor: pointer; }
+  button[aria-pressed="true"] { background: #4a4030; border-color: #8a7550; }
+</style>
+<script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>
+</head>
+<body>
+<div id="hud">
+  <span id="hint">Grab the ball or the cord, then let go. Drag elsewhere to look around.</span>
+  <span id="buttons">
+    <button id="shelf" onclick="location.href='../../index.html'">Shelf</button>
+    <button id="trail" aria-pressed="true">Trail</button>
+    <button id="reset">Reset</button>
+  </span>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from './vendor/OrbitControls.js';
+
+// ---- Physics: a cord made of N short links, hung from a fixed pivot, with a heavy ball at its end.
+// Each joint is a point mass; each link keeps its length, but joints bend freely, so the cord can go slack,
+// fold, and snap tight again. Solved with "small steps" position-based dynamics (Macklin et al., 2019):
+// many short substeps (2400 a second), the cord's lengths enforced each substep, velocities taken from the change in position.
+// Units are metres, kilograms and seconds; gravity is the real 9.81 m/s^2.
+const G = 9.81, L = 1.6, N = 24, SEG = L / N;
+const BALL_MASS = 5.0, CORD_MASS = 0.03, BOB_R = 0.14;
+const SUBSTEP = 1 / 2400, ITERS = 4;
+// Air drag, F = 1/2 rho Cd A v^2 against the motion: air at 1.2 kg/m^3; the ball a smooth sphere (Cd 0.47) of
+// cross-section pi r^2; each cord joint carries one link's worth of a 14 mm cord across the flow (cylinder, Cd 1.2).
+const RHO = 1.2, CORD_D = 0.014;
+const DRAG_BALL = 0.5 * RHO * 0.47 * Math.PI * BOB_R * BOB_R / BALL_MASS;          // per metre, times v^2
+const DRAG_CORD = 0.5 * RHO * 1.2 * CORD_D * SEG / (CORD_MASS / N);
+const PIVOT = new THREE.Vector3(0, 2.4, 0);
+// particle 0 is the pivot (fixed), particle N is the ball's centre
+const pos = new Float64Array((N + 1) * 3), prev = new Float64Array((N + 1) * 3), vel = new Float64Array((N + 1) * 3);
+const invMass = new Float64Array(N + 1);
+for (let i = 1; i < N; i++) invMass[i] = N / CORD_MASS;     // a cord joint weighs CORD_MASS / N
+invMass[N] = 1 / BALL_MASS;                                   // the ball (its share of cord mass is negligible)
+let heldIndex = -1;                                           // the joint the hand holds, -1 when free
+const handTarget = new THREE.Vector3(), handFrom = new THREE.Vector3();
+
+function hangStraight(endX, endY, endZ) {
+  // lay the cord in a straight line from the pivot towards (endX, endY, endZ) relative to the pivot, at rest
+  const d = new THREE.Vector3(endX, endY, endZ).normalize();
+  for (let i = 0; i <= N; i++) {
+    pos[i * 3] = PIVOT.x + d.x * SEG * i; pos[i * 3 + 1] = PIVOT.y + d.y * SEG * i; pos[i * 3 + 2] = PIVOT.z + d.z * SEG * i;
+  }
+  vel.fill(0);
+}
+hangStraight(0, -1, 0);
+
+// Link lengths: Gauss-Seidel projections, link by link, sweeping down then up (each one exact for its own link,
+// weighted by the two joints' masses, so it can never blow up).
+const wOf = i => (i === 0 || i === heldIndex) ? 0 : invMass[i];
+function solveLink(i) {
+  const a = i * 3, b = a + 3, wa = wOf(i), wb = wOf(i + 1), w = wa + wb;
+  if (w === 0) return;
+  const dx = pos[b] - pos[a], dy = pos[b + 1] - pos[a + 1], dz = pos[b + 2] - pos[a + 2];
+  const len = Math.sqrt(dx * dx + dy * dy + dz * dz); if (len < 1e-12) return;
+  const c = (len - SEG) / (len * w);
+  pos[a] += wa * c * dx; pos[a + 1] += wa * c * dy; pos[a + 2] += wa * c * dz;
+  pos[b] -= wb * c * dx; pos[b + 1] -= wb * c * dy; pos[b + 2] -= wb * c * dz;
+}
+// Long-range attachments (Kim, Chentanez and Mueller, 2012): no joint may be further from a fixed point (the pivot,
+// and the hand while it holds a joint) than the cord between them is long. Only the free joint moves. This is what
+// makes the cord unable to stretch overall, however hard it snaps tight or is whipped.
+function attach(anchor) {
+  const ax = pos[anchor * 3], ay = pos[anchor * 3 + 1], az = pos[anchor * 3 + 2];
+  for (let j = 1; j <= N; j++) {
+    if (j === anchor || j === heldIndex) continue;
+    const k = j * 3, dx = pos[k] - ax, dy = pos[k + 1] - ay, dz = pos[k + 2] - az;
+    const d = Math.sqrt(dx * dx + dy * dy + dz * dz), max = Math.abs(j - anchor) * SEG;
+    if (d > max) { const f = max / d; pos[k] = ax + dx * f; pos[k + 1] = ay + dy * f; pos[k + 2] = az + dz * f; }
+  }
+}
+function solveCord() {
+  for (let it = 0; it < ITERS; it++) {
+    for (let i = 0; i < N; i++) solveLink(i);
+    for (let i = N - 1; i >= 0; i--) solveLink(i);
+  }
+  attach(0);
+  if (heldIndex > 0) attach(heldIndex);
+}
+
+let simTime = 0;
+function substep(dt, handAlpha) {
+  for (let i = 1; i <= N; i++) {
+    const k = i * 3;
+    prev[k] = pos[k]; prev[k + 1] = pos[k + 1]; prev[k + 2] = pos[k + 2];
+    if (i === heldIndex) {
+      // the hand moves its joint smoothly from where it was to where the pointer is over the frame
+      pos[k] = handFrom.x + (handTarget.x - handFrom.x) * handAlpha;
+      pos[k + 1] = handFrom.y + (handTarget.y - handFrom.y) * handAlpha;
+      pos[k + 2] = handFrom.z + (handTarget.z - handFrom.z) * handAlpha;
+      continue;
+    }
+    vel[k + 1] -= G * dt;
+    const sp = Math.hypot(vel[k], vel[k + 1], vel[k + 2]);
+    const f = 1 / (1 + (i === N ? DRAG_BALL : DRAG_CORD) * sp * dt);   // implicit, so it never overshoots
+    vel[k] *= f; vel[k + 1] *= f; vel[k + 2] *= f;
+    pos[k] += vel[k] * dt; pos[k + 1] += vel[k + 1] * dt; pos[k + 2] += vel[k + 2] * dt;
+  }
+  solveCord();
+  // the floor
+  for (let i = 1; i <= N; i++) { const r = i === N ? BOB_R : 0.01; if (pos[i * 3 + 1] < r) pos[i * 3 + 1] = r; }
+  for (let i = 1; i <= N; i++) {
+    const k = i * 3;
+    vel[k] = (pos[k] - prev[k]) / dt; vel[k + 1] = (pos[k + 1] - prev[k + 1]) / dt; vel[k + 2] = (pos[k + 2] - prev[k + 2]) / dt;
+  }
+  simTime += dt;
+}
+
+// ---- Scene
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x15171c);
+scene.fog = new THREE.Fog(0x15171c, 8, 20);
+
+const camera = new THREE.PerspectiveCamera(45, innerWidth / innerHeight, 0.05, 50);
+camera.position.set(2.6, 2.0, 4.2);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 1.3, 0);
+controls.enableDamping = true;
+controls.minDistance = 1.5; controls.maxDistance = 10;
+controls.maxPolarAngle = Math.PI * 0.49;
+controls.update();
+
+scene.add(new THREE.HemisphereLight(0xcfd8ff, 0x2a2118, 0.6));
+const sun = new THREE.DirectionalLight(0xfff1dc, 2.2);
+sun.position.set(3, 6, 2);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -3, right: 3, top: 3, bottom: -3, near: 1, far: 15 });
+scene.add(sun);
+
+const floor = new THREE.Mesh(new THREE.CircleGeometry(12, 64), new THREE.MeshStandardMaterial({ color: 0x2b2e35, roughness: 0.95 }));
+floor.rotation.x = -Math.PI / 2;
+floor.receiveShadow = true;
+scene.add(floor);
+
+// The frame: two posts and a crossbar, the pivot under the middle of the bar.
+const wood = new THREE.MeshStandardMaterial({ color: 0x7a5534, roughness: 0.7 });
+const metal = new THREE.MeshStandardMaterial({ color: 0xb8bcc4, metalness: 0.9, roughness: 0.3 });
+function box(w, h, d, x, y, z, mat) {
+  const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
+  m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; scene.add(m); return m;
+}
+const SPAN = 1.9;
+box(0.12, 2.6, 0.12, -SPAN, 1.3, 0, wood);
+box(0.12, 2.6, 0.12, SPAN, 1.3, 0, wood);
+box(2 * SPAN + 0.3, 0.14, 0.14, 0, 2.6, 0, wood);
+box(0.5, 0.06, 0.5, -SPAN, 0.03, 0, wood);
+box(0.5, 0.06, 0.5, SPAN, 0.03, 0, wood);
+const pivotKnob = new THREE.Mesh(new THREE.SphereGeometry(0.04, 24, 16), metal);
+pivotKnob.position.copy(PIVOT); pivotKnob.castShadow = true; scene.add(pivotKnob);
+box(0.03, 0.14, 0.03, 0, 2.5, 0, metal);
+
+// The cord: a tube through the joints, rebuilt each frame. The ball sits at the end, the cord meeting its top.
+const cordMat = new THREE.MeshStandardMaterial({ color: 0xd8cbb0, roughness: 0.9 });
+let cord = null;
+const cordPts = Array.from({ length: N + 1 }, () => new THREE.Vector3());
+const ball = new THREE.Mesh(new THREE.SphereGeometry(BOB_R, 48, 32),
+  new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 0.85, roughness: 0.25 }));
+ball.castShadow = true; scene.add(ball);
+
+// Trail: the last few seconds of the ball's path, so the 3D shape of the swing (lines, ellipses, rosettes) shows.
+const TRAIL_N = 600;
+const trailPos = new Float32Array(TRAIL_N * 3);
+const trailGeo = new THREE.BufferGeometry();
+trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+const trail = new THREE.Line(trailGeo, new THREE.LineBasicMaterial({ color: 0xe6b860, transparent: true, opacity: 0.45 }));
+trail.frustumCulled = false; scene.add(trail);
+let trailCount = 0, trailTimer = 0;
+function clearTrail() { trailCount = 0; trailGeo.setDrawRange(0, 0); }
+function pushTrail(p) {
+  if (trailCount < TRAIL_N) trailCount++;
+  trailPos.copyWithin(3, 0, (TRAIL_N - 1) * 3);
+  trailPos[0] = p.x; trailPos[1] = p.y; trailPos[2] = p.z;
+  trailGeo.attributes.position.needsUpdate = true;
+  trailGeo.setDrawRange(0, trailCount);
+}
+
+function placeModels() {
+  for (let i = 0; i <= N; i++) cordPts[i].set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+  ball.position.copy(cordPts[N]);
+  // the last point of the tube stops at the ball's surface, along the last link
+  const pts = cordPts.slice(0, N).map(p => p.clone());
+  const last = cordPts[N].clone().addScaledVector(cordPts[N].clone().sub(cordPts[N - 1]).normalize(), -BOB_R * 0.9);
+  pts.push(last);
+  if (cord) { cord.geometry.dispose(); scene.remove(cord); }
+  cord = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), N * 3, CORD_D / 2, 6, false), cordMat);
+  cord.castShadow = true; scene.add(cord);
+}
+
+// ---- Holding: press on the ball or anywhere on the cord. The joint under the pointer follows the hand on a plane
+// facing the camera; the hand cannot pull a joint further from the pivot than the cord between them allows.
+// Letting go leaves the joint with the hand's last speed, so holding still then releasing is a clean drop.
+const pointer = new THREE.Vector2(), raycaster = new THREE.Raycaster();
+const dragPlane = new THREE.Plane(), hit = new THREE.Vector3();
+const hint = document.getElementById('hint');
+const GRAB_PX = 28;
+
+function setPointer(e) {
+  const r = renderer.domElement.getBoundingClientRect();
+  pointer.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+  raycaster.setFromCamera(pointer, camera);
+  return [e.clientX - r.left, e.clientY - r.top, r];
+}
+function jointUnder(x, y, r) {
+  if (raycaster.intersectObject(ball).length) return N;
+  let best = -1, bestD = GRAB_PX;
+  const v = new THREE.Vector3();
+  for (let i = 1; i < N; i++) {
+    v.set(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]).project(camera);
+    const d = Math.hypot((v.x + 1) / 2 * r.width - x, (1 - v.y) / 2 * r.height - y);
+    if (d < bestD) { bestD = d; best = i; }
+  }
+  return best;
+}
+function grab(i) {
+  heldIndex = i; controls.enabled = false;
+  const p = new THREE.Vector3(pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2]);
+  handTarget.copy(p); handFrom.copy(p);
+  const n = new THREE.Vector3(); camera.getWorldDirection(n);
+  dragPlane.setFromNormalAndCoplanarPoint(n, p);
+  hint.style.opacity = 0;
+  document.body.style.cursor = 'grabbing';
+}
+function moveHand() {
+  if (!raycaster.ray.intersectPlane(dragPlane, hit)) return;
+  const reach = SEG * heldIndex, d = hit.clone().sub(PIVOT);
+  if (d.length() > reach) d.setLength(reach);
+  handTarget.copy(PIVOT).add(d);
+  if (handTarget.y < 0.02) handTarget.y = 0.02;
+}
+function release() {
+  if (heldIndex < 0) return;
+  heldIndex = -1; controls.enabled = true;
+  document.body.style.cursor = '';
+}
+
+renderer.domElement.addEventListener('pointerdown', e => {
+  const [x, y, r] = setPointer(e);
+  const i = jointUnder(x, y, r);
+  if (i > 0) {
+    e.stopImmediatePropagation();
+    renderer.domElement.setPointerCapture(e.pointerId);
+    grab(i);
+  }
+}, { capture: true });
+renderer.domElement.addEventListener('pointermove', e => {
+  const [x, y, r] = setPointer(e);
+  if (heldIndex > 0) { moveHand(); return; }
+  document.body.style.cursor = jointUnder(x, y, r) > 0 ? 'grab' : '';
+});
+addEventListener('pointerup', release);
+addEventListener('pointercancel', release);
+
+// ---- Buttons
+const trailBtn = document.getElementById('trail');
+trailBtn.onclick = () => {
+  const on = trailBtn.getAttribute('aria-pressed') !== 'true';
+  trailBtn.setAttribute('aria-pressed', on); trail.visible = on; if (!on) clearTrail();
+};
+document.getElementById('reset').onclick = () => {
+  release(); hangStraight(0, -1, 0); clearTrail(); hint.style.opacity = 0.8;
+};
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// ---- Loop: physics on a fixed clock of 2400 substeps a second, decoupled from the frame rate.
+let acc = 0, last = performance.now();
+function frame(now) {
+  acc += Math.min((now - last) / 1000, 0.1); last = now;
+  const n = Math.floor(acc / SUBSTEP);
+  if (heldIndex > 0) { const k = heldIndex * 3; handFrom.set(pos[k], pos[k + 1], pos[k + 2]); }
+  for (let s = 1; s <= n; s++) substep(SUBSTEP, s / n);
+  acc -= n * SUBSTEP;
+  placeModels();
+  trailTimer += 1;
+  const moving = Math.hypot(vel[N * 3], vel[N * 3 + 1], vel[N * 3 + 2]) > 1e-3;
+  if (trail.visible && trailTimer % 2 === 0 && (heldIndex > 0 || moving)) pushTrail(ball.position);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+placeModels();
+requestAnimationFrame(frame);
+
+// Test hook: lets tests place, step and read the cord without the clock or the mouse.
+window.PENDULUM = {
+  L, G, N, PIVOT, camera, ball, pos, vel,
+  get held() { return heldIndex; },
+  ballPos() { return new THREE.Vector3(pos[N * 3], pos[N * 3 + 1], pos[N * 3 + 2]); },
+  ballVel() { return new THREE.Vector3(vel[N * 3], vel[N * 3 + 1], vel[N * 3 + 2]); },
+  hangStraight,
+  hold(i, x, y, z) { heldIndex = i; handTarget.set(x, y, z); handFrom.set(x, y, z); },
+  letGo() { heldIndex = -1; },
+  get hand() { return [handFrom.toArray(), handTarget.toArray()]; },
+  placeBall(x, y, z) {                       // the ball at pivot + (x,y,z), cord folded straight from the pivot to it
+    const d = new THREE.Vector3(x, y, z), len = d.length();
+    for (let i = 0; i <= N; i++) { const t = i / N; pos[i * 3] = PIVOT.x + d.x * t; pos[i * 3 + 1] = PIVOT.y + d.y * t; pos[i * 3 + 2] = PIVOT.z + d.z * t; }
+    vel.fill(0); return len;
+  },
+  step(seconds) { const n = Math.round(seconds / SUBSTEP); for (let i = 0; i < n; i++) substep(SUBSTEP, 1); placeModels(); },
+  stretch() { let m = 0; for (let i = 0; i < N; i++) { const a = i * 3, b = a + 3; m = Math.max(m, Math.hypot(pos[b] - pos[a], pos[b + 1] - pos[a + 1], pos[b + 2] - pos[a + 2]) / SEG - 1); } return m; },
+};
+</script>
+</body>
+</html>

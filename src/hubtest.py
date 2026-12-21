@@ -15,7 +15,7 @@ with sync_playwright() as p:
         check('%dx%d: %d columns' % (w, h, want), cols == want, cols)
         check('%dx%d: no horizontal scroll' % (w, h), pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
         n = pg.evaluate('window.__shelf.games'); slots = pg.evaluate("document.querySelectorAll('.cart').length")
-        check('%dx%d: one game on the shelf' % (w, h), n == 1, n)
+        check('%dx%d: two games on the shelf' % (w, h), n == 2, n)
         check('%dx%d: shelf filled to %d slots' % (w, h, pg.evaluate('window.__shelf.slots')), slots == pg.evaluate('window.__shelf.slots'), slots)
         bar = pg.inner_text('#bar').split('\n')
         check('%dx%d: the bar names the first cartridge' % (w, h), bar[0].strip().upper() == '01 CRITTER ROLL', bar)
@@ -28,7 +28,10 @@ with sync_playwright() as p:
     pg.evaluate("localStorage.removeItem('critter-roll:v2')")
     # keyboard: the arrows select, Enter opens
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(100)
-    check('ArrowRight focuses the cartridge', pg.evaluate("document.activeElement && document.activeElement.id") == 'g1', pg.evaluate("document.activeElement && document.activeElement.id"))
+    check('ArrowRight focuses the second cartridge', pg.evaluate("document.activeElement && document.activeElement.id") == 'g2', pg.evaluate("document.activeElement && document.activeElement.id"))
+    check('the second cartridge is Pendulum, opening its page', pg.evaluate("document.getElementById('g2').getAttribute('href')") == 'games/pendulum/index.html', pg.evaluate("document.getElementById('g2').getAttribute('href')"))
+    pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(100)
+    check('ArrowLeft goes back to the first cartridge', pg.evaluate("document.activeElement && document.activeElement.id") == 'g1', pg.evaluate("document.activeElement && document.activeElement.id"))
     # accessibility: axe finds nothing to report
     pg.add_script_tag(path='/tmp/node_modules/axe-core/axe.min.js'); pg.wait_for_timeout(200)
     v = pg.evaluate("axe.run(document, {runOnly: ['wcag2a', 'wcag2aa']}).then(r => r.violations.map(x => x.id + ':' + x.nodes.length))")
