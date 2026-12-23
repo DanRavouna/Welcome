@@ -1,4 +1,4 @@
-# When mapedits.json changes on main (the map editor's Submit button pushes it), rebuild games/critter-roll/index.html, run the smoke tests,
+# When mapedits.json changes on main (the map editor's Submit button pushes it), rebuild games/critter-roll/index.html, test places and gates,
 # commit the build and deploy. The standing rule "index.html is built and committed, never edited by hand" is kept: this is the
 # same python3 src/build2.py, run here because the editor page has no shell. If the tests fail nothing is committed and GitHub emails the owner.
 name: Build from map edits
@@ -27,11 +27,11 @@ jobs:
           python -m playwright install --with-deps chromium
       - name: Build
         run: python3 src/build2.py
-      - name: Smoke tests
+      - name: Map and gate tests
         run: |
           sudo mkdir -p /mnt/user-data/outputs && sudo chown -R "$USER" /mnt/user-data
           bash src/test-setup.sh
-          bash src/run-tests.sh @smoke
+          bash src/run-tests.sh @places @gates
       - name: Commit the build
         run: |
           git config user.name "map editor"
