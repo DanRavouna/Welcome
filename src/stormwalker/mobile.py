@@ -51,6 +51,11 @@ with sync_playwright() as p:
             slider.tap()
             assert page.evaluate("id=>settings()[id]===+document.getElementById(id).value", name)
             assert slider.bounding_box()['width']>=70
+        page.tap('#walkBlend')
+        assert page.get_attribute('#walkBlend','aria-pressed')=='true'
+        for control in ['blendStrength','blendDuration']:
+            page.tap('#'+control)
+        page.tap('#walkBlend')
         page.locator('#edit').tap()
         assert page.locator('#panel').is_visible()
         page.tap('#closePanel')
@@ -167,6 +172,36 @@ with sync_playwright() as p:
     page.wait_for_function('walkFacing===3 && m===1')
     page.keyboard.up('w')
     page.wait_for_function('!m && !keys.size')
+    page.evaluate("""() => {
+        const button=document.getElementById('walkBlend');
+        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+        const canvas=document.createElement('canvas');
+        canvas.width=canvas.height=96;
+        const ctx=canvas.getContext('2d',{willReadFrequently:true});
+        function render(face,phase,time,raw=false){
+            ctx.clearRect(0,0,96,96);
+            if(raw)drawWalk(ctx,face,phase,0,0);
+            else walkBlend.draw(ctx,face,phase,0,0,time,100);
+            return canvas.toDataURL();
+        }
+        check(button.getAttribute('aria-pressed')==='false','blend defaults off');
+        const a=render(2,0,0,true),b=render(4,1,0,true);
+        button.click();
+        check(render(2,0,0)===a,'first pose');
+        render(4,1,100);
+        const mid=render(4,1,135);
+        check(mid!==a&&mid!==b,'intermediate pose');
+        check(render(4,1,175)===b,'duration');
+        render(4,2,200);
+        check(render(4,2,230)!==render(4,2,230,true),'same direction');
+        document.getElementById('blendStrength').value=0;
+        check(render(2,0,240)===a,'zero strength');
+        document.getElementById('blendStrength').value=85;
+        button.click();
+        for(let d=0;d<8;d++)for(let f=0;f<6;f++)
+            check(render(d,f,250)===render(d,f,250,true),'off changed pixels');
+    }""")
+    print('Walk blending, timing and original frames passed')
     print('All eight headings, 24 diagonal poses, sector boundaries and normalized travel passed')
     page.locator('#walkSpeed').fill('106')
     assert measure()==[106,196]
