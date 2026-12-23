@@ -1,19 +1,23 @@
 #!/usr/bin/env bash
 # Runs the browser test suites one by one and prints a pass/fail line per test.
-# Usage: bash src/run-tests.sh [test.py ... | @group ...]   (default: every test in any group below, once)
+# Usage: bash src/run-tests.sh [test.py ... | @group ...]   (default: Git diff; --plan previews; --base REF sets the baseline)
 # One named block with its prerequisites: bash src/run-tests.sh --case controlstest.py stick
 # It builds the game first (only replaces the built page when the sources changed; NOBUILD=1 skips). An unknown @group or test name stops it with an error.
 # A test "fails" here if it exits non-zero, times out, or prints a Traceback / page error.
 # Most suites also print numbers to read by eye; see the handoff for what each checks.
 SRC="$(cd "$(dirname "$0")" && pwd)"
+case "${1:-}" in
+  ""|--plan|--base|--base=*|-h|--help) exec python3 -B "$SRC/select_tests.py" "$@" ;;
+  --all) [ "$#" -eq 1 ] || { echo "--all must be used alone" >&2; exit 2; }; shift ;;
+esac
 LOG="${LOG_DIR:-/tmp/cr-test-logs}"; mkdir -p "$LOG"
 # Tests that are also in the full run (historical name: the seed hook is chosen in run_one, not here)
 HOOKED="hudcheck wplay p14 p15 p18r ctest ntest ptest ztest jitter perf peaktest citytest towertest shinytest titletest musictest statstest questtest itemtest hometest interiors aggrotest twisttest fishtest guidetest cities"
-# Groups: bash src/run-tests.sh @world  (several allowed; no argument = everything). The broad old groups: @world @battle @saves @ui
+# Groups: bash src/run-tests.sh @world  (several allowed; --all = registered scripts). The broad old groups: @world @battle @saves @ui
 GROUP_world="reviewtest gatetest forgetest slagtest wildtest maptest jittertest scaffoldtest letgotest lanternroadtest signaturetest zonespottest citiesclimbtest windtest gymtest gymtest2 housetest hallstest drifttest raregrasstest telltest archtest balancetest winddrifttest windrhythmtest acttest acttest2 acttest3 acttest4 keptwalktest acttest5 leadtest duelflowtest descenttest walktest wicktest devtest lamptest ascenttest secrettest adventuretest transitiontest flavortest ambienttest landmarkstest wplay ztest jitter perf peaktest citytest cities interiors hometest guidetest fishtest weathertest"
 GROUP_battle="arenatest abilitytest verbtest nighttest ntest ptest aggrotest towertest twisttest itemtest shinytest"
 GROUP_saves="reworktest resettest compattest roundtriptest keeptest menutest dextest p14 p15 p18r ctest statstest titletest questtest p17"
-# @smoke: the quick broad set (about 60 s side by side) to run after EVERY change; the whole suite (no argument) once, right before pushing or merging to main
+# @smoke spans projects. Use only if that coverage is intended.
 GROUP_smoke="gatetest reworktest hubtest engtest studiotest pixeltest soundtest eventtest arenatest balancetest archtest housetest hallstest resettest compattest roundtriptest telltest keeptest nighttest verbtest openingtest facingtest critterfacingtest jittertest maptest guidetest citytest hometest windtest gymtest zonespottest statstest flavortest landmarkstest evotest"
 GROUP_ui="controlstest lanterntest slipstest shoptest baskettest hubtest engtest studiotest pixeltest soundtest eventtest evotest openingtest facingtest critterfacingtest a11ytest hudcheck musictest vfxtest"
 # Feature groups (docs/test-map.md): run the group of what you worked on, e.g. bash src/run-tests.sh @gates @hud
@@ -39,7 +43,7 @@ expand() { for a in "$@"; do case "$a" in
   @*) v="GROUP_${a#@}"; if [ -z "${!v}" ]; then echo "run-tests: no group $a (groups: $(compgen -v GROUP_ | sed 's/GROUP_/@/' | tr '\n' ' '))" >&2; return 1; fi; for t in ${!v}; do echo $t.py; done;;
   *) t="${a%.py}.py"; if [ ! -f "$SRC/$t" ]; then echo "run-tests: no test src/$t" >&2; return 1; fi; echo "$t";;
   esac; done; }
-# No argument = every test once (the default list plus all groups, duplicates removed; before, the default list and the groups overlapped and half of a "full run" was repeats). Six tests run side by side by default (JOBS): the suite is mostly sleeping (about 480 s of fixed waits in 1100 s of test time), so 6 jobs on 4 cores still leave the CPU half idle.
+# --all = every registered test once (the default list plus all groups, duplicates removed; before, the default list and the groups overlapped and half of a "full run" was repeats). Six tests run side by side by default (JOBS): the suite is mostly sleeping (about 480 s of fixed waits in 1100 s of test time), so 6 jobs on 4 cores still leave the CPU half idle.
 SERIAL="${SERIAL:- }"   # tests to run alone first, e.g. SERIAL=" perf.py " (none by default: the real-time tests held up under 6 parallel jobs)
 dedupe() { awk '!seen[$0]++'; }
 CASE_NAME=""

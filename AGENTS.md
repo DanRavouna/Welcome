@@ -46,7 +46,7 @@ bash src/run-tests.sh --case controlstest.py stick  # example for a joystick cha
 ```
 - Tests mostly print numbers; each has a snapshot in `src/snap/`. A run reports CHANGED when a snapshot line goes missing. Read the diff before accepting an intended change with `bash src/snap-build.sh <test>`.
 - Which test group covers which source file: `docs/test-map.md`.
-- Always pass an explicit selection. The bare root runner executes every registered script. Reserve it for an explicit request to run them all.
+- Preview with `bash src/run-tests.sh --plan`, then run `bash src/run-tests.sh`. Use `--base REF` for an explicit comparison. Review gaps and add missing dependencies. Reserve `--all` for explicit requests for all registered scripts.
 
 ## 6. Parts of CLAUDE.md written for Claude's environment
 These describe Claude's cloud machine, not rules you break by lacking them:
