@@ -1,0 +1,36 @@
+name: Check Critter Roll
+on:
+  push:
+    branches: [codex/validate-wheel-verb-0a3e8]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0a3e8cdf67d2bf141e3b9367d8d305a38b0e02d4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare Chromium
+        run: |
+          test "$(git rev-parse HEAD)" = "0a3e8cdf67d2bf141e3b9367d8d305a38b0e02d4"
+          bash -n src/run-tests.sh
+          pip install playwright==1.63.0 pillow
+          python3 -m playwright install chromium
+          sudo mkdir -p /mnt/user-data/outputs /home/user
+          sudo chown "$USER" /mnt/user-data/outputs
+          sudo ln -s "$GITHUB_WORKSPACE" /home/user/critter-roll
+          bash src/test-setup.sh
+      - name: Isolated combat verification
+        run: |
+          bash src/run-tests.sh verbtest.py || { tail -25 /tmp/cr-test-logs/verbtest.log; exit 1; }
+          grep 'let go fed' /tmp/cr-test-logs/verbtest.log
+          test ! -f /tmp/cr-test-logs/verbtest.first.log
