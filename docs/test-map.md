@@ -14,7 +14,7 @@ Times: "sum" is the total test time; "about" is a rough wall time with 6 jobs (t
 
 | Group | What you are working on | Tests | n | Sum | About |
 |---|---|---|---|---|---|
-| @smoke (keep) | any change, every time | (unchanged, 35 tests, see below) | 35 | 352 s | 60 s |
+| @smoke (keep) | map-edit CI or specifically relevant smoke coverage | (unchanged, 35 tests, see below) | 35 | 352 s | 60 s |
 | @gates | shut gates, seals, level gates, roads opening, travel by map | gatetest balancetest p14 ptest wildtest ascenttest descenttest peaktest devtest maptest keeptest | 11 | 147 s | 35 s |
 | @places | map layout, reachability, cities, routes, houses, rooms, overview, map changes | citytest cities interiors housetest hometest hallstest wildtest walktest ztest ascenttest descenttest peaktest towertest maptest transitiontest archtest posttest | 16 | 123 s | 25 s |
 | @draw | how the world is drawn: architecture, props, signature things, lamps, camera steadiness, frame cost | archtest landmarkstest zonespottest signaturetest citiesclimbtest lanternroadtest letgotest jittertest jitter perf housetest interiors guidetest windtest drifttest | 15 | 168 s | 30 s |
@@ -41,7 +41,7 @@ Engine and studio are one group because all five tests load `engine/engine.js` (
 ### @smoke: is it a good set?
 Mostly yes. It covers saves (compat, round trip, reset, rework), gates, the opening with real defaults, words (`telltest`), drawing (arch, landmarks, jitter, wind), the shelf and all five engine/studio tests, and each member is fast except four. Points to know:
 - It is about 60 s with 6 jobs, not the 30 s the docs say: the sum is 352 s, so the CPU sets the time, not one long test. The heaviest members are `verbtest` 51 s, `openingtest` 42 s, `gymtest` 35 s, `engtest` 26 s, `keeptest` 21 s and `gatetest` 20 s.
-- `openingtest` is in it and is one of the flakiest tests (4 retries in the saved runs). A flaky test in the after-every-change set costs a retry now and then.
+- `openingtest` is in it and is one of the flakiest tests (4 retries in the saved runs). A flaky test in this group costs a retry now and then.
 - The mapedits workflow (`.github/workflows/mapedits.yml`) runs `@smoke` in CI, so any change to its members changes CI too.
 - Gaps: no trainer test (`ntest`, 15 s), no weather or ambient test (`weathertest`, 19 s), no dungeon (`adventuretest`, 26 s), no cloud test (`ctest` 64 s, too slow; right to leave out). Action mode is only `verbtest`.
 - If you want it faster with the same breadth: swap `verbtest` (51 s) for `acttest` (21 s, the basics of action mode) and keep `verbtest` in @action. That saves about 30 s of the sum. I would not drop the engine/studio tests: they are 46 s together, and the shelf, engine and studio have no other quick set.
@@ -174,12 +174,12 @@ The runner runs 101 tests (the docs say about 78).
 
 ## Source file -> groups to run
 
-Always build first (`python3 src/build2.py`), then `@smoke` plus the groups below. `world.js`, `app.js`, `game.js`, `base.js` and `data.js` are shared by almost every test: no group catches all of what they can break, so for them run the group of the feature you changed plus `@smoke`, and expect the full suite before `main` to be the real net.
+Build first with `python3 src/build2.py`. Follow `CLAUDE.md` rule 2. These groups identify candidate tests. Narrow shared files by changed behavior, include affected dependencies and combine selections once. See [named scenarios](critter-roll-scenarios.md). “Full suite” keeps this scope even at merge time. Use the bare runner only when Dan explicitly requests all repository tests.
 
 | Source | Groups | Notes |
 |---|---|---|
 | src/world/world.js | @places @draw @motion @gates @weather, plus the feature's group | shared: maps, collision, NPCs, camera, drawing, followers, wind; about 85 tests touch it |
-| src/world/app.js | the feature's group, plus @hud | shared: HUD, menus, dialogs, gates, gyms, lamps, shops, keep flows; nearly every test |
+| src/world/app.js | affected cases, including HUD when relevant | shared: HUD, menus, dialogs, gates, gyms, lamps, shops, keep flows; nearly every test |
 | src/world/game.js | @keeping @trainers @critters @savegame @action | shared: sightings, encounters, party, Tower, ladder, settle, pouch |
 | src/world/base.js | @savegame @critters @trainers @keeping | shared: save loading (componentDidMount), critter generation (make, kit, evoKit), battle math (hit), quests, energy |
 | src/world/data.js | @gates @trainers @keeping @critters | shared constants; `balancetest` pins the ones that matter (in @smoke) |
