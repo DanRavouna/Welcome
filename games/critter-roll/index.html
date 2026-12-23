@@ -103,12 +103,12 @@ body{font-family:'Nunito','Trebuchet MS',system-ui,sans-serif;-webkit-tap-highli
 #pouch b{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;border-radius:10px;background:#FFC94D;color:#2A1B00;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff;padding:0 3px}
 #pouch.pop{animation:pouchpop .45s}@keyframes pouchpop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){#pouch.pop{animation:none}}
-#wheel{position:absolute;inset:0;pointer-events:none;z-index:6}
-#wheel .slot{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(14,26,56,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:10.5px;font-weight:900;line-height:1.15;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#wheel{position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);pointer-events:none;z-index:6}
+#wheel .slot{position:absolute;box-sizing:border-box;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(14,26,56,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:10.5px;font-weight:900;line-height:1.15;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #wheel .slot small{font-size:9px;font-weight:700;color:#C9D6F2}
 #wheel .slot.on{background:#FFC94D;color:#2A1B00;border-color:#fff;transform:scale(1.15)}#wheel .slot.on small{color:#4A3000}#wheel .slot.cur{border-color:#FFC94D}
 #wheel .slot.sw{border-color:#8FD8EA}#wheel .slot.off{opacity:.45}
-#wheel .dim{position:absolute;inset:0;background:rgba(10,14,30,.35)}
+#wheel .dim{position:fixed;inset:0;background:rgba(10,14,30,.35)}
 #act-label{padding:3px 10px;border-radius:999px;background:var(--glass);color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom,0px));max-width:min(340px,86vw);padding:12px 16px;border-radius:18px;background:var(--glass);border:1.5px solid var(--glass-line);color:#fff;font-size:15px;font-weight:700;line-height:1.4;text-align:center}
 #screen{position:fixed;inset:0;z-index:5}
@@ -337,7 +337,7 @@ button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices butt
 html.still #sbase{transition:none}
 /* the wheel: marks for quick, heavy and guard; the type's verb on the fourth */
 #wheel .slot svg{display:block;margin:0 auto}
-#wheel .slot.verb{width:84px;margin-left:-42px;border-color:var(--wood)}
+#wheel .slot.verb{width:84px;overflow-wrap:anywhere;border-color:var(--wood)}
 /* duels: the rival's critters as marks in a slip at the top, with Leave; the Watch's dawn as a strip of sky */
 #duel .marks{display:inline-flex;gap:4px;align-items:center}
 #duel .side{display:inline-flex;flex-direction:column;gap:4px;align-items:stretch}
@@ -9005,18 +9005,45 @@ const APP = (() => {
         guard: '<svg width="26" height="26" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h9v1H2zM2 2h1v5H2zM10 2h1v5h-1zM3 7h1v2H3zM9 7h1v2H9zM4 9h1v1H4zM8 9h1v1H8zM5 10h3v1H5zM6 11h1v1H6zM6 3h1v5H6zM4 5h5v1H4z"/></svg>'
       };
       const KIND = ['quick', 'heavy', 'guard'];
+      // Offsets from the attack ring. Leave room for the 15% highlight even
+      // on the wider verb. Quick stays farthest from the resting thumb.
+      function layoutWheel() {
+        const c = ctr(), w = wheel.getBoundingClientRect();
+        const offsets = c.y >= 184
+          ? [[0, -142], [-77, -110], [-132, -34], [-120, 42]]
+          : [[-184, -80], [-104, -80], [-184, 0], [-98, 0]];
+        slots = Array.from(wheel.querySelectorAll('.slot'), (el, i) => ({
+          el, x: c.x + offsets[i][0], y: c.y + offsets[i][1],
+          rx: el.offsetWidth / 2, ry: el.offsetHeight / 2
+        }));
+        // Translate the entire group into the safe area without squeezing gaps.
+        const shift = (axis, radius, size) => {
+          const lo = Math.min(...slots.map(s => s[axis] - 1.15 * s[radius]));
+          const hi = Math.max(...slots.map(s => s[axis] + 1.15 * s[radius]));
+          return Math.max(4 - lo, Math.min(0, size - 4 - hi));
+        };
+        const dx = shift('x', 'rx', w.width), dy = shift('y', 'ry', w.height);
+        for (const s of slots) {
+          s.x += dx; s.y += dy;
+          s.el.style.left = (s.x - s.rx) + 'px';
+          s.el.style.top = (s.y - s.ry) + 'px';
+        }
+      }
+      window.addEventListener('resize', () => { if (wheelOn) layoutWheel(); });
       function openWheel() {
-        const mv = ACT.moves(); if (!mv.length) return; wheelOn = true; hover = -1; const c = ctr(), lead = ACT.hero && ACT.hero.k;
-        const at = (deg, R, i) => ({ x: c.x + Math.cos(deg * Math.PI / 180) * R, y: c.y + Math.sin(deg * Math.PI / 180) * R, i: i });
-        slots = mv.map((m, i) => at(180 + (mv.length - 1 - i) * 32, 124, i));   // the verb on the slot nearest the thumb's rest (left of the button), quick on the far one (full review 07, item 5)
+        const mv = ACT.moves(); if (!mv.length) return;
+        wheelOn = true; hover = -1;
+        const lead = ACT.hero && ACT.hero.k;
         const verbName = lead ? ACT.verbName(lead.element.name) : '';
-        wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '" style="left:' + slots[i].x.toFixed(0) + 'px;top:' + slots[i].y.toFixed(0) + 'px">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
-        wheel.hidden = false; if (game.buzz) game.buzz([12]);
-        { const W = wheel.getBoundingClientRect().width || window.innerWidth; [].forEach.call(wheel.querySelectorAll('.slot'), (el) => { const r = el.getBoundingClientRect(), over = r.right + r.width * 0.08 - (W - 4); if (over > 0) { const q = slots[+el.dataset.i]; q.x -= over; el.style.left = q.x.toFixed(0) + 'px'; } }); }   // every slot inside the screen, even grown under the thumb
+        wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
+        wheel.hidden = false; layoutWheel(); if (game.buzz) game.buzz([12]);
       }
       function wheelHover(cx, cy) {
-        const w = wheel.getBoundingClientRect(), x = cx - w.left, y = cy - w.top; let best = -1, bd = 52;
-        slots.forEach((s) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s.i; } });
+        const w = wheel.getBoundingClientRect(), x = cx - w.left, y = cy - w.top;
+        const best = slots.findIndex((s, i) => {
+          const scale = i === hover ? 1.15 : 1;
+          return Math.hypot((s.x - x) / s.rx, (s.y - y) / s.ry) <= scale;
+        });
         if (best !== hover) { hover = best; [].forEach.call(wheel.querySelectorAll('.slot'), (el) => el.classList.toggle('on', +el.dataset.i === hover)); }
       }
       function closeWheel(pick) { wheelOn = false; wheel.hidden = true; if (pick && hover >= 0 && hover < 4) { ACT.setSel(hover); if (game.sfx) game.sfx('tap'); } }

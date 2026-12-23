@@ -23,7 +23,7 @@ The last example uses the fake cloud. It runs sync and offline first to create t
 | Script | Names |
 | --- | --- |
 | [a11ytest.py](../src/a11ytest.py) | `text`, `contrast` |
-| [acttest.py](../src/acttest.py) | `hit`, `wheel`, `moves`, `recovery`, `zones`, `save` |
+| [acttest.py](../src/acttest.py) | `hit`, `wheel`, `moves`, `recovery`, `zones`, `save`, `touch` |
 | [aggrotest.py](../src/aggrotest.py) | `rowan`, `arena`, `rematch` |
 | [ctest.py](../src/ctest.py) | `sync`, `offline`, `conflicts`, `signed_out`, `backup`, `no_viewer` |
 | [devtest.py](../src/devtest.py) | `gate`, `safety`, `teleport`, `player`, `progress`, `hide` |

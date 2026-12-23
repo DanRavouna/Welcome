@@ -1873,18 +1873,45 @@ const APP = (() => {
         guard: '<svg width="26" height="26" viewBox="0 0 13 13" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 1h9v1H2zM2 2h1v5H2zM10 2h1v5h-1zM3 7h1v2H3zM9 7h1v2H9zM4 9h1v1H4zM8 9h1v1H8zM5 10h3v1H5zM6 11h1v1H6zM6 3h1v5H6zM4 5h5v1H4z"/></svg>'
       };
       const KIND = ['quick', 'heavy', 'guard'];
+      // Offsets from the attack ring. Leave room for the 15% highlight even
+      // on the wider verb. Quick stays farthest from the resting thumb.
+      function layoutWheel() {
+        const c = ctr(), w = wheel.getBoundingClientRect();
+        const offsets = c.y >= 184
+          ? [[0, -142], [-77, -110], [-132, -34], [-120, 42]]
+          : [[-184, -80], [-104, -80], [-184, 0], [-98, 0]];
+        slots = Array.from(wheel.querySelectorAll('.slot'), (el, i) => ({
+          el, x: c.x + offsets[i][0], y: c.y + offsets[i][1],
+          rx: el.offsetWidth / 2, ry: el.offsetHeight / 2
+        }));
+        // Translate the entire group into the safe area without squeezing gaps.
+        const shift = (axis, radius, size) => {
+          const lo = Math.min(...slots.map(s => s[axis] - 1.15 * s[radius]));
+          const hi = Math.max(...slots.map(s => s[axis] + 1.15 * s[radius]));
+          return Math.max(4 - lo, Math.min(0, size - 4 - hi));
+        };
+        const dx = shift('x', 'rx', w.width), dy = shift('y', 'ry', w.height);
+        for (const s of slots) {
+          s.x += dx; s.y += dy;
+          s.el.style.left = (s.x - s.rx) + 'px';
+          s.el.style.top = (s.y - s.ry) + 'px';
+        }
+      }
+      window.addEventListener('resize', () => { if (wheelOn) layoutWheel(); });
       function openWheel() {
-        const mv = ACT.moves(); if (!mv.length) return; wheelOn = true; hover = -1; const c = ctr(), lead = ACT.hero && ACT.hero.k;
-        const at = (deg, R, i) => ({ x: c.x + Math.cos(deg * Math.PI / 180) * R, y: c.y + Math.sin(deg * Math.PI / 180) * R, i: i });
-        slots = mv.map((m, i) => at(180 + (mv.length - 1 - i) * 32, 124, i));   // the verb on the slot nearest the thumb's rest (left of the button), quick on the far one (full review 07, item 5)
+        const mv = ACT.moves(); if (!mv.length) return;
+        wheelOn = true; hover = -1;
+        const lead = ACT.hero && ACT.hero.k;
         const verbName = lead ? ACT.verbName(lead.element.name) : '';
-        wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '" style="left:' + slots[i].x.toFixed(0) + 'px;top:' + slots[i].y.toFixed(0) + 'px">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
-        wheel.hidden = false; if (game.buzz) game.buzz([12]);
-        { const W = wheel.getBoundingClientRect().width || window.innerWidth; [].forEach.call(wheel.querySelectorAll('.slot'), (el) => { const r = el.getBoundingClientRect(), over = r.right + r.width * 0.08 - (W - 4); if (over > 0) { const q = slots[+el.dataset.i]; q.x -= over; el.style.left = q.x.toFixed(0) + 'px'; } }); }   // every slot inside the screen, even grown under the thumb
+        wheel.innerHTML = '<div class="dim"></div>' + mv.map((m, i) => '<div class="slot' + (i === 3 ? ' verb' : '') + (i === ACT.sel ? ' cur' : '') + '" data-i="' + i + '" data-kind="' + (i < 3 ? KIND[i] : 'verb') + '" aria-label="' + esc(i < 3 ? KIND[i] : verbName || m.name) + '">' + (i < 3 ? MARK[KIND[i]] : esc(verbName || m.name)) + '</div>').join('');
+        wheel.hidden = false; layoutWheel(); if (game.buzz) game.buzz([12]);
       }
       function wheelHover(cx, cy) {
-        const w = wheel.getBoundingClientRect(), x = cx - w.left, y = cy - w.top; let best = -1, bd = 52;
-        slots.forEach((s) => { const d = Math.hypot(s.x - x, s.y - y); if (d < bd) { bd = d; best = s.i; } });
+        const w = wheel.getBoundingClientRect(), x = cx - w.left, y = cy - w.top;
+        const best = slots.findIndex((s, i) => {
+          const scale = i === hover ? 1.15 : 1;
+          return Math.hypot((s.x - x) / s.rx, (s.y - y) / s.ry) <= scale;
+        });
         if (best !== hover) { hover = best; [].forEach.call(wheel.querySelectorAll('.slot'), (el) => el.classList.toggle('on', +el.dataset.i === hover)); }
       }
       function closeWheel(pick) { wheelOn = false; wheel.hidden = true; if (pick && hover >= 0 && hover < 4) { ACT.setSel(hover); if (game.sfx) game.sfx('tap'); } }

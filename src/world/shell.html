@@ -103,12 +103,12 @@ body{font-family:'Nunito','Trebuchet MS',system-ui,sans-serif;-webkit-tap-highli
 #pouch b{position:absolute;right:-5px;top:-5px;min-width:20px;height:20px;border-radius:10px;background:#FFC94D;color:#2A1B00;font-size:12px;font-weight:900;display:flex;align-items:center;justify-content:center;border:2px solid #fff;padding:0 3px}
 #pouch.pop{animation:pouchpop .45s}@keyframes pouchpop{0%{transform:scale(1)}40%{transform:scale(1.28)}100%{transform:scale(1)}}
 @media (prefers-reduced-motion: reduce){#pouch.pop{animation:none}}
-#wheel{position:absolute;inset:0;pointer-events:none;z-index:6}
-#wheel .slot{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(14,26,56,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:10.5px;font-weight:900;line-height:1.15;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
+#wheel{position:absolute;inset:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);pointer-events:none;z-index:6}
+#wheel .slot{position:absolute;box-sizing:border-box;width:64px;height:64px;border-radius:50%;border:3px solid rgba(255,255,255,.75);background:rgba(14,26,56,.88);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:10.5px;font-weight:900;line-height:1.15;padding:4px;box-shadow:0 4px 14px rgba(0,0,0,.4)}
 #wheel .slot small{font-size:9px;font-weight:700;color:#C9D6F2}
 #wheel .slot.on{background:#FFC94D;color:#2A1B00;border-color:#fff;transform:scale(1.15)}#wheel .slot.on small{color:#4A3000}#wheel .slot.cur{border-color:#FFC94D}
 #wheel .slot.sw{border-color:#8FD8EA}#wheel .slot.off{opacity:.45}
-#wheel .dim{position:absolute;inset:0;background:rgba(10,14,30,.35)}
+#wheel .dim{position:fixed;inset:0;background:rgba(10,14,30,.35)}
 #act-label{padding:3px 10px;border-radius:999px;background:var(--glass);color:#fff;font-size:12px;font-weight:800;white-space:nowrap}
 #toast{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(170px + env(safe-area-inset-bottom,0px));max-width:min(340px,86vw);padding:12px 16px;border-radius:18px;background:var(--glass);border:1.5px solid var(--glass-line);color:#fff;font-size:15px;font-weight:700;line-height:1.4;text-align:center}
 #screen{position:fixed;inset:0;z-index:5}
@@ -337,7 +337,7 @@ button:focus-visible,#stick:focus-visible,.mhead:focus-visible,#dlg-choices butt
 html.still #sbase{transition:none}
 /* the wheel: marks for quick, heavy and guard; the type's verb on the fourth */
 #wheel .slot svg{display:block;margin:0 auto}
-#wheel .slot.verb{width:84px;margin-left:-42px;border-color:var(--wood)}
+#wheel .slot.verb{width:84px;overflow-wrap:anywhere;border-color:var(--wood)}
 /* duels: the rival's critters as marks in a slip at the top, with Leave; the Watch's dawn as a strip of sky */
 #duel .marks{display:inline-flex;gap:4px;align-items:center}
 #duel .side{display:inline-flex;flex-direction:column;gap:4px;align-items:stretch}

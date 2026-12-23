@@ -11,6 +11,7 @@ scenario = Scenarios(
     recovery=(),
     zones=(),
     save=(),
+    touch=(),
 )
 
 with sync_playwright() as p:
@@ -87,6 +88,60 @@ with sync_playwright() as p:
     # saves
     s=pg.evaluate("localStorage.getItem('critter-roll:v2')"); print('save has no enemy / cooldown fields:', 'enemies' not in s and 'cdTot' not in s)
     check('combat state omitted from save', s and 'enemies' not in s and 'cdTot' not in s)
+  if scenario('touch'):
+    # Keep the real pointer capture and charge handlers. Use a fresh touch profile.
+    phone = b.new_page(viewport={'width':390,'height':780}, has_touch=True, is_mobile=True)
+    phone.on('pageerror',lambda e:errs.append(str(e)))
+    phone.goto(pg.url)
+    phone.wait_for_function("typeof APP!=='undefined' && APP.game && WORLD.map")
+    phone.evaluate("""() => {
+      APP.game.update({caught:[{seed:2,stage:3,lv:15}], party:[2], fighter:2, intro:true, xp:99999});
+      DEV.safe=true; WORLD.enter('moss'); WORLD.setPaused(false);
+    }""")
+    phone.locator('#atk').wait_for(state='visible', timeout=5000)
+    cdp = phone.context.new_cdp_session(phone)
+    def touch(kind, point=None):
+      cdp.send('Input.dispatchTouchEvent', {'type':'touch'+kind,'touchPoints':[] if point is None else [point]})
+    def centre(selector):
+      return phone.eval_on_selector(selector, "e=>{const r=e.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}}")
+    def geometry(label):
+      rects = phone.evaluate("""() => {
+        const w=document.getElementById('wheel').getBoundingClientRect();
+        return [...document.querySelectorAll('#wheel .slot')].map(e=>{
+          const r=e.getBoundingClientRect();
+          return [r.left-w.left,r.top-w.top,r.right-w.left,r.bottom-w.top,w.width,w.height];
+        });
+      }""")
+      check(label+' inside safe area',len(rects)==4 and all(3.9<=x<r<=w-3.9 and 3.9<=y<d<=h-3.9 for x,y,r,d,w,h in rects),rects)
+      gaps=[max(a[0]-b[2],b[0]-a[2],a[1]-b[3],b[1]-a[3]) for i,a in enumerate(rects) for b in rects[i+1:]]
+      check(label+' all six gaps at least 5px',len(gaps)==6 and min(gaps)>=5,gaps)
+    for width,height in [(320,568),(390,780),(844,390),(568,320)]:
+      phone.set_viewport_size({'width':width,'height':height})
+      phone.evaluate("document.getElementById('wheel').style.inset = innerWidth>800 ? '8px 32px 12px 32px' : ''")
+      for i in range(4):
+        label=f'{width}x{height} move {i}'
+        phone.evaluate('ACT.setSel(0)')
+        touch('Start',centre('#atk .ring'))
+        phone.locator('#wheel').wait_for(state='visible',timeout=2500)
+        geometry(label+' idle')
+        slot=f'#wheel [data-i="{i}"]'
+        touch('Move',centre(slot))
+        phone.locator(slot+'.on').wait_for(state='visible',timeout=1500)
+        geometry(label+' highlighted')
+        touch('End')
+        check(label+' release selects exactly this move',phone.evaluate("i=>ACT.sel===i && document.getElementById('wheel').hidden",i))
+    phone.evaluate('ACT.setSel(1)')
+    phone.wait_for_function('ACT.chargeable()',timeout=3000)
+    origin=centre('#atk .ring')
+    touch('Start',origin)
+    check('heavy begins charging',phone.evaluate("ACT.verb()?.kind==='heavy'"))
+    touch('Move',{'x':origin['x']-36,'y':origin['y']})
+    phone.locator('#wheel').wait_for(state='visible',timeout=2000)
+    check('drag cancels charge',phone.evaluate('!ACT.verb()'))
+    touch('Move',centre('#wheel [data-i="2"]'))
+    touch('Cancel')
+    check('cancellation keeps heavy and closes the wheel',phone.evaluate("ACT.sel===1 && document.getElementById('wheel').hidden && !ACT.verb()"))
+    phone.close()
   print('errors:', errs or 'none'); b.close()
 check('no browser errors', not errs, errs)
 scenario.finish()
