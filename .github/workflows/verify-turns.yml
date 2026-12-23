@@ -1,0 +1,42 @@
+name: Verify Stormwalker turns
+on:
+  push:
+    branches: [codex/verify-turns-d3d414b]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: d3d414be564c97a898b0ac5f8c07829aa0918d65
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify source sprites, build and selection
+        run: |
+          node src/stormwalker/build.cjs
+          git diff --exit-code --stat
+          git diff --exit-code HEAD^ HEAD -- games/stormwalker/walk.js
+          python3 - <<'PY'
+          import re,subprocess,pathlib
+          path='src/stormwalker/v52.html'
+          original=subprocess.check_output(['git','show','HEAD^:'+path])
+          assets=lambda s: re.findall(rb'data:image/[^"\x27 ]+',s)
+          assert assets(original) and assets(original)==assets(pathlib.Path(path).read_bytes())
+          PY
+          bash src/run-tests.sh --plan | tee /tmp/plan
+          grep -q '^mobile <-' /tmp/plan
+          test "$(grep -c '^+ ' /tmp/plan)" = 2
+      - name: Run selected tests
+        run: |
+          pip install playwright==1.63.0
+          python3 -m playwright install chromium
+          bash src/run-tests.sh
