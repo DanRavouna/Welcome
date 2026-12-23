@@ -26,7 +26,7 @@ function loadWalkPoses(){
 }
 // Clockwise from east. 0..3 index the unchanged sheet, 4..7 the new sheet.
 function nearestWalk(vx,vy){
-  return [2,4,0,5,1,7,3,6][Math.round(Math.atan2(vy,vx)*4/Math.PI)&7];
+  return walkRing[Math.round(Math.atan2(vy,vx)*4/Math.PI)&7];
 }
 function fourWay(vx,vy){
   return Math.abs(vx)>=Math.abs(vy)?(vx>0?2:1):(vy>0?0:3);
@@ -38,7 +38,87 @@ function motion(){
   const length=Math.hypot(vx,vy);
   return length?{vx:vx/length,vy:vy/length}:null;
 }
-function drawWalk(ctx,facing,phase,left,top){
+// Turning only changes which complete drawing is shown. Physics, target
+// selection and the six-phase distance clock keep following raw input.
+const walkRing=[2,4,0,5,1,7,3,6];
+// At phase zero the south and west-facing drawings lead with the other foot.
+// Each triple runs from contact through loading to passing.
+const leftFirst=[true,true,false,false,false,true,false,true];
+// Supporting shoe positions in the 96px cells, in sheet order, relative to
+// the (48,80) pivot. Rear-view positions estimate contact behind the tunic.
+const walkSoles=[
+  [[7,3],[6,-1],[7,-9],[-7,3],[-6,-1],[-7,-9]],
+  [[-13,-2],[-6,-1],[4,-1],[-13,-2],[-6,-1],[4,-1]],
+  [[13,-2],[6,-1],[-4,-1],[13,-2],[6,-1],[-4,-1]],
+  [[6,-13],[6,-9],[7,-2],[-6,-13],[-6,-9],[-7,-2]],
+  [[6,3],[-2,1],[-10,-2],[16,-2],[8,-4],[1,-7]],
+  [[-5,3],[3,1],[10,-2],[-14,-2],[-6,-4],[2,-7]],
+  [[19,-8],[11,-4],[2,0],[9,-12],[1,-8],[-8,-5]],
+  [[-18,-8],[-11,-4],[-3,0],[-10,-12],[-3,-8],[7,-5]]
+];
+let walkTurn=null;
+function resetWalkTurn(){walkTurn=null}
+function ringDelta(to,from){
+  const delta=to-from;
+  return delta>4?delta-8:delta< -4?delta+8:delta;
+}
+function walkPose(target,phase,now,px,py,angle){
+  const goal=walkRing.indexOf(target);
+  if(!walkTurn){
+    walkTurn={shown:goal,goal,angle,time:now,lead:leftFirst[target],sign:1,
+      phase,footX:px+walkSoles[target][phase][0],footY:py+walkSoles[target][phase][1],
+      shiftX:0,shiftY:0,release:now};
+    return {face:target,phase,dx:0,dy:0};
+  }
+  const w=walkTurn;
+  const dt=Math.max(1,now-w.time);
+  const rate=Math.abs(ringDelta(angle,w.angle))/dt;
+  w.angle=angle;w.time=now;
+  if(goal!==w.goal){
+    const turning=w.shown!==w.goal,priorSign=w.sign;
+    const delta=ringDelta(goal,w.shown);
+    if(delta && Math.abs(delta)!==4)w.sign=Math.sign(delta);
+    // Preserve the last turn sense for exact reversals. A fast flick takes
+    // 28 ms per sector, a gentle stick sweep up to 58 ms.
+    w.interval=58-30*Math.min(1,rate*80);
+    const deadline=now+w.interval/2;
+    w.next=turning && priorSign===w.sign?Math.min(w.next,deadline):deadline;
+    w.goal=goal;
+  }
+  const previous=w.shown;
+  while(w.shown!==goal && now>=w.next){
+    w.shown=(w.shown+w.sign+8)%8;
+    w.next+=w.interval;
+  }
+  const face=walkRing[w.shown];
+  const key=(phase+(leftFirst[face]===w.lead?0:3))%6;
+  const [sx,sy]=walkSoles[face][key];
+  const sameFoot=Math.floor(phase/3)===Math.floor(w.phase/3);
+  if(previous!==w.shown && sameFoot){
+    // Only the sprite moves. Limit correction to five pixels so the
+    // character never lags far behind the hitbox during a reversal.
+    const dx=w.footX-px-sx,dy=w.footY-py-sy;
+    const scale=Math.min(1,5/(Math.hypot(dx,dy)||1));
+    w.shiftX=dx*scale;w.shiftY=dy*scale;w.release=now+80;
+  }
+  if(!sameFoot)w.release=now;
+  const weight=Math.max(0,(w.release-now)/80);
+  let dx=Math.round(w.shiftX*weight),dy=Math.round(w.shiftY*weight);
+  if(dx*dx+dy*dy>25){
+    if(Math.abs(dx)>Math.abs(dy))dx-=Math.sign(dx);else dy-=Math.sign(dy);
+  }
+  w.phase=phase;w.footX=px+sx+dx;w.footY=py+sy+dy;
+  return {face,phase:key,dx,dy};
+}
+function drawWalk(ctx,facing,phase,left,top,now){
+  if(keys.size){
+    const input=motion();
+    if(input){
+      const angle=(Math.atan2(input.vy,input.vx)*4/Math.PI+8)%8;
+      const pose=walkPose(facing,phase,now,x,y,angle);
+      facing=pose.face;phase=pose.phase;left+=pose.dx;top+=pose.dy;
+    }
+  }
   ctx.drawImage(facing<4?s:diagonalSheet,phase*96,(facing%4)*96,96,96,left,top,96,96);
 }
 
