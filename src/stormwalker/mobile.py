@@ -13,7 +13,7 @@ with sync_playwright() as p:
         page.goto(url)
         page.wait_for_function("last>0")
         assert page.evaluate("document.documentElement.scrollWidth<=innerWidth")
-        assert page.locator("main > canvas").bounding_box()['height']>170
+        assert page.locator("canvas").bounding_box()['height']>170
         session = page.context.new_cdp_session(page)
         def point(selector,i,dx=0,dy=0):
             box = page.locator(selector).bounding_box()
@@ -51,19 +51,6 @@ with sync_playwright() as p:
             slider.tap()
             assert page.evaluate("id=>settings()[id]===+document.getElementById(id).value", name)
             assert slider.bounding_box()['width']>=70
-        page.tap('#walkBlend')
-        assert page.get_attribute('#walkBlend','aria-pressed')=='true'
-        for control in ['blendStrength','blendDuration']:
-            page.tap('#'+control)
-        page.tap('#walkBlend')
-        page.tap('#compareWalk')
-        page.select_option('#previewFace','turn')
-        page.wait_for_function("""() => {
-            const c=document.querySelector('#blendView'),ctx=c.getContext('2d');
-            return [0,96].every(x=>ctx.getImageData(x,0,96,96).data.some((v,i)=>i%4===3&&v));
-        }""")
-        assert page.evaluate("document.querySelector('#blendReview').scrollWidth<=document.querySelector('#blendReview').clientWidth+1")
-        page.tap('#blendReview button')
         page.locator('#edit').tap()
         assert page.locator('#panel').is_visible()
         page.tap('#closePanel')
@@ -111,9 +98,14 @@ with sync_playwright() as p:
         const check=(ok,msg)=>{if(!ok)throw Error(msg)};
         const raf=window.requestAnimationFrame, draw=g.drawImage;
         let sprite;
+        check(!document.querySelector("#walkBlend, #compareWalk, script[src*=blend]"),"obsolete blend controls or renderer");
         window.requestAnimationFrame=()=>0;
         g.drawImage=function(image,...args){
-            if(image===s||image===diagonalSheet)sprite=[image,...args];
+            if(image===s||image===diagonalSheet){
+                check(this.globalAlpha===1 && args[2]===96 && args[3]===96 &&
+                      args[6]===96 && args[7]===96,'walk must use a whole original frame');
+                sprite=[image,...args];
+            }
             return draw.call(this,image,...args);
         };
         const sectors=[2,4,0,5,1,7,3,6];
@@ -180,50 +172,6 @@ with sync_playwright() as p:
     page.wait_for_function('walkFacing===3 && m===1')
     page.keyboard.up('w')
     page.wait_for_function('!m && !keys.size')
-    page.evaluate("""() => {
-        const button=document.getElementById('walkBlend');
-        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-        const canvas=document.createElement('canvas');
-        canvas.width=canvas.height=96;
-        const ctx=canvas.getContext('2d',{willReadFrequently:true});
-        function render(face,phase,time,raw=false,fraction=0){
-            ctx.clearRect(0,0,96,96);
-            if(raw)drawWalk(ctx,face,phase,0,0);
-            else walkBlend.draw(ctx,face,phase,0,0,time,100,fraction);
-            return canvas.toDataURL();
-        }
-        check(button.getAttribute('aria-pressed')==='false','blend defaults off');
-        const a=render(2,0,0,true),b=render(4,1,0,true);
-        button.click();
-        check(render(2,0,0)===a,'first pose');
-        const toe=[];
-        for(let step=0;step<=10;step++){
-            render(2,step===10?1:0,step*10,false,(step%10)/10);
-            const pixels=ctx.getImageData(0,66,96,24).data;
-            let edge=-1;
-            for(let i=3;i<pixels.length;i+=4)if(pixels[i]>127)edge=Math.max(edge,(i>>2)%96);
-            toe.push(edge);
-        }
-        check(toe[0]-toe[10]>=5 && new Set(toe.slice(1,-1).filter(x=>x<toe[0]&&x>toe[10])).size>=3,
-              'shoe must move through intermediate positions '+toe);
-        const previous=render(2,1,105,false,.1);
-        check(render(4,1,110,false,.1)===previous,'turn started with a jump');
-        const mid=render(4,1,150,false,.5);
-        check(mid!==previous&&mid!==b,'intermediate turn');
-        check(render(4,2,210)===render(4,2,210,true),'turn ends on cycle');
-        const delay=document.getElementById('blendDuration');
-        delay.value=25;
-        check(render(4,2,230,false,.5)===render(4,2,230,true),'short duration');
-        delay.value=100;
-        check(render(4,2,230,false,.5)!==render(4,2,230,true),'full duration');
-        document.getElementById('blendStrength').value=0;
-        check(render(2,0,240)===a,'zero strength');
-        document.getElementById('blendStrength').value=85;
-        button.click();
-        for(let d=0;d<8;d++)for(let f=0;f<6;f++)
-            check(render(d,f,250)===render(d,f,250,true),'off changed pixels');
-    }""")
-    print('Walk blending, timing and original frames passed')
     print('All eight headings, 24 diagonal poses, sector boundaries and normalized travel passed')
     page.locator('#walkSpeed').fill('106')
     assert measure()==[106,196]
