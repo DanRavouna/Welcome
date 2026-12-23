@@ -25,6 +25,16 @@ jobs:
           sudo chown "$USER" /mnt/user-data/outputs
           bash src/test-setup.sh
       - run: |
-          bash src/run-tests.sh hubtest.py || status=$?
-          cat /tmp/cr-test-logs/hubtest.log
+          bash src/snap-build.sh hubtest
+          git diff -- src/snap/hubtest.txt
+          echo "SHELF_BASE64=$(base64 -w0 src/snap/hubtest.txt)"
+          bash src/run-tests.sh @shelf @smoke
+      - name: Full pre-publication test suite
+        run: |
+          bash src/run-tests.sh || status=$?
+          if [ "${status:-0}" != 0 ]; then
+            grep -E 'rc=[1-9]|flagged_lines=[1-9]|CHANGED' /tmp/cr-test-logs/.results | cut -d' ' -f1 | while read -r test; do
+              tail -15 "/tmp/cr-test-logs/$test.log" | cut -c1-240
+            done
+          fi
           exit ${status:-0}
