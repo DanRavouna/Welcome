@@ -1,0 +1,66 @@
+name: Verify unblended Stormwalker walk
+on:
+  push:
+    branches: [codex/validate-walk-art-8992281]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 8992281c8f4ceb6e8e906481b1b77505e2bd2243
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify selection and committed build
+        run: |
+          test "$(git rev-parse HEAD)" = "8992281c8f4ceb6e8e906481b1b77505e2bd2243"
+          node src/stormwalker/build.cjs
+          git diff --exit-code --stat
+          test ! -e games/stormwalker/blend.js
+          git diff --exit-code --stat dc948b79f5b74076e69b621dd2442a31be38a241 HEAD -- games/stormwalker/index.html games/stormwalker/walk.js src/stormwalker/v52.html
+          bash src/run-tests.sh --plan | tee /tmp/plan
+          grep -q '^mobile <-' /tmp/plan
+          test "$(grep -c '^+ ' /tmp/plan)" = 2
+      - name: Run automatically selected tests
+        run: |
+          pip install playwright==1.63.0
+          python3 -m playwright install chromium
+          bash src/run-tests.sh
+      - name: Record all walk phases in real time
+        run: |
+          python3 -m http.server 8789 --bind 127.0.0.1 &
+          server=$!
+          trap 'kill "$server"' EXIT
+          python3 - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              b=p.chromium.launch()
+              page=b.new_page()
+              page.goto('http://127.0.0.1:8789/games/stormwalker/')
+              page.wait_for_function('last>0 && !!diagonalSheet')
+              for face,buttons in enumerate([['KeyS'],['KeyA'],['KeyD'],['KeyW'],['KeyS','KeyD'],['KeyS','KeyA'],['KeyW','KeyD'],['KeyW','KeyA']],0):
+                  samples=page.evaluate("""async ([face,buttons])=>{
+                    keys.clear();buttons.forEach(k=>keys.add(k));x=500;y=350;
+                    const startTime=performance.now(), log=[],draw=g.drawImage;
+                    g.drawImage=function(img,sx,sy,...args){
+                      if(img===(face<4?s:diagonalSheet) && sy===face%4*96 && log.at(-1)?.[1]!==sx/96)
+                        log.push([Math.round(performance.now()-startTime),sx/96]);
+                      return draw.call(this,img,sx,sy,...args)
+                    };
+                    await new Promise(r=>setTimeout(r,1600));
+                    g.drawImage=draw;keys.clear();return log
+                  }""",[face,buttons])
+                  print(face,samples)
+                  assert {v for _,v in samples}==set(range(6))
+                  assert all(y[1]==(x[1]+1)%6 for x,y in zip(samples,samples[1:]))
+              b.close()
+          PY
