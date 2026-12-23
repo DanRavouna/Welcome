@@ -1,0 +1,44 @@
+#padBar,#pad{display:none}
+#tuneDrawer{display:contents}
+@media (any-pointer:coarse),(max-width:700px),(max-height:510px){
+  body{overscroll-behavior:none}
+  main{width:100vw;padding: max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));position:relative;gap:6px;--size:clamp(96px,min(32vw,18dvh),148px)}
+  main canvas{order:1;touch-action:none}
+  main p,main #actions,main #dirs,main #attack,main #spawnRock,main h1,main small{display:none}
+  #padBar{display:flex;align-items:center;justify-content:space-between;font-weight:650;gap:6px}
+  #padBar button{min-height:44px;min-width:74px;touch-action:manipulation}
+  #padState{color:#ffdc82;letter-spacing:.02em;font-size:14px}
+  #tuneDrawer{display:none}
+  main.tuning #tuneDrawer{display:block;position:absolute;z-index:5;top:56px;left:6px;right:6px;max-height:calc(100% - 62px);overflow:auto;background:#1b1e30;border:1px solid #515671;border-radius:14px;padding:12px}
+  #tuneDrawer :is(header,footer,#timing,#zoneControls){flex-direction:column;align-items:stretch;gap:10px;margin:0;width:100%}
+  #tuneDrawer #zoneControls{display:grid;grid-template-columns:auto 1fr;align-items:center}
+  #tuneDrawer #lockState{display:none}
+  #tuneDrawer :is(label,#health,.ruler){display:flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:14px}
+  #tuneDrawer input[type=range]{flex:1;min-width:70px;width:100%;height:38px}
+  #tuneDrawer button{min-height:44px;width:auto}
+  #tuneDrawer #panel{position:static;width:100%;max-height:none}
+  #tuneDrawer footer{margin-top:10px}
+  #pad{display:flex;order:2;align-items:center;gap:12px;padding:6px 3vw;user-select:none;touch-action:none;-webkit-tap-highlight-color:transparent}
+  #pad>*{touch-action:none;flex:none;border-radius:50%;display:grid;place-items:center;font-size:14px;font-weight:750;padding:0}
+  #stick{width:var(--size);height:var(--size);background:radial-gradient(circle,#252b41 45%,#333d58 46%,#333d58 49%,#202538 50%);border:2px solid #586785;margin-right:auto}
+  #stick span{display:block;width:42%;height:42%;border-radius:50%;background:#91d8e5;border:3px solid #c0eef5;box-shadow:0 4px #37697e;pointer-events:none}
+  #dash,#hit{width:calc(var(--size)*.58);height:calc(var(--size)*.58);border:2px solid #92c9e1;background:#273750;color:#d5f5ff}
+  #hit{background:#ffda78;color:#231f28;border-color:#ffeba8;width:calc(var(--size)*.68);height:calc(var(--size)*.68)}
+  #pad button.pressed{box-shadow:0 0 0 4px #ffffff66;transform:scale(.94);background:white;color:#182233}
+}
+@media (orientation:landscape) and (max-height:510px), (orientation:landscape) and (any-pointer:coarse){
+  #pad{position:absolute;inset:auto 4px max(10px,env(safe-area-inset-bottom));pointer-events:none}
+  #pad>*{pointer-events:auto}
+  main{--size:clamp(96px,32dvh,140px)}
+  #tuneDrawer{max-width:450px}
+}
+
+#saveChoices{color:#f6f3ef;background:#1b1e30;border:1px solid #515671;border-radius:16px;width:min(380px,94vw);max-height:90dvh;overflow:auto;padding:18px}
+#saveChoices::backdrop{background:#090b18bb}
+#saveChoices form{display:grid;gap:10px;font-size:14px}
+#saveChoices .row{justify-content:space-between;font-size:17px}
+#saveChoices button,#publishTune{min-height:44px}
+#saveChoices button:disabled{opacity:.5}
+#publishTune{background:#ffda78;color:#191921;text-decoration:none;text-align:center;font-weight:700;border-radius:8px;line-height:44px}
+#publishTune:not([href]){display:none}
+#version,.explain,#summary{font-size:13px;color:#bdd1e5;line-height:1.45}

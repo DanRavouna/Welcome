@@ -1,0 +1,43 @@
+name: Publish Stormwalker defaults
+on:
+  issues:
+    types: [opened]
+permissions: {}
+jobs:
+  save:
+    if: >-
+      github.repository == 'DanRavouna/Welcome' &&
+      github.event.issue.title == 'Stormwalker: publish defaults' &&
+      github.event.issue.user.id == 352069297 &&
+      github.event.sender.id == 352069297
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: |
+          node src/stormwalker/publish.cjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- games/stormwalker/defaults.json
+          git commit -m "Publish owner-confirmed Stormwalker defaults" -- games/stormwalker/defaults.json
+          git push origin HEAD:main
+  deploy:
+    needs: save
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+  confirm:
+    needs: deploy
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          ISSUE: ${{ github.event.issue.number }}
+        run: gh issue close "$ISSUE" --repo DanRavouna/Welcome --comment "Shared Stormwalker defaults published. Reload the game to use them."
