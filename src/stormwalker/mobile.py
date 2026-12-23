@@ -36,6 +36,12 @@ with sync_playwright() as p:
         send('Cancel')
         page.wait_for_function('!keys.size && !m')
         page.tap('#padTune')
+        for name in ['walkSpeed','sprintSpeed']:
+            slider=page.locator('#'+name)
+            slider.scroll_into_view_if_needed()
+            slider.tap()
+            assert page.evaluate("id=>settings()[id]===+document.getElementById(id).value", name)
+            assert slider.bounding_box()['width']>=70
         page.locator('#edit').tap()
         assert page.locator('#panel').is_visible()
         page.tap('#closePanel')
@@ -49,11 +55,48 @@ with sync_playwright() as p:
     page.set_default_timeout(5000)
     page.goto(url)
     page.wait_for_function("document.querySelector('#publishTune').hasAttribute('href')")
+    page.wait_for_function('last>0')
+    page.evaluate("""() => {
+        const legacy={...settings(),frames:3};
+        delete legacy.walkSpeed; delete legacy.sprintSpeed;
+        localStorage.setItem(storageKey,JSON.stringify(legacy));
+        localStorage.setItem('stormwalker.localRevision',document.querySelector('#version').textContent.split(' ').pop());
+    }""")
+    def reload_settings():
+        page.reload()
+        page.wait_for_function("last>0 && document.querySelector('#publishTune').hasAttribute('href')")
+    reload_settings()
+    assert page.evaluate('settings().walkSpeed===83 && settings().sprintSpeed===196')
+    def measure():
+        # Advance one 50 ms game step per mode, without starting a second animation loop.
+        return page.evaluate("""() => {
+            const raf=window.requestAnimationFrame;
+            window.requestAnimationFrame=()=>0;
+            try {
+                keys.add('ArrowRight');
+                return [false,true].map(held=>{
+                    x=300;y=300;sprintHeld=held;
+                    loop(last+50);
+                    return Math.round((x-300)*20);
+                });
+            } finally {
+                keys.clear();sprintHeld=false;m=0;window.requestAnimationFrame=raf;
+            }
+        }""")
+    assert measure()==[83,196]
+    page.locator('#walkSpeed').fill('106')
+    assert measure()==[106,196]
+    page.locator('#sprintSpeed').fill('259')
+    page.locator('#sprintSpeed').press('ArrowRight')
+    assert measure()==[106,260]
+    assert page.locator('#saveTune').evaluate("el=>el.classList.contains('dirty')")
     page.click('#saveTune')
     page.click('#localTune')
-    assert page.evaluate("JSON.parse(localStorage.getItem(storageKey)).frames===3")
+    reload_settings()
+    assert measure()==[106,260]
+    print('Legacy save, independent measured movement and local reload passed')
     page.route('**/defaults.json',lambda route:route.fulfill(json=dict(revision=1,settings=dict(
-        frames=7,distance=3.25,radius=2,rockMaxHits=8,curve=[0,.2,.7,1],mode='Custom'))))
+        walkSpeed=62,sprintSpeed=301,frames=7,distance=3.25,radius=2,rockMaxHits=8,curve=[0,.2,.7,1],mode='Custom'))))
     page.reload()
     page.wait_for_function("settings().frames===7 && settings().rockMaxHits===8")
     page.click('#saveTune')
@@ -64,10 +107,13 @@ with sync_playwright() as p:
     assert args['title']==['Stormwalker: publish defaults']
     request=json.loads(args['body'][0])
     assert request==dict(revision=1,settings=page.evaluate('settings()'))
+    assert request['settings']['walkSpeed']==62 and request['settings']['sprintSpeed']==301
     page.click('#restoreTune')
+    assert measure()==[106,260]
     assert page.evaluate('settings().frames===3')
     page.click('#saveTune')
     page.click('#resetTune')
     assert page.evaluate('settings().frames===7')
+    assert measure()==[62,301]
     print('Shared defaults, confirmation link, local recovery passed')
     browser.close()

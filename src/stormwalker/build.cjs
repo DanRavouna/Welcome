@@ -1,4 +1,4 @@
-// Build from the unmodified v52 export. No generated HTML edits.
+// Build from the v52 game source. No generated HTML edits.
 const fs = require('node:fs');
 const path = require('node:path');
 const source = path.join(__dirname, 'v52.html');

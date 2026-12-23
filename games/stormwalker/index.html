@@ -14,7 +14,10 @@ main{width:98vw;height:100dvh;display:flex;flex-direction:column;padding:8px 0;g
 #hint{font-size:13px;line-height:1.4;color:#c3c9dd;margin-top:8px}
 @media(max-width:680px){#timing{width:100%;justify-content:space-between;font-size:13px;gap:4px}#timing label{gap:4px}#duration{min-width:auto}#edit{width:auto;font-size:12px;padding:6px}#count{width:23vw}header{gap:4px}}
 @media(max-width:400px){h1{display:none}#timing{flex-wrap:wrap}}
-#zoneControls{display:flex;gap:8px;align-items:center;font-size:14px;margin:auto}#radius{width:clamp(95px,12vw,190px);accent-color:#85ebd3;cursor:pointer}#radiusValue{min-width:76px;color:#91f2de;font-variant-numeric:tabular-nums}#lockState{font-size:12px;text-align:center;border-radius:6px;padding:4px 6px;background:#33394f;color:#e6ecff;min-width:70px}#lockState.locked{background:#214441;color:#99ffe7}@media(max-width:1100px){#zoneControls{order:3;width:100%;justify-content:center}#radius{width:26vw}}@media(max-width:460px){#zoneControls{font-size:12px;gap:4px}#radiusValue{min-width:64px}#radius{min-width:50px;flex:1}} #saveTune{background:#214441;color:#abffdf;border:1px solid #458c80;min-width:82px;padding:7px}#saveTune.dirty{background:#ffdc82;color:#191921;border-color:#ffdc82}@media(max-width:770px){#timing{width:100%;justify-content:space-between;flex-wrap:wrap;gap:4px}#saveTune{font-size:12px;min-width:56px;padding:6px}#count{width:22vw}#edit{width:auto}}@media(max-width:430px){#count{width:16vw}#duration{font-size:11px}#timing label{gap:2px}} #attack.stopped{background:#fff;color:#191921}#attack.active{box-shadow:0 0 0 2px #95ebff}#health{display:flex;align-items:center;gap:8px;font-size:14px}#rockHP{accent-color:#ff9479;width:clamp(90px,11vw,170px)}#hpText{color:#ffa789;min-width:48px}footer{gap:8px 14px}</style><main><header><h1>Stormwalker</h1><div id="zoneControls"><label for="radius">Target radius</label><input id="radius" type="range" min="0" max="6" step=".25"><output id="radiusValue" for="radius"></output><span id="lockState"></span></div><div id="timing"><label>Dash frames <input id="count" type="range" min="1" max="20" value="3"><output id="duration"></output></label>
+#zoneControls{display:flex;gap:8px;align-items:center;font-size:14px;margin:auto}#radius{width:clamp(95px,12vw,190px);accent-color:#85ebd3;cursor:pointer}#radiusValue{min-width:76px;color:#91f2de;font-variant-numeric:tabular-nums}#lockState{font-size:12px;text-align:center;border-radius:6px;padding:4px 6px;background:#33394f;color:#e6ecff;min-width:70px}#lockState.locked{background:#214441;color:#99ffe7}@media(max-width:1100px){#zoneControls{order:3;width:100%;justify-content:center}#radius{width:26vw}}@media(max-width:460px){#zoneControls{font-size:12px;gap:4px}#radiusValue{min-width:64px}#radius{min-width:50px;flex:1}} #saveTune{background:#214441;color:#abffdf;border:1px solid #458c80;min-width:82px;padding:7px}#saveTune.dirty{background:#ffdc82;color:#191921;border-color:#ffdc82}@media(max-width:770px){#timing{width:100%;justify-content:space-between;flex-wrap:wrap;gap:4px}#saveTune{font-size:12px;min-width:56px;padding:6px}#count{width:22vw}#edit{width:auto}}@media(max-width:430px){#count{width:16vw}#duration{font-size:11px}#timing label{gap:2px}} #attack.stopped{background:#fff;color:#191921}#attack.active{box-shadow:0 0 0 2px #95ebff}#health{display:flex;align-items:center;gap:8px;font-size:14px}#rockHP{accent-color:#ff9479;width:clamp(90px,11vw,170px)}#hpText{color:#ffa789;min-width:48px}footer{gap:8px 14px}</style><main><header><h1>Stormwalker</h1><div id="zoneControls"><label for="radius">Target radius</label><input id="radius" type="range" min="0" max="6" step=".25"><output id="radiusValue" for="radius"></output><span id="lockState"></span></div><div id="movement">
+<label>Walk speed <input type="range" id="walkSpeed" min="1" max="400" step="1" value="83"><output for="walkSpeed"></output></label>
+<label>Sprint speed <input type="range" id="sprintSpeed" min="1" max="400" step="1" value="196"><output for="sprintSpeed"></output></label>
+</div><div id="timing"><label>Dash frames <input id="count" type="range" min="1" max="20" value="3"><output id="duration"></output></label>
 <button id="edit" aria-controls="panel" aria-expanded="false">Curve · Linear</button><button id="saveTune" aria-live="polite" title="Save current settings in this browser">Save</button></div>
 <aside id="panel" hidden>
 <div class="row"><b>Dash curve</b><button id="closePanel" aria-label="Close curve editor">×</button></div>
@@ -274,14 +277,32 @@ Array.from(ui.handles.children).forEach((el,j)=>el.onkeydown=e=>{sprintHeld=e.sh
 refresh();
 
 const saveButton=document.getElementById('saveTune'),storageKey='stormwalker.tuning.1';
+const walkControl=document.getElementById('walkSpeed'), sprintControl=document.getElementById('sprintSpeed');
+function validSpeed(n){return Number.isInteger(n)&&n>=1&&n<=400}
+function showSpeed(input){
+ const label=input.value+' px/s';
+ input.nextElementSibling.textContent=label;
+ input.setAttribute('aria-valuetext',label);
+}
+function applySpeeds(cfg){
+ for(const input of [walkControl,sprintControl]){
+  input.value=validSpeed(cfg[input.id])?cfg[input.id]:input.defaultValue;
+  showSpeed(input);
+ }
+}
+for(const input of [walkControl,sprintControl]){
+ showSpeed(input);
+ input.oninput=()=>showSpeed(input);
+}
 function settings(){
- return {rockMaxHits,frames:+ui.count.value,distance:+range.value,radius:targetRadiusBlocks,mode:modeName,curve:[...curve]}
+ return {walkSpeed:+walkControl.value,sprintSpeed:+sprintControl.value,rockMaxHits,frames:+ui.count.value,distance:+range.value,radius:targetRadiusBlocks,mode:modeName,curve:[...curve]}
 }
 function restoreSettings(){
  try{
  const cfg=JSON.parse(localStorage.getItem(storageKey));
  if(!cfg||!Array.isArray(cfg.curve)||cfg.curve.length!==4||!cfg.curve.every(n=>Number.isFinite(n)&&n>=0&&n<=1))return;
  if(![cfg.frames,cfg.distance,cfg.radius].every(Number.isFinite))return;
+ applySpeeds(cfg);
  if(Number.isInteger(cfg.rockMaxHits))hpControl.value=cfg.rockMaxHits;ui.count.value=cfg.frames;range.value=cfg.distance;radiusInput.value=cfg.radius;
  modeName=Object.hasOwn(presets,cfg.mode)?cfg.mode:'Custom';curve=cfg.curve.slice();
  updateRadius();updateRange();rulerUntil=0;refresh();
@@ -340,8 +361,8 @@ shatter.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAACQAAAAPACAYAAABgxka+A
 function set(){[actions,dirs].forEach((n,j)=>Array.from(n.children).forEach((b,i)=>b.className=i===(j?d:m)?'on':''))}
 ;[['Idle','Walk','Sprint'],['↓','←','→','↑']].forEach((a,j)=>a.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{finish();pendingHits.length=0;rocks=[createRock(651,409)];hitAt=-10000;const prior=m;if(j)d=i;else m=i;settleUntil=prior===2&&m===0?performance.now()+100:0;launchAt=m===2?performance.now():-Infinity;x=W/2;y=H/2+30;center();start=performance.now();set();b.blur()};[actions,dirs][j].append(b)}));set();
 const codes=['ArrowDown','ArrowLeft','ArrowRight','ArrowUp','KeyS','KeyA','KeyD','KeyW'];
-onkeydown=e=>{sprintHeld=e.shiftKey;if(e.key==="Escape"){panel(false);if(strike){finish();m=0;travel=0;set()}return;}if((e.target===range||e.target===ui.count||e.target===radiusInput||e.target===hpControl)&&e.code.startsWith("Arrow"))return;if(e.code==="Space"){e.preventDefault();if(!e.repeat)attackNow();return}if(codes.includes(e.code)){e.preventDefault();if(!keys.size){travel=0;launchAt=e.shiftKey?performance.now():-Infinity;settleUntil=0;}keys.add(e.code)}};onkeyup=e=>{sprintHeld=e.shiftKey;if(keys.delete(e.code)){if(m===2&&!keys.size&&!strike)settleUntil=performance.now()+100;m=0;set()}};onblur=()=>{sprintHeld=false;if(keys.size){keys.clear();m=0;set()}};
-function loop(t){for(const hit of pendingHits)damageRock(hit.rock,hit.dir);pendingHits.length=0;let dt=Math.min(.05,(t-last)/1000);last=t;const elapsed=strike?Math.max(0,t-strike.time):0;if(strike){slide(elapsed);if(elapsed>=strike.steps.length*100&&strike.pose===3)finish()}if(!strike){let a=codes.indexOf([...keys].filter(k=>k!='Space').at(-1))%4;if(a>=0)d=a;let px=x,py=y;if(keys.size){if(!sprintHeld&&Number.isFinite(launchAt)){travel=(travel+5)%6;launchAt=-Infinity}m=sprintHeld?2:1;set();{const speed=m===2?196:83;x=Math.max(30,Math.min(W-30,x+[0,-1,1,0][d]*dt*speed));y=Math.max(78,Math.min(H-10,y+[1,0,0,-1][d]*dt*speed))}}
+onkeydown=e=>{sprintHeld=e.shiftKey;if(e.key==="Escape"){panel(false);if(strike){finish();m=0;travel=0;set()}return;}if((e.target===range||e.target===ui.count||e.target===radiusInput||e.target===hpControl||e.target===walkControl||e.target===sprintControl)&&e.code.startsWith("Arrow"))return;if(e.code==="Space"){e.preventDefault();if(!e.repeat)attackNow();return}if(codes.includes(e.code)){e.preventDefault();if(!keys.size){travel=0;launchAt=e.shiftKey?performance.now():-Infinity;settleUntil=0;}keys.add(e.code)}};onkeyup=e=>{sprintHeld=e.shiftKey;if(keys.delete(e.code)){if(m===2&&!keys.size&&!strike)settleUntil=performance.now()+100;m=0;set()}};onblur=()=>{sprintHeld=false;if(keys.size){keys.clear();m=0;set()}};
+function loop(t){for(const hit of pendingHits)damageRock(hit.rock,hit.dir);pendingHits.length=0;let dt=Math.min(.05,(t-last)/1000);last=t;const elapsed=strike?Math.max(0,t-strike.time):0;if(strike){slide(elapsed);if(elapsed>=strike.steps.length*100&&strike.pose===3)finish()}if(!strike){let a=codes.indexOf([...keys].filter(k=>k!='Space').at(-1))%4;if(a>=0)d=a;let px=x,py=y;if(keys.size){if(!sprintHeld&&Number.isFinite(launchAt)){travel=(travel+5)%6;launchAt=-Infinity}m=sprintHeld?2:1;set();{const speed=m===2?+sprintControl.value:+walkControl.value;x=Math.max(30,Math.min(W-30,x+[0,-1,1,0][d]*dt*speed));y=Math.max(78,Math.min(H-10,y+[1,0,0,-1][d]*dt*speed))}}
 for(const {x:rx,y:ry,hit} of rocks)if(hit==null&&((x-rx)/40)**2+((y-ry)/15)**2<1){if(x===px && Math.abs(x-rx)>15){x=rx+Math.sign(px-rx)*(40*Math.sqrt(1-((y-ry)/15)**2)+0.01)}else if(y===py && Math.abs(y-ry)>8){y=ry+Math.sign(py-ry)*(15*Math.sqrt(1-((x-rx)/40)**2)+0.01)}else{x=px;y=py}}
 if(keys.size){let delta=Math.hypot(x-px,y-py);travel+=delta/(m===2?19.6:8.3);if(delta===0){m=0;set()}}}let X=Math.round(x),Y=Math.round(y),f=frame=Math.floor(keys.size?travel:Math.max(0,t-start)/100)%6;let bx=Math.min(0.28*c.width,c.width/2-31),by=Math.max(0,Math.min(0.28*c.height,c.height/2-50));function track(cam,pos,size,span,margin){return Math.max(0,Math.min(span-size,Math.round(Math.max(pos-size/2-margin,Math.min(cam,pos-size/2+margin)))))}let left=camX=track(camX,X,c.width,W,bx),top=camY=track(camY,Y-30,c.height,H,by);X-=left;Y-=top;g.drawImage(sand,-left,-top);guide(X,Y);drawProps(t,left,top,false);g.fillStyle='#54374942';g.beginPath();g.ellipse(X,Y-2,strike?30:m===2?[19,21,15][(f+(Number.isFinite(launchAt)?5:0))%3]:20,5,0,0,7);g.fill();const fraction=strike?elapsed/(100*strike.steps.length):0;const desired=fraction<.2?0:fraction<.38?1:fraction<.75?2:3;const pose=strike?(strike.pose=Math.min(strike.pose+1,desired)):0;if(strike&&pose===2){
  const contact=t-hitAt<110;

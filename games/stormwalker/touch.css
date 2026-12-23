@@ -42,3 +42,12 @@
 #publishTune{background:#ffda78;color:#191921;text-decoration:none;text-align:center;font-weight:700;border-radius:8px;line-height:44px}
 #publishTune:not([href]){display:none}
 #version,.explain,#summary{font-size:13px;color:#bdd1e5;line-height:1.45}
+
+#movement{display:flex;align-items:center;gap:16px;flex-wrap:wrap;margin-inline:auto;font-size:14px}
+#movement label{display:flex;align-items:center;gap:8px}
+#movement input{width:clamp(100px,13vw,200px);accent-color:#ffdc82;cursor:pointer}
+#movement output{min-width:8ch;color:#ffdc82;font-variant-numeric:tabular-nums;text-align:right}
+@media (any-pointer:coarse),(max-width:700px),(max-height:510px){
+  #tuneDrawer #movement{display:grid;gap:8px;margin:0}
+  #tuneDrawer #movement label{display:grid;grid-template-columns:6em minmax(70px,1fr) 8ch}
+}

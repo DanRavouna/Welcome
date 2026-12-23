@@ -26,6 +26,7 @@ One repository, one website (GitHub Pages: https://danravouna.github.io/Welcome/
 | **The shelf** (the site's front page, lists the games as cartridges) | `index.html`, `shelf.js`, `games/index.js` | `README.md` | `bash src/run-tests.sh hubtest.py` |
 | **Critter Roll** (creature-collector web game, the biggest project) | sources `src/world/`, built page `games/critter-roll/index.html` | `critter-roll-handoff.md` (start with its "Meaning" section) | `python3 src/build2.py`, then select cases using `docs/test-map.md` and `docs/critter-roll-scenarios.md` |
 | **The engine and the studio** (games made as data, a browser editor behind Dan's sign-in) | `engine/`, `play/`, `studio/`, `games/<id>/game.json` | `docs/engine-brief.md`, `docs/engine-format.md`, `docs/process.md` | `bash src/run-tests.sh @engine` |
+| **Stormwalker** (movement and combat sandbox) | `src/stormwalker/`, `games/stormwalker/` | `src/stormwalker/HANDOFF.md` | `bash src/run-tests.sh` |
 | **Pendulum** (a single-page three.js toy, second cartridge) | `games/pendulum/index.html` (hand-written, no build) | its git log: `git log --oneline -- games/pendulum` | only `hubtest` covers it (the shelf lists it); no tests of its own |
 | **Space Cube Launcher** (Android home screen whose 3D page is a small space game) | `space-cube-launcher/` | `space-cube-launcher/HANDOFF.md` | `bash space-cube-launcher/tests/run.sh <group>` |
 
