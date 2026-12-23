@@ -25,16 +25,25 @@ with sync_playwright() as p:
         attack = point('#hit',3)
         send('Start',stick)
         page.wait_for_function('m===1 && d===2')
-        send('Start',stick,sprint)
+        angled=point('#stick',1,.30,-.20)
+        send('Move',angled)
+        page.wait_for_function('m===1 && walkFacing===6')
+        assert page.evaluate('Math.abs(motion().vy/motion().vx+2/3)<.06')
+        send('Move',point('#stick',1,.32,-.08))
+        page.wait_for_function('walkFacing===2')
+        send('Move',point('#stick',1,0,0))
+        page.wait_for_function('!keys.size && !m && !stickVector')
+        send('Move',angled)
+        send('Start',angled,sprint)
         page.wait_for_function('m===2 && sprintHeld')
-        send('Start',stick,sprint,attack)
+        send('Start',angled,sprint,attack)
         page.wait_for_function('strike!==null')
         send('End')
         page.wait_for_function('!keys.size && !sprintHeld && !strike && !m')
         send('Start',point('#stick',4,0,-.32))
         page.wait_for_function('m===1 && d===3')
         send('Cancel')
-        page.wait_for_function('!keys.size && !m')
+        page.wait_for_function('!keys.size && !m && !stickVector')
         page.tap('#padTune')
         for name in ['walkSpeed','sprintSpeed']:
             slider=page.locator('#'+name)
@@ -84,6 +93,70 @@ with sync_playwright() as p:
             }
         }""")
     assert measure()==[83,196]
+    # Sample both sides of each sector through the real game loop.
+    page.evaluate("""() => {
+        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+        const raf=window.requestAnimationFrame, draw=g.drawImage;
+        let sprite;
+        window.requestAnimationFrame=()=>0;
+        g.drawImage=function(image,...args){
+            if(image===s||image===diagonalSheet)sprite=[image,...args];
+            return draw.call(this,image,...args);
+        };
+        const sectors=[2,4,0,5,1,7,3,6];
+        const held=[['KeyD'],['KeyD','KeyS'],['KeyS'],['KeyS','KeyA'],['KeyA'],
+                    ['ArrowLeft','ArrowUp'],['ArrowUp'],['ArrowUp','ArrowRight']];
+        try{
+            for(let i=0;i<8;i++){
+                const face=sectors[i];
+                for(const offset of [-22.49,0,22.49]){
+                    const angle=(45*i+offset)*Math.PI/180;
+                    const vx=Math.cos(angle),vy=Math.sin(angle);
+                    keys.clear();
+                    if(offset){stickVector={vx,vy};keys.add('Stick')}
+                    else{stickVector=null;held[i].forEach(k=>keys.add(k))}
+                    for(let frame=0;frame<6;frame++){
+                        sprite=null;x=300;y=300;travel=frame;loop(last+50);
+                        check(Math.hypot(x-300-4.15*vx,y-300-4.15*vy)<.001,'velocity '+i);
+                        check(walkFacing===face && sprite && sprite[0]===(face<4?s:diagonalSheet)
+                          && sprite[1]===frame*96 && sprite[2]===face%4*96,'pose '+i+' '+frame);
+                    }
+                }
+            }
+            const ctx=diagonalSheet.getContext('2d');
+            for(let r=0;r<4;r++){
+                const poses=new Set();
+                for(let f=0;f<6;f++){
+                    const data=ctx.getImageData(96*f,96*r,96,96).data;
+                    let count=0,hash=0;
+                    for(let k=3;k<data.length;k+=4)if(data[k]>128){
+                        ++count;hash=(Math.imul(31,hash)+k)|0;
+                        const col=(k>>2)%96,row=Math.floor(k/384);
+                        check(col>0&&col<95&&row>0&&row<95,'clipped sprite');
+                    }
+                    check(count>1100,'empty pose');poses.add(hash);
+                }
+                check(poses.size===6,'repeated pose');
+            }
+            stickVector=null;keys.clear();keys.add('KeyA');keys.add('ArrowRight');
+            x=300;y=300;loop(last+50);
+            check(!m && x===300 && y===300,'opposites must cancel');
+            keys.delete('KeyA');keys.add('KeyW');sprintHeld=true;
+            loop(last+50);
+            check(m===2 && Math.abs(Math.hypot(x-300,y-300)-9.8)<.001 && d<4,'sprint speed');
+        } finally {
+            keys.clear();stickVector=null;sprintHeld=false;m=0;travel=0;set();
+            g.drawImage=draw;window.requestAnimationFrame=raf;
+        }
+    }""")
+    page.keyboard.down('w')
+    page.keyboard.down('d')
+    page.wait_for_function('walkFacing===6 && m===1')
+    page.keyboard.up('d')
+    page.wait_for_function('walkFacing===3 && m===1')
+    page.keyboard.up('w')
+    page.wait_for_function('!m && !keys.size')
+    print('All eight headings, 24 diagonal poses, sector boundaries and normalized travel passed')
     page.locator('#walkSpeed').fill('106')
     assert measure()==[106,196]
     page.locator('#sprintSpeed').fill('259')

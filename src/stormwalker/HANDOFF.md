@@ -2,4 +2,5 @@
 Edit src/stormwalker/v52.html and extras.html, then run node src/stormwalker/build.cjs and commit games/stormwalker/index.html with the sources.
 Walk and sprint use independent 1–400 px/s controls on keyboard and touch. Older saves fall back to 83 and 196. Animation advances with distance.
 Keep games/stormwalker/settings.js, defaults.json and src/stormwalker/publish.cjs aligned. Only the owner's confirmed GitHub issue changes shared defaults.
-Preview bash src/run-tests.sh --plan and run without --plan. Speed changes need the mobile and publish checks. Judge movement feel on a real phone.
+games/stormwalker/walk.js builds 24 diagonal poses from the original walk sheet at load. Keep the 96px pivots and six phases aligned. Travel is continuous, walk facing uses 45° sectors, and idle, sprint and attack use four directions.
+Preview bash src/run-tests.sh --plan and run without --plan. Walk and touch changes use the mobile check. Shared tuning also needs publish. Judge movement feel on a real phone.
