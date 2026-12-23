@@ -1,0 +1,51 @@
+name: Check Critter Roll
+on:
+  push:
+    branches: [codex/validate-b1e8a53-full]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: b1e8a53a8d753e28356dd053e5bbfda9fe051b20
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare Chromium
+        run: |
+          test "$(git rev-parse HEAD)" = "b1e8a53a8d753e28356dd053e5bbfda9fe051b20"
+          bash -n src/run-tests.sh
+          pip install playwright==1.63.0 pillow
+          python3 -m playwright install chromium
+          sudo mkdir -p /mnt/user-data/outputs /home/user
+          sudo chown "$USER" /mnt/user-data/outputs
+          sudo ln -s "$GITHUB_WORKSPACE" /home/user/critter-roll
+          bash src/test-setup.sh
+      - name: Full suite
+        run: |
+          SERIAL=" facingtest.py hubtest.py " JOBS=4 bash src/run-tests.sh || status=$?
+          cd /tmp/cr-test-logs
+          for t in $(awk '/rc=/ && (!/rc=0 flagged_lines=0 / || /CHANGED|FLAKY/) {print $1}' .results); do
+            echo "Diagnostics $t"
+            for file in "$t.log" "$t.first.log"; do
+              if test -f "$file"; then
+                grep -E '^FAIL |^FAILED|Error:|^Traceback|^  File |^errors:|^lobby:|^this week:' "$file" | cut -c1-260 | head -35 || true
+              fi
+            done
+          done
+          test "$(grep -c ' rc=' .results)" = 105
+          exit ${status:-0}
+      - name: Focused command
+        if: success() || failure()
+        run: |
+          bash src/run-tests.sh --case controlstest.py stick
+          if bash src/run-tests.sh --case controlstest.py absent; then exit 1; else test $? = 2; fi
+          git diff --exit-code --stat -- games/critter-roll/index.html
