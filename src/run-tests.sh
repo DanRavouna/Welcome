@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Runs the browser test suites one by one and prints a pass/fail line per test.
 # Usage: bash src/run-tests.sh [test.py ... | @group ...]   (default: every test in any group below, once)
+# One named block with its prerequisites: bash src/run-tests.sh --case controlstest.py stick
 # It builds the game first (only replaces the built page when the sources changed; NOBUILD=1 skips). An unknown @group or test name stops it with an error.
 # A test "fails" here if it exits non-zero, times out, or prints a Traceback / page error.
 # Most suites also print numbers to read by eye; see the handoff for what each checks.
@@ -41,6 +42,22 @@ expand() { for a in "$@"; do case "$a" in
 # No argument = every test once (the default list plus all groups, duplicates removed; before, the default list and the groups overlapped and half of a "full run" was repeats). Six tests run side by side by default (JOBS): the suite is mostly sleeping (about 480 s of fixed waits in 1100 s of test time), so 6 jobs on 4 cores still leave the CPU half idle.
 SERIAL="${SERIAL:- }"   # tests to run alone first, e.g. SERIAL=" perf.py " (none by default: the real-time tests held up under 6 parallel jobs)
 dedupe() { awk '!seen[$0]++'; }
+CASE_NAME=""
+if [ "${1:-}" = "--case" ]; then
+  if [ "$#" -ne 3 ] || ! [[ "$2" =~ ^[a-zA-Z0-9_]+(\.py)?$ && "$3" =~ ^[a-z_][a-z0-9_]*$ ]]; then
+    echo "Usage: bash src/run-tests.sh --case script.py name" >&2
+    exit 2
+  fi
+  CASE_NAME="$3"
+  set -- "$2"
+  if ! grep -Fq "if scenario('$CASE_NAME'):" "$SRC/${1%.py}.py"; then
+    echo "Unknown scenario $1 / $CASE_NAME" >&2
+    exit 2
+  fi
+  LOG="$LOG/cases/${1%.py}/$CASE_NAME"
+  mkdir -p "$LOG" || exit 2
+fi
+export CASE_NAME
 if [ $# -gt 0 ]; then TESTS="$(expand "$@")" || exit 2; else TESTS="$( (for t in $HOOKED weathertest p17; do echo $t.py; done; for g in $(compgen -v GROUP_); do expand "@${g#GROUP_}"; done) )" || exit 2; fi
 TESTS="$(echo "$TESTS" | dedupe)"
 # build first, so a group never tests an old page; the built page is only replaced (atomically) when it differs
@@ -54,13 +71,24 @@ run_one() {
   t="$1"; n="${t%.py}"
   if [ "$n" = p17 ] || [ "$n" = hubtest ] || [ "$n" = engtest ] || [ "$n" = studiotest ] || [ "$n" = pixeltest ] || [ "$n" = soundtest ] || [ "$n" = eventtest ] || [ "$n" = openingtest ] || [ "$n" = resettest ] || [ "$n" = menutest ] || [ "$n" = transitiontest ] || [ "$n" = devtest ] || [ "$n" = compattest ]; then PP=""; else PP="$SRC/pwhook"; fi  # these run WITHOUT the seed hook (real defaults)
   start=$(date +%s); flaky=""
+  rm -f "$LOG/$n.first.log"
+  local -a args=()
+  if [ -n "$CASE_NAME" ]; then args=(--case "$CASE_NAME"); fi
   for attempt in 1 2; do
-    PYTHONPATH="$PP" timeout 600 python3 "$SRC/$n.py" > "$LOG/$n.log" 2>&1; rc=$?
+    PYTHONPATH="$PP" timeout 600 python3 "$SRC/$n.py" "${args[@]}" > "$LOG/$n.log" 2>&1; rc=$?
     bad=$(grep -ciE "traceback|pageerror|uncaught|errors: \[['\"]|^FAIL " "$LOG/$n.log")
-    snap=$(python3 "$SRC/snapcmp.py" compare "$n" "$LOG/$n.log")
+    if [ -n "$CASE_NAME" ]; then
+      snap="snap=partial case=$CASE_NAME"
+      grep -Fxq "Completed case $CASE_NAME" "$LOG/$n.log" || rc=1
+    else
+      snap=$(python3 "$SRC/snapcmp.py" compare "$n" "$LOG/$n.log") || rc=1
+    fi
     # a run that is not clean is repeated once (tests that watch live timing sometimes miss under load); if the repeat is clean it is reported as flaky, never hidden
     clean=0; if [ "$rc" = 0 ] && [ "$bad" = 0 ]; then case "$snap" in snap=CHANGED*) ;; *) clean=1;; esac; fi
     if [ $clean = 1 ]; then if [ $attempt = 2 ]; then flaky=" FLAKY(passed on the second try)"; fi; break; fi
+    if [ "$attempt" = 1 ]; then
+      cp "$LOG/$n.log" "$LOG/$n.first.log"
+    fi
   done
   echo "$n rc=$rc flagged_lines=$bad time=$(( $(date +%s)-start ))s $snap$flaky"
 }
