@@ -8,12 +8,12 @@ bash src/run-tests.sh --case controlstest.py stick
 bash src/run-tests.sh --case ctest.py conflicts
 ```
 
-The last example uses the fake cloud. It runs sync and offline first to create the conflict. The case command accepts one script and one case. The full command and existing groups keep their order, default profiles and complete output comparisons. No automatic selection is enabled.
+The last example uses the fake cloud. It runs sync and offline first to create the conflict. The case command accepts one script and one case. The full command and existing groups keep their order, default profiles and complete output comparisons. The default runner selects mapped cases from the diff. Use `--plan` to inspect the selection.
 
 ## How to read a result
 
 - A focused run checks the requested block, its declared prerequisites and shared setup. Look for the names in the log. Some scripts also verify common preconditions and page errors.
-- A partial log cannot be compared with the complete script baseline. The runner marks it `snap=partial` and separates its logs under `cases/<script>/<case>`. Run the complete script before accepting a change. Never regenerate a baseline from partial output.
+- A partial log cannot be compared with the complete script baseline. The runner marks it `snap=partial` and separates its logs under `cases/<script>/<case>`. Run the complete script before accepting a snapshot change. Never regenerate a baseline from partial output.
 - A failed first attempt is retained as `<script>.first.log` when retried. A successful retry is still flagged as flaky.
 - Fixtures and state transitions matter. The normal run executes all blocks in source order in the original browser session. A selected case starts with a fresh process. Put any earlier blocks it needs in the dependency tuple at the top of the script. Keep the names in source order.
 - Performance samples verify valid measurements without hardware-specific budgets. Real play is needed to assess feel, speed, motion and sound.
@@ -53,4 +53,4 @@ The last example uses the fake cloud. It runs sync and offline first to create t
 
 ## Migration checks
 
-Before making selection automatic, compare the full scripts and focused runs with the same fixtures. Check fresh, existing and migrated saves. Confirm the original expected output lines still match, investigate retries and replay controlled failures in a disposable copy. Keep normal group selection for unknown changes. No benchmark thresholds or automatic exclusions have been approved by this change.
+When extending automatic selection, compare the full scripts and focused runs with the same fixtures. Check fresh, existing and migrated saves. Confirm the original expected output lines still match, investigate retries and replay controlled failures in a disposable copy. Keep normal group selection for unknown changes. No benchmark thresholds or automatic exclusions have been approved by this change.
