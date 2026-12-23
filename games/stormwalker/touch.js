@@ -49,13 +49,13 @@
     const ax=e.clientX-box.left-box.width/2, ay=e.clientY-box.top-box.height/2;
     const dist=Math.hypot(ax,ay), scale=Math.min(1,box.width*.29/(dist||1));
     stick.firstElementChild.style.transform='translate('+ax*scale+'px,'+ay*scale+'px)';
-    const side=Math.abs(ax)>Math.abs(ay);
-    steer(dist<box.width*.11 ? null : codes[side ? (ax<0?1:2) : (ay<0?3:0)]);
+    stickVector=dist<box.width*.11 ? null : {vx:ax/dist,vy:ay/dist};
+    steer(stickVector?'Stick':null);
   }
   function release(btn) {
     if(!held.delete(btn)) return;
     btn.classList.remove('pressed');
-    if(btn===stick){steer(null);stick.firstElementChild.style.transform='';}
+    if(btn===stick){stickVector=null;steer(null);stick.firstElementChild.style.transform='';}
     if(btn===dash) sprintHeld=keyboardShift;
   }
   function releaseAll() {
