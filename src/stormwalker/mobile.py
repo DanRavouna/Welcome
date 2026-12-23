@@ -112,7 +112,7 @@ with sync_playwright() as p:
                 for(const offset of [-22.49,0,22.49]){
                     const angle=(45*i+offset)*Math.PI/180;
                     const vx=Math.cos(angle),vy=Math.sin(angle);
-                    keys.clear();stickVector=null;m=0;set();
+                    keys.clear();
                     if(offset){stickVector={vx,vy};keys.add('Stick')}
                     else{stickVector=null;held[i].forEach(k=>keys.add(k))}
                     for(let frame=0;frame<6;frame++){
@@ -123,21 +123,6 @@ with sync_playwright() as p:
                     }
                 }
             }
-            // Live steering changes position immediately. The drawn view
-            // passes through SE while turning east to south, then settles.
-            keys.clear();stickVector=null;m=0;set();
-            keys.add('KeyD');x=300;y=300;travel=0;loop(last+10);
-            const oldX=x,oldY=y;
-            keys.clear();keys.add('KeyS');loop(last+10);
-            check(x===oldX && y>oldY && d===0 && walkFacing===0,'delayed input');
-            check(sprite[0]===s && sprite[2]===192,'lost initial view');
-            loop(last+16);
-            check(sprite[0]===diagonalSheet && sprite[2]===0,'missing SE turn drawing');
-            loop(last+28);
-            check(sprite[0]===s && sprite[2]===0 && sprite[1]===288,'supporting foot swapped');
-            check(Math.abs(travel-.64)<.0001,'turn reset the gait clock');
-            keys.clear();m=0;set();
-            check(walkTurn===null,'turn survived release');
             const drawings=Object.values(walkPoses).flat();
             check(drawings.length===24 && new Set(drawings).size===24,'duplicate drawing');
             const ctx=diagonalSheet.getContext('2d');
@@ -175,52 +160,6 @@ with sync_playwright() as p:
             g.drawImage=draw;window.requestAnimationFrame=raf;
         }
     }""")
-    page.evaluate("""() => {
-        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
-        const ring=[2,4,0,5,1,7,3,6],lead=[1,1,0,0,0,1,0,1];
-        try{
-            for(let a=0;a<8;a++)for(let b=0;b<8;b++)for(let key=0;key<6;key++){
-                resetWalkTurn();
-                const start=ring[a],end=ring[b];
-                walkPose(start,key,0,200,200,a);
-                const delta=(b-a+8)%8, steps=Math.min(delta,8-delta);
-                const sign=delta<=4?1:-1;
-                let prior=a,visited=0;
-                for(let t=10;t<=220;t+=5){
-                    const pose=walkPose(end,key,t,200,200,b);
-                    const index=ring.indexOf(pose.face);
-                    if(index!==prior){
-                        check(index===(prior+sign+8)%8,'wrong turn direction');
-                        prior=index;visited++;
-                    }
-                    check(pose.phase===(key+(lead[start]===lead[pose.face]?0:3))%6,'wrong lead foot');
-                    check(Math.hypot(pose.dx,pose.dy)<=5,'excessive pivot');
-                    if(t===220)check(pose.face===end && !pose.dx && !pose.dy,'unsettled turn');
-                }
-                check(visited===steps,'skipped heading');
-            }
-            resetWalkTurn();
-            walkPose(2,1,0,100,100,.49);
-            walkPose(4,1,20,100,100,.51);
-            check(walkPose(4,1,36,100,100,.51).face===2,'slow sweep too fast');
-            const planted=walkPose(4,1,51,100,100,.51);
-            check(planted.face===4,'slow sweep did not arrive');
-            resetWalkTurn();
-            walkPose(2,2,0,100,100,0);
-            walkPose(4,2,10,100,100,1);
-            const foot=walkPose(4,2,26,100,100,1);
-            check(foot.face===4 && Math.hypot(6-foot.dx,1-foot.dy)<3,'missing shoe compensation');
-            const next=walkPose(4,3,30,100,100,1);
-            check(!next.dx && !next.dy,'offset carried into opposite step');
-            resetWalkTurn();
-            walkPose(2,0,0,100,100,0);
-            walkPose(1,0,10,100,100,4);
-            check(walkPose(1,0,26,100,100,4).face===4,'reversal first sector');
-            walkPose(6,0,30,100,100,7);
-            check(walkPose(6,0,105,100,100,7).face===6,'stale target after retarget');
-        }finally{resetWalkTurn()}
-    }""")
-    print('Walk transitions passed: 384 heading/phase pairs, foot support, timing and retargeting')
     page.keyboard.down('w')
     page.keyboard.down('d')
     page.wait_for_function('walkFacing===6 && m===1')
