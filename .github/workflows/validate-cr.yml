@@ -1,0 +1,44 @@
+name: Check Critter Roll
+on:
+  push:
+    branches: [codex/validate-wheel-0a3e8]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 0a3e8cdf67d2bf141e3b9367d8d305a38b0e02d4
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Prepare Chromium
+        run: |
+          test "$(git rev-parse HEAD)" = "0a3e8cdf67d2bf141e3b9367d8d305a38b0e02d4"
+          bash -n src/run-tests.sh
+          pip install playwright==1.63.0 pillow
+          python3 -m playwright install chromium
+          sudo mkdir -p /mnt/user-data/outputs /home/user
+          sudo chown "$USER" /mnt/user-data/outputs
+          sudo ln -s "$GITHUB_WORKSPACE" /home/user/critter-roll
+          bash src/test-setup.sh
+      - name: Rebuild and check the generated game
+        run: |
+          python3 src/build2.py
+          git diff --exit-code --stat -- games/critter-roll/index.html
+      - name: Check touch, layout and wheel controls
+        run: |
+          for args in 'acttest.py touch' 'acttest.py wheel' 'controlstest.py wheel' 'reviewtest.py wheel'; do
+            set -- $args
+            rc=0
+            bash src/run-tests.sh --case "$1" "$2" || rc=$?
+            tail -30 "/tmp/cr-test-logs/cases/${1%.py}/$2/${1%.py}.log"
+            if [ "$rc" != 0 ]; then exit "$rc"; fi
+          done
