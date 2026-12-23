@@ -1,0 +1,36 @@
+name: Verify Stormwalker walk
+on:
+  push:
+    branches: [codex/validate-walk-f35129b]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: f35129bb3bf00e6d79c3d9a28e5deb46c58ae676
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify selection and committed build
+        run: |
+          test "$(git rev-parse HEAD)" = "f35129bb3bf00e6d79c3d9a28e5deb46c58ae676"
+          node src/stormwalker/build.cjs
+          git diff --exit-code --stat
+          bash src/run-tests.sh --plan | tee /tmp/plan
+          grep -q '^mobile <-' /tmp/plan
+          ! grep -q '^publish <-' /tmp/plan
+          test "$(grep -c '^+ ' /tmp/plan)" = 2
+      - name: Run automatically selected tests
+        run: |
+          pip install playwright==1.63.0
+          python3 -m playwright install chromium
+          bash src/run-tests.sh
