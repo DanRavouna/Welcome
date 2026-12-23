@@ -32,7 +32,7 @@ jobs:
           node src/stormwalker/test.cjs
           python3 -m http.server 8773 --bind 127.0.0.1 >/tmp/http.log 2>&1 &
           python3 src/stormwalker/mobile.py
-          bash src/run-tests.sh @smoke @shelf
+
       - uses: actions/checkout@v4
         with:
           ref: fca04243a2d5eed65706984785d4559652e90ea2
@@ -51,7 +51,8 @@ jobs:
           bash src/test-setup.sh
       - name: Full verification
         run: |
-          bash src/run-tests.sh || status=$?
+          SERIAL=" facingtest.py hubtest.py " JOBS=4 bash src/run-tests.sh || status=$?
+          cat /tmp/cr-test-logs/facingtest.log
           for test in towertest twisttest; do
             diff -u /tmp/base-logs/$test.snapdiff /tmp/cr-test-logs/$test.snapdiff
             diff -u <(grep -E '^(lobby:|this week:)' /tmp/base-logs/$test.log) <(grep -E '^(lobby:|this week:)' /tmp/cr-test-logs/$test.log)
