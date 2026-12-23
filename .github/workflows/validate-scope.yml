@@ -1,0 +1,50 @@
+name: Verify test selection
+on:
+  push:
+    branches: [codex/validate-select-1aae015]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 1aae0154bc57f0aee480b67693fe6733416f70dd
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify dispatch and regression tests
+        run: |
+          test "$(git rev-parse HEAD)" = "1aae0154bc57f0aee480b67693fe6733416f70dd"
+          bash -n src/run-tests.sh
+          bash -n src/snap-build.sh
+          bash src/run-tests.sh --plan
+          bash src/run-tests.sh --base HEAD^
+          if bash src/snap-build.sh; then exit 1; fi
+          if bash src/run-tests.sh --all --plan; then exit 1; fi
+          touch unmapped.xyz
+          if bash src/run-tests.sh; then exit 1; else test "$?" = 2; fi
+          rm unmapped.xyz
+      - name: Prepare Chromium
+        run: |
+          pip install playwright==1.63.0 pillow
+          python3 -m playwright install chromium
+          sudo mkdir -p /mnt/user-data/outputs /home/user
+          sudo chown "$USER" /mnt/user-data/outputs
+          sudo ln -s "$GITHUB_WORKSPACE" /home/user/critter-roll
+          bash src/test-setup.sh
+      - name: Exercise actual auto dispatch on temporary wheel and Stormwalker source edits
+        run: |
+          sed -i '/function layoutWheel() {/a\        // test selection' src/world/app.js
+          echo >> src/stormwalker/extras.html
+          bash src/run-tests.sh --base HEAD --plan | tee /tmp/plan
+          test "$(grep -c '^+ bash .* --case ' /tmp/plan)" = 4
+          grep -q 'mobile.py' /tmp/plan
+          bash src/run-tests.sh --base HEAD
