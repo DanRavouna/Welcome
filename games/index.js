@@ -2,5 +2,6 @@
 // kind "html" is a game with its own page; kind "engine" plays games/<id>/game.json through play/.
 window.SHELF_GAMES = [
   { "id": "critter-roll", "name": "Critter Roll", "year": 2026, "kind": "html", "href": "games/critter-roll/index.html", "save": "critter-roll:v2" },
-  { "id": "pendulum", "name": "Pendulum", "year": 2026, "kind": "html", "href": "games/pendulum/index.html" }
+  { "id": "pendulum", "name": "Pendulum", "year": 2026, "kind": "html", "href": "games/pendulum/index.html" },
+  { "id": "stormwalker", "name": "Stormwalker", "year": 2026, "kind": "html", "href": "games/stormwalker/index.html" }
 ];

@@ -15,7 +15,7 @@ with sync_playwright() as p:
         check('%dx%d: %d columns' % (w, h, want), cols == want, cols)
         check('%dx%d: no horizontal scroll' % (w, h), pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
         n = pg.evaluate('window.__shelf.games'); slots = pg.evaluate("document.querySelectorAll('.cart').length")
-        check('%dx%d: two games on the shelf' % (w, h), n == 2, n)
+        check('%dx%d: three games on the shelf' % (w, h), n == 3, n)
         check('%dx%d: shelf filled to %d slots' % (w, h, pg.evaluate('window.__shelf.slots')), slots == pg.evaluate('window.__shelf.slots'), slots)
         bar = pg.inner_text('#bar').split('\n')
         check('%dx%d: the bar names the first cartridge' % (w, h), bar[0].strip().upper() == '01 CRITTER ROLL', bar)
@@ -30,6 +30,9 @@ with sync_playwright() as p:
     pg.keyboard.press('ArrowRight'); pg.wait_for_timeout(100)
     check('ArrowRight focuses the second cartridge', pg.evaluate("document.activeElement && document.activeElement.id") == 'g2', pg.evaluate("document.activeElement && document.activeElement.id"))
     check('the second cartridge is Pendulum, opening its page', pg.evaluate("document.getElementById('g2').getAttribute('href')") == 'games/pendulum/index.html', pg.evaluate("document.getElementById('g2').getAttribute('href')"))
+    pg.keyboard.press('ArrowRight')
+    check('third cartridge is Stormwalker', pg.evaluate("document.activeElement.id === 'g3' && document.activeElement.getAttribute('href') === 'games/stormwalker/index.html'"))
+    pg.keyboard.press('ArrowLeft')
     pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(100)
     check('ArrowLeft goes back to the first cartridge', pg.evaluate("document.activeElement && document.activeElement.id") == 'g1', pg.evaluate("document.activeElement && document.activeElement.id"))
     # accessibility: axe finds nothing to report
@@ -41,5 +44,37 @@ with sync_playwright() as p:
     check('Enter opens Critter Roll', pg.url.endswith('/games/critter-roll/index.html'), pg.url)
     check('the title screen shows the lit window', pg.evaluate("!document.getElementById('title').hidden && !!document.getElementById('title-light')"))
     check('the vendored Supabase library loads beside the game', pg.evaluate("!window.__supaFailed && typeof window.supabase !== 'undefined'"))
+    game = b.new_page()
+    errors = []
+    game.on('pageerror', lambda e: errors.append(str(e)))
+    game.goto(SHELF)
+    game.locator('#g3').press('Enter')
+    game.wait_for_url('**/games/stormwalker/index.html', timeout=5000)
+    game.wait_for_function("typeof last === 'number' && last > 0", timeout=5000)
+    check('Stormwalker starts', game.title() == 'Stormwalker · Sprint v52')
+    game.keyboard.down('ArrowRight')
+    game.wait_for_function("m === 1 && d === 2 && travel > 0", timeout=3000)
+    game.keyboard.up('ArrowRight')
+    game.keyboard.down('Shift')
+    game.keyboard.down('ArrowUp')
+    game.wait_for_function("m === 2 && d === 3 && travel > 1", timeout=3000)
+    samples = game.evaluate("""() => new Promise(resolve => {
+        const startTime = performance.now(), samples = [];
+        function sample(t) {
+            samples.push([t - startTime, frame, y]);
+            if (t - startTime < 720) requestAnimationFrame(sample);
+            else resolve(samples);
+        }
+        requestAnimationFrame(sample);
+    })""")
+    game.keyboard.up('ArrowUp')
+    game.keyboard.up('Shift')
+    game.wait_for_function('m === 0', timeout=3000)
+    poses = [s for i, s in enumerate(samples) if not i or s[1] != samples[i-1][1]]
+    print('Stormwalker sprint (ms, frame, y)', poses)
+    check('sprint advances in sequence', len(poses) >= 6 and all(
+        (b[1] - a[1]) % 6 == 1 for a, b in zip(poses, poses[1:])))
+    check('sprint moves upward', samples[-1][2] < samples[0][2])
+    check('no Stormwalker page errors', not errors, errors)
     b.close()
 done()
