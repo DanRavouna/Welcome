@@ -25,16 +25,31 @@ jobs:
           sudo chown "$USER" /mnt/user-data/outputs
           bash src/test-setup.sh
       - run: |
-          bash src/snap-build.sh hubtest
-          git diff -- src/snap/hubtest.txt
-          echo "SHELF_BASE64=$(base64 -w0 src/snap/hubtest.txt)"
-          bash src/run-tests.sh @shelf @smoke
-      - name: Full pre-publication test suite
+          sudo mkdir -p /home/user
+          sudo ln -s "$GITHUB_WORKSPACE" /home/user/critter-roll
+          bash src/run-tests.sh forgetest.py
+      - uses: actions/checkout@v4
+        with:
+          ref: 3c8032fa12b7d25f21db7d03d1a42d8ee303c470
+          path: baseline
+          persist-credentials: false
+      - name: Check weekly lines on unchanged main
+        run: |
+          cd baseline
+          bash src/test-setup.sh
+          LOG_DIR=/tmp/base-logs bash src/run-tests.sh towertest.py twisttest.py || true
+          cat /tmp/base-logs/.results
+          grep '^lobby:' /tmp/base-logs/towertest.log
+          grep '^this week:' /tmp/base-logs/twisttest.log
+          cd ..
+          mv baseline "$RUNNER_TEMP/baseline"
+          bash src/test-setup.sh
+      - name: Full verification
         run: |
           bash src/run-tests.sh || status=$?
-          if [ "${status:-0}" != 0 ]; then
-            grep -E 'rc=[1-9]|flagged_lines=[1-9]|CHANGED' /tmp/cr-test-logs/.results | cut -d' ' -f1 | while read -r test; do
-              tail -15 "/tmp/cr-test-logs/$test.log" | cut -c1-240
-            done
-          fi
+          for test in towertest twisttest; do
+            diff -u /tmp/base-logs/$test.snapdiff /tmp/cr-test-logs/$test.snapdiff
+            diff -u <(grep -E '^(lobby:|this week:)' /tmp/base-logs/$test.log) <(grep -E '^(lobby:|this week:)' /tmp/cr-test-logs/$test.log)
+          done
+          echo "Weekly output and missing snapshot lines match main"
           exit ${status:-0}

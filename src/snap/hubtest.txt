@@ -1,7 +1,7 @@
 ok #x#: no page errors | []
 ok #x#: # columns | #
 ok #x#: no horizontal scroll
-ok #x#: two games on the shelf | #
+ok #x#: three games on the shelf | #
 ok #x#: shelf filled to # slots | #
 ok #x#: the bar names the first cartridge | ['# CRITTER ROLL', '#', '-NO RECORD-']
 ok #x#: no record on a clean device | -No record-
@@ -9,8 +9,14 @@ ok #x#: the bar names the first cartridge | ['# CRITTER ROLL', '-NO RECORD-']
 ok a save with three critters shows as a record | # kept
 ok ArrowRight focuses the second cartridge | g#
 ok the second cartridge is Pendulum, opening its page | games/pendulum/index.html
+ok third cartridge is Stormwalker
 ok ArrowLeft goes back to the first cartridge | g#
 ok axe: no violations | []
 ok Enter opens Critter Roll | file:///mnt/user-data/outputs/games/critter-roll/index.html
 ok the title screen shows the lit window
 ok the vendored Supabase library loads beside the game
+ok Stormwalker starts
+Stormwalker sprint (ms, frame, y) [[#...], [#...], [#...], [#...], [#...], [#...], [#...], [#...]]
+ok sprint advances in sequence
+ok sprint moves upward
+ok no Stormwalker page errors | []
