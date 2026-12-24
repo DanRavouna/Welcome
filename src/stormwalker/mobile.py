@@ -123,7 +123,7 @@ with sync_playwright() as p:
         };
         check(walkSheets.length===8,'all walk sheets loaded');
         check(performance.getEntriesByType('resource').filter(e=>
-            /walk32[/]Walk-0[1-8][.]png[?]v=walk192b$/.test(e.name)).length===8,
+            /walk32[/]Walk-0[1-8][.]png[?]v=idlepose1v2$/.test(e.name)).length===8,
             'expected eight refreshed walk sheets');
         const sectors=Array.from({length:32},(_,i)=>i);
         const held=[['KeyD'],['KeyD','KeyS'],['KeyS'],['KeyS','KeyA'],['KeyA'],
