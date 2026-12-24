@@ -188,7 +188,31 @@ with sync_playwright() as p:
                     check(move(a-80,b,a+80,b)[0]===a+80,'bridge closed');
                     check(move(a-80,b+48,a+80,b+48)[0]<a,'walked on water');
                 }
-                check(props.filter(p=>p.name==='sentinel').length===1,'missing sentinel');
+                const remains=props.filter(p=>/^(dormant-|wreck-|relic-)/.test(p.name));
+                const expected=[
+                    ['dormant-seated',2528,333,76,41],
+                    ['wreck-split',2323,429,107,56],
+                    ['relic-beak',2253,474,46,27],
+                    ['wreck-prone',2138,538,71,39],
+                    ['dormant-kneeling',2637,627,38,23],
+                    ['relic-skull',2413,682,29,18],
+                    ['relic-chest',1651,719,30,19],
+                    ['wreck-supine',2511,723,83,45],
+                    ['dormant-curled',333,2351,63,35],
+                    ['relic-foot',692,2437,29,18],
+                    ['relic-arm',774,2501,45,26],
+                    ['wreck-hollow',602,2534,81,44],
+                    ['relic-claw',220,2643,45,26],
+                    ['dormant-stump',2557,2661,60,33],
+                    ['relic-leg',710,2781,40,24],
+                    ['relic-spine',858,2797,46,27],
+                ];
+                check(remains.length===expected.length,'wrong abandoned machine count');
+                for(const [name,x,y,rx,ry] of expected){
+                    const p=remains.find(p=>p.name===name);
+                    check(p&&p.img.naturalWidth&&p.x===x&&p.y===y&&p.rx===rx&&p.ry===ry,'changed remains '+name);
+                }
+                check(!props.some(p=>/^(sentinel$|husk$|Robots-|titan-)/.test(p.name)),'old golem left behind');
                 check(props.filter(p=>p.tree).every(p=>blocked(p.x,p.y)),'trunk collision');
                 const n=W/8,seen=new Uint8Array(n*n),q=[world.spawn[0]/8+world.spawn[1]/8*n];
                 seen[q[0]]=1;

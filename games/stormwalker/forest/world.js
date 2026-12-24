@@ -51,12 +51,12 @@ function forgottenForest() {
   let seed=8302;
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const pick=arr=>arr[Math.floor(random()*arr.length)];
-  function place(name,i,j,scale=1,solid=false){
+  function place(name,i,j,scale=1,solid=false,radius){
     const x=px(i),y=px(j),img=assets[name],tree=trees.includes(name);
     const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
     const p={name,x,y,img,w,h,tree,left:x-Math.round(w/2),top:y-Math.round(h*(tree ? 0.85:name==='bridge' ? 0.52:.72))};
     if(solid||tree){
-      p.rx=Math.round(w*(tree ? 0.15:.34))+9;p.ry=Math.round(p.rx*.49)+4;
+      p.rx=radius??Math.round(w*(tree ? 0.15:.34))+9;p.ry=Math.round(p.rx*.49)+4;
       for(let a=Math.floor((x-p.rx)/128);a<=Math.floor((x+p.rx)/128);a++)
         for(let b=Math.floor((y-p.ry)/128);b<=Math.floor((y+p.ry)/128);b++)
           if(a>=0&&b>=0&&a<side&&b<side)bins[index(a,b)].push(p);
@@ -64,22 +64,23 @@ function forgottenForest() {
     props.push(p);
   }
   // Major silhouettes stay hand placed. Smaller plants use a fixed seed.
+  // Optional fifth field preserves the original collision radius independently of the drawing.
   const landmarks=[
-    ['ancient',11.5,4.6,1.45],['wheel',10.05,4.85],['gears',13.25,5.05],['roots',11,5.18],['Robots-chest',12.4,5.12],
-    ['titan-head',17.65,2.85,1.65],['titan-hand',16.2,3.7,1.14],['husk',19.25,2.1,1.2],['titan-head',19.12,5.15,1.25],
-    ['Robots-fallen',17.1,3.2],['Robots-sleeping',20.1,4.4],['Robots-head',18.35,4.83,1.5],
+    ['ancient',11.5,4.6,1.45],['wheel',10.05,4.85],['gears',13.25,5.05],['roots',11,5.18],['relic-chest',12.4,5.12,1,30],
+    ['wreck-split',17.65,2.85,1,107],['wreck-prone',16.2,3.7,1,71],['dormant-seated',19.25,2.1,1,76],['wreck-supine',19.12,5.15,1,83],
+    ['relic-beak',17.1,3.2,1,46],['dormant-kneeling',20.1,4.4,1,38],['relic-skull',18.35,4.83,1,29],
     ['cliff',2.3,9.4,1.45],['steps',3.8,10.58,1.38],['ledge',1.3,11.65,1.42],['cliff',1.5,13.1],['granite',4.8,14.35],
     ['elder',9.4,12.84,1.07],['crooked',13.35,10.35,.76],['elder',11.5,15.43,.69],['stump',14.15,11.48],
-    ['husk',4.2,19.3,1.3],['wheel',5.9,18.15],['titan-hand',2.1,17.87],['gears',3.5,22.1],['Robots-leg',5.05,21.23,1.6],
-    ['Robots-fist',1.22,20.15,2],['Robots-hand',5.55,19.04,1.65],['Robots-torso',6.2,21.35,1.9],['Robots-boot',4.91,18.54,1.6],
+    ['wreck-hollow',4.2,19.3,1,81],['wheel',5.9,18.15],['dormant-curled',2.1,17.87,1,63],['gears',3.5,22.1],['relic-leg',5.05,21.23,1,40],
+    ['relic-claw',1.22,20.15,1,45],['relic-arm',5.55,19.04,1,45],['relic-spine',6.2,21.35,1,46],['relic-foot',4.91,18.54,1,29],
     ['elder',9.5,21.8,1.3],['shadow',13,22.2,1.36],['log',12.5,20.24],
-    ['ancient',19.92,19.73,1.12],['sentinel',19.48,20.29,1.26],['stars',18.85,20.55],['bloom',20.3,20.54,.68],
+    ['ancient',19.92,19.73,1.12],['dormant-stump',19.48,20.29,1,60],['stars',18.85,20.55],['bloom',20.3,20.54,.68],
     ['shadow',2,3.98],['crooked',4.85,5.75],['Trees-lean',3.7,4.92],['log',2.26,2.58,.82]
   ];
   const small=['Nature-flowers','Nature-fern','Nature-grass','Nature-groundcover','Nature-blue-bush','Nature-sage-bush','Nature-flower-bush','Nature-broadleaf','Nature-boulder','Nature-slate','Nature-stones','Nature-lichen-rock'];
   const names=[...new Set([...trees,...small,...landmarks.map(l=>l[0]),'fern','thicket','bridge','path-16','creek-16','wood-16','watcher'])];
   function populate(){
-    for(const [n,i,j,s] of landmarks)place(n,i,j,s,!['stars','bloom','gears','roots'].includes(n));
+    for(const [n,i,j,s,radius] of landmarks)place(n,i,j,s,!['stars','bloom','gears','roots'].includes(n),radius);
     for(const [i,j] of bridges)place('bridge',i,j);
     for(let j=0;j<side;j++)for(let i=0;i<side;i++){
       const k=index(i,j),meadow=i>=16&&j>=7&&j<=15;

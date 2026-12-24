@@ -35,7 +35,10 @@ The forest exposes entranceWatcher in world pixels. Facing indexes run S, SW, W,
 Run node src/stormwalker/pack-watcher.cjs with ImageMagick to pack watcher.webp into grove/watcher.png.
 Use 128px cells with a (64,110) foot pivot. Draw in the forest depth passes, with no collision or combat.
 mobile.py checks all eight atlas cells, stationary feet and overlap.
-In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one light that still survives.
+In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one watchful machine that still survives.
+The 16 abandoned machines and fragments have dark eyes. Only the entrance watcher tracks the player.
+Run node src/stormwalker/pack-remains.cjs with ImageMagick to pack remains.webp and fragments.webp.
+Keep the fifth landmark field for replacement sprites. It preserves the original collision radius as art changes.
 In the oasis town, winding streets repeatedly bring the traveller back to water, a shared refuge after the forest.
 
 Register levels in games/stormwalker/levels.js. Use ./ for Sandbox, ?forest or ?town. Switching reloads the page. The menu offers travel, an 8px collision map and coordinates.
