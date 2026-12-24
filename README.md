@@ -11,5 +11,5 @@ A shelf of games at https://danravouna.github.io/Welcome/ (the root `index.html`
 Serve the repository over HTTP for audio fetching. Each score folder contains part metadata and numbered 20-second audio bundles. The studies and audio links are relative to the cartridge.
 Run the shelf checks with `bash src/run-tests.sh hubtest.py`. Check the forest loop, the 17 earlier recordings and the MIDI solo controls after changes. Listening still requires human review.
 
-The forest theme defaults to II. Its original link still opens I. Both use the original stereo FLAC, and II replaces seconds 28–41 with Forest-II-middle.flac at 48 kHz.
-The version buttons preserve playback position and loop boundaries. Use the excerpt button for comparison and Full to restore the full loop.
+The forest theme defaults to III with a 10.45-second introduction. The earlier links still open I and II. Those versions use the original stereo FLAC, and II replaces seconds 28–41 with Forest-II-middle.flac at 48 kHz.
+The version buttons align playback and loop boundaries with the same passage across versions. Use the excerpt button for comparison and Full to restore the full loop.

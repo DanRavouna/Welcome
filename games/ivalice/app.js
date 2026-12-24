@@ -68,26 +68,32 @@ catalog.push([originalId,'Contemplating Loneliness'])
 const folder=catalog.length-1
 const forestId='the-trees-remember-me'
 const forestII=forestId+'-ii'
-const isForest=id=>id===forestId||id===forestII
-let forestTake=forestII
+const forestIII=forestId+'-iii'
+const isForest=id=>id===forestId||id===forestII||id===forestIII
+const leadIn=id=>id===forestIII?10.45:0
+let forestTake=forestIII
 catalog.push([forestId,'The Trees Remember Me'])
 mixes.set(forestId,'The-Trees-Remember-Me.flac')
 mixes.set(forestII,mixes.get(forestId))
+mixes.set(forestIII,'The-Trees-Remember-Me-III.flac')
 async function switchForest(take){
  if(!score||!isForest(score.id)||take===score.id)return
- const resume=playing||waiting,t=now(),range=[a,b,loop]
+ const offset=leadIn(take)-leadIn(score.id)
+ const resume=playing||waiting,t=pos===0&&!playing?0:Math.max(0,now()+offset)
+ const range=[a===0?0:Math.max(0,a+offset),b+offset,loop]
  if(resume)ctx.resume()
  await choose(index,take)
  if(score?.id!==take)return
- ;[a,b,loop]=range
+ if(range[1]-range[0]>.49){[a,b,loop]=range}
  loopUI()
  jump(t)
  if(resume)start()
 }
+$('forest3').onclick=()=>switchForest(forestIII)
 $('forest1').onclick=()=>switchForest(forestId)
 $('forest2').onclick=()=>switchForest(forestII)
 $('forestCompare').onclick=()=>{if(!score||!isForest(score.id))return
- a=22;b=49;loop=true;loopUI();jump(a);if(!playing&&!waiting)start()
+ a=22+leadIn(score.id);b=49+leadIn(score.id);loop=true;loopUI();jump(a);if(!playing&&!waiting)start()
 }
 function wavDownload(buffer){
  const n=buffer.length, bytes=new ArrayBuffer(44+n*4), view=new DataView(bytes)
@@ -335,14 +341,16 @@ function buildMix(){
  $('mixvol').firstElementChild.oninput=e=>{master=e.target.value/100;gain.gain.setTargetAtTime(master,ctx.currentTime,.01)}
  if(isForest(score.id)){
   const revised=score.id===forestII
-  $('forest1').setAttribute('aria-pressed',!revised)
+  $('forest1').setAttribute('aria-pressed',score.id===forestId)
+  $('forest3').setAttribute('aria-pressed',score.id===forestIII)
   $('forest2').setAttribute('aria-pressed',revised)
   $('forestTakes').hidden=false
   if(revised)$('originalFoot').querySelector('a').href='The-Trees-Remember-Me-II.mp3'
-  $('wavLink').download=revised?'The-Trees-Remember-Me-II.wav':'The-Trees-Remember-Me.wav'
+  $('wavLink').download=score.id===forestIII?'The-Trees-Remember-Me-III.wav':revised?'The-Trees-Remember-Me-II.wav':'The-Trees-Remember-Me.wav'
   $('wavLink').href=wavDownload(score.mix)
   $('wavLink').hidden=false
   $('facts').innerHTML='<p><em>I have never been here before. How do I know the way?</em></p><p>Follow the low plucked pulse as the winds climb higher. Around 0:46 the opening melody returns with strings behind it. Listen for the metallic reply near the end.</p>'
+  if(score.id===forestIII)$('facts').lastElementChild.textContent='The low plucks and metallic echo open the piece. The melody enters around 0:11 and steps away near 0:51. Switch versions to compare the same phrase.'
   if(revised)$('facts').lastElementChild.textContent='Around 0:28 the quieter statement from later in the piece returns early. The strings still enter behind the returning theme around 0:46.'
  }else $('facts').innerHTML='<p>'+selected.notes+'</p><p>The numbers are the original instrument targets. These stereo recordings have no separate solo tracks.</p>'
  const vIndex=items.indexOf(selected)
