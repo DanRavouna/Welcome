@@ -199,6 +199,13 @@ with sync_playwright() as p:
                 x=wx;y=wy;
                 await frame();
                 if(watcher.facing!==7)throw Error('lost facing on overlap');
+                // Approach each physical 22.5-degree boundary on the projected floor.
+                for(let i=0;i<8;i++)for(const offset of [-.1,.1]){
+                    const angle=(45*i+22.5+offset)*Math.PI/180;
+                    x=wx-24*Math.sin(angle);y=wy+12*Math.cos(angle);
+                    await frame();
+                    if(watcher.facing!==((i+(offset>0))&7))throw Error('watcher sector '+i+' '+offset);
+                }
                 [x,y]=start;
                 await frame();
                 delete g.drawImage;

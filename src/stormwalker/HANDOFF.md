@@ -38,6 +38,7 @@ The forest exposes entranceWatcher in world pixels. Facing indexes run S, SW, W,
 Run node src/stormwalker/pack-watcher.cjs with ImageMagick to pack watcher.webp into grove/watcher.png.
 Use 128px cells with a (64,110) foot pivot. Draw in the forest depth passes, with no collision or combat.
 mobile.py checks all eight atlas cells, stationary feet and overlap.
+Use 30 degrees above horizontal. Project depth by 0.5 and undo this factor before choosing a facing. The packer registers the four diagonals to the original opaque bounds and per-frame palette. Keep watcher.webp unchanged.
 In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one watchful machine that still survives.
 The 16 abandoned machines and fragments have dark eyes. Only the entrance watcher tracks the player.
 Run node src/stormwalker/pack-remains.cjs with ImageMagick to pack remains.webp and fragments.webp.

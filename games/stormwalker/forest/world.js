@@ -6,7 +6,8 @@ function forgottenForest() {
   const entranceWatcher={x:spawn[0],y:spawn[1]-96,facing:0};
   function facePlayer(x,y){
     const dx=x-entranceWatcher.x,dy=y-entranceWatcher.y;
-    if(dx||dy)entranceWatcher.facing=Math.round(Math.atan2(-dx,dy)*4/Math.PI)&7;
+    // At 30 degrees above the floor, one unit of depth projects to half a pixel per lateral pixel.
+    if(dx||dy)entranceWatcher.facing=Math.round(Math.atan2(-dx,2*dy)*4/Math.PI)&7;
   }
   const regions=['Deepwood','Ancient Grove','Robot Graveyard','Rocky Passage','Crossroads','Flower Creek','Mechanical Ruins','South Entrance','Quiet Glade'];
   const paths=new Uint8Array(side*side), river=new Uint8Array(side*side);
@@ -249,7 +250,7 @@ function forgottenForest() {
   }
   const ready=Promise.all(names.map(async name=>{
     const img=assets[name]=new Image();
-    img.src='forest/'+(name.includes('-')&&/^[A-Z]/.test(name)?'':'grove/')+name+'.png';
+    img.src='forest/'+(name.includes('-')&&/^[A-Z]/.test(name)?'':'grove/')+name+'.png'+(name==='watcher'?'?v=floor30':'');
     await img.decode();
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
