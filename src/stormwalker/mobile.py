@@ -79,23 +79,24 @@ with sync_playwright() as p:
         assert page.evaluate('hands') == [1,0], page.evaluate('hands')
         assert not errors,errors
         print('Touch passed',width,height)
-        page.get_by_role('link',name='Forest',exact=True).tap()
-        page.wait_for_function('last>0 && forest')
-        assert page.evaluate('!rocks.length && !forest.blocked(x,y) && x===forest.spawn[0] && y===forest.spawn[1]')
+        page.tap('#levels')
+        page.get_by_role('link',name='Forgotten Forest',exact=True).tap()
+        page.wait_for_function('last>0 && world')
+        assert page.evaluate('!rocks.length && !world.blocked(x,y) && x===world.spawn[0] && y===world.spawn[1]')
         north = point('#stick',5,0,-.35)
         send('Start',north)
-        page.wait_for_function('y<forest.spawn[1]-6 && m===1')
+        page.wait_for_function('y<world.spawn[1]-6 && m===1')
         send('Start',north,point('#dash',6))
-        page.wait_for_function('m===2 && y<forest.spawn[1]-22')
+        page.wait_for_function('m===2 && y<world.spawn[1]-22')
         send('End')
         page.tap('#hit')
         page.wait_for_function('strike!==null')
         page.wait_for_function('strike===null')
-        assert page.evaluate('!forest.blocked(x,y) && document.documentElement.scrollWidth<=innerWidth')
+        assert page.evaluate('!world.blocked(x,y) && document.documentElement.scrollWidth<=innerWidth')
         if width==412:
             page.evaluate("""() => {
                 function check(ok,why){if(!ok)throw Error(why)}
-                const {paths,river,bridges,props,blocked,move}=forest;
+                const {paths,river,bridges,props,blocked,move}=world;
                 check(paths.filter((v,k)=>v&&river[k]).length===2,'unexpected crossing');
                 for(const [i,j] of bridges){
                     const a=i*128+64,b=j*128+64;
@@ -104,7 +105,7 @@ with sync_playwright() as p:
                 }
                 check(props.filter(p=>p.name==='sentinel').length===1,'missing sentinel');
                 check(props.filter(p=>p.tree).every(p=>blocked(p.x,p.y)),'trunk collision');
-                const n=W/8,seen=new Uint8Array(n*n),q=[forest.spawn[0]/8+forest.spawn[1]/8*n];
+                const n=W/8,seen=new Uint8Array(n*n),q=[world.spawn[0]/8+world.spawn[1]/8*n];
                 seen[q[0]]=1;
                 for(let i=0;i<q.length;i++){
                     const p=q[i];
@@ -126,8 +127,51 @@ with sync_playwright() as p:
                 x=i*128-16;y=j*128+112;walkHeading=0;attackNow();slide(1000);
                 check(x<i*128+64&&!blocked(x,y),'attack crossed creek');
             }""")
+        assert page.evaluate("Object.values(world.stops).every(p=>!world.blocked(...p))")
+        page.tap('#levels')
+        page.get_by_role('link',name='Oasis Town',exact=True).tap()
+        page.wait_for_function("last>0 && activeLevel.id==='town'")
+        assert page.evaluate("W===3200 && H===4000 && !rocks.length && !world.blocked(x,y)")
+        send('Start',point('#stick',6,0,-.35))
+        page.wait_for_function("y<world.spawn[1]-6")
+        send('End')
+        page.tap('#levels')
+        page.get_by_role('button',name='Market',exact=True).tap()
+        assert page.evaluate("y===world.stops.Market[1] && !world.blocked(x,y)")
+        page.tap('#levels')
+        page.tap('#collisionView')
+        page.wait_for_function("!document.querySelector('#levelMenu').open")
+        page.tap('#hit')
+        page.wait_for_function("strike && strike.pose===2")
+        page.wait_for_function("!strike")
+        assert page.evaluate("!world.blocked(x,y) && document.documentElement.scrollWidth<=innerWidth")
+        if width==412:
+            page.evaluate("""()=>{
+              const {blocked,stops}=world;
+              const n=W/8,seen=new Uint8Array(n*H/8),q=[x/8+y/8*n];
+              // Start on the exact spawn, independent of touch travel above.
+              q[0]=world.spawn[0]/8+world.spawn[1]/8*n;
+              seen[q[0]]=1;
+              for(let i=0;i<q.length;i++){
+                for(const k of [q[i]+1,q[i]-1,q[i]+n,q[i]-n]){
+                  if(seen[k])continue;
+                  if(!blocked((k%n)*8,Math.floor(k/n)*8)){seen[k]=1;q.push(k)}
+                }
+              }
+              for(const [name,[a,b]] of Object.entries({...stops,west:[104,1932],east:[3096,1960],
+                  south:[1496,3920],north:[1600,104],forge:[644,1760],inn:[2496,1968]})){
+                if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
+              }
+              for(const [a,b] of [[384,665],[387,473],[136,395],[620,210],[316,169],[139,154]]){
+                if(!blocked(a*4,b*4))throw Error('Unprotected '+a+','+b);
+              }
+              x=1536;y=2792;walkHeading=24;attackNow();slide(1000);
+              if(y<2784||blocked(x,y))throw Error('Attack crossed fountain');
+              finish();
+            }""")
+        page.tap('#levels')
         page.get_by_role('link',name='Sandbox',exact=True).tap()
-        page.wait_for_function('last>0 && !forest && rocks.length===1')
+        page.wait_for_function('last>0 && !world && rocks.length===1')
         assert not errors,errors
         print('Forest round trip passed',width,height)
         page.close()

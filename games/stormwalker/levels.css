@@ -1,0 +1,11 @@
+#levels{color:#9ce8ce;font-size:14px;padding:7px 10px}
+#levelMenu{width:min(390px,92vw);max-height:90dvh;box-sizing:border-box;background:#191d2c;color:#f3f5ff;border:1px solid #515972;border-radius:16px;padding:14px;overflow:auto;overscroll-behavior:contain}
+#levelMenu::backdrop{background:#080916ad}
+#levelMenu div,#levelMenu nav{display:flex;gap:6px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+#levelMenu nav{margin-top:10px}
+#levelMenu a,#levelMenu button{font:600 14px system-ui;color:#eef1ff;display:grid;place-items:center;text-decoration:none;min-height:44px;background:#30374d;border:1px solid #525d7d;border-radius:9px;padding:0 9px;box-sizing:border-box}
+#levelMenu nav>*{flex:1 1 42%;text-align:center}
+#levelMenu a[aria-current]{background:#ffda77;color:#201b22}
+#levelMenu strong{font-size:20px}
+#levelMenu small{display:block;margin:12px 0;color:#ccd5ee;font:14px system-ui}
+#levelMenu #routeMap{display:block;position:static;width:auto;height:min(30dvh,245px,68vw);margin:12px auto;border:none;border-radius:5px;cursor:crosshair;touch-action:manipulation}

@@ -27,3 +27,8 @@ Run mobile.py for forest reachability, both crossings, touch and return to sandb
 
 ## Meaning
 In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one light that still survives.
+In the oasis town, winding streets repeatedly bring the traveller back to water, a shared refuge after the forest.
+
+Register levels in games/stormwalker/levels.js. Use ./ for Sandbox, ?forest or ?town. Switching reloads the page. The menu offers travel, an 8px collision map and coordinates.
+World factories expose width/height (or size), spawn, stops, ready, blocked, ground and paint. Travel and strike slides share move. Validate stops after decoding art.
+Town coordinates in town/layout.js are native. Painted obstacles in town/world.js use quarter scale. Review both WebPs on screen and run build.cjs plus mobile.py explicitly when the selector requests review.

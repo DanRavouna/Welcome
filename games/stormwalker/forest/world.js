@@ -157,5 +157,7 @@ function forgottenForest() {
     img.src='forest/'+(name.includes('-')&&/^[A-Z]/.test(name)?'':'grove/')+name+'.png';
     await img.decode();
   })).then(populate);
-  return {size,spawn,regions,ready,blocked,move,ground,paint,paths,river,props,bridges};
+  const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
+    'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
+  return {size,spawn,stops,regions,ready,blocked,move,ground,paint,paths,river,props,bridges};
 }
