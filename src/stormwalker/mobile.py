@@ -185,7 +185,29 @@ with sync_playwright() as p:
                 check(paths.filter((v,k)=>v&&river[k]).length===2,'unexpected crossing');
                 for(const [i,j] of bridges){
                     const a=i*128+64,b=j*128+64;
-                    check(move(a-80,b,a+80,b)[0]===a+80,'bridge closed');
+                    check(move(a-110,b,a+110,b)[0]===a+110,'bridge closed');
+                    check(move(a+110,b,a-110,b)[0]===a-110,'return crossing closed');
+                    check(world.deckLift(a,b)===17&&world.deckLift(a-96,b)===0,'deck height');
+                    for(const sign of [-1,1]){
+                        check(Math.abs(move(a,b,a,b+sign*80)[1]-b)<=16,'crossed rail');
+                        check(blocked(a-81,b+sign*24)&&blocked(a+81,b+sign*24),'missed post');
+                    }
+                    const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+                    canvas.width=320;canvas.height=240;
+                    const deck=props.find(p=>p.x===a&&p.y===b&&p.name==='bridge');
+                    const rail=props.find(p=>p.x===a&&p.y===b&&p.name==='rail');
+                    const draws=[],draw=ctx.drawImage;
+                    ctx.drawImage=function(img,...args){
+                        if(img===deck.img||img===rail.img)draws.push(img===deck.img?'deck':'rail');
+                        return draw.call(this,img,...args);
+                    };
+                    world.ground(ctx,a-160,b-120,a,b);
+                    draws.push('player');
+                    world.paint(ctx,a-160,b-120,a,b);
+                    check(draws.join(',')==='deck,player,rail','bridge draw order');
+                    const pixels=rail.img.getContext('2d');
+                    check(pixels.getImageData(103,63,1,1).data[3]>200&&
+                          pixels.getImageData(103,42,1,1).data[3]===0,'rail mask cuts into deck');
                     check(move(a-80,b+48,a+80,b+48)[0]<a,'walked on water');
                 }
                 const remains=props.filter(p=>/^(dormant-|wreck-|relic-)/.test(p.name));
@@ -213,7 +235,14 @@ with sync_playwright() as p:
                     check(p&&p.img.naturalWidth&&p.x===x&&p.y===y&&p.rx===rx&&p.ry===ry,'changed remains '+name);
                 }
                 check(!props.some(p=>/^(sentinel$|husk$|Robots-|titan-)/.test(p.name)),'old golem left behind');
-                check(props.filter(p=>p.tree).every(p=>blocked(p.x,p.y)),'trunk collision');
+                const hard=['granite','stump','Nature-boulder','Nature-lichen-rock','Nature-slate','cliff','ledge','log','wheel','steps','roots'];
+                for(const p of props)if(p.tree||p.rx||hard.includes(p.name))
+                    check(p.rx&&blocked(p.x,p.y),'missing footprint '+p.name);
+                check(props.every(p=>p.left+p.w>0&&p.top+p.h>0&&p.left<W&&p.top<H),'off-map prop');
+                for(const p of props.filter(p=>p.slope)){
+                    const dx=p.w*.32;
+                    check(blocked(p.x+dx,p.y+p.slope*dx),'log slope');
+                }
                 const n=W/8,seen=new Uint8Array(n*n),q=[world.spawn[0]/8+world.spawn[1]/8*n];
                 seen[q[0]]=1;
                 for(let i=0;i<q.length;i++){
@@ -229,6 +258,9 @@ with sync_playwright() as p:
                     const i=k%24,j=Math.floor(k/24);
                     if(j===23)continue;
                     check(seen[(j*16+8)*n+i*16+8],'unreachable path '+i+','+j);
+                    const a=i*128+64,b=j*128+64;
+                    if(paths[k]&2)check(move(a,b,a+128,b)[0]===a+128,'east path blocked '+k);
+                    if(paths[k]&4)check(move(a,b,a,b+128)[1]===b+128,'south path blocked '+k);
                     areas.add(Math.floor(i/8)+3*Math.floor(j/8));
                 }
                 check(areas.size===9,'unreachable area');

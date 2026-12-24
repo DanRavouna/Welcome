@@ -58,7 +58,7 @@ main{width:98vw;height:100dvh;display:flex;flex-direction:column;padding:8px 0;g
 <script src="town/layout.js?v=4"></script>
 <script src="town/ramparts.js?v=1"></script>
 <script src="town/world.js?v=5-walls"></script>
-<script src="forest/world.js?v=grove6"></script>
+<script src="forest/world.js?v=grove7"></script>
 <script src="levels.js?v=1"></script>
 <script src="walk.js?v=walk96aligned1"></script>
 <script>
@@ -547,7 +547,7 @@ if(input){
 for(const {x:rx,y:ry,hit} of rocks)if(hit==null&&((x-rx)/40)**2+((y-ry)/15)**2<1){if(x===px && Math.abs(x-rx)>15){x=rx+Math.sign(px-rx)*(40*Math.sqrt(1-((y-ry)/15)**2)+0.01)}else if(y===py && Math.abs(y-ry)>8){y=ry+Math.sign(py-ry)*(15*Math.sqrt(1-((x-rx)/40)**2)+0.01)}else{x=px;y=py}}
 if(world)[x,y]=world.move(px,py,x,y);
 if(keys.size){let delta=Math.hypot(x-px,y-py);travel+=delta/(m===2?19.6:8.3);if(delta===0){m=0;set()}}}let X=Math.round(x),Y=Math.round(y),f=frame=Math.floor(keys.size?travel:Math.max(0,t-start)/100)%6;let bx=Math.min(0.28*c.width,c.width/2-31),by=Math.max(0,Math.min(0.28*c.height,c.height/2-50));function track(cam,pos,size,span,margin){return Math.max(0,Math.min(span-size,Math.round(Math.max(pos-size/2-margin,Math.min(cam,pos-size/2+margin)))))}let left=camX=track(camX,X,c.width,W,bx),top=camY=track(camY,Y-30,c.height,H,by);X-=left;Y-=top;
-if(world)world.ground(g,left,top,x,y);
+if(world){world.ground(g,left,top,x,y);Y-=world.deckLift?.(x,y)??0}
 else {g.drawImage(sand,-left,-top);guide(X,Y);drawProps(t,left,top,false)}
 g.fillStyle='#54374942';g.beginPath();g.ellipse(X,Y-2,strike?30:m===2?[19,21,15][(f+(Number.isFinite(launchAt)?5:0))%3]:20,5,0,0,7);g.fill();const fraction=strike?elapsed/(100*strike.steps.length):0;const desired=fraction<.2?0:fraction<.38?1:fraction<.75?2:3;const pose=strike?(strike.pose=Math.min(strike.pose+1,desired)):0;const spark=strike&&pose===2&&(fistSheets.length?hitPoints[strike.hand][strike.heading]:
  [(strike.hand?[-18,-41,41,23]:[17,-42,41,-24])[d],[-38,-33,-33,-72][d]]);

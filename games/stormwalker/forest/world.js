@@ -51,16 +51,37 @@ function forgottenForest() {
   let seed=8302;
   const random=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
   const pick=arr=>arr[Math.floor(random()*arr.length)];
+  // Ground contact, not the full painted canopy. The extra pixels allow for the player's feet.
+  const hard=new Set(['Nature-boulder','Nature-lichen-rock','Nature-slate','stump','granite']);
+  const footprints={
+    'Nature-boulder':[.35,.22],'Nature-lichen-rock':[.36,.21],'Nature-slate':[.39,.21],
+    stump:[.35,.23],granite:[.35,.24],cliff:[.42,.19],ledge:[.44,.23],steps:[.42,.24],
+    wheel:[.37,.22],log:[.45,.14],roots:[.35,.17]
+  };
   function place(name,i,j,scale=1,solid=false,radius){
     const x=px(i),y=px(j),img=assets[name],tree=trees.includes(name);
     const w=Math.round(img.width*scale),h=Math.round(img.height*scale);
     const p={name,x,y,img,w,h,tree,left:x-Math.round(w/2),top:y-Math.round(h*(tree ? 0.85:name==='bridge' ? 0.52:.72))};
-    if(solid||tree){
-      p.rx=radius??Math.round(w*(tree ? 0.15:.34))+9;p.ry=Math.round(p.rx*.49)+4;
+    if(solid||tree||hard.has(name)){
+      const shape=footprints[name];
+      p.rx=radius??(Math.round(w*(shape?shape[0]:tree ? .15:.34))+9);
+      p.ry=shape?Math.round(h*shape[1])+5:Math.round(p.rx*.49)+4;
+      // The fallen log slopes upwards to the right.
+      if(name==='log')p.slope=-.38;
+      // Discard scattered stones that would sit inside a landmark or obstruct a trail centre.
+      if(!solid&&hard.has(name)){
+        const near=props.some(q=>q.rx&&Math.hypot((x-q.x)/(p.rx+q.rx),(y-q.y)/(p.ry+q.ry))<.85);
+        if(near||Math.hypot(x-entranceWatcher.x,y-entranceWatcher.y)<64)return;
+        for(let a=Math.floor((x-p.rx-10)/tile);a<=Math.floor((x+p.rx+10)/tile);a++)
+          for(let b=Math.floor((y-p.ry-10)/tile);b<=Math.floor((y+p.ry+10)/tile);b++)
+            if(a>=0&&b>=0&&a<side&&b<side&&paths[index(a,b)]&&Math.abs(x-px(a))<p.rx+16&&Math.abs(y-px(b))<p.ry+16)return;
+      }
+      const extent=p.ry+Math.abs(p.slope||0)*p.rx;
       for(let a=Math.floor((x-p.rx)/128);a<=Math.floor((x+p.rx)/128);a++)
-        for(let b=Math.floor((y-p.ry)/128);b<=Math.floor((y+p.ry)/128);b++)
+        for(let b=Math.floor((y-extent)/128);b<=Math.floor((y+extent)/128);b++)
           if(a>=0&&b>=0&&a<side&&b<side)bins[index(a,b)].push(p);
     }
+    p.depth=name==='bridge'?y-16:y;
     props.push(p);
   }
   // Major silhouettes stay hand placed. Smaller plants use a fixed seed.
@@ -80,8 +101,13 @@ function forgottenForest() {
   const small=['Nature-flowers','Nature-fern','Nature-grass','Nature-groundcover','Nature-blue-bush','Nature-sage-bush','Nature-flower-bush','Nature-broadleaf','Nature-boulder','Nature-slate','Nature-stones','Nature-lichen-rock'];
   const names=[...new Set([...trees,...small,...landmarks.map(l=>l[0]),'fern','thicket','bridge','path-16','creek-16','wood-16','watcher'])];
   function populate(){
-    for(const [n,i,j,s,radius] of landmarks)place(n,i,j,s,!['stars','bloom','gears','roots'].includes(n),radius);
-    for(const [i,j] of bridges)place('bridge',i,j);
+    for(const [n,i,j,s,radius] of landmarks)place(n,i,j,s,!['stars','bloom','gears'].includes(n),radius);
+    const rail=nearRail(assets.bridge);
+    for(const [i,j] of bridges){
+      place('bridge',i,j);
+      const deck=props.at(-1);
+      props.push({...deck,name:'rail',img:rail,depth:deck.y+38});
+    }
     for(let j=0;j<side;j++)for(let i=0;i<side;i++){
       const k=index(i,j),meadow=i>=16&&j>=7&&j<=15;
       if(river[k]||paths[k])continue;
@@ -109,21 +135,49 @@ function forgottenForest() {
       if(woods[k])woods[k]=(woods[k-side]?1:0)|(i<23&&woods[k+1]?2:0)|(woods[k+side]?4:0)|(i&&woods[k-1]?8:0);
     }
     const {x,y}=entranceWatcher;
-    props.push({name:'watcher',img:assets.watcher,x,y,left:x-64,top:y-110,w:128,h:128});
-    props.sort((a,b)=>a.y-b.y);
+    props.push({name:'watcher',img:assets.watcher,x,y,depth:y,left:x-64,top:y-110,w:128,h:128});
+    props.sort((a,b)=>a.depth-b.depth);
+    for(const p of props){
+      if(p.h>36&&p.name!=='bridge'&&p.name!=='rail')cacheMask(p.img);
+    }
+  }
+  // Trace the near rail and its two posts on the original 206 x 119 drawing.
+  // This overlay is depth sorted independently so the player walks between the rails.
+  function nearRail(img){
+    const canvas=document.createElement('canvas');
+    canvas.width=img.width;canvas.height=img.height;
+    const ctx=canvas.getContext('2d');
+    ctx.moveTo(0,67);ctx.lineTo(10,67);
+    ctx.bezierCurveTo(11,53,30,54,30,68);
+    ctx.quadraticCurveTo(101,46,174,68);
+    ctx.bezierCurveTo(174,54,193,54,194,67);
+    ctx.lineTo(206,67);ctx.lineTo(206,119);ctx.lineTo(0,119);ctx.clip();
+    ctx.drawImage(img,0,0);
+    return canvas;
+  }
+  const crossings=bridges.map(([i,j])=>[px(i),px(j)]);
+  function deckLift(x,y){
+    for(const [cx,cy] of crossings){
+      const dx=Math.abs(x-cx);
+      if(dx<90&&Math.abs(y-cy)<=16)return Math.round(17*(1-(dx/90)**2));
+    }
+    return 0;
   }
   function blocked(x,y){
     if(x<30||y<78||x>size-30||y>size-15)return true;
-    const i=x>>7,j=y>>7,k=index(i,j),mask=river[k];
-    if(mask){
-      const a=x-px(i),b=y-px(j);
-      if(bridges.some(([a,b])=>i===a&&j===b))return Math.abs(b)>30&&Math.abs(a)<54;
-      if(mask===5)return Math.abs(a)<54;
-      if(mask===10)return Math.abs(b)<54;
-      const radius=Math.hypot(a-(mask&2?64:-64),b-(mask&1?-64:64));
-      return Math.abs(radius-64)<54;
+    for(const [cx,cy] of crossings){
+      const dx=Math.abs(x-cx),dy=y-cy;
+      if(dx>101||Math.abs(dy)>64)continue;
+      if(dx<=64&&Math.abs(dy)>16)return true;
+      if(dx>54&&((dy< -16&&dy> -37)||(dy>16&&dy<43)))return true;
     }
-    return bins[k].some(p=>((x-p.x)/p.rx)**2+((y-p.y)/p.ry)**2<1);
+    const i=x>>7,j=y>>7,k=index(i,j),mask=river[k];
+    if(mask&&!paths[k]){
+      const a=x-px(i),b=y-px(j);
+      const radius=Math.hypot(a-(mask&2?64:-64),b-(mask&1?-64:64));
+      if(mask===5?Math.abs(a)<54:mask===10?Math.abs(b)<54:Math.abs(radius-64)<54)return true;
+    }
+    return bins[k].some(p=>((x-p.x)/p.rx)**2+((y-p.y-(p.slope||0)*(x-p.x))/p.ry)**2<1);
   }
   function move(x,y,tx,ty){
     const count=Math.max(1,Math.ceil(Math.hypot(tx-x,ty-y)/4)),dx=(tx-x)/count,dy=(ty-y)/count;
@@ -132,6 +186,32 @@ function forgottenForest() {
       if(!blocked(x,y+dy))y+=dy;
     }
     return [x,y];
+  }
+  // Keep small alpha masks once per asset. Test actual painted pixels over the head and body.
+  const masks=new Map();
+  function cacheMask(img){
+    if(masks.has(img))return;
+    const a=document.createElement('canvas'),w=a.width=Math.ceil(img.width/3),h=a.height=Math.ceil(img.height/3);
+    const ctx=a.getContext('2d');
+    ctx.drawImage(img,0,0,w,h);
+    const rgba=ctx.getImageData(0,0,w,h).data;
+    masks.set(img,{w,h,data:Uint8Array.from({length:w*h},(_,i)=>rgba[i*4+3])});
+  }
+  function coverage(p,x,y){
+    if(x+16<p.left||x-16>=p.left+p.w||y-8<p.top||y-68>=p.top+p.h)return 0;
+    const mask=masks.get(p.img);
+    if(!mask)return 0;
+    const frame=p.name==='watcher'?entranceWatcher.facing:0;
+    const cols=p.name==='watcher'?4:1,rows=p.name==='watcher'?2:1;
+    let hits=0;
+    for(let v=10;v<=66;v+=8)for(let u=-12;u<=12;u+=6){
+      const a=(x+u-p.left)/p.w,b=(y-v-p.top)/p.h;
+      if(a<0||b<0||a>=1||b>=1)continue;
+      const i=Math.floor((frame%cols+a)*mask.w/cols);
+      const j=Math.floor((Math.floor(frame/cols)+b)*mask.h/rows);
+      if(mask.data[j*mask.w+i]>96)hits++;
+    }
+    return Math.min(1,hits/8);
   }
   let visible=[];
   function ground(g,left,top,x,y){
@@ -145,7 +225,7 @@ function forgottenForest() {
       }
     visible=props.filter(p=>p.left<right&&p.top<bottom&&p.left+p.w>left&&p.top+p.h>top);
     for(const p of visible){
-      if(p.name==='bridge'||p.name==='stars'||p.name==='bloom')continue;
+      if(p.name==='bridge'||p.name==='rail'||p.name==='stars'||p.name==='bloom')continue;
       g.fillStyle=p.tree?'#0c294443':'#0b304122';
       g.beginPath();
       const radius=p.name==='watcher'?25:p.w*.39;
@@ -154,14 +234,12 @@ function forgottenForest() {
     paint(g,left,top,x,y,false,forest.occlusionOpacity);
   }
   function paint(g,left,top,x,y,front=true,opacity=1){
+    const feet=y-deckLift(x,y);
     for(const p of visible){
-      if(front!==(p.name!=='bridge'&&p.y>y))continue;
-      const coversWatcher=p.tree&&p.y>entranceWatcher.y&&p.top<entranceWatcher.y&&Math.abs(p.x-entranceWatcher.x)<p.w*.45+24;
-      if(coversWatcher)g.globalAlpha=opacity;
-      else if(front&&p.h>60){
-        const edge=Math.max(Math.abs(x-p.x)-(p.name==='watcher'?29:p.w*.43),p.top-y+8);
-        g.globalAlpha=opacity+(1-opacity)*Math.max(0,Math.min(1,(edge+8)/32));
-      }else g.globalAlpha=1;
+      if(front!==(p.depth>y))continue;
+      const player=front?coverage(p,x,feet):0;
+      const watcher=p.tree&&p.y>entranceWatcher.y?coverage(p,entranceWatcher.x,entranceWatcher.y):0;
+      g.globalAlpha=1-(1-opacity)*Math.max(player,watcher);
       if(p.name==='watcher'){
         const i=entranceWatcher.facing;
         g.drawImage(p.img,(i%4)*128,(i>>2)*128,128,128,p.left-left,p.top-top,p.w,p.h);
@@ -176,6 +254,6 @@ function forgottenForest() {
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
     'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
-  const forest={size,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
+  const forest={size,deckLift,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
   return forest;
 }

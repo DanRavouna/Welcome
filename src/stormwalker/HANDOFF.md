@@ -23,6 +23,9 @@ Attack starts on pointerdown. Reserve zero-detail clicks without a pointer type 
 Forest mode uses ?forest. The default URL remains the sandbox. games/stormwalker/forest/world.js places the original props and grove/ art on a 24 by 24 grid of 128px tiles.
 Use sprites.json for dimensions and suggested ground pivots in pixels from the upper left. The three larger sheets are in source/.
 The artwork targets a 30-degree view. Keep paths and river intersections aligned with the bridges. Use forest.move for both travel and attack slides.
+Forest bridges use a separate near rail and deckLift in forest/world.js. Keep the physical lane centred on the trail.
+Place solid scenery by its ground contact, with a sloped footprint for logs. Leave soft groundcover walkable.
+Fading uses cached alpha masks. Check both crossings, post collisions, connected trails and prop footprints with mobile.py.
 Run mobile.py for forest reachability, both crossings, touch and return to sandbox. New PNGs need explicit review when the selector flags them.
 
 Tune → Occlusion opacity sets the opacity of scenery directly over the player. The edge fade stays gradual.
