@@ -1,0 +1,22 @@
+name: Stormwalker sprite review
+on:
+  push:
+    branches: ['codex/stormwalker-walk192-4c3eaf4']
+permissions:
+  contents: read
+jobs:
+  mobile:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - run: bash src/run-tests.sh --plan --base HEAD^
+      - run: python -m pip install playwright && python -m playwright install --with-deps chromium
+      - run: bash src/run-tests.sh --base HEAD^
+      - run: git diff --exit-code -- games/stormwalker/index.html
