@@ -353,6 +353,15 @@ with sync_playwright() as p:
               for(const [name,[a,b]] of Object.entries(locations)){
                 if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
               }
+              const residents=world.scenery.filter(o=>o.npc);
+              if(residents.length!==12||new Set(residents.map(o=>o.u+','+o.v)).size!==12)
+                throw Error('Check all 12 resident sprites');
+              for(const o of residents){
+                const a=o.x+40,b=o.base,near=b+32;
+                if(!blocked(a,b)||blocked(a,near)||!seen[Math.round(a/8)+Math.round(near/8)*n])
+                  throw Error('Unreachable resident '+o.name);
+                if(world.move(a,near,a,b-28)[1]<b)throw Error('Crossed '+o.name);
+              }
               // Verify actual draw passes, even with occlusion set to fully opaque.
               const probe=document.createElement('canvas').getContext('2d');
               probe.canvas.width=probe.canvas.height=100;

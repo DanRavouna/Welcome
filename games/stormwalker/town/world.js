@@ -103,6 +103,23 @@ function oasisTown(){
     props.push({name:'bastion',frontAt,x:cx-41,y:base-92,w:82,h:92,base,
       u:3+88*type,v:3,sw:82,sh:92,atlas:bastions});
   }
+  // Front idle atlas in row order. Coordinates are ground pivots in town pixels.
+  const residents=new Image();
+  residents.src="town/residents.png?v=1";
+  const sites=[
+    ['Spice merchant',1416,598,21],['Fruit seller',986,616,17],
+    ['Pickpocket',1280,820,14],['Scholar',1638,732,16],
+    ['Basket weaver',988,814,21],['Blacksmith',526,1360,24],
+    ['High priestess',1884,714,19],['Local girl',1264,2130,13],
+    ['Feline traveler',806,2210,18],['Water keeper',994,2072,16],
+    ['Oasis spirit',1130,1778,12],['Guard captain',1238,316,18]
+  ];
+  sites.forEach(([name,cx,base,r],i)=>{
+    oval(cx,base-3,r,9);
+    props.push({name,npc:true,r,x:cx-40,y:base-104,base,w:80,h:104,
+      u:i%6*128+24,v:Math.floor(i/6)*128+8,sw:80,sh:104,atlas:residents,
+      frontAt:()=>base});
+  });
   let walls;
   props.sort((a,b)=>a.base-b.base);
   let pixels,visible=[],seed=1703;
@@ -151,7 +168,7 @@ function oasisTown(){
     }
   }
   const shadows=new Map();
-  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode(),bastions.decode()]).then(()=>{
+  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode(),bastions.decode(),residents.decode()]).then(()=>{
     traceHouses();
     layRoads();
     walls=buildRamparts(ramparts,district,districtAtlas.block,pen,terrain.getContext("2d"));
@@ -175,6 +192,11 @@ function oasisTown(){
     visible=props.filter(o=>!o.floor&&o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t);
     g.save();g.globalAlpha=.31;
     for(const o of visible){
+      if(o.npc){
+        g.fillStyle='#543749';
+        g.beginPath();g.ellipse(o.x+40-l,o.base-t-2,o.r,5,0,0,Math.PI*2);g.fill();
+        continue;
+      }
       const n=o.building?18:o.w>110?10:6;
       g.drawImage(shadows.get(o.atlas||pieces),o.u,o.v,o.sw,o.sh,o.x-l+n,o.y-t+Math.round(n*.62),o.w,o.h);
     }
@@ -195,7 +217,10 @@ function oasisTown(){
     }
     for(const o of visible){
       if(front!==(o.frontAt(x)>y))continue;
-      if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
+      if(front&&o.npc){
+        const overlap=Math.max(0,Math.abs(o.x+40-x)-o.r,o.y-y);
+        g.globalAlpha=opacity+(1-opacity)*Math.min(1,overlap/15);
+      }else if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
       g.drawImage(o.atlas||pieces,o.u,o.v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }
     g.restore();

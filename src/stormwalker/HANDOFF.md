@@ -61,3 +61,7 @@ Check the southern low-home at (1482,2382) at 100% opacity. The flowerpot extend
 
 ### Camera and Tune
 Camera, Movement, Turning and Combat share one accordion. Camera X/Y are independent percentages of canvas width/height from center (0–45, default 28), capped to keep the sprite visible. Reset changes only these axes. Save uses the existing device and owner publishing flow. Keep legacy saves without either field working. Check mobile.py and test.cjs, then judge scrolling on a phone.
+
+Oasis residents
+Town residents.png uses Oasis Front 03 in six columns of 128px cells with pivot (64,112). Preserve the 83px basket weaver and spirit hover.
+Keep sites in atlas order and use world foot positions. Run mobile.py for approach, lunge and depth checks. Review every placement in town at native scale.
