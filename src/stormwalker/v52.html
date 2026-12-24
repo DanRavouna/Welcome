@@ -415,7 +415,7 @@ const walkReady=loadMotionSheets('Walk','walk96aligned1',576,walkSheets);
 const sprintReady=loadMotionSheets('Sprint','sprint96a',672,sprintSheets);
 // Each hand owns four complete pose sheets, clockwise from east.
 const fistSheets=[],hitPoints=[];
-const fistsReady=loadMotionSheets('Fist','both32a',768,fistSheets).then(()=>{
+const fistsReady=loadMotionSheets('Fist','idleFists32b',768,fistSheets).then(()=>{
  for(const hand of [0,1]){
   const sheet=fistSheets[hand*4+2];
   if(!sheet)continue;
