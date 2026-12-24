@@ -229,9 +229,10 @@ with sync_playwright() as p:
                   if(!blocked((k%n)*8,Math.floor(k/n)*8)){seen[k]=1;q.push(k)}
                 }
               }
-              const locations={...stops};
-              for(const [name,pt] of Object.entries({west:[104,1932],east:[3096,1960],
-                  south:[1496,3920],north:[1600,104],forge:[644,1760],inn:[2496,1968],yard:[680,3000],sand:[2336,3496],northShore:[1428,1304]}))locations[name]=pt.map(n=>n*unit);
+              // Town paths and old trouble spots, in game pixels.
+              const locations={...stops,west:[80,1456],east:[2320,1472],south:[1120,2944],
+                north:[1152,112],forge:[480,1320],inn:[1860,1472],stable:[488,2216],
+                tower:[416,632],garden:[1784,1024],westBank:[848,1432],eastBank:[1496,1424]};
               for(const [name,[a,b]] of Object.entries(locations)){
                 if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
               }
@@ -248,12 +249,17 @@ with sync_playwright() as p:
               for(const [a,b,c] of [[96,1936,400],[3110,1960,2840]]){
                 if(Math.abs(world.move(a*unit,b*unit,c*unit,b*unit)[0]-c*unit)>1)throw Error('Narrow side opening');
               }
-              for(const [a,b] of [[384,665],[387,473],[136,395],[620,210],[316,169],[139,154]]){
-                if(!blocked(a*4*unit,b*4*unit))throw Error('Unprotected '+a+','+b);
+              // Test the actual sprite bases and water, including the fountain lunge.
+              for(const [a,b] of [[1154,1480],[1152,2016],[404,547],[1818,620],[1040,540],
+                [485,2120],[1655,940],[1041,217],[1009,2812],[450,1190]]){
+                if(!blocked(a,b))throw Error('Unprotected '+a+','+b);
               }
-              x=1536*unit;y=2792*unit;walkHeading=24;attackNow();slide(1000);
-              if(y<2784*unit||blocked(x,y))throw Error('Attack crossed fountain');
+              if(world.scenery.some(p=>!p.wall && (p.w>p.sw||p.h>p.sh)))
+                throw Error('Upscaled town sprite');
+              x=1152;y=2064;walkHeading=24;attackNow();slide(1000);
+              if(y<2048||blocked(x,y))throw Error('Attack crossed fountain');
               finish();
+
             }""")
         page.tap('#levels')
         page.get_by_role('link',name='Sandbox',exact=True).tap()

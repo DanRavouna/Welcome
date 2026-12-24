@@ -1,58 +1,21 @@
 function oasisTown(){
-  // Apply one town scale to scenery, placement, routes and collisions. Player stays native.
-  const unit=.75,width=3200*unit,height=4000*unit;
-  const at=n=>Math.round(n*unit);
-  const spawn=[1120,2312];
-  const landmarks={'South gate':[1496,3376],'Fountain':[1536,2880],'West passage':[644,1932],
-    'East passage':[2480,1972],'Market':[1584,1220],'North gate':[1600,460],
-    'Temple':[1952,1040],'Homes':[2176,2896]};
-  const stops={Spawn:spawn};
-  for(const [name,point] of Object.entries(landmarks))stops[name]=point.map(at);
-  const groundArt=new Image(),pieces=new Image();
-  groundArt.src='town/ground.webp?v=1';
+  const unit=.75,width=2400,height=3000,at=n=>Math.round(n*unit);
+  const spawn=[1152,2184];
+  const stops={Spawn:spawn,'South gate':[1120,2584],Fountain:[1152,2184],
+    'West passage':[480,1456],'East passage':[1840,1472],Market:[1192,832],
+    'North gate':[1152,304],Temple:[1808,732],Homes:[1544,2176]};
+  const groundArt=new Image(),pieces=new Image(),district=new Image();
+  groundArt.src='town/ground.webp?v=4';
   pieces.src='town/pieces.webp?v=1';
-  const ready=Promise.all([groundArt.decode(),pieces.decode()]);
-  // Trace foot contacts in a 1000 x 1250 view. Keep the four wall breaks explicit.
-  // Rasterize once at 2 world pixels per sample. Movement and the debug map share it.
+  district.src='town/district.webp?v=4';
   const mask=document.createElement('canvas');
   mask.width=width/2;mask.height=height/2;
   const pen=mask.getContext('2d',{willReadFrequently:true});
-  pen.scale(width/2000,height/2500);pen.lineJoin='round';pen.lineCap='round';
-  function path(points,stroke=0){
-    pen.beginPath();
-    for(let i=0;i<points.length;i+=2)pen.lineTo(points[i],points[i+1]);
-    if(stroke){pen.lineWidth=stroke;pen.stroke()}else pen.fill();
-  }
+  pen.scale(.5,.5);
   function box(x,y,r,b){pen.fillRect(x,y,r-x,b-y)}
   function oval(x,y,w,h){
     pen.beginPath();pen.ellipse(x,y,w,h,0,0,Math.PI*2);pen.fill();
   }
-  path([69,578,59,522,70,435,61,390,29,324,42,270,86,172,150,119,207,104,313,69,425,77,454,81],34);
-  path([546,78,589,72,707,77,772,80,831,100,861,140,900,222,925,328,937,453,943,515,926,582],35);
-  path([68,632,58,718,39,840,50,943,69,989,113,1055,165,1093,234,1123,334,1147,412,1147],34);
-  path([930,641,924,693,947,799,960,903,932,984,901,1042,830,1090,754,1129,683,1149,592,1145,520,1145],36);
-  box(429,44,482,135);box(517,44,572,135);
-  box(386,1082,444,1194);box(491,1082,548,1194);
-  // Stone outcrops beyond the town.
-  oval(46,85,56,51);oval(820,34,58,25);oval(951,1112,60,51);
-  // Watchtower, tent legs, temple terraces and herb beds.
-  oval(174,183,65,70);
-  path([366,119,425,102,444,148,375,166]);
-  path([393,200,470,178,487,242,394,250]);
-  path([377,258,438,251,434,309,374,315]);
-  path([402,304,480,301,477,365,407,368]);
-  path([501,172,562,164,578,222,503,230]);
-  box(517,226,583,295);box(517,295,574,359);
-  path([625,292,625,177,648,174,648,126,706,126,706,104,808,104,808,126,843,126,843,181,867,181,867,290,838,290,838,307,657,307,657,292]);
-  box(639,317,750,429);box(761,316,822,428);box(823,299,891,429);
-  // Shore follows the stones, with space to walk around the palms.
-  path([349,630,360,586,383,552,402,543,425,473,456,446,489,437,534,451,567,480,579,538,602,564,619,610,588,637,557,686,550,718,507,740,460,752,417,731,376,703]);
-  for(const pt of [[480,835,43,35],[446,796,13,12],[512,796,13,12],[446,874,13,13],[510,874,13,13],
-    [408,566,27,29],[382,616,23,21],[547,719,22,27],[586,550,14,13],[595,188,16,13],[86,268,13,13],[618,246,9,14]])oval(...pt);
-  // Stable fence and watering trough leave the yard accessible at the stair landing.
-  path([80,815,113,792,180,792,180,809,325,809,325,839,372,839,372,963,316,963,316,903,135,903,135,971,79,971]);
-  path([130,966,148,1008,195,1021,277,1031,312,1016,325,994],12);
-  box(248,975,299,1002);box(134,927,164,963);
   const props=oasisPieces.map(([name,left,top,u,v,sw,sh,factor])=>{
     const x=at(left),y=at(top),scale=factor*unit;
     const w=Math.round(sw*scale),h=Math.round(sh*scale),base=y+h;
@@ -74,23 +37,115 @@ function oasisTown(){
     pen.restore();
     return {name,x,y,u,v,sw,sh,w,h,base,building};
   }).sort((a,b)=>a.base-b.base);
-  const pixels=pen.getImageData(0,0,mask.width,mask.height).data;
+  // Keep drawing, depth and collision anchored to the same sprite instance.
+  function place(name,cx,base,stretch=1,wall=false){
+    const [u,v,sw,sh]=districtAtlas[name];
+    const w=Math.round(sw*stretch),h=sh,x=Math.round(cx-w/2),y=base-h;
+    let floor=name==="tuft"||name==="thorn",building=false;
+    if(wall)box(x-4,base-38,x+w+4,base+3);
+    else if(['temple','tower','stable','hall'].includes(name)){
+      building=true;
+      if(name==='tower')oval(cx,base-h*.28,w*.48,h*.28);
+      else box(x+6,y+Math.min(95,h*.37),x+w-6,base);
+    }else if(name.endsWith('Pillar'))box(x+2,base-76,x+w-2,base+3);
+    else if(name.endsWith('Stand'))box(x+3,base-h*.52,x+w-3,base);
+    else if(name==='palmA'||name==='palmB')oval(x+w*(name==='palmA'?.53:.26),base-13,26,16);
+    else if(name==='pool'){
+      floor=true;
+      // Trace the bank from the alpha of the pool sprite after decode.
+    }else if(name==='spring')oval(cx,base-h*.41,w*.51,h*.42);
+    else if(name==='garden'||name==='pen')box(x+4,y+24,x+w-4,base);
+    else if(name==='rail')box(x,base-13,x+w,base+3);
+    else if(name==='flag')oval(x+w*.22,base-5,10,8);
+    else if(name!=='tuft'&&name!=='thorn')oval(cx,base-h*.20,w*.45,h*.21);
+    props.push({name,x,y,u,v,sw,sh,w,h,base,building,floor,wall,atlas:district});
+  }
+  for(const site of districtSites)place(...site);
+  verges.forEach(([x,y],i)=>place(i%3?"tuft":"thorn",x,y));
+  for(const line of ramparts){
+    for(let i=2;i<line.length;i+=2){
+      const a=line[i-2],b=line[i-1],dx=line[i]-a,dy=line[i+1]-b;
+      const steep=Math.abs(dy)>Math.abs(dx);
+      const n=Math.ceil(Math.max(Math.abs(dx)/77,Math.abs(dy)/(steep?15:25)));
+      for(let j=0;j<n;j++){
+        const id=(j+i)%9;
+        place(steep?(j%8===0?'merlon':'block'):id===1?'ivy':id===5?'drape':id%3===0?'merlon':'block',
+          Math.round(a+dx*j/n),Math.round(b+dy*j/n),steep?.55:1,true);
+      }
+    }
+    place('merlon',line.at(-2),line.at(-1),.7,true);
+  }
+  props.sort((a,b)=>a.base-b.base);
+  let pixels,visible=[],seed=1703;
+  function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
+  const terrain=document.createElement('canvas');
+  terrain.width=width;terrain.height=height;
+  function layRoads(){
+    const g=terrain.getContext('2d');
+    g.fillStyle=g.createPattern(groundArt,'repeat');g.fillRect(0,0,width,height);
+    const roads=[
+      'M1120 3010 L1118 2330 Q1120 2230 1020 2100 Q915 1890 824 1660 Q742 1390 930 1070 Q993 940 1190 879',
+      'M1118 2310 C1180 2110 1545 1700 1510 1340 Q1480 1010 1190 879 L1190 375 Q1190 320 1150 218 L1150 -10',
+      'M-10 1455 Q430 1458 794 1460 M1510 1470 Q1950 1482 2410 1460',
+      'M1190 876 Q1525 743 1812 635 M1190 876 Q930 962 650 1000',
+      'M1244 2146 Q1475 2171 1805 2160 M951 1945 Q760 1845 489 1836'];
+    g.lineJoin='round';g.lineCap='round';
+    // Union each road at every width so intersections have no end caps.
+    const paths=roads.map(d=>new Path2D(d));
+    const trail=document.createElement('canvas');
+    trail.width=width;trail.height=height;
+    const r=trail.getContext('2d');r.lineCap='round';r.lineJoin='round';
+    for(let k=0;k<7;k++){
+      r.strokeStyle=['#d29659','#e3ae6f','#eebc84','#f2c68e','#f8ce98','#fdd9a3','#ffe3b2'][k];
+      for(const [i,p] of paths.entries()){
+        r.lineWidth=(i<2?98:i===2?83:71)-k*6;r.stroke(p);
+      }
+    }
+    g.globalAlpha=.54;g.drawImage(trail,0,0);g.globalAlpha=1;
+    const lane=r.getImageData(0,0,width,height).data;
+    // Broken sandstone chips instead of a hard-edged border.
+    for(let i=0;i<47000;i++){
+      const x=rand()*width|0,y=rand()*height|0,j=(y*width+x)*4;
+      if(!lane[j+3]||lane[j]>245)continue;
+      const size=rand()**3*4+1;
+      g.fillStyle=rand()>.48?'#b475424b':'#ffefbf94';
+      g.beginPath();g.ellipse(x,y,size,size*.48,rand()*2,0,7);g.fill();
+    }
+    for(let j=0;j<9000;j++){
+      const x=rand()*width,y=rand()*height;
+      g.fillStyle=j%3?'#a463342e':'#fff5c780';
+      g.fillRect(x,y,rand()*4+.5,rand()*1.7+.5);
+    }
+    for(const o of props.filter(p=>p.floor)){
+      g.drawImage(district,o.u,o.v,o.sw,o.sh,o.x,o.y,o.w,o.h);
+      if(o.name==="pool")pen.drawImage(district,o.u,o.v,o.sw,o.sh,o.x,o.y,o.w,o.h);
+    }
+  }
+  const shadows=new Map();
+  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode()]).then(()=>{
+    layRoads();
+    pixels=pen.getImageData(0,0,mask.width,mask.height).data;
+    for(const art of [pieces,district]){
+      const sheet=document.createElement('canvas');
+      sheet.width=art.width;sheet.height=art.height;
+      const ctx=sheet.getContext('2d');
+      ctx.drawImage(art,0,0);ctx.globalCompositeOperation='source-in';ctx.fillStyle='#4f2735';ctx.fillRect(0,0,art.width,art.height);
+      shadows.set(art,sheet);
+    }
+  });
   function blocked(x,y){
-    if(x<30||x>width-30||y<78||y>height-10)return true;
-    // Test both sides of the planted foot as well as its centre.
+    if(!pixels||x<30||x>width-30||y<78||y>height-10)return true;
     const i=4*((y>>1)*mask.width+(x>>1))+3;
     return !!(pixels[i-24]||pixels[i]||pixels[i+24]);
   }
-  let visible=[];
   function ground(g,l,t,x,y){
     const {width:w,height:h}=g.canvas;
-    g.save();g.imageSmoothingEnabled=true;
-    g.drawImage(groundArt,-l,-t,width,height);g.restore();
-    visible=props.filter(o=>o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t);
-    g.save();g.filter='brightness(0.24)';g.globalAlpha=.32;
+    g.drawImage(terrain,l,t,w,h,0,0,w,h);
+    visible=props.filter(o=>!o.floor&&o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t);
+    g.save();g.globalAlpha=.31;
     for(const o of visible){
-      const n=at(o.building?26:o.sw>120?14:7);
-      g.drawImage(pieces,o.u,o.v,o.sw,o.sh,o.x-l+n,o.y-t+Math.round(n*.62),o.w,o.h);
+      const n=o.building?18:o.w>110?10:6;
+      g.drawImage(shadows.get(o.atlas||pieces),o.u,o.v,o.sw,o.sh,o.x-l+n,o.y-t+Math.round(n*.62),o.w,o.h);
     }
     g.restore();paint(g,l,t,x,y,false);
   }
@@ -99,9 +154,9 @@ function oasisTown(){
     for(const o of visible){
       if(front!==(o.base>y))continue;
       if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
-      g.drawImage(pieces,o.u,o.v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
+      g.drawImage(o.atlas||pieces,o.u,o.v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }
     g.restore();
   }
-  return {unit,width,height,spawn,stops,blocked,ground,paint,occlusionOpacity:.28,ready};
+  return {scenery:props,occlusionOpacity:.28,unit,width,height,spawn,stops,blocked,ground,paint,ready};
 }

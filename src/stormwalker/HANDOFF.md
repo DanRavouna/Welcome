@@ -38,4 +38,6 @@ In the oasis town, winding streets repeatedly bring the traveller back to water,
 
 Register levels in games/stormwalker/levels.js. Use ./ for Sandbox, ?forest or ?town. Switching reloads the page. The menu offers travel, an 8px collision map and coordinates.
 World factories expose width/height (or size), spawn, stops, ready, blocked, ground and paint. Travel and strike slides share move. Validate stops after decoding art.
-Town layout uses 3200 × 4000 authoring coordinates. Apply world.unit (0.75) to scenery, landmarks and footprints for a 2400 × 3000 level. Keep the player at 96px and compare matching phone views before changing scale. Trace painted obstacles on the 1000 × 1250 map in town/world.js. Keep all 13 doorstep and four passage checks in mobile.py. Review both WebPs on screen and run build.cjs plus mobile.py explicitly when the selector requests review.
+Town stays 2400 × 3000. Apply unit=.75 to the original house kit. districtSites use native bottom centres and districtAtlas rectangles at 1:1 or smaller. Keep the character at 96px.
+Never stretch a town map into scenery. Use repeating sand and individual sprites with shared draw and collision anchors. Review the gates, pool and house scale in matching phone views.
+Keep all 13 doorstep and four passage checks in mobile.py. Inspect atlas changes visually and run build.cjs and mobile.py explicitly if WebPs trigger selector review.
