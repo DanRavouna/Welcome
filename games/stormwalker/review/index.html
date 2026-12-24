@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stormwalker · Sprite Review</title><link rel="stylesheet" href="style.css"></head>
+<body><main>
+<header><div class="brand"><svg width="36" height="36" viewBox="0 0 12 12" fill="#ffc36a"><path d="M6 0h5v1H10v1H9v1H8v1H7v1h4v1h-1v1H9v1H8v1H7v1H6v1H5v1H3v-2h1V8h1V7H1V6h1V5h1V4h1V3h1V2h1Z"/></svg><div><strong>STORMWALKER</strong><span>Sprite Review</span></div></div>
+<div class="tools"><button id="open" title="Load a local PNG sprite sheet"><i data-i="folder"></i><span>Open sheet</span></button><input id="file" type="file" accept="image/png" hidden><button id="save" title="Save this pose as a transparent PNG"><i data-i="save"></i><span>Save pose</span></button></div></header>
+<nav id="tabs" aria-label="Sprite sets"></nav>
+<div class="layout"><section class="viewer">
+<div class="bar"><div class="row"><button id="grid" aria-pressed="true" title="Toggle grid"><i data-i="grid"></i></button><button id="axes" title="Toggle pivot guides" aria-pressed="false"><i data-i="axes"></i></button><span class="v"></span><div class="row" id="colors"></div></div>
+<div class="row"><button id="minus" title="Zoom out">−</button><button id="zoom" title="Reset zoom">Fit</button><button id="plus" title="Zoom in">+</button></div></div>
+<div id="stage"><div id="ref" hidden><canvas width="96" height="96"></canvas><span></span></div><div id="current"><canvas width="96" height="96"></canvas><span></span></div>
+<div id="badge"></div><button id="pin" aria-pressed="false" title="Compare with this pose"><i data-i="pin"></i><b>Pin pose</b></button><div id="status" role="status">Loading sprites…</div></div>
+</section>
+<aside><div class="direction"><div class="cap">Direction <output id="heading"></output></div>
+<canvas id="dial" width="480" height="480" role="slider" tabindex="0" aria-label="Direction"></canvas></div>
+<div class="controls"><div class="seg"><button id="rotate">Turnaround</button><button id="cycle">Cycle</button></div>
+<div class="transport"><button id="prev" title="Previous frame"><i data-i="prev"></i></button><button id="play"><i></i></button><button id="next" title="Next frame"><i data-i="next"></i></button></div>
+<div class="cap"><label for="fps">Playback</label><output id="rate"></output></div><input id="fps" type="range" min="1" max="24" step="1" value="8">
+</div></aside></div>
+<section class="timeline"><div class="cap"><span id="striptitle"></span><output id="counter"></output></div><div id="strip"></div></section>
+<footer><span>Drag the sprite to turn</span><span class="keys">Space &nbsp; Play / pause &nbsp; · &nbsp; ← → &nbsp; Step &nbsp; · &nbsp; P &nbsp; Pin</span><span id="dims"></span></footer>
+<dialog id="import"><form id="settings"><h2>Open sprite sheet</h2><p id="filename"></p><label>Columns <input id="cols" type="number" min="1" max="256" required></label><label>Rows <input id="rows" type="number" min="1" max="256" required></label><label><input type="checkbox" id="one"> One pose per direction, in row order</label><p id="error"></p><div class="row"><button type="button" id="cancel">Cancel</button><button class="action">Load</button></div></form></dialog>
+</main><script src="review.js"></script></body></html>
