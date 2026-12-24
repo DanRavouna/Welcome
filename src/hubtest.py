@@ -1,6 +1,10 @@
 # The shelf page (root index.html): the cartridges, the bar, the keyboard, the record this device holds, and the link into Critter Roll.
 # Runs WITHOUT the seed hook (run-tests.sh lists it): the shelf reads the game's local save to show a record, so it starts from a clean device.
 import os, sys
+from functools import partial
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from threading import Thread
+from pathlib import Path
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from chk import check, done
 from playwright.sync_api import sync_playwright
@@ -15,7 +19,7 @@ with sync_playwright() as p:
         check('%dx%d: %d columns' % (w, h, want), cols == want, cols)
         check('%dx%d: no horizontal scroll' % (w, h), pg.evaluate('document.documentElement.scrollWidth <= window.innerWidth'))
         n = pg.evaluate('window.__shelf.games'); slots = pg.evaluate("document.querySelectorAll('.cart').length")
-        check('%dx%d: three games on the shelf' % (w, h), n == 3, n)
+        check('%dx%d: four cartridges on the shelf' % (w, h), n == 4, n)
         check('%dx%d: shelf filled to %d slots' % (w, h, pg.evaluate('window.__shelf.slots')), slots == pg.evaluate('window.__shelf.slots'), slots)
         bar = pg.inner_text('#bar').split('\n')
         check('%dx%d: the bar names the first cartridge' % (w, h), bar[0].strip().upper() == '01 CRITTER ROLL', bar)
@@ -32,6 +36,9 @@ with sync_playwright() as p:
     check('the second cartridge is Pendulum, opening its page', pg.evaluate("document.getElementById('g2').getAttribute('href')") == 'games/pendulum/index.html', pg.evaluate("document.getElementById('g2').getAttribute('href')"))
     pg.keyboard.press('ArrowRight')
     check('third cartridge is Stormwalker', pg.evaluate("document.activeElement.id === 'g3' && document.activeElement.getAttribute('href') === 'games/stormwalker/index.html'"))
+    pg.keyboard.press('ArrowRight')
+    check('fourth cartridge is Ivalice', pg.evaluate("document.activeElement.id === 'g4' && document.activeElement.getAttribute('href') === 'games/ivalice/index.html'"))
+    pg.keyboard.press('ArrowLeft')
     pg.keyboard.press('ArrowLeft')
     pg.keyboard.press('ArrowLeft'); pg.wait_for_timeout(100)
     check('ArrowLeft goes back to the first cartridge', pg.evaluate("document.activeElement && document.activeElement.id") == 'g1', pg.evaluate("document.activeElement && document.activeElement.id"))
@@ -44,10 +51,48 @@ with sync_playwright() as p:
     check('Enter opens Critter Roll', pg.url.endswith('/games/critter-roll/index.html'), pg.url)
     check('the title screen shows the lit window', pg.evaluate("!document.getElementById('title').hidden && !!document.getElementById('title-light')"))
     check('the vendored Supabase library loads beside the game', pg.evaluate("!window.__supaFailed && typeof window.supabase !== 'undefined'"))
+    # The sprite canvas and the audio fetches both require a same-origin HTTP page.
+    class QuietHandler(SimpleHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+    handler = partial(QuietHandler, directory=str(Path(__file__).resolve().parents[1]))
+    server = ThreadingHTTPServer(('127.0.0.1', 0), handler)
+    Thread(target=server.serve_forever, daemon=True).start()
+    home = 'http://127.0.0.1:%d/' % server.server_port
+    player = b.new_page(viewport={'width': 390, 'height': 844})
+    player.route('https://**/*', lambda route: route.abort())
+    faults = []
+    player.on('pageerror', lambda error: faults.append(str(error)))
+    player.goto(home)
+    player.locator('#g4').press('Enter')
+    player.wait_for_url('**/games/ivalice/index.html*')
+    def ready():
+        player.wait_for_function("document.getElementById('status').textContent === 'Ready'", timeout=10000)
+    ready()
+    check('Ivalice opens the forest loop', player.locator('#pieces').input_value() == 'the-trees-remember-me'
+          and player.locator('#loop').get_attribute('aria-pressed') == 'true')
+    check('mobile player fits', player.evaluate('document.documentElement.scrollWidth <= innerWidth'))
+    check('forest downloads', player.locator('#wavLink').is_visible() and player.locator('#originalFoot a').first.get_attribute('href').endswith('.mp3'))
+    player.locator('#play').click()
+    player.wait_for_function("Number(document.querySelector('#seek').value) > 0.1", timeout=5000)
+    player.locator('#pieces').select_option('contemplating-loneliness')
+    ready()
+    check('earlier recordings retained', player.locator('#versions button').count() == 17)
+    player.locator('#pieces').select_option('tworldmap')
+    ready()
+    player.get_by_text('Hear these two', exact=True).click()
+    player.wait_for_function("document.querySelector('#status').textContent === 'Playing'", timeout=5000)
+    check('World Map pair plays', player.locator('#rows input[type=checkbox]:checked').count() == 2)
+    player.locator('#studyNav a[href="studies.html"]').click()
+    player.wait_for_url("**/games/ivalice/studies.html", wait_until="domcontentloaded")
+    check('all score studies open', player.locator('article').count() == 40)
+    check('player has no errors', not faults, faults)
+    player.close()
     game = b.new_page()
+    game.route('https://**/*', lambda route: route.abort())
     errors = []
     game.on('pageerror', lambda e: errors.append(str(e)))
-    game.goto(SHELF)
+    game.goto(home)
     game.locator('#g3').press('Enter')
     game.wait_for_url('**/games/stormwalker/index.html', timeout=5000)
     game.wait_for_function("typeof last === 'number' && last > 0", timeout=5000)
@@ -76,5 +121,7 @@ with sync_playwright() as p:
         (b[1] - a[1]) % 6 == 1 for a, b in zip(poses, poses[1:])))
     check('sprint moves upward', samples[-1][2] < samples[0][2])
     check('no Stormwalker page errors', not errors, errors)
+    server.shutdown()
+    server.server_close()
     b.close()
 done()

@@ -207,7 +207,7 @@ The selector in `src/select_tests.py` uses the runner's groups, explicit feature
 | studio/sound.js | soundtest.py | |
 | studio/events.js | eventtest.py | |
 | games/demo/game.json, src/mkdemo.py | @engine | |
-| index.html (shelf), games/index.js | @shelf | |
+| index.html (shelf), games/index.js, games/ivalice/ | @shelf | |
 | shelf.js | @shelf | and `shelfcloudtest.py` by hand for its cloud part |
 | vendor/, games/critter-roll/vendor/ | @shelf @savegame | `hubtest` checks the library loads; `ctest` fakes the server; `supatest.py` uses the real one |
 | supabase/*.sql, supabase/functions/publish/ | none in the runner | `supatest.py` and `shelfcloudtest.py` by hand |

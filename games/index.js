@@ -3,5 +3,6 @@
 window.SHELF_GAMES = [
   { "id": "critter-roll", "name": "Critter Roll", "year": 2026, "kind": "html", "href": "games/critter-roll/index.html", "save": "critter-roll:v2" },
   { "id": "pendulum", "name": "Pendulum", "year": 2026, "kind": "html", "href": "games/pendulum/index.html" },
-  { "id": "stormwalker", "name": "Stormwalker", "year": 2026, "kind": "html", "href": "games/stormwalker/index.html" }
+  { "id": "stormwalker", "name": "Stormwalker", "year": 2026, "kind": "html", "href": "games/stormwalker/index.html" },
+  { "id": "ivalice", "name": "Ivalice", "year": 2026, "kind": "html", "href": "games/ivalice/index.html" }
 ];

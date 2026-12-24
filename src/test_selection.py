@@ -16,6 +16,9 @@ def app(before, after):
 
 
 class Selection(unittest.TestCase):
+    def test_ivalice(self):
+        self.assertEqual(set(plan("games/ivalice/app.js", "games/ivalice/tpub/0.bin").tests), {"hubtest"})
+
     def test_targets_exist(self):
         p = s.Plan()
         for spec in [*s.FEATURES.values(), *s.DIRECT.values(), *s.WORLD.values(), s.WHEEL]:

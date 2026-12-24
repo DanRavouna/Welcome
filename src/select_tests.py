@@ -273,6 +273,8 @@ class Plan:
             elif path == "src/build2.py":
                 sources.add("cr")
                 self.add(" ".join(sorted(REGISTERED - OTHER)), path)
+            elif path.startswith("games/ivalice/"):
+                self.add("@shelf", "games/ivalice/")
             elif path.startswith(("vendor/", "games/critter-roll/vendor/")):
                 self.add("@shelf @savegame", path)
             elif re.fullmatch(r"games/[^/]+/game.json", path):
