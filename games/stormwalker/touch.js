@@ -20,7 +20,16 @@
   main.prepend(drawer);
   drawer.append(header, footer);
   const mobile = matchMedia('(any-pointer: coarse), (max-width: 700px), (max-height: 510px)');
+  const groups=[...header.querySelectorAll('.tuneGroup')];
+  for(const group of groups)group.addEventListener('toggle',()=>{
+    if(!group.open && group.id==='groupCombat')panel(false);
+  });
+  function collapse(){for(const group of groups)group.open=false}
+  document.addEventListener('pointerdown',e=>{
+    if(!mobile.matches&&!header.contains(e.target))collapse();
+  });
   function tune(open) {
+    if(!open)collapse();
     main.classList.toggle('tuning',open);
     el('padTune').textContent = open ? 'Done' : 'Tune';
     el('padTune').setAttribute('aria-expanded',String(open));

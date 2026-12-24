@@ -15,7 +15,11 @@ function update(event,previous){
   assert.deepEqual(Object.keys(request).sort(),['revision','settings']);
   assert.equal(request.revision,previous.revision,'Stale revision. Reload Stormwalker and save again.');
   const s=request.settings;
-  assert.deepEqual(Object.keys(s).sort(),['curve','distance','frames','mode','radius','rockMaxHits','sprintSpeed','walkSpeed']);
+  const axes=['cameraX','cameraY'];
+  if(axes.some(k=>Object.hasOwn(s,k))){
+    for(const k of axes)assert.ok(Number.isInteger(s[k])&&s[k]>=0&&s[k]<=45);
+  }
+  assert.deepEqual(Object.keys(s).filter(k=>!axes.includes(k)).sort(),['curve','distance','frames','mode','radius','rockMaxHits','sprintSpeed','walkSpeed']);
   for(const n of [s.walkSpeed,s.sprintSpeed])assert.ok(Number.isInteger(n)&&n>=1&&n<=400);
   for(const n of [s.rockMaxHits,s.frames])assert.ok(Number.isInteger(n)&&n>=1&&n<=20);
   for(const n of [s.radius,s.distance])assert.ok(Number.isFinite(n)&&n>=0&&n<=6&&Number.isInteger(n*4));

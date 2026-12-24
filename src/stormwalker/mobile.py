@@ -3,8 +3,33 @@ from playwright.sync_api import sync_playwright
 import os
 import json
 url = "http://127.0.0.1:8773/games/stormwalker/"
+def check_camera(page):
+    page.evaluate("""async () => {
+        const original=[x,y,camX,camY], cfg=settings();
+        const raf=window.requestAnimationFrame;window.requestAnimationFrame=()=>0;
+        const frame=()=>loop(last);
+        try{
+            for(const sign of [-1,1]){
+                for(const [a,b] of [[0,10],[10,0]]){
+                    applyCamera({cameraX:a,cameraY:b});
+                    x=Math.floor(W/2);y=Math.floor(H/2)+30;
+                    camX=x-Math.floor(c.width/2);camY=y-30-Math.floor(c.height/2);
+                    const cx=camX,cy=camY;
+                    x+=sign*5;y+=sign*5;await frame();
+                    if(Math.abs(camX-cx-(a?0:sign*5))>1 || Math.abs(camY-cy-(b?0:sign*5))>1)
+                        throw Error('independent dead zones');
+                    x+=sign*Math.round(c.width*a/100);y+=sign*Math.round(c.height*b/100);await frame();
+                    if(Math.abs(camX-Math.max(0,Math.min(W-c.width,x-c.width/2-sign*a*c.width/100)))>1 ||
+                       Math.abs(camY-Math.max(0,Math.min(H-c.height,y-30-c.height/2-sign*b*c.height/100)))>1)
+                        throw Error('camera threshold '+[x,y,camX,camY,c.width,c.height,a,b,sign,cx,cy]);
+                }
+            }
+        }finally{[x,y,camX,camY]=original;applyCamera(cfg);window.requestAnimationFrame=raf}
+    }""")
+
 def check_opacity(page, initial):
     page.tap('#padTune')
+    page.tap('#groupCamera > summary')
     control=page.locator('#occlusion')
     assert control.input_value()==str(initial)
     assert control.bounding_box()['width']>=70
@@ -93,12 +118,23 @@ with sync_playwright() as p:
         page.wait_for_function('!keys.size && !m && !stickVector')
         page.tap('#padTune')
         assert page.locator('#occlusion').count()==0
+        page.tap('#groupCamera > summary')
+        for axis in ('cameraX','cameraY'):
+            slider=page.locator('#'+axis)
+            assert slider.input_value()=='28' and slider.bounding_box()['width']>=70
+            slider.press('Home')
+            assert slider.input_value()=='0'
+        page.tap('#resetCamera')
+        assert page.evaluate("settings().cameraX===28 && settings().cameraY===28")
+        page.tap('#groupMovement > summary')
+        assert not page.locator('#cameraX').is_visible()
         for name in ['walkSpeed','sprintSpeed']:
             slider=page.locator('#'+name)
             slider.scroll_into_view_if_needed()
             slider.tap()
             assert page.evaluate("id=>settings()[id]===+document.getElementById(id).value", name)
             assert slider.bounding_box()['width']>=70
+        page.tap('#groupTurning > summary')
         page.tap('#smoothTurn')
         assert page.get_attribute('#smoothTurn','aria-pressed')=='false'
         page.tap('#smoothTurn')
@@ -112,6 +148,7 @@ with sync_playwright() as p:
             assert slider.evaluate("el=>el.nextElementSibling.value===el.value+' ms'")
         assert page.evaluate("document.querySelector('#tuneDrawer').scrollWidth<=document.querySelector('#tuneDrawer').clientWidth+1")
         page.tap('#turnTools summary')
+        page.tap('#groupCombat > summary')
         page.locator('#edit').tap()
         assert page.locator('#panel').is_visible()
         page.tap('#closePanel')
@@ -130,6 +167,7 @@ with sync_playwright() as p:
         page.tap('#levels')
         page.get_by_role('link',name='Forgotten Forest',exact=True).tap()
         page.wait_for_function('last>0 && world')
+        check_camera(page)
         assert page.evaluate('!rocks.length && !world.blocked(x,y) && x===world.spawn[0] && y===world.spawn[1]')
         if width==412:
             page.evaluate('''async () => {
@@ -273,6 +311,7 @@ with sync_playwright() as p:
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
         page.wait_for_function("last>0 && activeLevel.id==='town'")
         assert page.evaluate("W===2400 && H===3000 && world.unit===.75 && !rocks.length && !world.blocked(x,y)")
+        check_camera(page)
         if width in (320,412): check_opacity(page,43 if width==412 else 28)
         send('Start',point('#stick',6,0,-.35))
         page.wait_for_function("y<world.spawn[1]-6")
@@ -391,7 +430,7 @@ with sync_playwright() as p:
     page.wait_for_function('last>0')
     page.evaluate("""() => {
         const legacy={...settings(),frames:3};
-        delete legacy.walkSpeed; delete legacy.sprintSpeed;
+        delete legacy.cameraX; delete legacy.cameraY; delete legacy.walkSpeed; delete legacy.sprintSpeed;
         localStorage.setItem(storageKey,JSON.stringify(legacy));
         localStorage.setItem('stormwalker.localRevision',document.querySelector('#version').textContent.split(' ').pop());
     }""")
@@ -399,6 +438,7 @@ with sync_playwright() as p:
         page.reload()
         page.wait_for_function("last>0 && document.querySelector('#publishTune').hasAttribute('href')")
     reload_settings()
+    check_camera(page)
     assert page.evaluate('settings().walkSpeed===83 && settings().sprintSpeed===196')
     def measure():
         # Advance one 50 ms game step per mode, without starting a second animation loop.
@@ -642,6 +682,11 @@ with sync_playwright() as p:
     page.keyboard.up('w')
     page.wait_for_function('!m && !keys.size')
     print('All 32 headings, 192 poses, legacy sheets, sector boundaries and normalized travel passed')
+    assert page.evaluate("settings().cameraX===28 && settings().cameraY===28")
+    page.click('#groupCamera > summary')
+    page.locator('#cameraX').fill('0')
+    page.locator('#cameraY').fill('36')
+    page.click('#groupMovement > summary')
     page.locator('#walkSpeed').fill('106')
     assert measure()==[106,196]
     page.locator('#sprintSpeed').fill('259')
@@ -652,6 +697,7 @@ with sync_playwright() as p:
     page.click('#localTune')
     reload_settings()
     assert measure()==[106,260]
+    assert page.evaluate("settings().cameraX===0 && settings().cameraY===36")
     print('Legacy save, independent measured movement and local reload passed')
     page.route('**/defaults.json',lambda route:route.fulfill(json=dict(revision=1,settings=dict(
         walkSpeed=62,sprintSpeed=301,frames=7,distance=3.25,radius=2,rockMaxHits=8,curve=[0,.2,.7,1],mode='Custom'))))

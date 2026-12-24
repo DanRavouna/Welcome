@@ -20,14 +20,15 @@
   let shared=null, edited=false;
   const key='stormwalker.localRevision';
   function valid(s) {
-    return s && ['walkSpeed','sprintSpeed'].every(k=>!Object.hasOwn(s,k)||validSpeed(s[k]))
+    return s && ['cameraX','cameraY'].every(k=>!Object.hasOwn(s,k)||(Number.isInteger(s[k])&&s[k]>=0&&s[k]<=45))
+      && ['walkSpeed','sprintSpeed'].every(k=>!Object.hasOwn(s,k)||validSpeed(s[k]))
       && [s.frames,s.rockMaxHits].every(n=>Number.isInteger(n)&&n>=1&&n<=20)
       && [s.radius,s.distance].every(n=>Number.isInteger(n*4)&&n>=0&&n<=6)
       && s.distance>=.5 && (Object.hasOwn(presets,s.mode)||s.mode==='Custom')
       && Array.isArray(s.curve)&&s.curve.length===4&&s.curve.every(n=>Number.isFinite(n)&&n>=0&&n<=1);
   }
   function apply(s){
-    applySpeeds(s);
+    applySpeeds(s);applyCamera(s);
     hpControl.value=s.rockMaxHits;ui.count.value=s.frames;range.value=s.distance;
     radiusInput.value=s.radius;modeName=s.mode;curve=s.curve.slice();
     updateRadius();updateRange();rulerUntil=0;refresh();changeHealth();
@@ -38,7 +39,7 @@
   }
   function describe(){
     const s=settings();
-    get('summary').textContent='Walk '+s.walkSpeed+' px/s · Sprint '+s.sprintSpeed+' px/s · '+s.frames+' frames · '+s.mode+' · '+s.distance+' distance · '+s.radius+' radius · '+s.rockMaxHits+' HP';
+    get('summary').textContent='Camera X '+s.cameraX+'% · Y '+s.cameraY+'% · Walk '+s.walkSpeed+' px/s · Sprint '+s.sprintSpeed+' px/s · '+s.frames+' frames · '+s.mode+' · '+s.distance+' distance · '+s.radius+' radius · '+s.rockMaxHits+' HP';
     get('restoreTune').disabled=!valid(local());
     get('resetTune').disabled=!shared;
     const link=get('publishTune');

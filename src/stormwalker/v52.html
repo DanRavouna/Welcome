@@ -22,12 +22,20 @@ main{width:98vw;height:100dvh;display:flex;flex-direction:column;padding:8px 0;g
 #turnTools input{min-width:0;width:100%;min-height:32px;accent-color:#ffdc82;margin:0}
 #turnTools output{text-align:right;color:#ffdc82}
 @media(any-pointer:coarse),(max-width:700px),(max-height:510px){#turnTools{margin:0}#turnTools button,#turnTools summary{min-height:44px}}
-</style><main><header><h1>Stormwalker</h1><div id="zoneControls"><label for="radius">Target radius</label><input id="radius" type="range" min="0" max="6" step=".25"><output id="radiusValue" for="radius"></output><span id="lockState"></span></div><div id="movement">
+</style><main><header><h1>Stormwalker</h1><button id="saveTune" aria-live="polite" title="Save current settings in this browser">Save</button>
+<details name="tuning" class="tuneGroup" id="groupCamera"><summary>Camera</summary><div class="tuneBody"><div id="cameraControls">
+<div class="camHint">Distance from center before scrolling</div>
+<label>Horizontal X <input type="range" id="cameraX" min="0" max="45" value="28"><output for="cameraX"></output></label>
+<label>Vertical Y <input type="range" id="cameraY" min="0" max="45" value="28"><output for="cameraY"></output></label>
+<button id="resetCamera">Reset X and Y to 28%</button>
+<label id="occlusionRow">Occlusion opacity <input type="range" id="occlusion" min="0" max="100" step="1"><output for="occlusion"></output></label>
+</div></div></details>
+<details name="tuning" class="tuneGroup" id="groupMovement"><summary>Movement</summary><div class="tuneBody"><div id="movement">
 <label>Walk speed <input type="range" id="walkSpeed" min="1" max="400" step="1" value="83"><output for="walkSpeed"></output></label>
 <label>Sprint speed <input type="range" id="sprintSpeed" min="1" max="400" step="1" value="196"><output for="sprintSpeed"></output></label>
-<label id="occlusionRow">Occlusion opacity <input type="range" id="occlusion" min="0" max="100" step="1"><output for="occlusion"></output></label>
 </div>
-<div id="turnTools">
+</div></details>
+<details name="tuning" class="tuneGroup" id="groupTurning"><summary>Turning</summary><div class="tuneBody"><div id="turnTools">
 <button id="smoothTurn" class="on" aria-pressed="true">Turns · Smooth</button>
 <details><summary>Turn timing</summary>
 <div id="angleLabel">Preview walk or sprint direction</div>
@@ -36,8 +44,9 @@ main{width:98vw;height:100dvh;display:flex;flex-direction:column;padding:8px 0;g
 <label>45° <input type="range" id="turn45" min="10" max="180" step="5" value="40"><output for="turn45">40 ms</output></label>
 <label>90° <input type="range" id="turn90" min="10" max="360" step="5" value="80"><output for="turn90">80 ms</output></label>
 <label>180° <input type="range" id="turn180" min="10" max="720" step="5" value="160"><output for="turn180">160 ms</output></label>
-</details></div><div id="timing"><label>Dash frames <input id="count" type="range" min="1" max="20" value="3"><output id="duration"></output></label>
-<button id="edit" aria-controls="panel" aria-expanded="false">Curve · Linear</button><button id="saveTune" aria-live="polite" title="Save current settings in this browser">Save</button></div>
+</details></div></div></details>
+<details name="tuning" class="tuneGroup" id="groupCombat"><summary>Combat</summary><div class="tuneBody"><div id="timing"><label>Dash frames <input id="count" type="range" min="1" max="20" value="3"><output id="duration"></output></label>
+<button id="edit" aria-controls="panel" aria-expanded="false">Curve · Linear</button></div><div id="zoneControls"><label for="radius">Target radius</label><input id="radius" type="range" min="0" max="6" step=".25"><output id="radiusValue" for="radius"></output><span id="lockState"></span></div><label class="ruler">Distance <input id="distance" type="range" min="0.5" max="6" step="0.25" value="4"><output id="readout"></output></label><label id="health">Rock HP <input type="range" id="rockHP" min="1" max="20" step="1" title="Changing health refills standing rocks"><output id="hpText"></output></label></div></details>
 <aside id="panel" hidden>
 <div class="row"><b>Dash curve</b><button id="closePanel" aria-label="Close curve editor">×</button></div>
 <div id="presets"></div>
@@ -53,7 +62,7 @@ main{width:98vw;height:100dvh;display:flex;flex-direction:column;padding:8px 0;g
 </svg>
 <div id="hint">Drag the gold handles to shape distance over time. Dots mark each frame.</div>
 </aside>
-</header><canvas width=256 height=168></canvas><footer><nav id=actions></nav><nav id=dirs></nav><button id=attack aria-keyshortcuts="Space">⚡ Attack<kbd>Space</kbd></button><button id="spawnRock">+ Spawn Rock</button><label class="ruler">Distance <input id="distance" type="range" min="0.5" max="6" step="0.25" value="4"><output id="readout"></output></label><label id="health">Rock HP <input type="range" id="rockHP" min="1" max="20" step="1" title="Changing health refills standing rocks"><output id="hpText"></output></label></footer><p>WASD or arrows to move · Hold Shift to sprint · Attack again to chain or punch in place · Esc to cancel · Select a pose or direction to reset</p></main>
+</header><canvas width=256 height=168></canvas><footer><nav id=actions></nav><nav id=dirs></nav><button id=attack aria-keyshortcuts="Space">⚡ Attack<kbd>Space</kbd></button><button id="spawnRock">+ Spawn Rock</button></footer><p>WASD or arrows to move · Hold Shift to sprint · Attack again to chain or punch in place · Esc to cancel · Select a pose or direction to reset</p></main>
 <link rel="stylesheet" href="levels.css?v=1">
 <script src="town/layout.js?v=4"></script>
 <script src="town/ramparts.js?v=1"></script>
@@ -348,15 +357,29 @@ for(const input of [walkControl,sprintControl]){
  showSpeed(input);
  input.oninput=()=>showSpeed(input);
 }
+const cameraAxes=['cameraX','cameraY'].map(id=>document.getElementById(id));
+function applyCamera(config){
+ for(const axis of cameraAxes){
+  const n=config[axis.id];
+  axis.value=Number.isInteger(n)&&n>=0&&n<=45?n:28;
+  axis.oninput=()=>{
+   axis.nextElementSibling.value=axis.value+'%';
+   axis.setAttribute('aria-valuetext',axis.value+'%');
+  };
+  axis.oninput();
+ }
+}
+applyCamera({});
+document.getElementById('resetCamera').onclick=()=>{applyCamera({});markChange()};
 function settings(){
- return {walkSpeed:+walkControl.value,sprintSpeed:+sprintControl.value,rockMaxHits,frames:+ui.count.value,distance:+range.value,radius:targetRadiusBlocks,mode:modeName,curve:[...curve]}
+ return {cameraX:+cameraAxes[0].value,cameraY:+cameraAxes[1].value,walkSpeed:+walkControl.value,sprintSpeed:+sprintControl.value,rockMaxHits,frames:+ui.count.value,distance:+range.value,radius:targetRadiusBlocks,mode:modeName,curve:[...curve]}
 }
 function restoreSettings(){
  try{
  const cfg=JSON.parse(localStorage.getItem(storageKey));
  if(!cfg||!Array.isArray(cfg.curve)||cfg.curve.length!==4||!cfg.curve.every(n=>Number.isFinite(n)&&n>=0&&n<=1))return;
  if(![cfg.frames,cfg.distance,cfg.radius].every(Number.isFinite))return;
- applySpeeds(cfg);
+ applySpeeds(cfg);applyCamera(cfg);
  if(Number.isInteger(cfg.rockMaxHits))hpControl.value=cfg.rockMaxHits;ui.count.value=cfg.frames;range.value=cfg.distance;radiusInput.value=cfg.radius;
  modeName=Object.hasOwn(presets,cfg.mode)?cfg.mode:'Custom';curve=cfg.curve.slice();
  updateRadius();updateRange();rulerUntil=0;refresh();
@@ -536,7 +559,7 @@ const walkTurn=(()=>{
 function set(){[actions,dirs].forEach((n,j)=>Array.from(n.children).forEach((b,i)=>b.className=i===(j?(m===1||m===2?walkFacing:d):m)?'on':''))}
 ;[['Idle','Walk','Sprint'],['↓','←','→','↑','↘','↙','↗','↖']].forEach((a,j)=>a.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{finish();pendingHits.length=0;rocks=world?[]:[createRock(651,409)];hitAt=-10000;const prior=m;if(j){walkFacing=i;walkHeading=walkRows.indexOf(i)*4;showHeading(walkHeading);d=i<4?i:(i%2?1:2);if(i>=4&&m!==2)m=1}else m=i;settleUntil=prior===2&&m===0?performance.now()+100:0;launchAt=m===2?performance.now():-Infinity;if(!world){x=W/2;y=H/2+30}center();start=performance.now();set();b.blur()};[actions,dirs][j].append(b)}));set();
 const codes=['ArrowDown','ArrowLeft','ArrowRight','ArrowUp','KeyS','KeyA','KeyD','KeyW'];
-onkeydown=e=>{sprintHeld=e.shiftKey;if(e.target.closest?.("#turnTools")&&(e.code==="Space"||e.code.startsWith("Arrow")))return;if(e.key==="Escape"){panel(false);if(strike){finish();m=0;travel=0;set()}return;}if((e.target===range||e.target===ui.count||e.target===radiusInput||e.target===hpControl||e.target===walkControl||e.target===sprintControl||e.target===opacitySlider)&&e.code.startsWith("Arrow"))return;if(e.code==="Space"){e.preventDefault();if(!e.repeat)attackNow();return}if(codes.includes(e.code)){e.preventDefault();if(!keys.size){travel=0;launchAt=e.shiftKey?performance.now():-Infinity;settleUntil=0;}keys.add(e.code)}};onkeyup=e=>{sprintHeld=e.shiftKey;if(keys.delete(e.code)&&!keys.size){if(m===2&&!keys.size&&!strike)settleUntil=performance.now()+100;m=0;set()}};onblur=()=>{sprintHeld=false;if(keys.size){keys.clear();m=0;set()}};
+onkeydown=e=>{sprintHeld=e.shiftKey;if(e.target.closest?.(".tuneGroup")&&(e.code==="Space"||e.code.startsWith("Arrow")))return;if(e.key==="Escape"){panel(false);if(strike){finish();m=0;travel=0;set()}return;}if((e.target===range||e.target===ui.count||e.target===radiusInput||e.target===hpControl||e.target===walkControl||e.target===sprintControl||e.target===opacitySlider)&&e.code.startsWith("Arrow"))return;if(e.code==="Space"){e.preventDefault();if(!e.repeat)attackNow();return}if(codes.includes(e.code)){e.preventDefault();if(!keys.size){travel=0;launchAt=e.shiftKey?performance.now():-Infinity;settleUntil=0;}keys.add(e.code)}};onkeyup=e=>{sprintHeld=e.shiftKey;if(keys.delete(e.code)&&!keys.size){if(m===2&&!keys.size&&!strike)settleUntil=performance.now()+100;m=0;set()}};onblur=()=>{sprintHeld=false;if(keys.size){keys.clear();m=0;set()}};
 function loop(t){for(const hit of pendingHits)damageRock(hit.rock,hit.dir);pendingHits.length=0;let dt=Math.min(.05,(t-last)/1000);last=t;const elapsed=strike?Math.max(0,t-strike.time):0;if(strike){slide(elapsed);if(elapsed>=strike.steps.length*100&&strike.pose===3)finish()}if(!strike){const input=motion();let px=x,py=y;
 if(input){
  const {vx,vy}=input;
@@ -546,7 +569,7 @@ if(input){
  if(!sprintHeld&&Number.isFinite(launchAt)){travel=(travel+5)%6;launchAt=-Infinity}m=sprintHeld?2:1;set();{const speed=m===2?+sprintControl.value:+walkControl.value;x=Math.max(30,Math.min(W-30,x+vx*dt*speed));y=Math.max(78,Math.min(H-10,y+vy*dt*speed))}}
 for(const {x:rx,y:ry,hit} of rocks)if(hit==null&&((x-rx)/40)**2+((y-ry)/15)**2<1){if(x===px && Math.abs(x-rx)>15){x=rx+Math.sign(px-rx)*(40*Math.sqrt(1-((y-ry)/15)**2)+0.01)}else if(y===py && Math.abs(y-ry)>8){y=ry+Math.sign(py-ry)*(15*Math.sqrt(1-((x-rx)/40)**2)+0.01)}else{x=px;y=py}}
 if(world)[x,y]=world.move(px,py,x,y);
-if(keys.size){let delta=Math.hypot(x-px,y-py);travel+=delta/(m===2?19.6:8.3);if(delta===0){m=0;set()}}}let X=Math.round(x),Y=Math.round(y),f=frame=Math.floor(keys.size?travel:Math.max(0,t-start)/100)%6;let bx=Math.min(0.28*c.width,c.width/2-31),by=Math.max(0,Math.min(0.28*c.height,c.height/2-50));function track(cam,pos,size,span,margin){return Math.max(0,Math.min(span-size,Math.round(Math.max(pos-size/2-margin,Math.min(cam,pos-size/2+margin)))))}let left=camX=track(camX,X,c.width,W,bx),top=camY=track(camY,Y-30,c.height,H,by);X-=left;Y-=top;
+if(keys.size){let delta=Math.hypot(x-px,y-py);travel+=delta/(m===2?19.6:8.3);if(delta===0){m=0;set()}}}let X=Math.round(x),Y=Math.round(y),f=frame=Math.floor(keys.size?travel:Math.max(0,t-start)/100)%6;let bx=Math.max(0,Math.min(cameraAxes[0].valueAsNumber*c.width/100,c.width/2-31)),by=Math.max(0,Math.min(cameraAxes[1].valueAsNumber*c.height/100,c.height/2-50));function track(cam,pos,size,span,margin){return Math.max(0,Math.min(span-size,Math.round(Math.max(pos-size/2-margin,Math.min(cam,pos-size/2+margin)))))}let left=camX=track(camX,X,c.width,W,bx),top=camY=track(camY,Y-30,c.height,H,by);X-=left;Y-=top;
 if(world){world.ground(g,left,top,x,y);Y-=world.deckLift?.(x,y)??0}
 else {g.drawImage(sand,-left,-top);guide(X,Y);drawProps(t,left,top,false)}
 g.fillStyle='#54374942';g.beginPath();g.ellipse(X,Y-2,strike?30:m===2?[19,21,15][(f+(Number.isFinite(launchAt)?5:0))%3]:20,5,0,0,7);g.fill();const fraction=strike?elapsed/(100*strike.steps.length):0;const desired=fraction<.2?0:fraction<.38?1:fraction<.75?2:3;const pose=strike?(strike.pose=Math.min(strike.pose+1,desired)):0;const spark=strike&&pose===2&&(fistSheets.length?hitPoints[strike.hand][strike.heading]:

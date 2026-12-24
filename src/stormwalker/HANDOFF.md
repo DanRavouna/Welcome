@@ -57,3 +57,6 @@ Place bastions by bend index in world.js. Never stamp horizontal wall blocks dow
 Town depth
 Use frontAt(playerX) from each collision shape for player layering. Keep base for scenery ordering and culling.
 Check the southern low-home at (1482,2382) at 100% opacity. The flowerpot extends below the doorway and must never set the depth of the whole façade.
+
+### Camera and Tune
+Camera, Movement, Turning and Combat share one accordion. Camera X/Y are independent percentages of canvas width/height from center (0–45, default 28), capped to keep the sprite visible. Reset changes only these axes. Save uses the existing device and owner publishing flow. Keep legacy saves without either field working. Check mobile.py and test.cjs, then judge scrolling on a phone.

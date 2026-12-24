@@ -18,6 +18,11 @@ for(const key of ['walkSpeed','sprintSpeed']){
   assert.throws(()=>tune(missing));
   for(const n of [0,401,22.5,'83',null])assert.throws(()=>tune({...tuned,[key]:n}));
 }
+const camera={...tuned,cameraX:0,cameraY:45};
+assert.deepEqual(tune(camera).settings,camera);
+for(const k of ['cameraX','cameraY']){
+  for(const n of [-1,46,1.5,'28',null,undefined])assert.throws(()=>tune({...camera,[k]:n}));
+}
 for(const bad of [{frames:0},{frames:4.5},{radius:7},{mode:'bogus'},{distance:.6},{rockMaxHits:50},{curve:[1,2,3,4]},{path:'index.html'}]){
   const body=JSON.stringify({...before,settings:{...before.settings,...bad}});
   assert.throws(()=>update({...event,issue:{...event.issue,body}},before));

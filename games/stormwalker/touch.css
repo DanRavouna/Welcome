@@ -51,3 +51,33 @@
   #tuneDrawer #movement{display:grid;gap:8px;margin:0}
   #tuneDrawer #movement label{display:grid;grid-template-columns:6em minmax(70px,1fr) 8ch}
 }
+
+/* Keep controls out of the playfield until a group is selected. */
+#tuneDrawer header{position:relative;justify-content:flex-start}
+#saveTune{order:5;margin-left:auto}
+.tuneGroup{background:#22273b;border:1px solid #404962;border-radius:10px;font-size:14px}
+.tuneGroup>summary{padding:11px 14px;cursor:pointer;font-weight:600;color:#dbe5fa}
+.tuneGroup[open]{border-color:#5cb3a6}
+.tuneGroup[open]>summary{color:#94efd9}
+.tuneBody{padding:12px;display:grid;gap:12px;background:#1b1e30;border-radius:10px}
+#tuneDrawer .tuneBody :is(#movement,#cameraControls,#timing){display:grid;margin:0;gap:8px}
+#tuneDrawer .tuneBody :is(#movement,#cameraControls) label{display:grid;grid-template-columns:6em minmax(70px,1fr) 7ch;gap:6px;align-items:center}
+#tuneDrawer .tuneBody input[type=range]{width:100%;min-width:70px;margin:0;accent-color:#ffdc82}
+#cameraControls output{text-align:right;font-variant-numeric:tabular-nums;color:#ffdc82}
+.camHint{font-size:13px;color:#adc8d9}
+#resetCamera{font-size:13px;color:#a4ebde}
+#tuneDrawer #zoneControls{display:grid;grid-template-columns:auto 1fr;margin:0;width:100%}
+#tuneDrawer .tuneBody :is(.ruler,#health,#timing label){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.tuneBody :is(.ruler,#health,#timing label) input{flex:1}
+#tuneDrawer #panel{z-index:8}
+@media (any-pointer:coarse),(max-width:700px),(max-height:510px){
+  #tuneDrawer #saveTune{order:-1;margin:0;position:sticky;top:0;z-index:2}
+  .tuneGroup>summary{min-height:44px}
+  .tuneBody{padding:8px}
+  #tuneDrawer .tuneBody :is(#movement,#cameraControls) label{grid-template-columns:5.8em minmax(70px,1fr) 7ch}
+  #tuneDrawer footer{display:none}
+}
+@media (min-width:701px) and (min-height:511px) and (not (any-pointer:coarse)){
+  .tuneBody{position:absolute;right:0;top:calc(100% + 6px);width:390px;max-height:72dvh;overflow:auto;z-index:6;border:1px solid #515671}
+  .tuneBody input{height:28px}
+}
