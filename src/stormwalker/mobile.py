@@ -159,8 +159,21 @@ with sync_playwright() as p:
                 }
               }
               for(const [name,[a,b]] of Object.entries({...stops,west:[104,1932],east:[3096,1960],
-                  south:[1496,3920],north:[1600,104],forge:[644,1760],inn:[2496,1968]})){
+                  south:[1496,3920],north:[1600,104],forge:[644,1760],inn:[2496,1968],yard:[680,3000],sand:[2336,3496],northShore:[1428,1304]})){
                 if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
+              }
+              // Door centres in each unscaled sprite. Check access and clearance for the 72px child.
+              const doors={'04-courtyard':318,'blue-home':180,forge:180,'02-wide':84,'low-home':180,'05-merchant':75,'03-corner':77};
+              const buildings=oasisPieces.filter(p=>p[5]>=240);
+              if(buildings.length!==13)throw Error('Review town footprint coverage');
+              for(const [name,l,t,u,v,w,h,s] of buildings){
+                const a=l+(doors[name]??60)*s,b=t+h*s+16;
+                if(s<1||s>1.25||blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])
+                  throw Error('Check scale or doorstep '+name);
+              }
+              // Side openings should pass a full sprint or a lunge, on both faces of the wall.
+              for(const [a,b,c] of [[96,1936,400],[3110,1960,2840]]){
+                if(Math.abs(world.move(a,b,c,b)[0]-c)>1)throw Error('Narrow side opening');
               }
               for(const [a,b] of [[384,665],[387,473],[136,395],[620,210],[316,169],[139,154]]){
                 if(!blocked(a*4,b*4))throw Error('Unprotected '+a+','+b);

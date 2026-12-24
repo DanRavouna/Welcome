@@ -31,4 +31,4 @@ In the oasis town, winding streets repeatedly bring the traveller back to water,
 
 Register levels in games/stormwalker/levels.js. Use ./ for Sandbox, ?forest or ?town. Switching reloads the page. The menu offers travel, an 8px collision map and coordinates.
 World factories expose width/height (or size), spawn, stops, ready, blocked, ground and paint. Travel and strike slides share move. Validate stops after decoding art.
-Town coordinates in town/layout.js are native. Painted obstacles in town/world.js use quarter scale. Review both WebPs on screen and run build.cjs plus mobile.py explicitly when the selector requests review.
+Town layout coordinates are native. The final scale multiplies the sprite and its footprint together. Trace painted obstacles on the 1000 × 1250 map in town/world.js. Keep all 13 doorstep and four passage checks in mobile.py. Review both WebPs on screen and run build.cjs plus mobile.py explicitly when the selector requests review.
