@@ -9,3 +9,12 @@
 #levelMenu strong{font-size:20px}
 #levelMenu small{display:block;margin:12px 0;color:#ccd5ee;font:14px system-ui}
 #levelMenu #routeMap{display:block;position:static;width:auto;height:min(30dvh,245px,68vw);margin:12px auto;border:none;border-radius:5px;cursor:crosshair;touch-action:manipulation}
+#townInspector:not([hidden]){display:flex;gap:5px;flex:none;order:0;align-items:stretch}
+#townInspector button,#townInspector select,#levelMenu select{font:600 14px system-ui;color:#e3efff;background:#272f46;border:1px solid #434e67;border-radius:9px;min-height:42px;min-width:0;padding:0 9px;touch-action:manipulation}
+#townInspector select,#levelMenu select{flex:1;color:#ffdc84}
+#townInspector #visitNPC,#levelMenu #townDebug{background:#87e0d2;color:#14253b}
+#townInspector #closeNPC{font-size:21px;min-width:38px}
+#townInspector #rateNPC{min-width:41px}
+#levelMenu #startScene{flex:0 0 auto}
+@media(max-width:365px){#townInspector button,#townInspector select{padding:0 5px;font-size:13px}}
+@media(max-height:510px){#townInspector:not([hidden]){position:absolute;top:6px;left:90px;right:160px;z-index:2}}

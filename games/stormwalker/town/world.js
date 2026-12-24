@@ -183,11 +183,12 @@ function oasisTown(){
     return t<a?0:t<a+b?1:t<a+b+c?2:3;
   }
   sites.forEach(([name,cx,base,r],i)=>{
-    oval(cx,base-3,r,9);
+    if(i<12)oval(cx,base-3,r,9);
     props.push({name,npc:true,idleIndex:i,r,x:cx-40,y:base-104,base,w:80,h:104,
       u:i%6*128+24,v:Math.floor(i/6)*128+8,sw:80,sh:104,atlas:residents,
-      frontAt:()=>base});
+      frontAt(){return this.base}});
   });
+  const life=oasisLife(props.filter(o=>o.npc&&o.idleIndex>=12),terrainBlocked,width,height);
   let walls;
   props.sort((a,b)=>a.base-b.base);
   let pixels,visible=[],seed=1703;
@@ -241,6 +242,7 @@ function oasisTown(){
     layRoads();
     walls=buildRamparts(ramparts,district,districtAtlas.block,pen,terrain.getContext("2d"));
     pixels=pen.getImageData(0,0,mask.width,mask.height).data;
+    life.init();
     for(const art of [pieces,district,bastions]){
       const sheet=document.createElement('canvas');
       sheet.width=art.width;sheet.height=art.height;
@@ -249,15 +251,16 @@ function oasisTown(){
       shadows.set(art,sheet);
     }
   });
-  function blocked(x,y){
+  function terrainBlocked(x,y){
     if(!pixels||x<30||x>width-30||y<78||y>height-10)return true;
     const i=4*((y>>1)*mask.width+(x>>1))+3;
     return !!(pixels[i-24]||pixels[i]||pixels[i+24]);
   }
+  function blocked(x,y){return terrainBlocked(x,y)||life.blocked(x,y)}
   function ground(g,l,t,x,y,time=performance.now()){
     const {width:w,height:h}=g.canvas;
     g.drawImage(terrain,l,t,w,h,0,0,w,h);
-    visible=props.filter(o=>!o.floor&&o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t);
+    visible=props.filter(o=>!o.floor&&o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t).sort((a,b)=>a.base-b.base);
     g.save();g.globalAlpha=.31;
     for(const o of visible){
       if(o.npc){
@@ -296,5 +299,5 @@ function oasisTown(){
     }
     g.restore();
   }
-  return {scenery:props,occlusionOpacity:.28,unit,width,height,spawn,stops,blocked,ground,paint,ready};
+  return {life,terrainBlocked,scenery:props,occlusionOpacity:.28,unit,width,height,spawn,stops,blocked,ground,paint,ready};
 }

@@ -387,6 +387,8 @@ with sync_playwright() as p:
         page.tap('#levels')
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
         page.wait_for_function("typeof last!=='undefined' && last>0 && activeLevel.id==='town'")
+        # First verify every fixed start position, then exercise moving footprints below.
+        if width==412: page.evaluate("world.life.paused=true")
         # Town uses absolute milliseconds for idle animation, never a frame delta.
         page.evaluate("""async()=>{
             const draw=world.ground;
@@ -556,6 +558,56 @@ with sync_playwright() as p:
               finish();
 
             }""")
+            page.tap('#levels')
+            page.tap('#townDebug')
+            page.select_option('#townInspector select','2')
+            page.tap('#visitNPC')
+            page.tap('#rateNPC')
+            page.tap('#rateNPC')
+            assert page.evaluate('world.life.rate===4 && Math.hypot(x-world.life.agents[2].x,y-world.life.agents[2].y)<150')
+            page.tap('#levels')
+            page.tap('#startScene')
+            page.wait_for_function("levelTools.camera(false)?.i===2 && world.life.scenes.size>0")
+            page.tap('#pauseNPC')
+            assert page.evaluate('world.life.paused')
+            page.tap('#closeNPC')
+            assert page.evaluate('!world.life.paused && world.life.rate===1 && !levelTools.camera(false)')
+            page.evaluate("""()=>{
+              const life=world.life,people=life.agents;
+              if(people.length!==24)throw Error('Resident roster');
+              // Run each staged encounter from the same starting layout, without
+              // moving real actors or sharing queues between simulations.
+              for(let id=0;id<life.events.length;id++){
+                const copy=oasisLife(people.map(a=>({...a.o})),world.terrainBlocked,W,H);
+                copy.init();copy.preview(id);
+                const scene=copy.agents[copy.events[id][1][0]].scene,phases=new Set();
+                for(let k=0;k<1800&&copy.scenes.has(scene);k++){
+                  copy.advance(.1,1152,2184,false,null);
+                  if(scene.until)phases.add(scene.phase);
+                }
+                if(phases.size!==scene.event.length-2)throw Error('Rendezvous failed '+scene.event[0]);
+              }
+              const sites=people.map(a=>[a.x,a.y]),met=new Set();
+              for(let i=0;i<6000;i++){
+                life.advance(.05,x,y,false,null);
+                for(const a of people){
+                  if(world.terrainBlocked(a.x,a.y)||!world.blocked(a.o.x+40,a.o.base)||
+                    a.o.frontAt()!==a.o.base||a.o.y!==a.o.base-104)throw Error('Moving pivot '+a.name);
+                  if(a.scene?.until)met.add(a.scene.event[0]);
+                }
+                if(world.blocked(x,y))throw Error('NPC walked onto player');
+              }
+              if(met.size<3||people.some((a,i)=>!a.visits||!a.jobs.length))
+                throw Error('Missing routine or encounter '+JSON.stringify(people.map(a=>[a.name,a.visits])));
+              if(!sites.some(([u,v])=>!world.blocked(u,v)))throw Error('Stale resident collision');
+              for(const [id,expected] of [[18,'Investigating'],[10,'Fleeing'],[12,'Recoiling']]){
+                const a=people[id];
+                for(let j=0;j<100;j++)life.advance(.05,x,y,false,null);
+                life.advance(.05,a.x,a.y+50,false,{});
+                if(a.detour?.[0]!==expected)throw Error('Reaction '+a.name);
+              }
+            }""")
+            print('24 routines, social encounters, reactions, moving footprints and inspector passed')
         page.tap('#levels')
         page.get_by_role('link',name='Sandbox',exact=True).tap()
         page.wait_for_function('typeof last!=="undefined" && last>0 && !world && rocks.length===1')
