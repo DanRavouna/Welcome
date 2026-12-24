@@ -20,6 +20,10 @@ Check all 192 silhouettes on contrasting backgrounds and review foot contacts, r
 Preview bash src/run-tests.sh --plan and run without --plan. Walk and touch changes use the mobile check. Shared tuning also needs publish. Judge movement feel on a real phone.
 Attack starts on pointerdown. Reserve zero-detail clicks without a pointer type for keyboard and assistive activation. A touch click can also have detail zero. Keep the two-tap test and bump touch.js in extras.html for input changes.
 
-Forest props live in games/stormwalker/forest/ as 28 separate transparent PNGs. The game does not load them yet.
+Forest mode uses ?forest. The default URL remains the sandbox. games/stormwalker/forest/world.js places the original props and grove/ art on a 24 by 24 grid of 128px tiles.
 Use sprites.json for dimensions and suggested ground pivots in pixels from the upper left. The three larger sheets are in source/.
-The art targets a 30-degree downward view. Review scale and overlap against the 96px character cell before integration.
+The artwork targets a 30-degree view. Keep paths and river intersections aligned with the bridges. Use forest.move for both travel and attack slides.
+Run mobile.py for forest reachability, both crossings, touch and return to sandbox. New PNGs need explicit review when the selector flags them.
+
+## Meaning
+In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one light that still survives.

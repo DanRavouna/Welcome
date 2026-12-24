@@ -79,6 +79,57 @@ with sync_playwright() as p:
         assert page.evaluate('hands') == [1,0], page.evaluate('hands')
         assert not errors,errors
         print('Touch passed',width,height)
+        page.get_by_role('link',name='Forest',exact=True).tap()
+        page.wait_for_function('last>0 && forest')
+        assert page.evaluate('!rocks.length && !forest.blocked(x,y) && x===forest.spawn[0] && y===forest.spawn[1]')
+        north = point('#stick',5,0,-.35)
+        send('Start',north)
+        page.wait_for_function('y<forest.spawn[1]-6 && m===1')
+        send('Start',north,point('#dash',6))
+        page.wait_for_function('m===2 && y<forest.spawn[1]-22')
+        send('End')
+        page.tap('#hit')
+        page.wait_for_function('strike!==null')
+        page.wait_for_function('strike===null')
+        assert page.evaluate('!forest.blocked(x,y) && document.documentElement.scrollWidth<=innerWidth')
+        if width==412:
+            page.evaluate("""() => {
+                function check(ok,why){if(!ok)throw Error(why)}
+                const {paths,river,bridges,props,blocked,move}=forest;
+                check(paths.filter((v,k)=>v&&river[k]).length===2,'unexpected crossing');
+                for(const [i,j] of bridges){
+                    const a=i*128+64,b=j*128+64;
+                    check(move(a-80,b,a+80,b)[0]===a+80,'bridge closed');
+                    check(move(a-80,b+48,a+80,b+48)[0]<a,'walked on water');
+                }
+                check(props.filter(p=>p.name==='sentinel').length===1,'missing sentinel');
+                check(props.filter(p=>p.tree).every(p=>blocked(p.x,p.y)),'trunk collision');
+                const n=W/8,seen=new Uint8Array(n*n),q=[forest.spawn[0]/8+forest.spawn[1]/8*n];
+                seen[q[0]]=1;
+                for(let i=0;i<q.length;i++){
+                    const p=q[i];
+                    for(const k of [p-1,p+1,p-n,p+n]){
+                        if(!seen[k]&&!blocked((k%n)*8,Math.floor(k/n)*8)){
+                            seen[k]=1;q.push(k);
+                        }
+                    }
+                }
+                let areas=new Set();
+                for(let k=0;k<paths.length;k++)if(paths[k]){
+                    const i=k%24,j=Math.floor(k/24);
+                    if(j===23)continue;
+                    check(seen[(j*16+8)*n+i*16+8],'unreachable path '+i+','+j);
+                    areas.add(Math.floor(i/8)+3*Math.floor(j/8));
+                }
+                check(areas.size===9,'unreachable area');
+                const [i,j]=bridges[0];
+                x=i*128-16;y=j*128+112;walkHeading=0;attackNow();slide(1000);
+                check(x<i*128+64&&!blocked(x,y),'attack crossed creek');
+            }""")
+        page.get_by_role('link',name='Sandbox',exact=True).tap()
+        page.wait_for_function('last>0 && !forest && rocks.length===1')
+        assert not errors,errors
+        print('Forest round trip passed',width,height)
         page.close()
     page = browser.new_page()
     page.set_default_timeout(5000)
