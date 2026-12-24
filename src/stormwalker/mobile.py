@@ -284,6 +284,21 @@ with sync_playwright() as p:
                 if(s*unit<.75||s*unit>.91||blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])
                   throw Error('Check scale or doorstep '+name);
               }
+              if(world.scenery.filter(p=>p.name==='bastion').length!==8||
+                 world.scenery.some(p=>p.name==='block'||p.name==='merlon'))
+                throw Error('Check directional wall sprites');
+              for(const line of ramparts){
+                for(let i=2;i<line.length;i+=2){
+                  const a=line[i-2],b=line[i-1]-16,dx=line[i]-a,dy=line[i+1]-16-b;
+                  const n=Math.ceil(Math.hypot(dx,dy)/8);
+                  for(let j=1;j<n;j++)if(!blocked(a+dx*j/n,b+dy*j/n))throw Error('Gap in town wall');
+                }
+              }
+              for(const [a,c] of [[2110,2320],[2320,2110]]){
+                const stop=world.move(a,800,c,800)[0];
+                if(blocked(a,800)||Math.abs(stop-2208)>40||(stop-2208)*(a-2208)<=0)
+                  throw Error('Temple wall collision');
+              }
               // Side openings should pass a full sprint or a lunge, on both faces of the wall.
               for(const [a,b,c] of [[96,1936,400],[3110,1960,2840]]){
                 if(Math.abs(world.move(a*unit,b*unit,c*unit,b*unit)[0]-c*unit)>1)throw Error('Narrow side opening');

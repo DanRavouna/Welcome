@@ -4,7 +4,8 @@ function oasisTown(){
   const stops={Spawn:spawn,'South gate':[1120,2584],Fountain:[1152,2184],
     'West passage':[480,1456],'East passage':[1840,1472],Market:[1192,832],
     'North gate':[1152,304],Temple:[1808,732],Homes:[1544,2176]};
-  const groundArt=new Image(),pieces=new Image(),district=new Image();
+  const groundArt=new Image(),pieces=new Image(),district=new Image(),bastions=new Image();
+  bastions.src="town/bastions.webp?v=1";
   groundArt.src='town/ground.webp?v=4';
   pieces.src='town/pieces.webp?v=1';
   district.src='town/district.webp?v=4';
@@ -38,12 +39,11 @@ function oasisTown(){
     return {name,x,y,u,v,sw,sh,w,h,base,building};
   }).sort((a,b)=>a.base-b.base);
   // Keep drawing, depth and collision anchored to the same sprite instance.
-  function place(name,cx,base,stretch=1,wall=false){
+  function place(name,cx,base){
     const [u,v,sw,sh]=districtAtlas[name];
-    const w=Math.round(sw*stretch),h=sh,x=Math.round(cx-w/2),y=base-h;
+    const w=sw,h=sh,x=Math.round(cx-w/2),y=base-h;
     let floor=name==="tuft"||name==="thorn",building=false;
-    if(wall)box(x-4,base-38,x+w+4,base+3);
-    else if(['temple','tower','stable','hall'].includes(name)){
+    if(['temple','tower','stable','hall'].includes(name)){
       building=true;
       if(name==='tower')oval(cx,base-h*.28,w*.48,h*.28);
       else box(x+6,y+Math.min(95,h*.37),x+w-6,base);
@@ -58,23 +58,18 @@ function oasisTown(){
     else if(name==='rail')box(x,base-13,x+w,base+3);
     else if(name==='flag')oval(x+w*.22,base-5,10,8);
     else if(name!=='tuft'&&name!=='thorn')oval(cx,base-h*.20,w*.45,h*.21);
-    props.push({name,x,y,u,v,sw,sh,w,h,base,building,floor,wall,atlas:district});
+    props.push({name,x,y,u,v,sw,sh,w,h,base,building,floor,atlas:district});
   }
   for(const site of districtSites)place(...site);
   verges.forEach(([x,y],i)=>place(i%3?"tuft":"thorn",x,y));
-  for(const line of ramparts){
-    for(let i=2;i<line.length;i+=2){
-      const a=line[i-2],b=line[i-1],dx=line[i]-a,dy=line[i+1]-b;
-      const steep=Math.abs(dy)>Math.abs(dx);
-      const n=Math.ceil(Math.max(Math.abs(dx)/77,Math.abs(dy)/(steep?15:25)));
-      for(let j=0;j<n;j++){
-        const id=(j+i)%9;
-        place(steep?(j%8===0?'merlon':'block'):id===1?'ivy':id===5?'drape':id%3===0?'merlon':'block',
-          Math.round(a+dx*j/n),Math.round(b+dy*j/n),steep?.55:1,true);
-      }
-    }
-    place('merlon',line.at(-2),line.at(-1),.7,true);
+  // Piers mark major turns. Keep the central gates and both narrow exits free.
+  for(const [i,k,type] of [[0,2,2],[0,4,1],[1,3,3],[1,5,2],[2,3,0],[2,5,2],[3,2,0],[3,5,1]]){
+    const cx=ramparts[i][2*k],base=ramparts[i][2*k+1]+10;
+    box(cx-35,base-52,cx+35,base);
+    props.push({name:'bastion',x:cx-41,y:base-92,w:82,h:92,base,
+      u:3+88*type,v:3,sw:82,sh:92,atlas:bastions});
   }
+  let walls;
   props.sort((a,b)=>a.base-b.base);
   let pixels,visible=[],seed=1703;
   function rand(){seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296}
@@ -122,10 +117,11 @@ function oasisTown(){
     }
   }
   const shadows=new Map();
-  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode()]).then(()=>{
+  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode(),bastions.decode()]).then(()=>{
     layRoads();
+    walls=buildRamparts(ramparts,district,districtAtlas.block,pen,terrain.getContext("2d"));
     pixels=pen.getImageData(0,0,mask.width,mask.height).data;
-    for(const art of [pieces,district]){
+    for(const art of [pieces,district,bastions]){
       const sheet=document.createElement('canvas');
       sheet.width=art.width;sheet.height=art.height;
       const ctx=sheet.getContext('2d');
@@ -151,6 +147,17 @@ function oasisTown(){
   }
   function paint(g,l,t,x,y,front=true,opacity=1){
     g.save();g.imageSmoothingEnabled=true;
+    // Only the player-sized area behind a wall needs a foreground pass.
+    if(front){
+      g.save();g.globalAlpha=opacity;
+      g.beginPath();g.rect(x-l-48,y-t-80,96,96);g.clip();
+      for(const {sprite,left,top,behind} of walls){
+        if(x+48>left&&x-48<left+sprite.width&&y+16>top&&y-80<top+sprite.height&&
+           pen.isPointInPath(behind,x/2,y/2))
+          g.drawImage(sprite,left-l,top-t);
+      }
+      g.restore();
+    }
     for(const o of visible){
       if(front!==(o.base>y))continue;
       if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);

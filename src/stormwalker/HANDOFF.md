@@ -46,3 +46,7 @@ World factories expose width/height (or size), spawn, stops, ready, blocked, gro
 Town stays 2400 × 3000. Apply unit=.75 to the original house kit. districtSites use native bottom centres and districtAtlas rectangles at 1:1 or smaller. Keep the character at 96px.
 Never stretch a town map into scenery. Use repeating sand and individual sprites with shared draw and collision anchors. Review the gates, pool and house scale in matching phone views.
 Keep all 13 doorstep and four passage checks in mobile.py. Inspect atlas changes visually and run build.cjs and mobile.py explicitly if WebPs trigger selector review.
+
+Town perimeter
+Keep ramparts in layout.js in native coordinates. ramparts.js projects continuous cap and face textures from districtAtlas.block and fills the same footprint for collisions.
+Place bastions by bend index in world.js. Never stamp horizontal wall blocks down steep runs. Check both sides of the temple wall and all four exits after editing.
