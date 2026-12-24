@@ -1,0 +1,35 @@
+name: Verify 32 walk directions
+on:
+  push:
+    branches: [codex/test-32-4c3eaf4]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: 4c3eaf40127fa37279583f3c7fc8e7f18e9bd423
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify build and test selection
+        run: |
+          node src/stormwalker/build.cjs
+          git diff --exit-code --stat
+          git diff --exit-code HEAD^ HEAD -- games/stormwalker/walk.js
+          bash src/run-tests.sh --plan | tee /tmp/plan
+          grep -q '^mobile <-' /tmp/plan
+          grep -q '^selector <-' /tmp/plan
+      - name: Run selected tests
+        run: |
+          pip install playwright==1.63.0
+          python3 -m playwright install chromium
+          bash src/run-tests.sh
