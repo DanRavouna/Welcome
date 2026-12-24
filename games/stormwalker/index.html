@@ -29,7 +29,7 @@ main{width:98vw;height:100dvh;display:flex;flex-direction:column;padding:8px 0;g
 <div id="turnTools">
 <button id="smoothTurn" class="on" aria-pressed="true">Turns · Smooth</button>
 <details><summary>Turn timing</summary>
-<div id="angleLabel">Preview walk direction</div>
+<div id="angleLabel">Preview walk or sprint direction</div>
 <label>Angle <input type="range" id="walkHeading" min="0" max="31" step="1" value="8"><output for="walkHeading">90°</output></label>
 <div>Walk only · resets on reload</div>
 <label>45° <input type="range" id="turn45" min="10" max="180" step="5" value="40"><output for="turn45">40 ms</output></label>
@@ -380,23 +380,31 @@ shatter.src='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAACQAAAAPACAYAAABgxka+A
 // Clockwise from east. Each reviewed sheet contains four rows of six poses.
 const walkRows=[2,4,0,5,1,7,3,6];
 let walkHeading=8;
-const walkSheets=[];
-const walkReady=Promise.all(Array.from({length:8},async (_,index)=>{
+const walkSheets=[],sprintSheets=[];
+function loadMotionSheets(name,version,width,target){
+return Promise.all(Array.from({length:8},async (_,index)=>{
   const img=new Image();
-  img.src='walk32/Walk-0'+(index+1)+'.png?v=walk96aligned1';
+  img.src='walk32/'+name+'-0'+(index+1)+'.png?v='+version;
   await img.decode();
-  if(img.naturalWidth!==576||img.naturalHeight!==384)throw Error('Walk sheet '+index);
+  if(img.naturalWidth!==width||img.naturalHeight!==384)throw Error(name+' sheet '+index);
   // Copy the native 96px cells at 1:1 to preserve the pixel outlines.
   const sheet=document.createElement('canvas');
-  sheet.width=576;sheet.height=384;
+  sheet.width=width;sheet.height=384;
   const context=sheet.getContext('2d');
   context.imageSmoothingEnabled=false;
   context.drawImage(img,0,0);
   return sheet;
-})).then(sheets=>walkSheets.push(...sheets)).catch(error=>{
-  console.warn('32-direction sheets unavailable. Using eight directions.',error);
-  document.getElementById('angleLabel').textContent='8-way fallback';
+ })).then(sheets=>target.push(...sheets)).catch(error=>{
+  console.warn(name+' sheets unavailable, using original sprites.',error);
+  document.getElementById('angleLabel').textContent=name+' fallback';
 });
+}
+const walkReady=loadMotionSheets('Walk','walk96aligned1',576,walkSheets);
+const sprintReady=loadMotionSheets('Sprint','sprint96a',672,sprintSheets);
+function drawSprint(ctx,heading,phase,left,top){
+  if(!sprintSheets.length)return ctx.drawImage(runFrames[7*d+phase],left,top);
+  ctx.drawImage(sprintSheets[heading>>2],phase*96,(heading%4)*96,96,96,left,top,96,96);
+}
 function drawHeading(ctx,heading,phase,left,top){
   if(!walkSheets.length)return drawWalk(ctx,walkRows[Math.round(heading/4)%8],phase,left,top);
   ctx.drawImage(walkSheets[heading>>2],phase*96,(heading%4)*96,96,96,left,top,96,96);
@@ -408,15 +416,16 @@ function showHeading(index){
 }
 headingControl.oninput=()=>{
   if(strike||keys.size){showHeading(walkHeading);return}
-  if(m!==1)start=performance.now();
+  if(m===0)start=performance.now();
   walkHeading=Number(headingControl.value);
   walkFacing=walkRows[Math.round(walkHeading/4)%8];
   const a=walkHeading*Math.PI/16;
   d=fourWay(Math.cos(a),Math.sin(a));
-  m=1;launchAt=-Infinity;settleUntil=0;
+  if(m!==2){m=1;launchAt=-Infinity}
+  settleUntil=0;
   walkTurn.reset();showHeading(walkHeading);set();
 };
-// Only the row of the walk sheet can change here. The movement vector,
+// Only the row of the movement sheet can change here. The movement vector,
 // attack facing and distance-driven phase always come from the game loop.
 const walkTurn=(()=>{
   const toggle=document.getElementById('smoothTurn');
@@ -459,8 +468,8 @@ const walkTurn=(()=>{
   }
   return {facing,reset};
 })();
-function set(){[actions,dirs].forEach((n,j)=>Array.from(n.children).forEach((b,i)=>b.className=i===(j?(m===1?walkFacing:d):m)?'on':''))}
-;[['Idle','Walk','Sprint'],['↓','←','→','↑','↘','↙','↗','↖']].forEach((a,j)=>a.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{finish();pendingHits.length=0;rocks=[createRock(651,409)];hitAt=-10000;const prior=m;if(j){walkFacing=i;walkHeading=walkRows.indexOf(i)*4;showHeading(walkHeading);d=i<4?i:(i%2?1:2);if(i>=4)m=1}else m=i;settleUntil=prior===2&&m===0?performance.now()+100:0;launchAt=m===2?performance.now():-Infinity;x=W/2;y=H/2+30;center();start=performance.now();set();b.blur()};[actions,dirs][j].append(b)}));set();
+function set(){[actions,dirs].forEach((n,j)=>Array.from(n.children).forEach((b,i)=>b.className=i===(j?(m===1||m===2?walkFacing:d):m)?'on':''))}
+;[['Idle','Walk','Sprint'],['↓','←','→','↑','↘','↙','↗','↖']].forEach((a,j)=>a.forEach((t,i)=>{let b=document.createElement('button');b.textContent=t;b.onclick=()=>{finish();pendingHits.length=0;rocks=[createRock(651,409)];hitAt=-10000;const prior=m;if(j){walkFacing=i;walkHeading=walkRows.indexOf(i)*4;showHeading(walkHeading);d=i<4?i:(i%2?1:2);if(i>=4&&m!==2)m=1}else m=i;settleUntil=prior===2&&m===0?performance.now()+100:0;launchAt=m===2?performance.now():-Infinity;x=W/2;y=H/2+30;center();start=performance.now();set();b.blur()};[actions,dirs][j].append(b)}));set();
 const codes=['ArrowDown','ArrowLeft','ArrowRight','ArrowUp','KeyS','KeyA','KeyD','KeyW'];
 onkeydown=e=>{sprintHeld=e.shiftKey;if(e.target.closest?.("#turnTools")&&(e.code==="Space"||e.code.startsWith("Arrow")))return;if(e.key==="Escape"){panel(false);if(strike){finish();m=0;travel=0;set()}return;}if((e.target===range||e.target===ui.count||e.target===radiusInput||e.target===hpControl||e.target===walkControl||e.target===sprintControl)&&e.code.startsWith("Arrow"))return;if(e.code==="Space"){e.preventDefault();if(!e.repeat)attackNow();return}if(codes.includes(e.code)){e.preventDefault();if(!keys.size){travel=0;launchAt=e.shiftKey?performance.now():-Infinity;settleUntil=0;}keys.add(e.code)}};onkeyup=e=>{sprintHeld=e.shiftKey;if(keys.delete(e.code)&&!keys.size){if(m===2&&!keys.size&&!strike)settleUntil=performance.now()+100;m=0;set()}};onblur=()=>{sprintHeld=false;if(keys.size){keys.clear();m=0;set()}};
 function loop(t){for(const hit of pendingHits)damageRock(hit.rock,hit.dir);pendingHits.length=0;let dt=Math.min(.05,(t-last)/1000);last=t;const elapsed=strike?Math.max(0,t-strike.time):0;if(strike){slide(elapsed);if(elapsed>=strike.steps.length*100&&strike.pose===3)finish()}if(!strike){const input=motion();let px=x,py=y;
@@ -482,10 +491,10 @@ if(keys.size){let delta=Math.hypot(x-px,y-py);travel+=delta/(m===2?19.6:8.3);if(
  }
  if(contact){g.fillStyle='#ffffe3';g.fillRect(fx-8,fy-1,17,3);g.fillRect(fx-1,fy-8,3,17)}
 }
-if(strike||m!==1)walkTurn.reset();
-const bridging=!strike&&((m===2&&Number.isFinite(launchAt)&&(keys.size?travel<1:t-launchAt<100))||(m===0&&t<settleUntil));const cycle=m===2&&Number.isFinite(launchAt)?(f+5)%6:f;if(!strike&&(bridging||m===2))g.drawImage(runFrames[7*d+(bridging?6:cycle)],X-48,Y-80);else if(!strike&&m===1)drawHeading(g,walkTurn.facing(walkHeading,t),f,X-48,Y-80);else g.drawImage(strike?punch:still,strike?96*pose:0,96*(d+4*(strike?.hand??0)),96,96,X-48,Y-80,96,96);drawProps(t,left,top,true);brackets(left,top);
+if(strike||(m===0&&t>=settleUntil))walkTurn.reset();
+const bridging=!strike&&((m===2&&Number.isFinite(launchAt)&&(keys.size?travel<1:t-launchAt<100))||(m===0&&t<settleUntil));const cycle=m===2&&Number.isFinite(launchAt)?(f+5)%6:f;if(!strike&&(bridging||m===2))drawSprint(g,walkTurn.facing(walkHeading,t),bridging?6:cycle,X-48,Y-80);else if(!strike&&m===1)drawHeading(g,walkTurn.facing(walkHeading,t),f,X-48,Y-80);else g.drawImage(strike?punch:still,strike?96*pose:0,96*(d+4*(strike?.hand??0)),96,96,X-48,Y-80,96,96);drawProps(t,left,top,true);brackets(left,top);
 scalePreview(t);requestAnimationFrame(loop)}
-Promise.all([walkReady,...runFrames.map(im=>im.decode()),s.decode(),still.decode(),rock.decode(),punch.decode(),shatter.decode(),stages.decode()]).then(()=>{loadWalkPoses();requestAnimationFrame(loop)})
+Promise.all([walkReady,sprintReady,...runFrames.map(im=>im.decode()),s.decode(),still.decode(),rock.decode(),punch.decode(),shatter.decode(),stages.decode()]).then(()=>{loadWalkPoses();requestAnimationFrame(loop)})
 </script>
 <link rel="stylesheet" href="touch.css">
 <script src="touch.js?v=8way1"></script>

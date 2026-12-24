@@ -35,7 +35,7 @@ with sync_playwright() as p:
         page.wait_for_function('!keys.size && !m && !stickVector')
         send('Move',angled)
         send('Start',angled,sprint)
-        page.wait_for_function('m===2 && sprintHeld')
+        page.wait_for_function('m===2 && sprintHeld && walkFacing===6 && sprintSheets.length===8')
         send('Start',angled,sprint,attack)
         page.wait_for_function('strike!==null')
         send('End')
@@ -248,28 +248,81 @@ with sync_playwright() as p:
             g.drawImage=draw;window.requestAnimationFrame=raf;
         }
     }""")
-    samples=page.evaluate("""async () => {
-        const draw=g.drawImage, log=[];
-        last=performance.now();travel=0;x=300;y=300;keys.clear();keys.add('KeyD');walkTurn.reset();
-        const startTime=performance.now();
-        g.drawImage=function(image,sx,sy,...args){
-            if(walkSheets.includes(image)){
-                const face=sy/96+4*walkSheets.indexOf(image);
-                log.push([Math.round(performance.now()-startTime),face,sx/96]);
-            }
-            return draw.call(this,image,sx,sy,...args);
+    page.evaluate("""() => {
+        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+        check(sprintSheets.length===8 && performance.getEntriesByType('resource').filter(e=>
+            /walk32[/]Sprint-0[1-8][.]png[?]v=sprint96a$/.test(e.name)).length===8,'sprint resources');
+        const raf=window.requestAnimationFrame, draw=g.drawImage, shapes=new Set();
+        let sprite;
+        window.requestAnimationFrame=()=>0;
+        g.drawImage=function(image,...args){
+            if(sprintSheets.includes(image))sprite=[image,...args];
+            return draw.call(this,image,...args);
         };
         try{
-            document.getElementById('turn180').value=640;
-            await new Promise(r=>setTimeout(r,120));
-            keys.clear();keys.add('KeyA');
-            await new Promise(r=>setTimeout(r,950));
-            return log;
-        }finally{document.getElementById("turn180").value=160;keys.clear();m=0;g.drawImage=draw;walkTurn.reset()}
+            for(let face=0;face<32;face++){
+                const sheet=sprintSheets[face>>2], ctx=sheet.getContext('2d'), row=face%4;
+                check(sheet.width===672 && sheet.height===384 && !ctx.imageSmoothingEnabled,'sprint size');
+                const centers=[], a=face*Math.PI/16;
+                walkTurn.reset();sprintHeld=true;keys.add('Stick');stickVector={vx:Math.cos(a),vy:Math.sin(a)};
+                launchAt=last;travel=0;settleUntil=0;x=y=300;
+                for(const col of [6,0,1,2,3,4,5]){
+                    sprite=null;
+                    travel=col===6?0:col+1;
+                    loop(last+20);
+                    check(m===2 && sprite && sprite[0]===sheet && sprite[1]===96*col &&
+                        sprite[2]===96*row && sprite[3]===96 && sprite[4]===96 &&
+                        sprite[7]===96 && sprite[8]===96,'sprint pose '+face+' '+col);
+                    const data=ctx.getImageData(col*96,row*96,96,96).data;
+                    let count=0,hash=0,head=0,sum=0;
+                    for(let k=0;k<data.length;k+=4){
+                        if(data[k+3]<128)continue;
+                        const i=k/4,px=i%96,py=Math.floor(i/96);
+                        check(px>0 && px<95 && py>0 && py<95,'cropped sprint');
+                        count++;hash=(Math.imul(hash,31)+i)|0;
+                        if(py<44 && data[k]>110 && data[k]>data[k+1]+21 && data[k+1]>data[k+2]+18){
+                            head++;sum+=px;
+                        }
+                    }
+                    check(count>1100 && count<4900 && head>0,'sprint silhouette');
+                    shapes.add(hash);
+                    if(col!==6)centers.push(sum/head);
+                }
+                check(Math.max(...centers)-Math.min(...centers)<=2,'sprint drift '+face);
+                keys.clear();stickVector=null;m=0;settleUntil=last+100;sprite=null;loop(last+20);
+                check(sprite && sprite[0]===sheet && sprite[1]===576 && sprite[2]===row*96,'settle '+face);
+            }
+            check(shapes.size===224,'repeated sprint silhouettes');
+        }finally{
+            keys.clear();stickVector=null;sprintHeld=false;m=0;travel=0;launchAt=-Infinity;settleUntil=0;
+            walkTurn.reset();set();g.drawImage=draw;window.requestAnimationFrame=raf;
+        }
     }""")
-    print('Timed reversal (ms, heading, phase)', samples)
-    assert [v[1] for i,v in enumerate(samples) if not i or samples[i-1][1]!=v[1]]==list(range(17))
-    assert all((b[2]-a[2])%6 in (0,1) for a,b in zip(samples,samples[1:]))
+    print('All 192 sprint poses and 32 launch/settle poses passed')
+    for sprint in (False,True):
+        samples=page.evaluate("""async sprint => {
+            const sheets=sprint?sprintSheets:walkSheets;sprintHeld=sprint;
+            const draw=g.drawImage, log=[];
+            last=performance.now();travel=0;x=300;y=300;keys.clear();keys.add('KeyD');walkTurn.reset();
+            const startTime=performance.now();
+            g.drawImage=function(image,sx,sy,...args){
+                if(sheets.includes(image)){
+                    const face=sy/96+4*sheets.indexOf(image);
+                    log.push([Math.round(performance.now()-startTime),face,sx/96]);
+                }
+                return draw.call(this,image,sx,sy,...args);
+            };
+            try{
+                document.getElementById('turn180').value=640;
+                await new Promise(r=>setTimeout(r,120));
+                keys.clear();keys.add('KeyA');
+                await new Promise(r=>setTimeout(r,950));
+                return log;
+            }finally{document.getElementById("turn180").value=160;keys.clear();sprintHeld=false;m=0;g.drawImage=draw;walkTurn.reset()}
+        }""", sprint)
+        print('Sprint' if sprint else 'Walk','Timed reversal (ms, heading, phase)', samples)
+        assert [v[1] for i,v in enumerate(samples) if not i or samples[i-1][1]!=v[1]]==list(range(17))
+        assert all((b[2]-a[2])%6 in (0,1) for a,b in zip(samples,samples[1:]))
     page.keyboard.down('w')
     page.keyboard.down('d')
     page.wait_for_function('walkFacing===6 && m===1')
