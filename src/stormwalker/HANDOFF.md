@@ -19,3 +19,7 @@ Bump both the walk.js and Walk-0N.png queries in v52.html when updating art. Upd
 Check all 192 silhouettes on contrasting backgrounds and review foot contacts, raised knees and arm swing in motion with Dan.
 Preview bash src/run-tests.sh --plan and run without --plan. Walk and touch changes use the mobile check. Shared tuning also needs publish. Judge movement feel on a real phone.
 Attack starts on pointerdown. Reserve zero-detail clicks without a pointer type for keyboard and assistive activation. A touch click can also have detail zero. Keep the two-tap test and bump touch.js in extras.html for input changes.
+
+Forest props live in games/stormwalker/forest/ as 28 separate transparent PNGs. The game does not load them yet.
+Use sprites.json for dimensions and suggested ground pivots in pixels from the upper left. The three larger sheets are in source/.
+The art targets a 30-degree downward view. Review scale and overlap against the 96px character cell before integration.

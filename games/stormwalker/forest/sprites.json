@@ -1,0 +1,254 @@
+[
+  {
+    "file": "Robots-awake.png",
+    "width": 92,
+    "height": 108,
+    "pivot": [
+      46,
+      79
+    ]
+  },
+  {
+    "file": "Robots-sleeping.png",
+    "width": 86,
+    "height": 88,
+    "pivot": [
+      43,
+      64
+    ]
+  },
+  {
+    "file": "Robots-fallen.png",
+    "width": 108,
+    "height": 91,
+    "pivot": [
+      54,
+      61
+    ]
+  },
+  {
+    "file": "Robots-kneeling.png",
+    "width": 84,
+    "height": 84,
+    "pivot": [
+      42,
+      56
+    ]
+  },
+  {
+    "file": "Robots-head.png",
+    "width": 40,
+    "height": 40,
+    "pivot": [
+      20,
+      26
+    ]
+  },
+  {
+    "file": "Robots-lit-head.png",
+    "width": 40,
+    "height": 41,
+    "pivot": [
+      20,
+      27
+    ]
+  },
+  {
+    "file": "Robots-chest.png",
+    "width": 61,
+    "height": 50,
+    "pivot": [
+      31,
+      33
+    ]
+  },
+  {
+    "file": "Robots-torso.png",
+    "width": 58,
+    "height": 48,
+    "pivot": [
+      29,
+      32
+    ]
+  },
+  {
+    "file": "Robots-hand.png",
+    "width": 65,
+    "height": 33,
+    "pivot": [
+      33,
+      22
+    ]
+  },
+  {
+    "file": "Robots-fist.png",
+    "width": 53,
+    "height": 38,
+    "pivot": [
+      27,
+      25
+    ]
+  },
+  {
+    "file": "Robots-leg.png",
+    "width": 57,
+    "height": 63,
+    "pivot": [
+      29,
+      42
+    ]
+  },
+  {
+    "file": "Robots-boot.png",
+    "width": 36,
+    "height": 51,
+    "pivot": [
+      18,
+      34
+    ]
+  },
+  {
+    "file": "Nature-flowers.png",
+    "width": 46,
+    "height": 27,
+    "pivot": [
+      23,
+      21
+    ]
+  },
+  {
+    "file": "Nature-fern.png",
+    "width": 59,
+    "height": 43,
+    "pivot": [
+      30,
+      34
+    ]
+  },
+  {
+    "file": "Nature-grass.png",
+    "width": 41,
+    "height": 34,
+    "pivot": [
+      21,
+      27
+    ]
+  },
+  {
+    "file": "Nature-groundcover.png",
+    "width": 53,
+    "height": 36,
+    "pivot": [
+      27,
+      28
+    ]
+  },
+  {
+    "file": "Nature-blue-bush.png",
+    "width": 66,
+    "height": 57,
+    "pivot": [
+      33,
+      45
+    ]
+  },
+  {
+    "file": "Nature-sage-bush.png",
+    "width": 82,
+    "height": 53,
+    "pivot": [
+      41,
+      42
+    ]
+  },
+  {
+    "file": "Nature-flower-bush.png",
+    "width": 72,
+    "height": 55,
+    "pivot": [
+      36,
+      44
+    ]
+  },
+  {
+    "file": "Nature-broadleaf.png",
+    "width": 62,
+    "height": 48,
+    "pivot": [
+      31,
+      38
+    ]
+  },
+  {
+    "file": "Nature-boulder.png",
+    "width": 68,
+    "height": 60,
+    "pivot": [
+      34,
+      48
+    ]
+  },
+  {
+    "file": "Nature-slate.png",
+    "width": 88,
+    "height": 60,
+    "pivot": [
+      44,
+      48
+    ]
+  },
+  {
+    "file": "Nature-stones.png",
+    "width": 57,
+    "height": 40,
+    "pivot": [
+      29,
+      32
+    ]
+  },
+  {
+    "file": "Nature-lichen-rock.png",
+    "width": 55,
+    "height": 48,
+    "pivot": [
+      28,
+      38
+    ]
+  },
+  {
+    "file": "Trees-ash.png",
+    "width": 188,
+    "height": 324,
+    "pivot": [
+      94,
+      271
+    ]
+  },
+  {
+    "file": "Trees-fork.png",
+    "width": 199,
+    "height": 349,
+    "pivot": [
+      100,
+      292
+    ]
+  },
+  {
+    "file": "Trees-twist.png",
+    "width": 199,
+    "height": 332,
+    "pivot": [
+      100,
+      278
+    ]
+  },
+  {
+    "file": "Trees-lean.png",
+    "width": 203,
+    "height": 356,
+    "pivot": [
+      102,
+      298
+    ]
+  }
+]
