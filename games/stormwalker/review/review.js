@@ -5,7 +5,8 @@ document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i))
 const num=n=>String(n).padStart(2,'0'),card=[2,0,1,3],assets={},sets={},range=n=>Array.from({length:n},(_,i)=>i)
 function shot(img,x,y,w=96,h=96){return {img,x:x*w,y:y*h,w,h}}
 function spec(name,dirs,frames,cell,loop=frames){sets[name]={name,dirs,frames,cell,loop}}
-spec('Impact',32,1,d=>shot(assets.impact,d%8,d>>3))
+spec('Impact',32,1,d=>shot(assets['impact-floor'],d%8,d>>3))
+spec('Original',32,1,d=>shot(assets.impact,d%8,d>>3))
 for(let k of ['Walk','Sprint'])spec(k,32,k==='Sprint'?7:6,(d,p)=>shot(assets[k+'-'+num((d>>2)+1)],p,d%4),6)
 for(let i of [0,1])spec('Fist '+(i+1),4,4,(d,p)=>shot(assets.attack,p,card[d]+i*4))
 spec('Idle',4,1,d=>shot(assets.idle,0,card[d]))
@@ -177,7 +178,7 @@ $('settings').onsubmit=e=>{e.preventDefault();let a=+$('cols').value,b=+$('rows'
  spec('Local',one?a*b:b,one?1:a,(i,j)=>shot(img,one?i%a:j,one?Math.floor(i/a):i,w,h));$('import').close();select(sets.Local)
 }
 async function start(){
- let names=['impact','attack','idle',...['Walk','Sprint'].flatMap(k=>range(8).map(i=>k+'-'+num(i+1)))]
+ let names=['impact-floor','impact','attack','idle',...['Walk','Sprint'].flatMap(k=>range(8).map(i=>k+'-'+num(i+1)))]
  await Promise.all(names.map(async n=>{let img=new Image();img.src=(/^(Walk|Sprint)-/.test(n)?'../walk32/':'assets/')+n+'.png';await img.decode();assets[n]=img}))
  $('status').hidden=true;select(set);requestAnimationFrame(tick)
 }
