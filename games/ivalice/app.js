@@ -89,7 +89,16 @@ async function switchForest(take){
  jump(t)
  if(resume)start()
 }
-$('forest3').onclick=()=>switchForest(forestIII)
+$('forest3').onclick=async()=>{
+ if(!score||!isForest(score.id))return
+ ctx.resume()
+ const repeat=loop
+ if(score.id!==forestIII)await choose(index,forestIII)
+ if(score?.id!==forestIII)return
+ halt()
+ a=0;b=score.dur;loop=repeat;pos=0
+ loopUI();paint();start()
+}
 $('forest1').onclick=()=>switchForest(forestId)
 $('forest2').onclick=()=>switchForest(forestII)
 $('forestCompare').onclick=()=>{if(!score||!isForest(score.id))return

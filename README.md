@@ -12,4 +12,4 @@ Serve the repository over HTTP for audio fetching. Each score folder contains pa
 Run the shelf checks with `bash src/run-tests.sh hubtest.py`. Check the forest loop, the 17 earlier recordings and the MIDI solo controls after changes. Listening still requires human review.
 
 The forest theme defaults to III with a 10.45-second introduction. The earlier links still open I and II. Those versions use the original stereo FLAC, and II replaces seconds 28–41 with Forest-II-middle.flac at 48 kHz.
-The version buttons align playback and loop boundaries with the same passage across versions. Use the excerpt button for comparison and Full to restore the full loop.
+Tap III to play from 0:00 and reset the loop range, even when III is selected. I and II still align playback and loop boundaries with the current passage. Use the excerpt button for comparison and Full to restore the full loop.

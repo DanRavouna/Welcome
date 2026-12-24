@@ -73,18 +73,33 @@ with sync_playwright() as p:
           and player.locator('#loop').get_attribute('aria-pressed') == 'true')
     check('mobile player fits', player.evaluate('document.documentElement.scrollWidth <= innerWidth'))
     check('forest downloads', player.locator('#wavLink').is_visible() and player.locator('#originalFoot a').first.get_attribute('href').endswith('.mp3'))
-    player.locator('#play').click()
-    player.wait_for_function("Number(document.querySelector('#seek').value) > 0.1", timeout=5000)
+    def restart_intro():
+        player.locator('#forest3').click()
+        player.wait_for_function("""() => {
+            const t = Number(document.querySelector('#seek').value)
+            return document.querySelector('#forest3').getAttribute('aria-pressed') === 'true'
+                && document.querySelector('#status').textContent === 'Playing' && t > 0.1 && t < 2
+        }""", timeout=10000)
+        assert player.locator('#range').inner_text().startswith('0:00')
+    restart_intro()
     assert player.url.endswith('#the-trees-remember-me-iii')
     player.locator('#forestCompare').click()
-    for button in ('#forest1', '#forest2', '#forest3'):
+    restart_intro()  # already playing III inside the excerpt
+    player.locator('#forestCompare').click()
+    for button in ('#forest1', '#forest2'):
         player.locator(button).click()
         player.wait_for_function("document.querySelector('#status').textContent === 'Playing'", timeout=10000)
         assert player.locator(button).get_attribute('aria-pressed') == 'true'
-        offset = 10.45 if button == '#forest3' else 0
-        assert 22 + offset <= float(player.locator('#seek').input_value()) <= 49 + offset
-        suffix = {'#forest1': '', '#forest2': '-II', '#forest3': '-III'}[button]
+        assert 22 <= float(player.locator('#seek').input_value()) <= 49
+        suffix = {'#forest1': '', '#forest2': '-II'}[button]
         assert player.locator('#wavLink').get_attribute('download') == 'The-Trees-Remember-Me' + suffix + '.wav'
+    restart_intro()  # switching from II with a middle loop
+    assert player.locator('#wavLink').get_attribute('download') == 'The-Trees-Remember-Me-III.wav'
+    player.locator('#forestCompare').click()
+    player.locator('#forest1').click()
+    player.wait_for_function("document.querySelector('#status').textContent === 'Playing'")
+    player.locator('#play').click()
+    restart_intro()  # switching from paused I
     player.locator('#pieces').select_option('contemplating-loneliness')
     ready()
     check('earlier recordings retained', player.locator('#versions button').count() == 17)
