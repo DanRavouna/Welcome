@@ -3,7 +3,7 @@ function forgottenForest() {
   const tile=128, side=24, size=tile*side, px=n=>Math.round((n+.5)*tile);
   const spawn=[px(11),px(22)];
   // Fixed foot position. Clockwise from south in screen coordinates.
-  const entranceWatcher={x:spawn[0]+48,y:spawn[1]-48,facing:1};
+  const entranceWatcher={x:spawn[0],y:spawn[1]-96,facing:0};
   function facePlayer(x,y){
     const dx=x-entranceWatcher.x,dy=y-entranceWatcher.y;
     if(dx||dy)entranceWatcher.facing=Math.round(Math.atan2(-dx,dy)*4/Math.PI)&7;
@@ -77,7 +77,7 @@ function forgottenForest() {
     ['shadow',2,3.98],['crooked',4.85,5.75],['Trees-lean',3.7,4.92],['log',2.26,2.58,.82]
   ];
   const small=['Nature-flowers','Nature-fern','Nature-grass','Nature-groundcover','Nature-blue-bush','Nature-sage-bush','Nature-flower-bush','Nature-broadleaf','Nature-boulder','Nature-slate','Nature-stones','Nature-lichen-rock'];
-  const names=[...new Set([...trees,...small,...landmarks.map(l=>l[0]),'fern','thicket','bridge','path-16','creek-16','wood-16'])];
+  const names=[...new Set([...trees,...small,...landmarks.map(l=>l[0]),'fern','thicket','bridge','path-16','creek-16','wood-16','watcher'])];
   function populate(){
     for(const [n,i,j,s] of landmarks)place(n,i,j,s,!['stars','bloom','gears','roots'].includes(n));
     for(const [i,j] of bridges)place('bridge',i,j);
@@ -107,6 +107,8 @@ function forgottenForest() {
       }
       if(woods[k])woods[k]=(woods[k-side]?1:0)|(i<23&&woods[k+1]?2:0)|(woods[k+side]?4:0)|(i&&woods[k-1]?8:0);
     }
+    const {x,y}=entranceWatcher;
+    props.push({name:'watcher',img:assets.watcher,x,y,left:x-64,top:y-110,w:128,h:128});
     props.sort((a,b)=>a.y-b.y);
   }
   function blocked(x,y){
@@ -144,18 +146,25 @@ function forgottenForest() {
     for(const p of visible){
       if(p.name==='bridge'||p.name==='stars'||p.name==='bloom')continue;
       g.fillStyle=p.tree?'#0c294443':'#0b304122';
-      g.beginPath();g.ellipse(p.x-left,p.y-top,p.w*.39,p.w*.13,0,0,Math.PI*2);g.fill();
+      g.beginPath();
+      const radius=p.name==='watcher'?25:p.w*.39;
+      g.ellipse(p.x-left,p.y-top,radius,radius/3,0,0,Math.PI*2);g.fill();
     }
-    paint(g,left,top,x,y,false);
+    paint(g,left,top,x,y,false,forest.occlusionOpacity);
   }
   function paint(g,left,top,x,y,front=true,opacity=1){
     for(const p of visible){
       if(front!==(p.name!=='bridge'&&p.y>y))continue;
-      if(front&&p.h>60){
-        const edge=Math.max(Math.abs(x-p.x)-p.w*.43,p.top-y+8);
+      const coversWatcher=p.tree&&p.y>entranceWatcher.y&&p.top<entranceWatcher.y&&Math.abs(p.x-entranceWatcher.x)<p.w*.45+24;
+      if(coversWatcher)g.globalAlpha=opacity;
+      else if(front&&p.h>60){
+        const edge=Math.max(Math.abs(x-p.x)-(p.name==='watcher'?29:p.w*.43),p.top-y+8);
         g.globalAlpha=opacity+(1-opacity)*Math.max(0,Math.min(1,(edge+8)/32));
       }else g.globalAlpha=1;
-      g.drawImage(p.img,p.left-left,p.top-top,p.w,p.h);
+      if(p.name==='watcher'){
+        const i=entranceWatcher.facing;
+        g.drawImage(p.img,(i%4)*128,(i>>2)*128,128,128,p.left-left,p.top-top,p.w,p.h);
+      }else g.drawImage(p.img,p.left-left,p.top-top,p.w,p.h);
     }
     g.globalAlpha=1;
   }
@@ -166,5 +175,6 @@ function forgottenForest() {
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
     'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
-  return {size,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
+  const forest={size,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
+  return forest;
 }

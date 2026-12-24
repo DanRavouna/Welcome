@@ -32,7 +32,9 @@ Changes follow level switches via sessionStorage and stay out of published setti
 ## Meaning
 At the forest entrance, the player can circle a watchful presence that turns but never follows.
 The forest exposes entranceWatcher in world pixels. Facing indexes run S, SW, W, NW, N, NE, E, SE.
-Tracking only for now. No sprite, collision or combat. mobile.py checks all eight headings and overlap.
+Run node src/stormwalker/pack-watcher.cjs with ImageMagick to pack watcher.webp into grove/watcher.png.
+Use 128px cells with a (64,110) foot pivot. Draw in the forest depth passes, with no collision or combat.
+mobile.py checks all eight atlas cells, stationary feet and overlap.
 In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one light that still survives.
 In the oasis town, winding streets repeatedly bring the traveller back to water, a shared refuge after the forest.
 

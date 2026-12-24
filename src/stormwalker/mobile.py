@@ -135,12 +135,26 @@ with sync_playwright() as p:
             page.evaluate('''async () => {
                 const watcher=world.entranceWatcher, {x:wx,y:wy}=watcher;
                 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-                if(world.blocked(wx,wy)||watcher.facing!==1)throw Error('bad entrance position or facing');
+                if(world.blocked(wx,wy)||watcher.facing!==0)throw Error('bad entrance position or facing');
+                const matches=world.props.filter(p=>p.name==='watcher');
+                if(matches.length!==1||matches[0].img.naturalWidth!==512||matches[0].img.naturalHeight!==256)
+                    throw Error('wrong watcher atlas');
+                const draw=g.drawImage, frames=[];
+                g.drawImage=function(img,...args){
+                    if(img===matches[0].img)frames.push([...args,this.globalAlpha]);
+                    return draw.call(this,img,...args);
+                };
                 const directions=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
                 const start=[x,y];
                 for(const [expected,[dx,dy]] of directions.entries()){
+                    frames.length=0;
                     x=wx+dx*12;y=wy+dy*12;
                     await frame();
+                    if(frames.length!==1)throw Error('expected one watcher draw');
+                    const [u,v,sw,sh,l,t,w,h,alpha]=frames[0];
+                    if(u!==expected%4*128||v!==(expected>>2)*128||[sw,sh,w,h].some(n=>n!==128)||
+                       l+camX+64!==wx||t+camY+110!==wy||Math.abs(alpha-(dy<0?world.occlusionOpacity:1))>.001)
+                        throw Error('wrong watcher frame, pivot or opacity '+expected+' '+frames[0]);
                     if(watcher.facing!==expected||watcher.x!==wx||watcher.y!==wy)
                         throw Error('wrong stationary facing '+expected);
                 }
@@ -149,7 +163,8 @@ with sync_playwright() as p:
                 if(watcher.facing!==7)throw Error('lost facing on overlap');
                 [x,y]=start;
                 await frame();
-                if(watcher.facing!==1)throw Error('did not face spawn');
+                delete g.drawImage;
+                if(watcher.facing!==0)throw Error('did not face spawn');
             }''')
             print('Stationary forest watcher passed all eight directions and overlap')
         if width==412: check_opacity(page,26)
