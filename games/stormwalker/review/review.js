@@ -15,12 +15,77 @@ function paint(c,f,guide=false){
  c.width=f.w;c.height=f.h;let g=c.getContext('2d');g.imageSmoothingEnabled=false;g.drawImage(f.img,f.x,f.y,f.w,f.h,0,0,f.w,f.h)
  if(guide){g.fillStyle='#64e8e3b0';g.fillRect(Math.floor(f.w/2),0,1,f.h);g.fillRect(0,f.h===96?80:Math.floor(f.h/2),f.w,1)}
 }
+// Parallel projection of the ground plane. The sprite remains an untouched bitmap.
+const floorFields=Array.from($('floorSettings').querySelectorAll('input'))
+for(const id of ['current','ref']){
+ const plane=document.createElement('canvas')
+ plane.className='plane'
+ plane.setAttribute('aria-hidden','true')
+ $(id).append(plane)
+}
+function floorGuides(box,sprite,k,heading){
+ const plane=box.querySelector('.plane')
+ plane.hidden=$('floorSettings').hidden
+ if(plane.hidden)return
+ const w=box.clientWidth,h=box.clientHeight,dpr=Math.min(2,devicePixelRatio)
+ const light=['White','Sage'].includes($('colors').querySelector('[aria-pressed=true]')?.title)
+ const [elevation,rotation,spacing,opacity]=floorFields.map(el=>Number(el.value))
+ const key=[w,h,dpr,k,sprite.height,heading,light,elevation,rotation,spacing,opacity].join('/')
+ if(plane.dataset.key===key)return
+ plane.dataset.key=key
+ plane.width=Math.round(w*dpr);plane.height=Math.round(h*dpr)
+ const g=plane.getContext('2d'),rad=Math.PI/180,tilt=Math.sin(elevation*rad)
+ const origin=h/2+(sprite.height===96?32:sprite.height/3)*k
+ const angle=rotation*rad,cs=Math.cos(angle),sn=Math.sin(angle)
+ const ink=light?'#132e42':'#a7d9ff',accent=light?'#913907':'#ffbf5b'
+ const point=(x,y)=>[w/2+x*cs-y*sn,origin+tilt*(x*sn+y*cs)]
+ const radius=Math.min(w*.44,h*.48,48*k,Math.max(24,(h-origin-10)/tilt))
+ g.scale(dpr,dpr)
+ function line(a,b,color,alpha,width=1){
+   g.beginPath();g.moveTo(...a);g.lineTo(...b)
+   g.strokeStyle=color;g.globalAlpha=alpha*opacity/100;g.lineWidth=width;g.stroke()
+ }
+ const step=Math.max(1,spacing*k),extent=Math.hypot(w/2,Math.max(origin,h-origin)/tilt)
+ const fade=g.createLinearGradient(0,origin-radius*tilt-60,0,origin)
+ fade.addColorStop(0,ink+'00');fade.addColorStop(1,ink)
+ const n=Math.ceil(extent/step)
+ for(let i=-n;i<=n;i++){
+   const a=i*step,strength=i===0?.85:i%4===0?.53:.29
+   line(point(a,-extent),point(a,extent),fade,strength)
+   line(point(-extent,a),point(extent,a),fade,strength)
+ }
+ const center=point(0,0)
+ const ray=(a,r)=>point(Math.cos(a)*r,Math.sin(a)*r)
+ for(let i=0;i<32;i++){
+   const a=i*Math.PI/16
+   line(ray(a,radius*.19),ray(a,radius),ink,i%4===0?.82:.44)
+ }
+ g.globalAlpha=opacity/100;g.strokeStyle=ink;g.lineWidth=1.3
+ g.beginPath();g.ellipse(...center,radius,radius*tilt,0,0,2*Math.PI);g.stroke()
+ const tip=ray(heading,radius)
+ line(center,tip,accent,1,3)
+ for(const pt of [center,tip]){
+   g.beginPath();g.arc(...pt,4,0,Math.PI*2);g.fillStyle=accent;g.fill()
+ }
+}
+function adjustFloor(){
+ for(const el of floorFields)el.previousElementSibling.value=el.value+({spacing:' px',opacity:'%'}[el.id]||'°')
+ fit()
+}
+for(const el of floorFields)el.oninput=adjustFloor
+$('floor').onclick=()=>{
+ const hide=!$('floorSettings').hidden
+ $('floorSettings').hidden=hide;$('resetFloor').hidden=hide
+ pressed($('floor'),!hide);fit()
+}
+$('resetFloor').onclick=()=>{for(const el of floorFields)el.value=el.defaultValue;adjustFloor()}
 function fit(){
  for(let id of ['current','ref']){
  let box=$(id),c=box.querySelector('canvas'),s=Math.min(box.clientWidth/c.width,box.clientHeight/c.height)
  if(!s)continue
- let k=zoom||Math.max(0.05,s*.93)
+ let k=zoom||Math.max(0.05,s*($('floorSettings').hidden ? .93 : .84))
  c.style.width=c.width*k+'px';c.style.height=c.height*k+'px'
+ floorGuides(box,c,k,id==='ref'?pinned.heading:2*Math.PI*d/set.dirs)
  }
  $('zoom').textContent=zoom?zoom+'×':'Fit'
 }
@@ -83,13 +148,15 @@ function step(n){play(false);seek(active()+n)}
 $('prev').onclick=()=>step(-1);$('next').onclick=()=>step(1)
 $('rotate').onclick=()=>mode(true);$('cycle').onclick=()=>mode(false)
 $('fps').oninput=()=>$('rate').textContent=$('fps').value+' fps'
-$('pin').onclick=()=>{pinned=pinned?null:{f:set.cell(d,p),name:title()};$('ref').hidden=!pinned;pressed($('pin'),!!pinned);$('pin').querySelector('b').textContent=pinned?'Unpin':'Pin pose';zoom=0;draw()}
-$('grid').onclick=()=>pressed($('grid'),$('stage').classList.toggle('grid'));$('grid').click()
+$('pin').onclick=()=>{pinned=pinned?null:{f:set.cell(d,p),name:title(),heading:2*Math.PI*d/set.dirs};$('ref').hidden=!pinned;pressed($('pin'),!!pinned);$('pin').querySelector('b').textContent=pinned?'Unpin':'Pin pose';zoom=0;draw()}
+$('grid').onclick=()=>pressed($('grid'),$('stage').classList.toggle('grid'));pressed($('grid'),false)
 $('axes').onclick=()=>{axes=!axes;pressed($('axes'),axes);draw()}
 for(let [name,color] of Object.entries({Slate:'#283448',Black:'#090b10',Sage:'#a1aa92',White:'#edeff3'})){
  let b=document.createElement('button');b.title=name;b.innerHTML='<span style="background:'+color+'"></span>';b.onclick=()=>{for(let a of $('colors').children)pressed(a,a===b);$('stage').style.setProperty('--stage',color);$('stage').style.setProperty('--line',['White','Sage'].includes(name)?'#00000012':'#ffffff0d')};$('colors').append(b)
 }
 $('colors').firstChild.click()
+$('colors').addEventListener('click',fit)
+adjustFloor()
 $('zoom').onclick=()=>{zoom=0;fit()}
 for(let [id,sign] of [['minus',-1],['plus',1]])$(id).onclick=()=>{let c=$('current').querySelector('canvas');zoom=Math.min(12,Math.max(1,(zoom||Math.round(c.clientWidth/c.width))+sign));fit()}
 $('save').onclick=()=>{play(false);let c=document.createElement('canvas');paint(c,set.cell(d,p));let a=document.createElement('a');a.href=c.toDataURL();a.download=set.name+'-'+deg(d)+'-'+num(p+1)+'.png';a.click()}
