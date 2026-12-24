@@ -75,6 +75,14 @@ with sync_playwright() as p:
     check('forest downloads', player.locator('#wavLink').is_visible() and player.locator('#originalFoot a').first.get_attribute('href').endswith('.mp3'))
     player.locator('#play').click()
     player.wait_for_function("Number(document.querySelector('#seek').value) > 0.1", timeout=5000)
+    assert player.url.endswith('#the-trees-remember-me-ii')
+    player.locator('#forestCompare').click()
+    for button in ('#forest1', '#forest2'):
+        player.locator(button).click()
+        player.wait_for_function("document.querySelector('#status').textContent === 'Playing'", timeout=10000)
+        assert player.locator(button).get_attribute('aria-pressed') == 'true'
+        assert 22 <= float(player.locator('#seek').input_value()) <= 49
+        assert player.locator('#wavLink').get_attribute('download').endswith('-II.wav') == (button == '#forest2')
     player.locator('#pieces').select_option('contemplating-loneliness')
     ready()
     check('earlier recordings retained', player.locator('#versions button').count() == 17)

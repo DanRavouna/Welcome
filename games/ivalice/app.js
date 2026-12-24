@@ -67,8 +67,28 @@ let current=items[15].id,master=1
 catalog.push([originalId,'Contemplating Loneliness'])
 const folder=catalog.length-1
 const forestId='the-trees-remember-me'
+const forestII=forestId+'-ii'
+const isForest=id=>id===forestId||id===forestII
+let forestTake=forestII
 catalog.push([forestId,'The Trees Remember Me'])
 mixes.set(forestId,'The-Trees-Remember-Me.flac')
+mixes.set(forestII,mixes.get(forestId))
+async function switchForest(take){
+ if(!score||!isForest(score.id)||take===score.id)return
+ const resume=playing||waiting,t=now(),range=[a,b,loop]
+ if(resume)ctx.resume()
+ await choose(index,take)
+ if(score?.id!==take)return
+ ;[a,b,loop]=range
+ loopUI()
+ jump(t)
+ if(resume)start()
+}
+$('forest1').onclick=()=>switchForest(forestId)
+$('forest2').onclick=()=>switchForest(forestII)
+$('forestCompare').onclick=()=>{if(!score||!isForest(score.id))return
+ a=22;b=49;loop=true;loopUI();jump(a);if(!playing&&!waiting)start()
+}
 function wavDownload(buffer){
  const n=buffer.length, bytes=new ArrayBuffer(44+n*4), view=new DataView(bytes)
  function tag(offset,str){for(let j=0;j<str.length;j++)view.setUint8(offset+j,str.charCodeAt(j))}
@@ -313,10 +333,17 @@ function buildMix(){
  $('mixvol').firstElementChild.value=master*100
  gain.gain.value=master
  $('mixvol').firstElementChild.oninput=e=>{master=e.target.value/100;gain.gain.setTargetAtTime(master,ctx.currentTime,.01)}
- if(score.id===forestId){
+ if(isForest(score.id)){
+  const revised=score.id===forestII
+  $('forest1').setAttribute('aria-pressed',!revised)
+  $('forest2').setAttribute('aria-pressed',revised)
+  $('forestTakes').hidden=false
+  if(revised)$('originalFoot').querySelector('a').href='The-Trees-Remember-Me-II.mp3'
+  $('wavLink').download=revised?'The-Trees-Remember-Me-II.wav':'The-Trees-Remember-Me.wav'
   $('wavLink').href=wavDownload(score.mix)
   $('wavLink').hidden=false
   $('facts').innerHTML='<p><em>I have never been here before. How do I know the way?</em></p><p>Follow the low plucked pulse as the winds climb higher. Around 0:46 the opening melody returns with strings behind it. Listen for the metallic reply near the end.</p>'
+  if(revised)$('facts').lastElementChild.textContent='Around 0:28 the quieter statement from later in the piece returns early. The strings still enter behind the returning theme around 0:46.'
  }else $('facts').innerHTML='<p>'+selected.notes+'</p><p>The numbers are the original instrument targets. These stereo recordings have no separate solo tracks.</p>'
  const vIndex=items.indexOf(selected)
  if(vIndex>=11){
@@ -349,6 +376,11 @@ async function choose(i,variant=current){
  $('status').textContent='Opening score…';$('count').textContent='';$('clock').textContent='0:00';$('roll').getContext('2d').clearRect(0,0,1640,320)
  index=(i+catalog.length)%catalog.length
  let [file,title]=catalog[index]
+ $('forestTakes').hidden=true
+ if(file===forestId){
+  if(isForest(variant))forestTake=variant
+  file=forestTake
+ }
  $('versions').hidden=index!==folder
  if(index===folder){
   current=file=variant
@@ -370,18 +402,25 @@ async function choose(i,variant=current){
  $('source').hidden=original;$('originalFoot').hidden=!original
  $('collection').textContent=original?'Original':'Final Fantasy Tactics'
  $('meter').textContent='';$('end').textContent='';$('loopbar').hidden=$('pa').hidden=$('pb').hidden=true
- $('meta').textContent=file===forestId?'Original · Forest theme':original?'Original · 17 recordings':'Piece '+num(index)+' of 40';$('filename').textContent=file+'.mid'
+ $('meta').textContent=isForest(file)?'Original · Forest theme':original?'Original · 17 recordings':'Piece '+num(index)+' of 40';$('filename').textContent=file+'.mid'
  try{
  let r=await fetch(original?mixes.get(file):file+'/score.json')
  if(!r.ok)throw Error('Missing recording')
  let data
  if(original){
- const decoder=file===forestId?new OfflineAudioContext(2,1,48000):ctx
+ const decoder=isForest(file)?new OfflineAudioContext(2,1,48000):ctx
  const mix=await decoder.decodeAudioData(await r.arrayBuffer())
+ if(file===forestII){
+  const edit=await fetch('Forest-II-middle.flac')
+  if(!edit.ok)throw Error('Missing middle section')
+  const middle=await decoder.decodeAudioData(await edit.arrayBuffer())
+  if(middle.length!==13*48000||middle.numberOfChannels!==2)throw Error('Invalid middle section')
+  for(let c=0;c<2;c++)mix.copyToChannel(middle.getChannelData(c),c,28*48000)
+ }
  data={id:file,mix,dur:mix.duration}
  }else data=await r.json()
  if(id!==version)return
- score=data;loop=original&&(file===forestId||file.includes("-life-")||file.includes("-knight-")||items.slice(0,6).some(v=>v.id===file));a=0;b=score.dur;loopUI()
+ score=data;loop=original&&(isForest(file)||file.includes("-life-")||file.includes("-knight-")||items.slice(0,6).some(v=>v.id===file));a=0;b=score.dur;loopUI()
  $('end').textContent='/ '+time(original?Math.round(score.dur):score.dur);$('seek').max=score.dur
  if(original){buildMix();paint();$('status').textContent='Ready';return}
  $('meta').textContent+='  ·  '+score.parts.length+' parts'
@@ -408,7 +447,8 @@ $('setb').onclick=()=>{b=Math.min(score.dur,Math.max(a+.5,now()));loopUI();jump(
 $('clear').onclick=()=>{a=0;b=score.dur;loopUI();jump(now())}
 function route(){
  const hash=location.hash.slice(1)
- if(hash!==forestId&&mixes.has(hash))return choose(folder,hash)
+ if(isForest(hash))return choose(catalog.findIndex(([f])=>f===forestId),hash)
+ if(mixes.has(hash))return choose(folder,hash)
  const i=catalog.findIndex(([f])=>f===hash)
  choose(i<0?catalog.findIndex(([f])=>f===forestId):i)
 }
