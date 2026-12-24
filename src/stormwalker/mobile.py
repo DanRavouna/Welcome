@@ -30,7 +30,7 @@ with sync_playwright() as p:
         page.wait_for_function('m===1 && walkFacing===6')
         assert page.evaluate('Math.abs(motion().vy/motion().vx+2/3)<.06')
         send('Move',point('#stick',1,.32,-.08))
-        page.wait_for_function('walkFacing===2')
+        page.wait_for_function('walkFacing===2 && walkHeading===31')
         send('Move',point('#stick',1,0,0))
         page.wait_for_function('!keys.size && !m && !stickVector')
         send('Move',angled)
@@ -55,6 +55,9 @@ with sync_playwright() as p:
         assert page.get_attribute('#smoothTurn','aria-pressed')=='false'
         page.tap('#smoothTurn')
         page.tap('#turnTools summary')
+        page.locator('#walkHeading').fill('5')
+        page.wait_for_function('walkHeading===5 && m===1 && !keys.size')
+        assert page.locator('output[for=walkHeading]').text_content()=='56.25°'
         for angle in (45,90,180):
             slider=page.locator('#turn'+str(angle))
             slider.tap()
@@ -111,55 +114,56 @@ with sync_playwright() as p:
         check(!document.querySelector("#walkBlend, #compareWalk, script[src*=blend]"),"obsolete blend controls or renderer");
         window.requestAnimationFrame=()=>0;
         g.drawImage=function(image,...args){
-            if(image===s||image===diagonalSheet){
+            if(walkSheets.includes(image)){
                 check(this.globalAlpha===1 && args[2]===96 && args[3]===96 &&
                       args[6]===96 && args[7]===96,'walk must use a whole original frame');
                 sprite=[image,...args];
             }
             return draw.call(this,image,...args);
         };
-        const sectors=[2,4,0,5,1,7,3,6];
+        check(walkSheets.length===8,'all walk sheets loaded');
+        const sectors=Array.from({length:32},(_,i)=>i);
         const held=[['KeyD'],['KeyD','KeyS'],['KeyS'],['KeyS','KeyA'],['KeyA'],
                     ['ArrowLeft','ArrowUp'],['ArrowUp'],['ArrowUp','ArrowRight']];
         try{
             const toggle=document.getElementById('smoothTurn');
             check(toggle.getAttribute('aria-pressed')==='true','smooth default');
-            for(let i=0;i<8;i++){
+            for(let i=0;i<32;i++){
                 walkTurn.reset();
                 const face=sectors[i];
-                for(const offset of [-22.49,0,22.49]){
-                    const angle=(45*i+offset)*Math.PI/180;
+                for(const offset of [-5.624,0,5.624]){
+                    const angle=(11.25*i+offset)*Math.PI/180;
                     const vx=Math.cos(angle),vy=Math.sin(angle);
                     keys.clear();
-                    if(offset){stickVector={vx,vy};keys.add('Stick')}
-                    else{stickVector=null;held[i].forEach(k=>keys.add(k))}
+                    if(offset||i%4){stickVector={vx,vy};keys.add('Stick')}
+                    else{stickVector=null;held[i/4].forEach(k=>keys.add(k))}
                     for(let frame=0;frame<6;frame++){
                         sprite=null;x=300;y=300;travel=frame;loop(last+50);
                         check(Math.hypot(x-300-4.15*vx,y-300-4.15*vy)<.001,'velocity '+i);
-                        check(walkFacing===face && sprite && sprite[0]===(face<4?s:diagonalSheet)
+                        check(walkHeading===face && sprite && sprite[0]===walkSheets[face>>2]
                           && sprite[1]===frame*96 && sprite[2]===face%4*96,'pose '+i+' '+frame);
                     }
                 }
             }
             // Test every start/target pair, including wraparound and reversal.
-            for(let i=0;i<8;i++)for(let j=0;j<8;j++){
+            for(let i=0;i<32;i++)for(let j=0;j<32;j++){
                 walkTurn.reset();
                 walkTurn.facing(sectors[i],0);
-                const delta=(j-i+8)%8, hops=Math.min(delta,8-delta);
+                const delta=(j-i+32)%32, hops=Math.min(delta,32-delta);
                 for(let ms=0;ms<=180;ms+=5){
-                    const index=(i+(delta<=4?1:-1)*Math.min(hops,Math.floor(ms/40))+8)%8;
+                    const index=(i+(delta<=16?1:-1)*Math.min(hops,Math.floor(ms/10))+32)%32;
                     check(walkTurn.facing(sectors[j],ms)===sectors[index],'turn '+i+' '+j+' '+ms);
                 }
             }
             walkTurn.reset();
-            walkTurn.facing(2,0);walkTurn.facing(1,1);
-            check(walkTurn.facing(1,41)===4,'first step');
-            check(walkTurn.facing(2,50)===4 && walkTurn.facing(2,90)===2 &&
-                  walkTurn.facing(2,500)===2,'cancel stale target');
-            for(const [angle,target] of [[45,4],[90,0],[180,1]]){
+            walkTurn.facing(0,0);walkTurn.facing(16,1);
+            check(walkTurn.facing(16,41)===4,'first step');
+            check(walkTurn.facing(0,50)===4 && walkTurn.facing(0,90)===0 &&
+                  walkTurn.facing(0,500)===0,'cancel stale target');
+            for(const [angle,target] of [[45,4],[90,8],[180,16]]){
                 const input=document.getElementById('turn'+angle);
                 input.value=120;input.oninput();walkTurn.reset();
-                walkTurn.facing(2,0);walkTurn.facing(target,0);
+                walkTurn.facing(0,0);walkTurn.facing(target,0);
                 check(walkTurn.facing(target,119)!==target && walkTurn.facing(target,121)===target,'timing '+angle);
                 input.value=input.defaultValue;input.oninput();
             }
@@ -168,15 +172,30 @@ with sync_playwright() as p:
             x=300;y=300;travel=2.2;loop(last+10);
             keys.clear();keys.add('KeyS');
             const before=travel, oldY=y;
-            for(const [dt,face] of [[10,2],[41,4],[41,0]]){
+            for(const [dt,face] of [[10,0],[41,4],[41,8]]){
                 sprite=null;loop(last+dt);
-                check(walkFacing===0 && sprite && sprite[0]===(face<4?s:diagonalSheet) &&
+                check(walkFacing===0 && sprite && sprite[0]===walkSheets[face>>2] &&
                       sprite[2]===face%4*96 && sprite[1]===Math.floor(travel)%6*96,'turn phase');
             }
             check(Math.abs(y-oldY-83*.092)<.001 && Math.abs(travel-before-.92)<.001,'turn speed');
             toggle.click(); keys.clear();keys.add('KeyW');loop(last+10);
-            check(sprite[0]===s && sprite[2]===288,'instant mode');
+            check(sprite[0]===walkSheets[6] && sprite[2]===0,'instant mode');
             toggle.click();
+            const shapes=new Set();
+            for(const sheet of walkSheets){
+                const pixels=sheet.getContext('2d').getImageData(0,0,576,384).data;
+                for(let row=0;row<4;row++)for(let col=0;col<6;col++){
+                    let count=0,hash=0;
+                    for(let y=0;y<96;y++)for(let x=0;x<96;x++){
+                        const k=((row*96+y)*576+col*96+x)*4;
+                        if(pixels[k+3]<128)continue;
+                        check(x>0&&x<95&&y>0&&y<95,'cropped drawing');
+                        count++;hash=(Math.imul(hash,31)+y*96+x)|0;
+                    }
+                    check(count>1100,'empty walk pose');shapes.add(hash);
+                }
+            }
+            check(shapes.size===192,'repeated walk silhouettes');
             const drawings=Object.values(walkPoses).flat();
             check(drawings.length===24 && new Set(drawings).size===24,'duplicate drawing');
             const ctx=diagonalSheet.getContext('2d');
@@ -219,21 +238,22 @@ with sync_playwright() as p:
         last=performance.now();travel=0;x=300;y=300;keys.clear();keys.add('KeyD');walkTurn.reset();
         const startTime=performance.now();
         g.drawImage=function(image,sx,sy,...args){
-            if(image===s||image===diagonalSheet){
-                const face=sy/96+(image===s?0:4);
+            if(walkSheets.includes(image)){
+                const face=sy/96+4*walkSheets.indexOf(image);
                 log.push([Math.round(performance.now()-startTime),face,sx/96]);
             }
             return draw.call(this,image,sx,sy,...args);
         };
         try{
+            document.getElementById('turn180').value=640;
             await new Promise(r=>setTimeout(r,120));
             keys.clear();keys.add('KeyA');
-            await new Promise(r=>setTimeout(r,700));
+            await new Promise(r=>setTimeout(r,950));
             return log;
-        }finally{keys.clear();m=0;g.drawImage=draw;walkTurn.reset()}
+        }finally{document.getElementById("turn180").value=160;keys.clear();m=0;g.drawImage=draw;walkTurn.reset()}
     }""")
     print('Timed reversal (ms, heading, phase)', samples)
-    assert [v[1] for i,v in enumerate(samples) if not i or samples[i-1][1]!=v[1]]==[2,4,0,5,1]
+    assert [v[1] for i,v in enumerate(samples) if not i or samples[i-1][1]!=v[1]]==list(range(17))
     assert all((b[2]-a[2])%6 in (0,1) for a,b in zip(samples,samples[1:]))
     page.keyboard.down('w')
     page.keyboard.down('d')
@@ -242,7 +262,7 @@ with sync_playwright() as p:
     page.wait_for_function('walkFacing===3 && m===1')
     page.keyboard.up('w')
     page.wait_for_function('!m && !keys.size')
-    print('All eight headings, 24 diagonal poses, sector boundaries and normalized travel passed')
+    print('All 32 headings, 192 poses, legacy sheets, sector boundaries and normalized travel passed')
     page.locator('#walkSpeed').fill('106')
     assert measure()==[106,196]
     page.locator('#sprintSpeed').fill('259')

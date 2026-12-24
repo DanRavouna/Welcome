@@ -55,6 +55,9 @@ class Selection(unittest.TestCase):
         self.assertEqual(s.changed_test("controlstest", old, old.replace("assert y", "assert z")), "controlstest:wheel")
         self.assertEqual(s.changed_test("controlstest", old, old.replace("setup", "fixture")), "controlstest")
 
+    def test_stormwalker_walk_sheet(self):
+        self.assertEqual(set(plan("games/stormwalker/walk32/Walk-01.png").tests), {"mobile"})
+
     def test_mixed(self):
         p = plan("games/stormwalker/defaults.json", "studio/pixels.js", "games/index.js",
                  "src/stormwalker/mobile.py", "studio/sound.js")

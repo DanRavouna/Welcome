@@ -280,7 +280,8 @@ class Plan:
             elif path.startswith(("src/stormwalker/", "games/stormwalker/")):
                 if path in ("src/stormwalker/v52.html", "src/stormwalker/extras.html", "src/stormwalker/build.cjs"):
                     sources.add("storm")
-                self.add("mobile" if path.endswith((".html", ".js", ".css", "/mobile.py", "/build.cjs")) else "", path)
+                walk_sheet = path.startswith("games/stormwalker/walk32/") and path.endswith(".png")
+                self.add("mobile" if walk_sheet or path.endswith((".html", ".js", ".css", "/mobile.py", "/build.cjs")) else "", path)
             elif path.startswith(CUBE):
                 relative = path[len(CUBE):]
                 if relative.startswith(("src/", "tools/")):
