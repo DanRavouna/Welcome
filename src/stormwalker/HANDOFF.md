@@ -26,6 +26,9 @@ The artwork targets a 30-degree view. Keep paths and river intersections aligned
 Run mobile.py for forest reachability, both crossings, touch and return to sandbox. New PNGs need explicit review when the selector flags them.
 
 ## Meaning
+At the forest entrance, the player can circle a watchful presence that turns but never follows.
+The forest exposes entranceWatcher in world pixels. Facing indexes run S, SW, W, NW, N, NE, E, SE.
+Tracking only for now. No sprite, collision or combat. mobile.py checks all eight headings and overlap.
 In the Forgotten Forest, choosing paths through machines reclaimed by the woods lets the player discover the one light that still survives.
 In the oasis town, winding streets repeatedly bring the traveller back to water, a shared refuge after the forest.
 

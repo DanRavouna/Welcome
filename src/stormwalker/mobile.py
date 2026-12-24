@@ -83,6 +83,27 @@ with sync_playwright() as p:
         page.get_by_role('link',name='Forgotten Forest',exact=True).tap()
         page.wait_for_function('last>0 && world')
         assert page.evaluate('!rocks.length && !world.blocked(x,y) && x===world.spawn[0] && y===world.spawn[1]')
+        if width==412:
+            page.evaluate('''async () => {
+                const watcher=world.entranceWatcher, {x:wx,y:wy}=watcher;
+                const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+                if(world.blocked(wx,wy)||watcher.facing!==1)throw Error('bad entrance position or facing');
+                const directions=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
+                const start=[x,y];
+                for(const [expected,[dx,dy]] of directions.entries()){
+                    x=wx+dx*12;y=wy+dy*12;
+                    await frame();
+                    if(watcher.facing!==expected||watcher.x!==wx||watcher.y!==wy)
+                        throw Error('wrong stationary facing '+expected);
+                }
+                x=wx;y=wy;
+                await frame();
+                if(watcher.facing!==7)throw Error('lost facing on overlap');
+                [x,y]=start;
+                await frame();
+                if(watcher.facing!==1)throw Error('did not face spawn');
+            }''')
+            print('Stationary forest watcher passed all eight directions and overlap')
         north = point('#stick',5,0,-.35)
         send('Start',north)
         page.wait_for_function('y<world.spawn[1]-6 && m===1')

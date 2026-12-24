@@ -2,6 +2,12 @@
 function forgottenForest() {
   const tile=128, side=24, size=tile*side, px=n=>Math.round((n+.5)*tile);
   const spawn=[px(11),px(22)];
+  // Fixed foot position. Clockwise from south in screen coordinates.
+  const entranceWatcher={x:spawn[0]+48,y:spawn[1]-48,facing:1};
+  function facePlayer(x,y){
+    const dx=x-entranceWatcher.x,dy=y-entranceWatcher.y;
+    if(dx||dy)entranceWatcher.facing=Math.round(Math.atan2(-dx,dy)*4/Math.PI)&7;
+  }
   const regions=['Deepwood','Ancient Grove','Robot Graveyard','Rocky Passage','Crossroads','Flower Creek','Mechanical Ruins','South Entrance','Quiet Glade'];
   const paths=new Uint8Array(side*side), river=new Uint8Array(side*side);
   const index=(i,j)=>j*side+i;
@@ -126,6 +132,7 @@ function forgottenForest() {
   }
   let visible=[];
   function ground(g,left,top,x,y){
+    facePlayer(x,y);
     const right=left+g.canvas.width,bottom=top+g.canvas.height;
     for(let j=top>>7;j<=Math.min(side-1,bottom>>7);j++)
       for(let i=left>>7;i<=Math.min(side-1,right>>7);i++){
@@ -159,5 +166,5 @@ function forgottenForest() {
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
     'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
-  return {size,spawn,stops,regions,ready,blocked,move,ground,paint,paths,river,props,bridges};
+  return {size,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,paths,river,props,bridges};
 }
