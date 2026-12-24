@@ -78,7 +78,7 @@
     };
     btn.oncontextmenu=e=>e.preventDefault();
   }
-  hit.onclick=e=>{if(e.detail===0)attackNow()};
+  hit.onclick=e=>{if(!e.pointerType&&e.detail===0)attackNow()};
   for(const event of ['keydown','keyup']) window.addEventListener(event,e=>{
     keyboardShift=e.shiftKey;
     if(held.has(dash)) sprintHeld=true;

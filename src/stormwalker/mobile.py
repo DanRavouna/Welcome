@@ -70,6 +70,13 @@ with sync_playwright() as p:
         assert page.locator('#saveTune').is_visible()
         assert page.evaluate("document.querySelector('#tuneDrawer').scrollWidth<=document.querySelector('#tuneDrawer').clientWidth+1")
         page.tap('#padTune')
+        # The multitouch strike above used Fist 1.
+        # Some Chromium touch clicks have detail=0 after pointerdown.
+        # A complete tap must start exactly one strike, even on rapid combos.
+        page.evaluate("() => {window.hands=[]; const doAttack=attackNow; attackNow=()=>{doAttack(); hands.push(strike.hand)}}")
+        page.tap('#hit')
+        page.tap('#hit')
+        assert page.evaluate('hands') == [1,0], page.evaluate('hands')
         assert not errors,errors
         print('Touch passed',width,height)
         page.close()
@@ -363,4 +370,58 @@ with sync_playwright() as p:
     assert page.evaluate('settings().frames===7')
     assert measure()==[62,301]
     print('Shared defaults, confirmation link, local recovery passed')
+    # Exercise the actual strike loop, including the two hands and all 32 directions.
+    page.reload()
+    page.wait_for_function("last>0")
+    page.evaluate("""() => {
+        const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+        check(fistSheets.length===8,'missing fist sheets');
+        const raf=window.requestAnimationFrame,draw=g.drawImage;
+        window.requestAnimationFrame=()=>0;
+        let cell=null;
+        g.drawImage=function(image,...args){
+            if(fistSheets.includes(image)||image===punch)cell=[image,...args];
+            return draw.call(this,image,...args)
+        };
+        try{
+            rocks=[];nextFist=0;range.value='1';keys.clear();
+            for(let heading=0;heading<32;heading++)for(let hand=0;hand<2;hand++){
+                x=500;y=380;
+                const a=heading*Math.PI/16, vx=Math.cos(a),vy=Math.sin(a);
+                stickVector={vx,vy};
+                attackNow();
+                check(strike.heading===heading&&strike.hand===hand,'wrong heading or fist');
+                const duration=100*strike.steps.length, at=strike.time;
+                stickVector={vx:-vx,vy:-vy};
+                for(const [pose,fraction] of [0,.25,.5,.8].entries()){
+                    cell=null;loop(at+duration*fraction);
+                    check(cell&&cell[0]===fistSheets[hand*4+pose]&&
+                        cell[1]===96*(heading%8)&&cell[2]===96*(heading>>3)&&
+                        cell[3]===96&&cell[4]===96&&cell[7]===96&&cell[8]===96,
+                        'attack cell '+[heading,hand,pose])
+                }
+                stickVector=null;loop(at+duration+1);
+                check(!strike&&Math.hypot(x-500-64*vx,y-380-64*vy)<.01,'lunge direction')
+            }
+            x=500;y=380;walkHeading=16;targetRadiusBlocks=2;
+            const rock=createRock(515,395);rocks=[rock];
+            attackNow();check(strike.heading===4,'lock overrides facing');
+            attackNow();check(strike.hand===1&&strike.stationary,'interrupt alternates fist');
+            check(pendingHits.length===1,'interrupt reserves exactly one hit');
+            finish();pendingHits.length=0;
+            rocks=[];walkHeading=5;attackNow();
+            check(strike.heading===5,'standing attack retains heading');
+            finish();
+        }finally{g.drawImage=draw;window.requestAnimationFrame=raf}
+    }""")
+    page.route("**/Fist-04.png*",lambda route: route.abort())
+    page.reload()
+    page.wait_for_function("last>0")
+    assert page.evaluate("""() => {
+        let image;
+        attackNow();
+        drawAttack({drawImage(src){image=src}},strike,2,0,0);
+        return image===punch && !fistSheets.length && walkSheets.length===8 && sprintSheets.length===8
+    }""")
+    print('256 attack cells, lunge, target lock, interrupt, fallback passed')
     browser.close()
