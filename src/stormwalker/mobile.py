@@ -3,6 +3,53 @@ from playwright.sync_api import sync_playwright
 import os
 import json
 url = "http://127.0.0.1:8773/games/stormwalker/"
+def check_opacity(page, initial):
+    page.tap('#padTune')
+    control=page.locator('#occlusion')
+    assert control.input_value()==str(initial)
+    assert control.bounding_box()['width']>=70
+    assert page.evaluate("document.querySelector('#tuneDrawer').scrollWidth<=document.querySelector('#tuneDrawer').clientWidth+1")
+    control.press('Home')
+    assert control.input_value()=='0'
+    control.press('ArrowRight')
+    assert control.input_value()=='1'
+    page.evaluate("""async () => {
+        const input=document.querySelector('#occlusion'), start=[x,y];
+        const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+        if(world.props){
+            const tree=world.props.find(p=>p.tree&&p.h>100);
+            x=tree.x;y=tree.y-30;
+        }else{
+            const [,l,t,,,w,,s]=oasisPieces.find(p=>p[5]>=240);
+            x=(l+w*s/2)*world.unit;y=t*world.unit+30;
+        }
+        center();
+        const draw=g.drawImage, paint=world.paint;
+        const values=[];
+        world.paint=function(...args){
+            g.drawImage=function(...call){
+                values.push(this.globalAlpha);
+                return draw.apply(this,call);
+            };
+            try{return paint(...args)}finally{delete g.drawImage}
+        };
+        try{
+            for(const percent of [0,100,43]){
+                input.value=percent;
+                input.dispatchEvent(new Event('input',{bubbles:true}));
+                values.length=0;
+                await frame();
+                if(!values.length||Math.abs(Math.min(...values)-percent/100)>.001||
+                   document.querySelector('output[for="occlusion"]').value!==percent+'%')
+                    throw Error('wrong foreground opacity '+percent+' '+[...new Set(values)]);
+            }
+        }finally{
+            world.paint=paint;
+            [x,y]=start;center();await frame();
+        }
+    }""")
+    page.tap('#padTune')
+
 with sync_playwright() as p:
     browser = p.chromium.launch()
     for width,height in [(360,800),(800,360),(320,568),(412,915)]:
@@ -45,6 +92,7 @@ with sync_playwright() as p:
         send('Cancel')
         page.wait_for_function('!keys.size && !m && !stickVector')
         page.tap('#padTune')
+        assert page.locator('#occlusion').count()==0
         for name in ['walkSpeed','sprintSpeed']:
             slider=page.locator('#'+name)
             slider.scroll_into_view_if_needed()
@@ -104,6 +152,7 @@ with sync_playwright() as p:
                 if(watcher.facing!==1)throw Error('did not face spawn');
             }''')
             print('Stationary forest watcher passed all eight directions and overlap')
+        if width==412: check_opacity(page,26)
         north = point('#stick',5,0,-.35)
         send('Start',north)
         page.wait_for_function('y<world.spawn[1]-6 && m===1')
@@ -153,6 +202,7 @@ with sync_playwright() as p:
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
         page.wait_for_function("last>0 && activeLevel.id==='town'")
         assert page.evaluate("W===2400 && H===3000 && world.unit===.75 && !rocks.length && !world.blocked(x,y)")
+        if width in (320,412): check_opacity(page,43 if width==412 else 28)
         send('Start',point('#stick',6,0,-.35))
         page.wait_for_function("y<world.spawn[1]-6")
         send('End')

@@ -94,14 +94,14 @@ function oasisTown(){
     }
     g.restore();paint(g,l,t,x,y,false);
   }
-  function paint(g,l,t,x,y,front=true){
+  function paint(g,l,t,x,y,front=true,opacity=1){
     g.save();g.imageSmoothingEnabled=true;
     for(const o of visible){
       if(front!==(o.base>y))continue;
-      if(front)g.globalAlpha=.28+.72*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
+      if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
       g.drawImage(pieces,o.u,o.v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }
     g.restore();
   }
-  return {unit,width,height,spawn,stops,blocked,ground,paint,ready};
+  return {unit,width,height,spawn,stops,blocked,ground,paint,occlusionOpacity:.28,ready};
 }

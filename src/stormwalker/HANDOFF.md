@@ -25,6 +25,10 @@ Use sprites.json for dimensions and suggested ground pivots in pixels from the u
 The artwork targets a 30-degree view. Keep paths and river intersections aligned with the bridges. Use forest.move for both travel and attack slides.
 Run mobile.py for forest reachability, both crossings, touch and return to sandbox. New PNGs need explicit review when the selector flags them.
 
+Tune → Occlusion opacity sets the opacity of scenery directly over the player. The edge fade stays gradual.
+World factories opt in with occlusionOpacity (forest .26, town .28). Pass it to the foreground paint call.
+Changes follow level switches via sessionStorage and stay out of published settings. Test both levels in mobile.py.
+
 ## Meaning
 At the forest entrance, the player can circle a watchful presence that turns but never follows.
 The forest exposes entranceWatcher in world pixels. Facing indexes run S, SW, W, NW, N, NE, E, SE.

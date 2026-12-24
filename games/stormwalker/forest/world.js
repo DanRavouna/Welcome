@@ -148,12 +148,12 @@ function forgottenForest() {
     }
     paint(g,left,top,x,y,false);
   }
-  function paint(g,left,top,x,y,front=true){
+  function paint(g,left,top,x,y,front=true,opacity=1){
     for(const p of visible){
       if(front!==(p.name!=='bridge'&&p.y>y))continue;
       if(front&&p.h>60){
         const edge=Math.max(Math.abs(x-p.x)-p.w*.43,p.top-y+8);
-        g.globalAlpha=.26+.74*Math.max(0,Math.min(1,(edge+8)/32));
+        g.globalAlpha=opacity+(1-opacity)*Math.max(0,Math.min(1,(edge+8)/32));
       }else g.globalAlpha=1;
       g.drawImage(p.img,p.left-left,p.top-top,p.w,p.h);
     }
@@ -166,5 +166,5 @@ function forgottenForest() {
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
     'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
-  return {size,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,paths,river,props,bridges};
+  return {size,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
 }
