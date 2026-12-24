@@ -123,7 +123,7 @@ with sync_playwright() as p:
         };
         check(walkSheets.length===8,'all walk sheets loaded');
         check(performance.getEntriesByType('resource').filter(e=>
-            /walk32[/]Walk-0[1-8][.]png[?]v=idlewalk192a$/.test(e.name)).length===8,
+            /walk32[/]Walk-0[1-8][.]png[?]v=walk96aligned1$/.test(e.name)).length===8,
             'expected eight refreshed walk sheets');
         const sectors=Array.from({length:32},(_,i)=>i);
         const held=[['KeyD'],['KeyD','KeyS'],['KeyS'],['KeyS','KeyA'],['KeyA'],
@@ -186,18 +186,29 @@ with sync_playwright() as p:
             toggle.click();
             const shapes=new Set();
             for(const sheet of walkSheets){
-                const pixels=sheet.getContext('2d').getImageData(0,0,576,384).data;
+                const ctx=sheet.getContext('2d');
+                check(sheet.width===576 && sheet.height===384 && !ctx.imageSmoothingEnabled,'native walk sheet');
+                const pixels=ctx.getImageData(0,0,576,384).data;
+                const centers=Array.from({length:4},()=>[]);
                 for(let row=0;row<4;row++)for(let col=0;col<6;col++){
-                    let count=0,hash=0;
+                    let count=0,hash=0,headX=0,headPixels=0;
                     for(let y=0;y<96;y++)for(let x=0;x<96;x++){
                         const k=((row*96+y)*576+col*96+x)*4;
                         if(pixels[k+3]<128)continue;
                         check(x>0&&x<95&&y>0&&y<95,'cropped drawing');
+                        // Track the warm hair and face above the shoulders, independent of arm swing.
+                        if(y<44 && pixels[k]>110 && pixels[k]>pixels[k+1]+21 && pixels[k+1]>pixels[k+2]+18){
+                            headX+=x;headPixels++;
+                        }
                         count++;hash=(Math.imul(hash,31)+y*96+x)|0;
                     }
                     check(count>1100 && count<4900,'empty pose or opaque background');
                     shapes.add(hash);
+                    check(headPixels>0,'missing head pixels');
+                    centers[row].push(headX/headPixels);
                 }
+                centers.forEach((xs,row)=>check(Math.max(...xs)-Math.min(...xs)<=2,
+                    'walk head drift at heading '+(4*walkSheets.indexOf(sheet)+row)+' '+xs.join(',')));
             }
             check(shapes.size===192,'repeated walk silhouettes');
             const drawings=Object.values(walkPoses).flat();
