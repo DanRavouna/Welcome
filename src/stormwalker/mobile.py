@@ -131,7 +131,7 @@ with sync_playwright() as p:
         page.tap('#levels')
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
         page.wait_for_function("last>0 && activeLevel.id==='town'")
-        assert page.evaluate("W===3200 && H===4000 && !rocks.length && !world.blocked(x,y)")
+        assert page.evaluate("W===2400 && H===3000 && world.unit===.75 && !rocks.length && !world.blocked(x,y)")
         send('Start',point('#stick',6,0,-.35))
         page.wait_for_function("y<world.spawn[1]-6")
         send('End')
@@ -147,7 +147,7 @@ with sync_playwright() as p:
         assert page.evaluate("!world.blocked(x,y) && document.documentElement.scrollWidth<=innerWidth")
         if width==412:
             page.evaluate("""()=>{
-              const {blocked,stops}=world;
+              const {blocked,stops,unit}=world;
               const n=W/8,seen=new Uint8Array(n*H/8),q=[x/8+y/8*n];
               // Start on the exact spawn, independent of touch travel above.
               q[0]=world.spawn[0]/8+world.spawn[1]/8*n;
@@ -158,8 +158,10 @@ with sync_playwright() as p:
                   if(!blocked((k%n)*8,Math.floor(k/n)*8)){seen[k]=1;q.push(k)}
                 }
               }
-              for(const [name,[a,b]] of Object.entries({...stops,west:[104,1932],east:[3096,1960],
-                  south:[1496,3920],north:[1600,104],forge:[644,1760],inn:[2496,1968],yard:[680,3000],sand:[2336,3496],northShore:[1428,1304]})){
+              const locations={...stops};
+              for(const [name,pt] of Object.entries({west:[104,1932],east:[3096,1960],
+                  south:[1496,3920],north:[1600,104],forge:[644,1760],inn:[2496,1968],yard:[680,3000],sand:[2336,3496],northShore:[1428,1304]}))locations[name]=pt.map(n=>n*unit);
+              for(const [name,[a,b]] of Object.entries(locations)){
                 if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
               }
               // Door centres in each unscaled sprite. Check access and clearance for the 72px child.
@@ -167,19 +169,19 @@ with sync_playwright() as p:
               const buildings=oasisPieces.filter(p=>p[5]>=240);
               if(buildings.length!==13)throw Error('Review town footprint coverage');
               for(const [name,l,t,u,v,w,h,s] of buildings){
-                const a=l+(doors[name]??60)*s,b=t+h*s+16;
-                if(s<1||s>1.25||blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])
+                const a=(l+(doors[name]??60)*s)*unit,b=(t+h*s)*unit+12;
+                if(s*unit<.75||s*unit>.91||blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])
                   throw Error('Check scale or doorstep '+name);
               }
               // Side openings should pass a full sprint or a lunge, on both faces of the wall.
               for(const [a,b,c] of [[96,1936,400],[3110,1960,2840]]){
-                if(Math.abs(world.move(a,b,c,b)[0]-c)>1)throw Error('Narrow side opening');
+                if(Math.abs(world.move(a*unit,b*unit,c*unit,b*unit)[0]-c*unit)>1)throw Error('Narrow side opening');
               }
               for(const [a,b] of [[384,665],[387,473],[136,395],[620,210],[316,169],[139,154]]){
-                if(!blocked(a*4,b*4))throw Error('Unprotected '+a+','+b);
+                if(!blocked(a*4*unit,b*4*unit))throw Error('Unprotected '+a+','+b);
               }
-              x=1536;y=2792;walkHeading=24;attackNow();slide(1000);
-              if(y<2784||blocked(x,y))throw Error('Attack crossed fountain');
+              x=1536*unit;y=2792*unit;walkHeading=24;attackNow();slide(1000);
+              if(y<2784*unit||blocked(x,y))throw Error('Attack crossed fountain');
               finish();
             }""")
         page.tap('#levels')

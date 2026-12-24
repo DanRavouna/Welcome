@@ -1,8 +1,13 @@
 function oasisTown(){
-  const width=3200,height=4000,spawn=[1496,3088];
-  const stops={'Spawn':spawn,'South gate':[1496,3376],'Fountain':[1536,2880],'West passage':[644,1932],
+  // Apply one town scale to scenery, placement, routes and collisions. Player stays native.
+  const unit=.75,width=3200*unit,height=4000*unit;
+  const at=n=>Math.round(n*unit);
+  const spawn=[1120,2312];
+  const landmarks={'South gate':[1496,3376],'Fountain':[1536,2880],'West passage':[644,1932],
     'East passage':[2480,1972],'Market':[1584,1220],'North gate':[1600,460],
     'Temple':[1952,1040],'Homes':[2176,2896]};
+  const stops={Spawn:spawn};
+  for(const [name,point] of Object.entries(landmarks))stops[name]=point.map(at);
   const groundArt=new Image(),pieces=new Image();
   groundArt.src='town/ground.webp?v=1';
   pieces.src='town/pieces.webp?v=1';
@@ -12,7 +17,7 @@ function oasisTown(){
   const mask=document.createElement('canvas');
   mask.width=width/2;mask.height=height/2;
   const pen=mask.getContext('2d',{willReadFrequently:true});
-  pen.scale(1.6,1.6);pen.lineJoin='round';pen.lineCap='round';
+  pen.scale(width/2000,height/2500);pen.lineJoin='round';pen.lineCap='round';
   function path(points,stroke=0){
     pen.beginPath();
     for(let i=0;i<points.length;i+=2)pen.lineTo(points[i],points[i+1]);
@@ -48,7 +53,8 @@ function oasisTown(){
   path([80,815,113,792,180,792,180,809,325,809,325,839,372,839,372,963,316,963,316,903,135,903,135,971,79,971]);
   path([130,966,148,1008,195,1021,277,1031,312,1016,325,994],12);
   box(248,975,299,1002);box(134,927,164,963);
-  const props=oasisPieces.map(([name,x,y,u,v,sw,sh,scale])=>{
+  const props=oasisPieces.map(([name,left,top,u,v,sw,sh,factor])=>{
+    const x=at(left),y=at(top),scale=factor*unit;
     const w=Math.round(sw*scale),h=Math.round(sh*scale),base=y+h;
     const building=sw>=240;
     // Local footprints move and resize with the sprite. Roof overhangs can obscure the player.
@@ -83,7 +89,7 @@ function oasisTown(){
     visible=props.filter(o=>o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t);
     g.save();g.filter='brightness(0.24)';g.globalAlpha=.32;
     for(const o of visible){
-      const n=o.building?26:o.w>120?14:7;
+      const n=at(o.building?26:o.sw>120?14:7);
       g.drawImage(pieces,o.u,o.v,o.sw,o.sh,o.x-l+n,o.y-t+Math.round(n*.62),o.w,o.h);
     }
     g.restore();paint(g,l,t,x,y,false);
@@ -97,5 +103,5 @@ function oasisTown(){
     }
     g.restore();
   }
-  return {width,height,spawn,stops,blocked,ground,paint,ready};
+  return {unit,width,height,spawn,stops,blocked,ground,paint,ready};
 }
