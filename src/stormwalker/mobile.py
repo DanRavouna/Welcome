@@ -372,23 +372,29 @@ with sync_playwright() as p:
                 if(sheet.width!==768||sheet.height!==1024)throw Error('Idle sheet dimensions');
                 const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
                 ctx.canvas.width=ctx.canvas.height=128;
+                // Hand-drawn boots can vary in contour. Check contact and pivot,
+                // including the spirit's seven-pixel clearance above the sand.
+                const sole=o.name==='Oasis spirit'?104:111;
                 let feet;
                 for(let i=0;i<4;i++){
                   ctx.clearRect(0,0,128,128);
                   ctx.drawImage(sheet,o.u-24,o.v-8+i*256,128,128,0,0,128,128);
                   const rgba=ctx.getImageData(0,0,128,128).data;
-                  let hash=0,count=0;
+                  let hash=0,count=0,left=128,right=-1,bottom=0;
                   for(let j=0;j<rgba.length;j+=4){
                     if(!rgba[j+3])continue;
                     const col=j/4%128,row=Math.floor(j/512);
                     if(col<24||col>=104||row<8||row>=112)throw Error('Clipped idle '+o.name);
+                    bottom=Math.max(bottom,row);
+                    if(row>=sole-3){left=Math.min(left,col);right=Math.max(right,col)}
                     hash=Math.imul(hash^j^rgba[j],16777619);count++;
                   }
                   if(count<500)throw Error('Empty idle '+o.name);
                   frames.add(hash);
-                  const base=rgba.slice(106*512,112*512);
-                  if(feet&&base.some((v,j)=>v!==feet[j]))throw Error('Moving feet '+o.name);
-                  feet=base;
+                  if(bottom!==sole||Math.abs(left+right-127)>3||
+                     (feet&&(Math.abs(left-feet[0])>1||Math.abs(right-feet[1])>1)))
+                    throw Error('Moving feet '+o.name);
+                  feet??=[left,right];
                 }
                 const a=o.x+40,b=o.base;
                 for(let ms=0;ms<4800;ms+=80){

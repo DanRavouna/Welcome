@@ -105,7 +105,7 @@ function oasisTown(){
   }
   // Front idle atlas in row order. Coordinates are ground pivots in town pixels.
   const residents=new Image();
-  residents.src="town/residents.png?v=2";
+  residents.src="town/residents.png?v=3";
   const sites=[
     ['Spice merchant',1416,598,21],['Fruit seller',986,616,17],
     ['Pickpocket',1280,820,14],['Scholar',1638,732,16],
@@ -114,16 +114,24 @@ function oasisTown(){
     ['Feline traveler',806,2210,18],['Water keeper',994,2072,16],
     ['Oasis spirit',1130,1778,12],['Guard captain',1238,316,18]
   ];
-  // Milliseconds for rest, anticipation, action and settle, in atlas order.
-  const holds=[
-    [880,275,395,310],[620,320,350,290],[660,190,270,210],
-    [910,290,410,230],[430,245,285,240],[840,340,360,270],
-    [800,430,520,430],[520,170,220,175],[720,210,275,255],
-    [510,340,465,330],[315,325,380,320],[960,310,440,280]
+  // Oasis Quiet Idles in atlas order. Four holds and a phase offset, all in ms.
+  const timing=[
+    [760,480,610,550,0],
+    [600,440,530,430,420],
+    [600,360,550,490,840],
+    [850,480,580,490,1260],
+    [640,420,510,430,1680],
+    [830,470,580,520,2100],
+    [860,640,820,680,2520],
+    [660,380,520,440,940],
+    [720,510,620,550,960],
+    [820,500,580,500,1380],
+    [500,500,500,500,200],
+    [780,500,620,500,2220]
   ];
   function idleFrame(i,time){
-    const [a,b,c,d]=holds[i];
-    const t=(time+i*431)%(a+b+c+d);
+    const [a,b,c,d,phase]=timing[i];
+    const t=(time+phase)%(a+b+c+d);
     return t<a?0:t<a+b?1:t<a+b+c?2:3;
   }
   sites.forEach(([name,cx,base,r],i)=>{

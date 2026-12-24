@@ -63,7 +63,7 @@ Check the southern low-home at (1482,2382) at 100% opacity. The flowerpot extend
 Camera, Movement, Turning and Combat share one accordion. Camera X/Y are independent percentages of canvas width/height from center (0–45, default 28), capped to keep the sprite visible. Reset changes only these axes. Save uses the existing device and owner publishing flow. Keep legacy saves without either field working. Check mobile.py and test.cjs, then judge scrolling on a phone.
 
 Oasis residents
-Town residents.png uses Oasis Front 03 in six columns of 128px cells with pivot (64,112). Preserve the 83px basket weaver and spirit hover.
+Town residents.png uses Oasis Quiet Idles in six columns of 128px cells with pivot (64,112). Preserve the 83px basket weaver and spirit hover.
 Keep sites in atlas order and use world foot positions. Run mobile.py for approach, lunge and depth checks. Review every placement in town at native scale.
-Resident idles use four 768×256 banks stacked vertically. Keep bank 0 identical to the approved front idle and the (64,112) ground pivot fixed.
+Resident idles use four 768×256 banks stacked vertically. Use all four individual drawings from Oasis-Idle-Sheets.zip with the (64,112) pivot. Never synthesize poses by moving pixels from the base sprite.
 Time is sampled in ground for both depth passes. Keep the individual hold times and phase offsets in world.js. Verify all 48 cels in mobile.py.
