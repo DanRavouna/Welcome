@@ -105,7 +105,7 @@ function oasisTown(){
   }
   // Front idle atlas in row order. Coordinates are ground pivots in town pixels.
   const residents=new Image();
-  residents.src="town/residents.png?v=1";
+  residents.src="town/residents.png?v=2";
   const sites=[
     ['Spice merchant',1416,598,21],['Fruit seller',986,616,17],
     ['Pickpocket',1280,820,14],['Scholar',1638,732,16],
@@ -114,9 +114,21 @@ function oasisTown(){
     ['Feline traveler',806,2210,18],['Water keeper',994,2072,16],
     ['Oasis spirit',1130,1778,12],['Guard captain',1238,316,18]
   ];
+  // Milliseconds for rest, anticipation, action and settle, in atlas order.
+  const holds=[
+    [880,275,395,310],[620,320,350,290],[660,190,270,210],
+    [910,290,410,230],[430,245,285,240],[840,340,360,270],
+    [800,430,520,430],[520,170,220,175],[720,210,275,255],
+    [510,340,465,330],[315,325,380,320],[960,310,440,280]
+  ];
+  function idleFrame(i,time){
+    const [a,b,c,d]=holds[i];
+    const t=(time+i*431)%(a+b+c+d);
+    return t<a?0:t<a+b?1:t<a+b+c?2:3;
+  }
   sites.forEach(([name,cx,base,r],i)=>{
     oval(cx,base-3,r,9);
-    props.push({name,npc:true,r,x:cx-40,y:base-104,base,w:80,h:104,
+    props.push({name,npc:true,idleIndex:i,r,x:cx-40,y:base-104,base,w:80,h:104,
       u:i%6*128+24,v:Math.floor(i/6)*128+8,sw:80,sh:104,atlas:residents,
       frontAt:()=>base});
   });
@@ -186,13 +198,15 @@ function oasisTown(){
     const i=4*((y>>1)*mask.width+(x>>1))+3;
     return !!(pixels[i-24]||pixels[i]||pixels[i+24]);
   }
-  function ground(g,l,t,x,y){
+  function ground(g,l,t,x,y,time=performance.now()){
     const {width:w,height:h}=g.canvas;
     g.drawImage(terrain,l,t,w,h,0,0,w,h);
     visible=props.filter(o=>!o.floor&&o.x<l+w&&o.y<t+h&&o.x+o.w+28>l&&o.base+18>t);
     g.save();g.globalAlpha=.31;
     for(const o of visible){
       if(o.npc){
+        // Sample once for both depth passes. Leave the shadow and footprint fixed.
+        o.frame=idleFrame(o.idleIndex,time);
         g.fillStyle='#543749';
         g.beginPath();g.ellipse(o.x+40-l,o.base-t-2,o.r,5,0,0,Math.PI*2);g.fill();
         continue;
@@ -221,7 +235,8 @@ function oasisTown(){
         const overlap=Math.max(0,Math.abs(o.x+40-x)-o.r,o.y-y);
         g.globalAlpha=opacity+(1-opacity)*Math.min(1,overlap/15);
       }else if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
-      g.drawImage(o.atlas||pieces,o.u,o.v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
+      const v=o.npc?o.v+256*o.frame:o.v;
+      g.drawImage(o.atlas||pieces,o.u,v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }
     g.restore();
   }

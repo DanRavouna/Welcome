@@ -365,10 +365,47 @@ with sync_playwright() as p:
               // Verify actual draw passes, even with occlusion set to fully opaque.
               const probe=document.createElement('canvas').getContext('2d');
               probe.canvas.width=probe.canvas.height=100;
+              // Every resident must play four unique complete cels in order,
+              // with the same pivot and no pixels outside its draw rectangle.
+              for(const o of residents){
+                const sheet=o.atlas,frames=new Set(),played=[];
+                if(sheet.width!==768||sheet.height!==1024)throw Error('Idle sheet dimensions');
+                const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
+                ctx.canvas.width=ctx.canvas.height=128;
+                let feet;
+                for(let i=0;i<4;i++){
+                  ctx.clearRect(0,0,128,128);
+                  ctx.drawImage(sheet,o.u-24,o.v-8+i*256,128,128,0,0,128,128);
+                  const rgba=ctx.getImageData(0,0,128,128).data;
+                  let hash=0,count=0;
+                  for(let j=0;j<rgba.length;j+=4){
+                    if(!rgba[j+3])continue;
+                    const col=j/4%128,row=Math.floor(j/512);
+                    if(col<24||col>=104||row<8||row>=112)throw Error('Clipped idle '+o.name);
+                    hash=Math.imul(hash^j^rgba[j],16777619);count++;
+                  }
+                  if(count<500)throw Error('Empty idle '+o.name);
+                  frames.add(hash);
+                  const base=rgba.slice(106*512,112*512);
+                  if(feet&&base.some((v,j)=>v!==feet[j]))throw Error('Moving feet '+o.name);
+                  feet=base;
+                }
+                const a=o.x+40,b=o.base;
+                for(let ms=0;ms<4800;ms+=80){
+                  probe.drawImage=(art,u,v,w,h,l,t)=>{
+                    if(art!==sheet||u!==o.u||l!==10||t!==-54) return;
+                    const frame=(v-o.v)/256;
+                    if(played.at(-1)!==frame)played.push(frame);
+                  };
+                  world.ground(probe,a-50,b-50,a,b,ms);
+                }
+                if(frames.size!==4||new Set(played).size!==4||
+                   played.some((v,i)=>i&&v!==(played[i-1]+1)%4))throw Error('Idle order '+o.name);
+              }
               function checkDepth(o,a,b,expected){
                 let front=false,draws=[];
                 probe.drawImage=(art,u,v,w,h,l,t)=>{
-                  if(u===o.u&&v===o.v&&l===o.x-a+50&&t===o.y-b+50)draws.push(front);
+                  if(u===o.u&&v===o.v+(o.npc?o.frame*256:0)&&l===o.x-a+50&&t===o.y-b+50)draws.push(front);
                 };
                 world.ground(probe,a-50,b-50,a,b);
                 front=true;

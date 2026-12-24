@@ -65,3 +65,5 @@ Camera, Movement, Turning and Combat share one accordion. Camera X/Y are indepen
 Oasis residents
 Town residents.png uses Oasis Front 03 in six columns of 128px cells with pivot (64,112). Preserve the 83px basket weaver and spirit hover.
 Keep sites in atlas order and use world foot positions. Run mobile.py for approach, lunge and depth checks. Review every placement in town at native scale.
+Resident idles use four 768×256 banks stacked vertically. Keep bank 0 identical to the approved front idle and the (64,112) ground pivot fixed.
+Time is sampled in ground for both depth passes. Keep the individual hold times and phase offsets in world.js. Verify all 48 cels in mobile.py.
