@@ -13,9 +13,20 @@ function oasisTown(){
   mask.width=width/2;mask.height=height/2;
   const pen=mask.getContext('2d',{willReadFrequently:true});
   pen.scale(.5,.5);
-  function box(x,y,r,b){pen.fillRect(x,y,r-x,b-y)}
+  // Record the same ground contact used by the mask, in world coordinates.
+  // Off the sides, use the nearest edge of the footprint.
+  function box(x,y,r,b){
+    pen.fillRect(x,y,r-x,b-y);
+    const {d,f}=pen.getTransform(),bottom=2*(d*b+f);
+    return ()=>bottom;
+  }
   function oval(x,y,w,h){
     pen.beginPath();pen.ellipse(x,y,w,h,0,0,Math.PI*2);pen.fill();
+    const {a,d,e,f}=pen.getTransform();
+    return px=>{
+      const dx=(px/2-e-a*x)/(a*w);
+      return 2*(f+d*(y+h*Math.sqrt(Math.max(0,1-dx*dx))));
+    };
   }
   const props=oasisPieces.map(([name,left,top,u,v,sw,sh,factor])=>{
     const x=at(left),y=at(top),scale=factor*unit;
@@ -23,50 +34,73 @@ function oasisTown(){
     const building=sw>=240;
     // Local footprints move and resize with the sprite. Roof overhangs can obscure the player.
     pen.save();pen.setTransform(scale/2,0,0,scale/2,x/2,y/2);
-    if(building){
-      const top=85;
-      if(name==='03-corner'){
-        box(12,top,300,sh-10);box(300,top+64,sw,sh-10);
-      }else if(name==='05-merchant'){
-        box(12,top,375,sh-14);box(375,top+128,sw,sh-14);
-      }else box(name==='02-wide'?20:4,top,sw-4,sh-5);
-    }else if(name==='palm')oval(sw*.29,sh*.92,18,15);
-    else if(name==='grove')oval(sw*.52,sh*.81,sw*.45,sh*.19);
-    else if(name==='cart')box(4,sh*.46,sw*.86,sh);
-    else if(name==='sign')box(4,sh*.7,24,sh);
-    else oval(sw*.5,sh*.78,sw*.47,sh*.23);
+    let frontAt;
+    // House footprints need the decoded atlas to separate pots from doorways.
+    if(!building){
+      if(name==='palm')frontAt=oval(sw*.29,sh*.92,18,15);
+      else if(name==='grove')frontAt=oval(sw*.52,sh*.81,sw*.45,sh*.19);
+      else if(name==='cart')frontAt=box(4,sh*.46,sw*.86,sh);
+      else if(name==='sign')frontAt=box(4,sh*.7,24,sh);
+      else frontAt=oval(sw*.5,sh*.78,sw*.47,sh*.23);
+    }
     pen.restore();
-    return {name,x,y,u,v,sw,sh,w,h,base,building};
+    return {name,x,y,u,v,sw,sh,w,h,base,building,frontAt};
   }).sort((a,b)=>a.base-b.base);
+  function traceHouses(){
+    const strip=document.createElement('canvas');
+    strip.width=Math.max(...props.map(o=>o.w));strip.height=28;
+    const ctx=strip.getContext('2d',{willReadFrequently:true});
+    for(const o of props){
+      if(!o.building||o.atlas)continue;
+      const {name,x,y,u,v,sw,sh,w,h,base}=o;
+      ctx.clearRect(0,0,w,28);
+      ctx.drawImage(pieces,u,v,sw,sh,0,28-h,w,h);
+      const data=ctx.getImageData(0,0,w,28).data,edge=new Uint16Array(w);
+      const wing=name==='03-corner'||name==='05-merchant';
+      const left=Math.round((wing?12:name==='02-wide'?20:4)*w/sw);
+      const right=wing?w:w-Math.round(4*w/sw);
+      for(let i=left;i<right;i++){
+        // Only sample the base strip. Roof and window cutouts are never entrances.
+        let j=27;
+        while(j>=0&&data[4*(j*w+i)+3]<128)j--;
+        const bottom=edge[i]=base-(j<0?0:27-j);
+        const local=i*sw/w;
+        const step=name==='03-corner'&&local>=300?64:name==='05-merchant'&&local>=375?128:0;
+        const back=y+Math.round((85+step)*h/sh);
+        pen.fillRect(x+i,back,1,bottom-back);
+      }
+      o.frontAt=px=>edge[Math.max(left,Math.min(right-1,Math.floor(px-x)))];
+    }
+  }
   // Keep drawing, depth and collision anchored to the same sprite instance.
   function place(name,cx,base){
     const [u,v,sw,sh]=districtAtlas[name];
     const w=sw,h=sh,x=Math.round(cx-w/2),y=base-h;
-    let floor=name==="tuft"||name==="thorn",building=false;
+    let floor=name==="tuft"||name==="thorn",building=false,frontAt;
     if(['temple','tower','stable','hall'].includes(name)){
       building=true;
-      if(name==='tower')oval(cx,base-h*.28,w*.48,h*.28);
-      else box(x+6,y+Math.min(95,h*.37),x+w-6,base);
-    }else if(name.endsWith('Pillar'))box(x+2,base-76,x+w-2,base+3);
-    else if(name.endsWith('Stand'))box(x+3,base-h*.52,x+w-3,base);
-    else if(name==='palmA'||name==='palmB')oval(x+w*(name==='palmA'?.53:.26),base-13,26,16);
+      if(name==='tower')frontAt=oval(cx,base-h*.28,w*.48,h*.28);
+      else frontAt=box(x+6,y+Math.min(95,h*.37),x+w-6,base);
+    }else if(name.endsWith('Pillar'))frontAt=box(x+2,base-76,x+w-2,base+3);
+    else if(name.endsWith('Stand'))frontAt=box(x+3,base-h*.52,x+w-3,base);
+    else if(name==='palmA'||name==='palmB')frontAt=oval(x+w*(name==='palmA'?.53:.26),base-13,26,16);
     else if(name==='pool'){
       floor=true;
       // Trace the bank from the alpha of the pool sprite after decode.
-    }else if(name==='spring')oval(cx,base-h*.41,w*.51,h*.42);
-    else if(name==='garden'||name==='pen')box(x+4,y+24,x+w-4,base);
-    else if(name==='rail')box(x,base-13,x+w,base+3);
-    else if(name==='flag')oval(x+w*.22,base-5,10,8);
-    else if(name!=='tuft'&&name!=='thorn')oval(cx,base-h*.20,w*.45,h*.21);
-    props.push({name,x,y,u,v,sw,sh,w,h,base,building,floor,atlas:district});
+    }else if(name==='spring')frontAt=oval(cx,base-h*.41,w*.51,h*.42);
+    else if(name==='garden'||name==='pen')frontAt=box(x+4,y+24,x+w-4,base);
+    else if(name==='rail')frontAt=box(x,base-13,x+w,base+3);
+    else if(name==='flag')frontAt=oval(x+w*.22,base-5,10,8);
+    else if(name!=='tuft'&&name!=='thorn')frontAt=oval(cx,base-h*.20,w*.45,h*.21);
+    props.push({name,x,y,u,v,sw,sh,w,h,base,building,floor,frontAt,atlas:district});
   }
   for(const site of districtSites)place(...site);
   verges.forEach(([x,y],i)=>place(i%3?"tuft":"thorn",x,y));
   // Piers mark major turns. Keep the central gates and both narrow exits free.
   for(const [i,k,type] of [[0,2,2],[0,4,1],[1,3,3],[1,5,2],[2,3,0],[2,5,2],[3,2,0],[3,5,1]]){
     const cx=ramparts[i][2*k],base=ramparts[i][2*k+1]+10;
-    box(cx-35,base-52,cx+35,base);
-    props.push({name:'bastion',x:cx-41,y:base-92,w:82,h:92,base,
+    const frontAt=box(cx-35,base-52,cx+35,base);
+    props.push({name:'bastion',frontAt,x:cx-41,y:base-92,w:82,h:92,base,
       u:3+88*type,v:3,sw:82,sh:92,atlas:bastions});
   }
   let walls;
@@ -118,6 +152,7 @@ function oasisTown(){
   }
   const shadows=new Map();
   const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode(),bastions.decode()]).then(()=>{
+    traceHouses();
     layRoads();
     walls=buildRamparts(ramparts,district,districtAtlas.block,pen,terrain.getContext("2d"));
     pixels=pen.getImageData(0,0,mask.width,mask.height).data;
@@ -159,7 +194,7 @@ function oasisTown(){
       g.restore();
     }
     for(const o of visible){
-      if(front!==(o.base>y))continue;
+      if(front!==(o.frontAt(x)>y))continue;
       if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
       g.drawImage(o.atlas||pieces,o.u,o.v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }

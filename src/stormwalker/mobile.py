@@ -307,6 +307,37 @@ with sync_playwright() as p:
               for(const [name,[a,b]] of Object.entries(locations)){
                 if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
               }
+              // Verify actual draw passes, even with occlusion set to fully opaque.
+              const probe=document.createElement('canvas').getContext('2d');
+              probe.canvas.width=probe.canvas.height=100;
+              function checkDepth(o,a,b,expected){
+                let front=false,draws=[];
+                probe.drawImage=(art,u,v,w,h,l,t)=>{
+                  if(u===o.u&&v===o.v&&l===o.x-a+50&&t===o.y-b+50)draws.push(front);
+                };
+                world.ground(probe,a-50,b-50,a,b);
+                front=true;
+                world.paint(probe,a-50,b-50,a,b,true,1);
+                if(draws.length!==1||draws[0]!==expected)throw Error('Depth '+o.name+' at '+a+','+b);
+              }
+              const home=world.scenery.find(o=>o.name==='low-home'&&o.y>2000);
+              if(blocked(1482,2382)||!blocked(1482,2368)||!blocked(1346,2380))
+                throw Error('Separate the south doorway from its flowerpot');
+              checkDepth(home,1482,2382,false);
+              for(const o of world.scenery){
+                if(o.floor)continue;
+                const a=Math.round(o.x+o.w/2),edge=o.frontAt(a);
+                if(!Number.isFinite(edge)||edge<o.y||edge>o.base+5)throw Error('Bad anchor '+o.name);
+                checkDepth(o,a,Math.ceil(edge),false);
+                checkDepth(o,a,Math.floor(edge)-1,true);
+                let contact=false;
+                for(let i=o.x;i<o.x+o.w;i+=4){
+                  const b=Math.ceil(o.frontAt(i));
+                  if(blocked(i,b-2))contact=true;
+                  if(o.building&&!blocked(i,b+2))checkDepth(o,i,b+2,false);
+                }
+                if(!contact)throw Error('Missing footprint '+o.name);
+              }
               // Door centres in each unscaled sprite. Check access and clearance for the 72px child.
               const doors={'04-courtyard':318,'blue-home':180,forge:180,'02-wide':84,'low-home':180,'05-merchant':75,'03-corner':77};
               const buildings=oasisPieces.filter(p=>p[5]>=240);

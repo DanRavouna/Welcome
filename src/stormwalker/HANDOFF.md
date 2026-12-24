@@ -53,3 +53,7 @@ Keep all 13 doorstep and four passage checks in mobile.py. Inspect atlas changes
 Town perimeter
 Keep ramparts in layout.js in native coordinates. ramparts.js projects continuous cap and face textures from districtAtlas.block and fills the same footprint for collisions.
 Place bastions by bend index in world.js. Never stamp horizontal wall blocks down steep runs. Check both sides of the temple wall and all four exits after editing.
+
+Town depth
+Use frontAt(playerX) from each collision shape for player layering. Keep base for scenery ordering and culling.
+Check the southern low-home at (1482,2382) at 100% opacity. The flowerpot extends below the doorway and must never set the depth of the whole façade.
