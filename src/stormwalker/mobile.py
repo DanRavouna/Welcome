@@ -122,6 +122,9 @@ with sync_playwright() as p:
             return draw.call(this,image,...args);
         };
         check(walkSheets.length===8,'all walk sheets loaded');
+        check(performance.getEntriesByType('resource').filter(e=>
+            /walk32[/]Walk-0[1-8][.]png[?]v=walk192a$/.test(e.name)).length===8,
+            'expected eight refreshed walk sheets');
         const sectors=Array.from({length:32},(_,i)=>i);
         const held=[['KeyD'],['KeyD','KeyS'],['KeyS'],['KeyS','KeyA'],['KeyA'],
                     ['ArrowLeft','ArrowUp'],['ArrowUp'],['ArrowUp','ArrowRight']];
@@ -192,7 +195,8 @@ with sync_playwright() as p:
                         check(x>0&&x<95&&y>0&&y<95,'cropped drawing');
                         count++;hash=(Math.imul(hash,31)+y*96+x)|0;
                     }
-                    check(count>1100,'empty walk pose');shapes.add(hash);
+                    check(count>1100 && count<4900,'empty pose or opaque background');
+                    shapes.add(hash);
                 }
             }
             check(shapes.size===192,'repeated walk silhouettes');
