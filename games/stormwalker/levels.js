@@ -31,12 +31,22 @@ const levelTools=(()=>{
     mask=document.createElement('canvas');mask.width=Math.ceil(W/8);mask.height=Math.ceil(H/8);
     const ctx=mask.getContext('2d');ctx.fillStyle='#fb4061';
     for(let b=0;b<mask.height;b++)for(let a=0;a<mask.width;a++)
-      if(world.blocked(a*8+4,b*8+4))ctx.fillRect(a,b,1,1);
+      if((world.terrainBlocked||world.blocked)(a*8+4,b*8+4))ctx.fillRect(a,b,1,1);
     return mask;
+  }
+  // Draw moving footprints separately from the permanent terrain cache.
+  function robots(ctx,l,t,scale){
+    if(!world.contact)return;
+    ctx.fillStyle='#fb4061';
+    for(const p of [world.entranceWatcher,...world.patrols]){
+      ctx.beginPath();
+      ctx.ellipse((p.x-l)*scale,(p.y-t)*scale,world.contact.rx*scale,world.contact.ry*scale,0,0,2*Math.PI);
+      ctx.fill();
+    }
   }
   function overlay(ctx,l,t){
     if(!debug)return;
-    ctx.save();ctx.globalAlpha=.42;ctx.drawImage(collisionMap(),-l,-t,W,H);
+    ctx.save();ctx.globalAlpha=.42;ctx.drawImage(collisionMap(),-l,-t,W,H);robots(ctx,l,t,1);
     ctx.globalAlpha=1;ctx.fillStyle='#131a2c';ctx.fillRect(6,6,140,25);
     ctx.fillStyle='#ffdf8c';ctx.font='bold 13px monospace';
     ctx.fillText('X '+Math.round(x)+'  Y '+Math.round(y),13,23);
@@ -76,7 +86,7 @@ const levelTools=(()=>{
       const map=document.createElement('canvas');map.id='routeMap';
       map.width=collisionMap().width;map.height=mask.height;
       const ctx=map.getContext('2d');ctx.fillStyle='#234744';ctx.fillRect(0,0,map.width,map.height);
-      ctx.drawImage(mask,0,0);ctx.fillStyle='#fff4a5';ctx.beginPath();ctx.arc(x/8,y/8,5,0,7);ctx.fill();
+      ctx.drawImage(mask,0,0);robots(ctx,0,0,1/8);ctx.fillStyle='#fff4a5';ctx.beginPath();ctx.arc(x/8,y/8,5,0,7);ctx.fill();
       const hint=document.createElement('small');hint.textContent='Tap green to jump. Red marks obstacles.';
       function jump(a,b){
         if(world.blocked(a,b)){hint.textContent='Blocked. Pick an open spot.';return}
@@ -89,7 +99,15 @@ const levelTools=(()=>{
       };
       const stops=document.createElement('nav');
       for(const [name,pt] of Object.entries(world.stops||{Spawn:world.spawn})){
-        const b=document.createElement('button');b.textContent=name;b.onclick=()=>jump(...pt);stops.append(b);
+        const b=document.createElement('button');b.textContent=name;b.onclick=()=>{
+          if(world.contact&&world.blocked(...pt)){
+            for(const [dx,dy] of [[0,40],[0,-40],[48,0],[-48,0],[0,64],[0,-64]]){
+              const a=pt[0]+dx,b=pt[1]+dy;
+              if(!world.blocked(a,b))return jump(a,b);
+            }
+          }
+          jump(...pt);
+        };stops.append(b);
       }
       tools.append(title,toggle,map,hint,stops);
     };

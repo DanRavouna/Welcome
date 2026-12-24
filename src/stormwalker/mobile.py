@@ -173,7 +173,7 @@ with sync_playwright() as p:
             page.evaluate('''async () => {
                 const watcher=world.entranceWatcher, {x:wx,y:wy}=watcher;
                 const frame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
-                if(world.blocked(wx,wy)||watcher.facing!==0)throw Error('bad entrance position or facing');
+                if(!world.blocked(wx,wy)||world.terrainBlocked(wx,wy)||watcher.facing!==0)throw Error('bad entrance position or facing');
                 const matches=world.props.filter(p=>p.name==='watcher');
                 if(matches.length!==1||matches[0].img.naturalWidth!==512||matches[0].img.naturalHeight!==256)
                     throw Error('wrong watcher atlas');
@@ -213,9 +213,32 @@ with sync_playwright() as p:
             }''')
             print('Stationary forest watcher passed all eight directions and overlap')
             page.evaluate("""() => {
-                const {patrols,advancePatrols,paths,blocked,deckLift,entranceWatcher}=world;
+                const {patrols,advancePatrols,paths,terrainBlocked:blocked,deckLift,entranceWatcher}=world;
                 const check=(ok,msg)=>{if(!ok)throw Error(msg)};
                 check(patrols.length===15,'patrol population');
+                const hero=world.entranceWatcher;
+                for(const p of [hero,...patrols]){
+                    check(world.blocked(p.x,p.y),'missing robot collision');
+                    for(const s of [-1,1]){
+                        const [a]=world.move(p.x+s*56,p.y,p.x-s*56,p.y);
+                        check((a-p.x)*s>=36,'crossed robot horizontally');
+                        const [,b]=world.move(p.x,p.y+s*32,p.x,p.y-s*32);
+                        check((b-p.y)*s>=18,'crossed robot vertically');
+                    }
+                }
+                // Hold the player still on the east bridge. The walker must yield and reverse.
+                const bot=patrols[8],backup={...bot};
+                const bridgeLeg=bot.route.legs.find(l=>l.dx>300);
+                const bx=20*128+64,by=8*128+64;
+                Object.assign(bot,{distance:bridgeLeg.start+bx-bridgeLeg.x-60,sign:1,wait:0,untilPause:8});
+                let yielded=false;
+                for(let k=0;k<30;k++){
+                    advancePatrols(.05,bx,by);
+                    check(!world.blocked(bx,by)&&bot.x<=bx-36,'robot crossed idle player');
+                    yielded||=bot.yielding;
+                }
+                check(yielded&&bot.sign===-1,'robot failed to retreat');
+                Object.assign(bot,backup);
                 const roads=[],areas=new Set(),crossings=new Set();
                 // Sample full routes rather than relying on random initial positions.
                 for(const p of patrols){
@@ -271,7 +294,9 @@ with sync_playwright() as p:
         if width==412:
             page.evaluate("""() => {
                 function check(ok,why){if(!ok)throw Error(why)}
-                const {paths,river,bridges,props,blocked,move}=world;
+                const {paths,river,bridges,props,terrainBlocked:blocked}=world;
+                // Topology ignores temporary occupants, tested independently above.
+                const move=(a,b,c,d)=>world.move(a,b,c,d,blocked);
                 check(paths.filter((v,k)=>v&&river[k]).length===2,'unexpected crossing');
                 for(const [i,j] of bridges){
                     const a=i*128+64,b=j*128+64;
@@ -358,7 +383,7 @@ with sync_playwright() as p:
                 x=i*128-16;y=j*128+112;walkHeading=0;attackNow();slide(1000);
                 check(x<i*128+64&&!blocked(x,y),'attack crossed creek');
             }""")
-        assert page.evaluate("Object.values(world.stops).every(p=>!world.blocked(...p))")
+        assert page.evaluate("Object.values(world.stops).every(p=>!world.terrainBlocked(...p))")
         page.tap('#levels')
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
         page.wait_for_function("last>0 && activeLevel.id==='town'")

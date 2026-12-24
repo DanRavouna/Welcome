@@ -165,7 +165,7 @@ function forgottenForest() {
     }
     return 0;
   }
-  function blocked(x,y){
+  function terrainBlocked(x,y){
     if(x<30||y<78||x>size-30||y>size-15)return true;
     for(const [cx,cy] of crossings){
       const dx=Math.abs(x-cx),dy=y-cy;
@@ -181,11 +181,19 @@ function forgottenForest() {
     }
     return bins[k].some(p=>((x-p.x)/p.rx)**2+((y-p.y-(p.slope||0)*(x-p.x))/p.ry)**2<1);
   }
-  function move(x,y,tx,ty){
+  // Combined footprint of the player's feet and a robot, in projected pixels.
+  const contact={rx:36,ry:18};
+  function touches(bot,x,y){
+    return ((bot.x-x)/contact.rx)**2+((bot.y-y)/contact.ry)**2<1;
+  }
+  function blocked(x,y){
+    return terrainBlocked(x,y)||touches(entranceWatcher,x,y)||patrols.some(bot=>touches(bot,x,y));
+  }
+  function move(x,y,tx,ty,obstacle=blocked){
     const count=Math.max(1,Math.ceil(Math.hypot(tx-x,ty-y)/4)),dx=(tx-x)/count,dy=(ty-y)/count;
     for(let n=0;n<count;n++){
-      if(!blocked(x+dx,y))x+=dx;
-      if(!blocked(x,y+dy))y+=dy;
+      if(!obstacle(x+dx,y))x+=dx;
+      if(!obstacle(x,y+dy))y+=dy;
     }
     return [x,y];
   }
@@ -243,7 +251,7 @@ function forgottenForest() {
       const x=px(coords[i]),y=px(coords[i+1]);
       if(!i||i===coords.length-2){points.push([x,y]);continue}
       const turn=[i-2,i+2].map(k=>[x+24*Math.sign(px(coords[k])-x),y+24*Math.sign(px(coords[k+1])-y)]);
-      if(turn.some(([a,b])=>blocked(a,b))||blocked((turn[0][0]+turn[1][0])/2,(turn[0][1]+turn[1][1])/2))points.push([x,y]);
+      if(turn.some(([a,b])=>terrainBlocked(a,b))||terrainBlocked((turn[0][0]+turn[1][0])/2,(turn[0][1]+turn[1][1])/2))points.push([x,y]);
       else points.push(...turn);
     }
     let length=0;
@@ -275,17 +283,26 @@ function forgottenForest() {
       pose(p);patrols.push(p);
     }
   }
-  function advancePatrols(dt){
+  function advancePatrols(dt,playerX,playerY){
     for(const p of patrols){
       if(p.wait>0){
         p.wait=Math.max(0,p.wait-dt);
         if(!p.wait){
-          if(p.distance===0||p.distance===p.route.length||Math.random()<.22)p.sign*=-1;
-          p.step=0;p.elapsed=0;p.untilPause=6+Math.random()*10;
+          if(p.yielding||p.distance===0||p.distance===p.route.length||Math.random()<.22)p.sign*=-1;
+          p.yielding=false;p.step=0;p.elapsed=0;p.untilPause=6+Math.random()*10;
         }
       }else{
-        const travel=dt*p.speed;
+        const travel=dt*p.speed,previous=p.distance;
         p.distance=Math.max(0,Math.min(p.route.length,p.distance+p.sign*travel));
+        if(playerX!==undefined){
+          pose(p);
+          if(touches(p,playerX,playerY)){
+            p.distance=previous;
+            p.yielding=true;p.wait=.45;
+            pose(p);
+            continue;
+          }
+        }
         p.elapsed+=travel*cycle/72;
         while(p.elapsed>=beats[p.step]){
           p.elapsed-=beats[p.step];p.step=(p.step+1)%8;
@@ -339,11 +356,11 @@ function forgottenForest() {
   }
   const ready=Promise.all(names.map(async name=>{
     const img=assets[name]=new Image();
-    img.src='forest/'+(name.includes('-')&&/^[A-Z]/.test(name)?'':'grove/')+name+'.png'+(name==='watcher'?'?v=floor30':'');
+    img.src='forest/'+(name.includes('-')&&/^[A-Z]/.test(name)?'':'grove/')+name+'.png'+(name==='watcher'?'?v=floor30':name==='patrol'?'?v=ink2':'');
     await img.decode();
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
     'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
-  const forest={size,deckLift,spawn,entranceWatcher,patrols,advancePatrols,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
+  const forest={terrainBlocked,contact,size,deckLift,spawn,entranceWatcher,patrols,advancePatrols,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
   return forest;
 }
