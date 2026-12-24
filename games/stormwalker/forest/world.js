@@ -100,7 +100,7 @@ function forgottenForest() {
     ['shadow',2,3.98],['crooked',4.85,5.75],['Trees-lean',3.7,4.92],['log',2.26,2.58,.82]
   ];
   const small=['Nature-flowers','Nature-fern','Nature-grass','Nature-groundcover','Nature-blue-bush','Nature-sage-bush','Nature-flower-bush','Nature-broadleaf','Nature-boulder','Nature-slate','Nature-stones','Nature-lichen-rock'];
-  const names=[...new Set([...trees,...small,...landmarks.map(l=>l[0]),'fern','thicket','bridge','path-16','creek-16','wood-16','watcher'])];
+  const names=[...new Set([...trees,...small,...landmarks.map(l=>l[0]),'fern','thicket','bridge','path-16','creek-16','wood-16','watcher','patrol'])];
   function populate(){
     for(const [n,i,j,s,radius] of landmarks)place(n,i,j,s,!['stars','bloom','gears'].includes(n),radius);
     const rail=nearRail(assets.bridge);
@@ -137,6 +137,7 @@ function forgottenForest() {
     }
     const {x,y}=entranceWatcher;
     props.push({name:'watcher',img:assets.watcher,x,y,depth:y,left:x-64,top:y-110,w:128,h:128});
+    startPatrols();
     props.sort((a,b)=>a.depth-b.depth);
     for(const p of props){
       if(p.h>36&&p.name!=='bridge'&&p.name!=='rail')cacheMask(p.img);
@@ -202,8 +203,8 @@ function forgottenForest() {
     if(x+16<p.left||x-16>=p.left+p.w||y-8<p.top||y-68>=p.top+p.h)return 0;
     const mask=masks.get(p.img);
     if(!mask)return 0;
-    const frame=p.name==='watcher'?entranceWatcher.facing:0;
-    const cols=p.name==='watcher'?4:1,rows=p.name==='watcher'?2:1;
+    const frame=p.name==='watcher'?entranceWatcher.facing:p.frame??0;
+    const cols=p.name==='watcher'?4:p.cols??1,rows=p.name==='watcher'?2:p.rows??1;
     let hits=0;
     for(let v=10;v<=66;v+=8)for(let u=-12;u<=12;u+=6){
       const a=(x+u-p.left)/p.w,b=(y-v-p.top)/p.h;
@@ -214,7 +215,89 @@ function forgottenForest() {
     }
     return Math.min(1,hits/8);
   }
-  let visible=[];
+  // Separate road sections keep even two stopped walkers apart. Each leg
+  // follows an existing centreline, with short diagonal cuts at clear bends.
+  const sections=[
+    [11,19,11,18,12,18,12,16,10,16],
+    [7,19,6,19,6,20,4,20,4,21,2,21,2,19,3,19,3,18,4,18],
+    [17,17,16,17,16,18,17,18,17,20,18,20,18,21,20,21],
+    [3,14,2,14,2,15,4,15,4,16,6,16,6,15,8,15,8,14],
+    [4,12,6,12,6,11,7,11,7,9],
+    [10,14,11,14,11,11,12,11],
+    [14,14,14,13,15,13,15,12,16,12,16,14],
+    [18,15,22,15,22,12,23,12],
+    [17,6,19,6,19,8,22,8,22,10,23,10],
+    [14,9,14,10,15,10,16,10,16,9,17,9],
+    [9,6,12,6,12,7,11,7,11,9,12,9],
+    [2,6,4,6,4,7,6,7],
+    [3,1,3,2,4,2,4,3,6,3,6,4,8,4],
+    [9,2,13,2,13,3,15,3,15,5,14,5,14,6],
+    [17,4,19,4,19,3,21,3]
+  ];
+  const patrols=[];
+  const beats=[100,185,130,235,110,180,140,245];
+  const cycle=beats.reduce((a,b)=>a+b);
+  function road(coords){
+    const points=[];
+    for(let i=0;i<coords.length;i+=2){
+      const x=px(coords[i]),y=px(coords[i+1]);
+      if(!i||i===coords.length-2){points.push([x,y]);continue}
+      const turn=[i-2,i+2].map(k=>[x+24*Math.sign(px(coords[k])-x),y+24*Math.sign(px(coords[k+1])-y)]);
+      if(turn.some(([a,b])=>blocked(a,b))||blocked((turn[0][0]+turn[1][0])/2,(turn[0][1]+turn[1][1])/2))points.push([x,y]);
+      else points.push(...turn);
+    }
+    let length=0;
+    const legs=points.slice(1).map(([a,b],i)=>{
+      const [x,y]=points[i],dx=a-x,dy=b-y,start=length;
+      length+=Math.hypot(dx,dy);
+      return {x,y,dx,dy,start,end:length};
+    });
+    return {legs,length};
+  }
+  function pose(p){
+    const leg=p.route.legs.find(l=>p.distance<=l.end);
+    const t=(p.distance-leg.start)/(leg.end-leg.start);
+    p.x=leg.x+t*leg.dx;p.y=leg.y+t*leg.dy;
+    p.depth=p.y;
+    p.left=Math.round(p.x)-64;p.top=Math.round(p.y)-110-deckLift(p.x,p.y);
+    p.facing=Math.round(Math.atan2(-leg.dx*p.sign,2*leg.dy*p.sign)*4/Math.PI)&7;
+    p.img=p.wait>0?assets.watcher:assets.patrol;
+    if(p.wait>0){p.cols=4;p.rows=2;p.frame=p.facing}
+    else {p.cols=p.rows=8;p.frame=p.facing*8+p.step}
+  }
+  function startPatrols(){
+    cacheMask(assets.patrol);
+    for(const section of sections){
+      const route=road(section);
+      const p={name:'patrol',route,w:128,h:128,distance:Math.random()*route.length,
+        sign:Math.random()<.5?-1:1,speed:46+Math.random()*16,wait:0,
+        step:Math.floor(Math.random()*8),elapsed:0,untilPause:4+Math.random()*9};
+      pose(p);patrols.push(p);
+    }
+  }
+  function advancePatrols(dt){
+    for(const p of patrols){
+      if(p.wait>0){
+        p.wait=Math.max(0,p.wait-dt);
+        if(!p.wait){
+          if(p.distance===0||p.distance===p.route.length||Math.random()<.22)p.sign*=-1;
+          p.step=0;p.elapsed=0;p.untilPause=6+Math.random()*10;
+        }
+      }else{
+        const travel=dt*p.speed;
+        p.distance=Math.max(0,Math.min(p.route.length,p.distance+p.sign*travel));
+        p.elapsed+=travel*cycle/72;
+        while(p.elapsed>=beats[p.step]){
+          p.elapsed-=beats[p.step];p.step=(p.step+1)%8;
+        }
+        p.untilPause-=dt;
+        if(!p.distance||p.distance===p.route.length||
+          (p.untilPause<=0&&(p.step===1||p.step===5)&&!deckLift(p.x,p.y)))p.wait=.8+Math.random()*2.2;
+      }
+      pose(p);
+    }
+  }
+  let visible=[],onScreen=[];
   function ground(g,left,top,x,y){
     facePlayer(x,y);
     const right=left+g.canvas.width,bottom=top+g.canvas.height;
@@ -224,13 +307,18 @@ function forgottenForest() {
         const sheet=assets[river[k]?'creek-16':woods[k]?'wood-16':'path-16'];
         g.drawImage(sheet,(mask%4)*128,(mask>>2)*128,128,128,i*128-left,j*128-top,128,128);
       }
-    visible=props.filter(p=>p.left<right&&p.top<bottom&&p.left+p.w>left&&p.top+p.h>top);
+    const inView=p=>p.left<right&&p.top<bottom&&p.left+p.w>left&&p.top+p.h>top;
+    visible=props.filter(inView);onScreen=patrols.filter(inView);
+    if(onScreen.length){
+      visible.push(...onScreen);
+      visible.sort((a,b)=>a.depth-b.depth);
+    }
     for(const p of visible){
       if(p.name==='bridge'||p.name==='rail'||p.name==='stars'||p.name==='bloom')continue;
       g.fillStyle=p.tree?'#0c294443':'#0b304122';
       g.beginPath();
-      const radius=p.name==='watcher'?25:p.w*.39;
-      g.ellipse(p.x-left,p.y-top,radius,radius/3,0,0,Math.PI*2);g.fill();
+      const radius=p.name==='watcher'||p.name==='patrol'?25:p.w*.39;
+      g.ellipse(p.x-left,(p.name==='patrol'?p.top+110:p.y)-top,radius,radius/3,0,0,Math.PI*2);g.fill();
     }
     paint(g,left,top,x,y,false,forest.occlusionOpacity);
   }
@@ -239,11 +327,12 @@ function forgottenForest() {
     for(const p of visible){
       if(front!==(p.depth>y))continue;
       const player=front?coverage(p,x,feet):0;
-      const watcher=p.tree&&p.y>entranceWatcher.y?coverage(p,entranceWatcher.x,entranceWatcher.y):0;
+      let watcher=p.tree&&p.y>entranceWatcher.y?coverage(p,entranceWatcher.x,entranceWatcher.y):0;
+      if(p.tree)for(const bot of onScreen)if(p.depth>bot.y)watcher=Math.max(watcher,coverage(p,bot.x,bot.top+110));
       g.globalAlpha=1-(1-opacity)*Math.max(player,watcher);
-      if(p.name==='watcher'){
-        const i=entranceWatcher.facing;
-        g.drawImage(p.img,(i%4)*128,(i>>2)*128,128,128,p.left-left,p.top-top,p.w,p.h);
+      if(p.name==='watcher'||p.name==='patrol'){
+        const i=p.frame??entranceWatcher.facing,cols=p.cols??4;
+        g.drawImage(p.img,(i%cols)*128,Math.floor(i/cols)*128,128,128,p.left-left,p.top-top,p.w,p.h);
       }else g.drawImage(p.img,p.left-left,p.top-top,p.w,p.h);
     }
     g.globalAlpha=1;
@@ -255,6 +344,6 @@ function forgottenForest() {
   })).then(populate);
   const stops={'South entrance':spawn,'Crossroads':[px(11),px(11)],'Ancient grove':[px(12),px(6)],
     'West passage':[px(4),px(12)],'East bank':[px(22),px(8)],'Quiet glade':[px(20),px(21)]};
-  const forest={size,deckLift,spawn,entranceWatcher,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
+  const forest={size,deckLift,spawn,entranceWatcher,patrols,advancePatrols,stops,regions,ready,blocked,move,ground,paint,occlusionOpacity:.26,paths,river,props,bridges};
   return forest;
 }

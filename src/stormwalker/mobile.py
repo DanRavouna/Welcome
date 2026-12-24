@@ -179,7 +179,7 @@ with sync_playwright() as p:
                     throw Error('wrong watcher atlas');
                 const draw=g.drawImage, frames=[];
                 g.drawImage=function(img,...args){
-                    if(img===matches[0].img)frames.push([...args,this.globalAlpha]);
+                    if(img===matches[0].img&&args[4]+camX+64===wx&&args[5]+camY+110===wy)frames.push([...args,this.globalAlpha]);
                     return draw.call(this,img,...args);
                 };
                 const directions=[[0,1],[-1,1],[-1,0],[-1,-1],[0,-1],[1,-1],[1,0],[1,1]];
@@ -212,6 +212,51 @@ with sync_playwright() as p:
                 if(watcher.facing!==0)throw Error('did not face spawn');
             }''')
             print('Stationary forest watcher passed all eight directions and overlap')
+            page.evaluate("""() => {
+                const {patrols,advancePatrols,paths,blocked,deckLift,entranceWatcher}=world;
+                const check=(ok,msg)=>{if(!ok)throw Error(msg)};
+                check(patrols.length===15,'patrol population');
+                const roads=[],areas=new Set(),crossings=new Set();
+                // Sample full routes rather than relying on random initial positions.
+                for(const p of patrols){
+                    if(!p.wait)check(p.img.naturalWidth===1024&&p.img.naturalHeight===1024,'walk atlas');
+                    const samples=[];
+                    for(const leg of p.route.legs){
+                        const steps=Math.ceil((leg.end-leg.start)/4);
+                        for(let n=0;n<=steps;n++){
+                            const x=leg.x+leg.dx*n/steps,y=leg.y+leg.dy*n/steps;
+                            check(paths[(y>>7)*24+(x>>7)]&&!blocked(x,y),'patrol off road');
+                            if(deckLift(x,y)===17)crossings.add(y);
+                            areas.add((y>>10)*3+(x>>10));
+                            if(n%4===0||n===steps)samples.push([x,y]);
+                        }
+                    }
+                    for(const [x,y] of samples){
+                        check(Math.hypot(x-entranceWatcher.x,y-entranceWatcher.y)>=256,'crowded entrance');
+                        for(const [a,b] of roads)check((x-a)**2+(y-b)**2>=256**2,'patrol routes overlap');
+                    }
+                    roads.push(...samples);
+                }
+                check(areas.size===9&&crossings.size===2,'missing patrol coverage');
+                const moved=new Set(),paused=new Set(),turned=new Set(),steps=new Set();
+                for(let tick=0;tick<1800;tick++){
+                    const before=patrols.map(p=>[p.distance,p.sign]);
+                    advancePatrols(.05);
+                    patrols.forEach((p,i)=>{
+                        const delta=Math.abs(before[i][0]-p.distance);
+                        if(delta)moved.add(i);
+                        if(p.sign!==before[i][1])turned.add(i);
+                        if(p.wait>0)paused.add(i);else steps.add(p.frame%8);
+                        check(delta<=3.101&&!blocked(p.x,p.y),'invalid patrol movement');
+                        check(p.top+110===Math.round(p.y)-deckLift(p.x,p.y),'patrol bridge pivot');
+                        check(p.wait>0?p.frame===p.facing:p.frame===8*p.facing+p.step,'patrol frame');
+                    });
+                }
+                check(moved.size===15&&paused.size===15&&turned.size===15&&steps.size===8,'patrol cycle');
+            }""")
+            positions=page.evaluate("world.patrols.map(p=>p.distance)")
+            page.wait_for_function("start=>world.patrols.some((p,i)=>p.distance!==start[i])",arg=positions)
+            print('15 independent patrols, nine areas, two bridges and 90 simulated seconds passed')
         if width==412: check_opacity(page,26)
         north = point('#stick',5,0,-.35)
         send('Start',north)
@@ -317,6 +362,16 @@ with sync_playwright() as p:
         page.tap('#levels')
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
         page.wait_for_function("last>0 && activeLevel.id==='town'")
+        # Town uses absolute milliseconds for idle animation, never a frame delta.
+        page.evaluate("""async()=>{
+            const draw=world.ground;
+            let clock;
+            try{
+                world.ground=(...args)=>{clock=args[5]??performance.now();return draw(...args)};
+                await new Promise(resolve=>requestAnimationFrame(resolve));
+                if(!(clock>1))throw Error('town idle clock replaced by delta');
+            }finally{world.ground=draw}
+        }""")
         assert page.evaluate("W===2400 && H===3000 && world.unit===.75 && !rocks.length && !world.blocked(x,y)")
         check_camera(page)
         if width in (320,412): check_opacity(page,43 if width==412 else 28)
