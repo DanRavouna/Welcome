@@ -65,8 +65,8 @@ Camera, Movement, Turning and Combat share one accordion. Camera X/Y are indepen
 Oasis residents
 Town residents.png uses Oasis Quiet Idles in six columns of 128px cells with pivot (64,112). Preserve the 83px basket weaver and spirit hover.
 Keep sites in atlas order and use world foot positions. Run mobile.py for approach, lunge and depth checks. Review every placement in town at native scale.
-Resident idles use four 768×256 banks stacked vertically. Use all four individual drawings from Oasis-Idle-Sheets.zip with the (64,112) pivot. Never synthesize poses by moving pixels from the base sprite.
-Time is sampled in ground for both depth passes. Keep the individual hold times and phase offsets in world.js. Verify all 48 cels in mobile.py.
+Resident idles use four 768×768 banks stacked vertically. Use all four individual drawings from Oasis-Idle-Sheets.zip (first 12) and Oasis-Idles-24.zip (next 24) with the (64,112) pivot. Never synthesize poses by moving pixels from the base sprite.
+Time is sampled in ground for both depth passes. Keep the individual hold times and phase offsets in world.js. Verify all 144 cels in mobile.py.
 
 ### Road patrols
 Forest only. Fifteen neutral walkers each get a separate section of the path network. Each visit randomizes their starting points, directions, speeds and rests independently of the forest seed. Keep sections at least two tiles apart and keep the entrance watcher stationary. Walk frames use forest/grove/patrol.png, eight 128 px cells per row in watcher order S SW W NW N NE E SE, pivot (64,110). Pass elapsed seconds once per gameplay frame to advancePatrols. Leave the ground renderer clock alone for town idles. Offscreen walkers advance too. Active robots block at the feet and yield when approaching a stationary player. No combat. Run mobile.py for full route coverage, spacing and simulated movement. Judge foot slip and turns in play.

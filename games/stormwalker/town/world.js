@@ -105,14 +105,38 @@ function oasisTown(){
   }
   // Front idle atlas in row order. Coordinates are ground pivots in town pixels.
   const residents=new Image();
-  residents.src="town/residents.png?v=3";
+  residents.src="town/residents.png?v=4";
   const sites=[
     ['Spice merchant',1416,598,21],['Fruit seller',986,616,17],
     ['Pickpocket',1280,820,14],['Scholar',1638,732,16],
     ['Basket weaver',988,814,21],['Blacksmith',526,1360,24],
     ['High priestess',1884,714,19],['Local girl',1264,2130,13],
     ['Feline traveler',806,2210,18],['Water keeper',994,2072,16],
-    ['Oasis spirit',1130,1778,12],['Guard captain',1238,316,18]
+    ['Oasis spirit',1130,1778,12],['Guard captain',1238,316,18],
+    ['Carpet merchant',1434,808,19],
+    ['Traveling merchant',878,563,16],
+    ['Street performer',1187,1024,15],
+    ['Temple apprentice',1594,587,14],
+    ['Oracle',2024,725,21],
+    ['Temple guardian',1748,685,24],
+    ['Water carrier',1288,1994,18],
+    ['Fisherman',869,1600,16],
+    ['Herbalist',1590,1018,16],
+    ['Mother',1470,2182,20],
+    ['Boy',1268,2254,12],
+    ['Teenage girl',1800,1904,16],
+    ['Smith apprentice',333,1364,17],
+    ['Potter',1946,2216,17],
+    ['Carpenter',593,1816,17],
+    ['Stable master',560,2562,25],
+    ['Stable boy',367,2464,13],
+    ['Neighborhood grandma',1800,2540,16],
+    ['Veteran guard',1016,2684,19],
+    ['Rookie guard',2180,1416,15],
+    ['Desert nomad',1248,2592,16],
+    ['Retired adventurer',1962,1502,17],
+    ['Sleepy man',596,572,17],
+    ['Mysterious stranger',470,797,15]
   ];
   // Oasis Quiet Idles in atlas order. Four holds and a phase offset, all in ms.
   const timing=[
@@ -127,7 +151,31 @@ function oasisTown(){
     [720,510,620,550,960],
     [820,500,580,500,1380],
     [500,500,500,500,200],
-    [780,500,620,500,2220]
+    [780,500,620,500,2220],
+    [760,480,610,550,190],
+    [600,440,530,430,560],
+    [660,380,520,440,930],
+    [850,480,580,490,1300],
+    [860,640,820,680,1670],
+    [780,500,620,500,2040],
+    [830,470,580,520,10],
+    [720,510,620,550,380],
+    [850,480,580,490,750],
+    [600,440,530,430,1520],
+    [600,360,550,490,1890],
+    [760,480,610,550,1860],
+    [830,470,580,520,2230],
+    [720,510,620,550,200],
+    [660,380,520,440,1370],
+    [780,500,620,500,940],
+    [600,360,550,490,110],
+    [860,640,820,680,480],
+    [760,480,610,550,2050],
+    [830,470,580,520,20],
+    [720,510,620,550,390],
+    [850,480,580,490,760],
+    [860,640,820,680,2330],
+    [780,500,620,500,1500]
   ];
   function idleFrame(i,time){
     const [a,b,c,d,phase]=timing[i];
@@ -243,7 +291,7 @@ function oasisTown(){
         const overlap=Math.max(0,Math.abs(o.x+40-x)-o.r,o.y-y);
         g.globalAlpha=opacity+(1-opacity)*Math.min(1,overlap/15);
       }else if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
-      const v=o.npc?o.v+256*o.frame:o.v;
+      const v=o.npc?o.v+768*o.frame:o.v;
       g.drawImage(o.atlas||pieces,o.u,v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }
     g.restore();

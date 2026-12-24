@@ -166,7 +166,7 @@ with sync_playwright() as p:
         print('Touch passed',width,height)
         page.tap('#levels')
         page.get_by_role('link',name='Forgotten Forest',exact=True).tap()
-        page.wait_for_function('last>0 && world')
+        page.wait_for_function('typeof last!=="undefined" && last>0 && world')
         check_camera(page)
         assert page.evaluate('!rocks.length && !world.blocked(x,y) && x===world.spawn[0] && y===world.spawn[1]')
         if width==412:
@@ -386,7 +386,7 @@ with sync_playwright() as p:
         assert page.evaluate("Object.values(world.stops).every(p=>!world.terrainBlocked(...p))")
         page.tap('#levels')
         page.get_by_role('link',name='Oasis Town',exact=True).tap()
-        page.wait_for_function("last>0 && activeLevel.id==='town'")
+        page.wait_for_function("typeof last!=='undefined' && last>0 && activeLevel.id==='town'")
         # Town uses absolute milliseconds for idle animation, never a frame delta.
         page.evaluate("""async()=>{
             const draw=world.ground;
@@ -434,8 +434,8 @@ with sync_playwright() as p:
                 if(blocked(a,b)||!seen[Math.round(a/8)+Math.round(b/8)*n])throw Error('Unreachable '+name);
               }
               const residents=world.scenery.filter(o=>o.npc);
-              if(residents.length!==12||new Set(residents.map(o=>o.u+','+o.v)).size!==12)
-                throw Error('Check all 12 resident sprites');
+              if(residents.length!==36||new Set(residents.map(o=>o.u+','+o.v)).size!==36)
+                throw Error('Check all 36 resident sprites');
               for(const o of residents){
                 const a=o.x+40,b=o.base,near=b+32;
                 if(!blocked(a,b)||blocked(a,near)||!seen[Math.round(a/8)+Math.round(near/8)*n])
@@ -449,7 +449,7 @@ with sync_playwright() as p:
               // with the same pivot and no pixels outside its draw rectangle.
               for(const o of residents){
                 const sheet=o.atlas,frames=new Set(),played=[];
-                if(sheet.width!==768||sheet.height!==1024)throw Error('Idle sheet dimensions');
+                if(sheet.width!==768||sheet.height!==3072)throw Error('Idle sheet dimensions');
                 const ctx=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
                 ctx.canvas.width=ctx.canvas.height=128;
                 // Hand-drawn boots can vary in contour. Check contact and pivot,
@@ -458,7 +458,7 @@ with sync_playwright() as p:
                 let feet;
                 for(let i=0;i<4;i++){
                   ctx.clearRect(0,0,128,128);
-                  ctx.drawImage(sheet,o.u-24,o.v-8+i*256,128,128,0,0,128,128);
+                  ctx.drawImage(sheet,o.u-24,o.v-8+i*768,128,128,0,0,128,128);
                   const rgba=ctx.getImageData(0,0,128,128).data;
                   let hash=0,count=0,left=128,right=-1,bottom=0;
                   for(let j=0;j<rgba.length;j+=4){
@@ -480,7 +480,7 @@ with sync_playwright() as p:
                 for(let ms=0;ms<4800;ms+=80){
                   probe.drawImage=(art,u,v,w,h,l,t)=>{
                     if(art!==sheet||u!==o.u||l!==10||t!==-54) return;
-                    const frame=(v-o.v)/256;
+                    const frame=(v-o.v)/768;
                     if(played.at(-1)!==frame)played.push(frame);
                   };
                   world.ground(probe,a-50,b-50,a,b,ms);
@@ -491,7 +491,7 @@ with sync_playwright() as p:
               function checkDepth(o,a,b,expected){
                 let front=false,draws=[];
                 probe.drawImage=(art,u,v,w,h,l,t)=>{
-                  if(u===o.u&&v===o.v+(o.npc?o.frame*256:0)&&l===o.x-a+50&&t===o.y-b+50)draws.push(front);
+                  if(u===o.u&&v===o.v+(o.npc?o.frame*768:0)&&l===o.x-a+50&&t===o.y-b+50)draws.push(front);
                 };
                 world.ground(probe,a-50,b-50,a,b);
                 front=true;
@@ -558,7 +558,7 @@ with sync_playwright() as p:
             }""")
         page.tap('#levels')
         page.get_by_role('link',name='Sandbox',exact=True).tap()
-        page.wait_for_function('last>0 && !world && rocks.length===1')
+        page.wait_for_function('typeof last!=="undefined" && last>0 && !world && rocks.length===1')
         assert not errors,errors
         print('Forest round trip passed',width,height)
         page.close()
