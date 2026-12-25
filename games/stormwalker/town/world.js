@@ -105,6 +105,8 @@ function oasisTown(){
   }
   // Front idle atlas in row order. Coordinates are ground pivots in town pixels.
   const residents=new Image();
+  const boyWalk=new Image();
+  boyWalk.src="town/boy-walk.png?v=1";
   residents.src="town/residents.png?v=4";
   const sites=[
     ['Spice merchant',1416,598,21],['Fruit seller',986,616,17],
@@ -185,7 +187,7 @@ function oasisTown(){
   sites.forEach(([name,cx,base,r],i)=>{
     if(i<12)oval(cx,base-3,r,9);
     props.push({name,npc:true,idleIndex:i,r,x:cx-40,y:base-104,base,w:80,h:104,
-      u:i%6*128+24,v:Math.floor(i/6)*128+8,sw:80,sh:104,atlas:residents,
+      u:i%6*128+24,v:Math.floor(i/6)*128+8,sw:80,sh:104,atlas:residents,walkAtlas:i===22?boyWalk:null,
       frontAt(){return this.base}});
   });
   const life=oasisLife(props.filter(o=>o.npc&&o.idleIndex>=12),terrainBlocked,width,height);
@@ -237,7 +239,7 @@ function oasisTown(){
     }
   }
   const shadows=new Map();
-  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode(),bastions.decode(),residents.decode()]).then(()=>{
+  const ready=Promise.all([groundArt.decode(),pieces.decode(),district.decode(),bastions.decode(),residents.decode(),boyWalk.decode()]).then(()=>{
     traceHouses();
     layRoads();
     walls=buildRamparts(ramparts,district,districtAtlas.block,pen,terrain.getContext("2d"));
@@ -266,6 +268,7 @@ function oasisTown(){
       if(o.npc){
         // Sample once for both depth passes. Leave the shadow and footprint fixed.
         o.frame=idleFrame(o.idleIndex,time);
+        o.walkCell=o.walking?o.walkRow*6+Math.floor(o.walkDistance/10):null;
         g.fillStyle='#543749';
         g.beginPath();g.ellipse(o.x+40-l,o.base-t-2,o.r,5,0,0,Math.PI*2);g.fill();
         continue;
@@ -294,6 +297,11 @@ function oasisTown(){
         const overlap=Math.max(0,Math.abs(o.x+40-x)-o.r,o.y-y);
         g.globalAlpha=opacity+(1-opacity)*Math.min(1,overlap/15);
       }else if(front)g.globalAlpha=opacity+(1-opacity)*Math.min(1,Math.max(0,o.x-x,x-o.x-o.w,o.y-y)/28);
+      if(o.npc&&o.walkCell!=null){
+        const k=o.walkCell;
+        g.drawImage(o.walkAtlas,24+128*(k%6),8+128*Math.floor(k/6),o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
+        continue;
+      }
       const v=o.npc?o.v+768*o.frame:o.v;
       g.drawImage(o.atlas||pieces,o.u,v,o.sw,o.sh,o.x-l,o.y-t,o.w,o.h);
     }

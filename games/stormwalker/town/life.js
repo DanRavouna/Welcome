@@ -198,6 +198,7 @@ function oasisLife(people,terrain,width,height){
       }
     }
     for(const a of agents){
+      if(a.o.walkAtlas)a.o.walking=false;
       a.cool=Math.max(0,a.cool-dt);a.notice=Math.max(0,a.notice-dt);
       const dist=distance(a,player),dx=(a.x-player.x)/(dist||1),dy=(a.y-player.y)/(dist||1);
       if(attack&&dist<=(signals>1?224:148)){
@@ -234,6 +235,13 @@ function oasisLife(people,terrain,width,height){
         continue;
       }
       if(a.stuck)a.state=a.detour?a.detour[0]:'Heading to '+a.place;
+      // S, SE, E, NE, N, NW, W, SW. Only accepted movement advances the stride.
+      if(a.o.walkAtlas&&d>0){
+        const o=a.o;
+        o.walking=true;
+        o.walkRow=(Math.round(Math.atan2(x-a.x,y-a.y)*4/Math.PI)+8)%8;
+        o.walkDistance=((o.walkDistance||0)+d*step)%60;
+      }
       a.stuck=0;a.x=x;a.y=y;
       a.o.x=Math.round(x)-40;a.o.base=Math.round(y);a.o.y=a.o.base-104;
       if(step===1){a.route.shift();if(!a.route.length)reached(a)}
@@ -291,6 +299,8 @@ function townInspector(life,dialog,enabled){
   }
   function mount(){
     c.before(bar);show(enabled);
+    const focus=new URLSearchParams(location.search).get('follow');
+    if(enabled&&focus!==null&&agents[focus]?.o){select.value=focus;following=true}
     bar.onkeydown=e=>e.stopPropagation();
     for(const b of bar.querySelectorAll('button'))b.addEventListener('click',()=>b.blur());
     bar.querySelector('#visitNPC').onclick=visit;

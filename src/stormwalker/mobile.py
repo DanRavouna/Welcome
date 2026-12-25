@@ -490,6 +490,21 @@ with sync_playwright() as p:
                 if(frames.size!==4||new Set(played).size!==4||
                    played.some((v,i)=>i&&v!==(played[i-1]+1)%4))throw Error('Idle order '+o.name);
               }
+              const boy=world.life.agents[10].o;
+              if(boy.name!=='Boy'||residents.filter(o=>o.walkAtlas).length!==1||
+                 boy.walkAtlas.width!==768||boy.walkAtlas.height!==1024)throw Error('Boy walk sheet');
+              const walkCrops=new Set(),a0=boy.x+40,b0=boy.base;
+              probe.drawImage=(art,u,v,w,h,l,t)=>{
+                if(art===boy.walkAtlas&&l===10&&t===-54&&w===80&&h===104)walkCrops.add(u+','+v);
+              };
+              for(let row=0;row<8;row++)for(let k=0;k<6;k++){
+                Object.assign(boy,{walking:true,walkRow:row,walkDistance:10*k});
+                world.ground(probe,a0-50,b0-50,a0,b0);
+                if(!walkCrops.has((24+128*k)+','+(8+128*row)))throw Error('Walk crop '+row+','+k);
+              }
+              boy.walking=false;boy.walkDistance=0;
+              world.ground(probe,a0-50,b0-50,a0,b0);
+              if(boy.walkCell!=null)throw Error('Walk did not stop');
               function checkDepth(o,a,b,expected){
                 let front=false,draws=[];
                 probe.drawImage=(art,u,v,w,h,l,t)=>{
