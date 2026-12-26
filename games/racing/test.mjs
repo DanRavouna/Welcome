@@ -111,10 +111,11 @@ for (const pass of [0, 1]) {
   );
   assert.ok(Math.abs(nose.x) < 0.001);
   assert.ok(Math.abs(Math.hypot(free.vx, free.vz) - p.accel) < 1e-8);
-  // Enabling assistance must not teleport, recenter or snap the heading.
-  const before = free.heading;
+  // Enabling assistance aligns forward without moving to another lane.
+  const before = free.x;
   step(free, p, drive, 'mobius');
-  assert.equal(free.heading, before);
+  assert.equal(free.heading, 0);
+  assert.equal(free.x, before);
   assert.ok(free.x * sign < -0.5);
 }
 for (const s of [0, loop / 2, loop, 1.5 * loop]) {
@@ -150,3 +151,38 @@ for (let i = 0; i < 5000 && pilot.lap === 1; i++) {
 }
 assert.equal(pilot.lap, 2);
 console.log('Manually steered two-pass lap completed', pilot.best);
+
+// Reproduce a short steering input followed by gas alone. Check every step
+// so transient drift cannot disappear behind a later correction.
+for (const sign of [-1, 1]) {
+  const laneCar = spawn();
+  for (let i = 0; i < 180; i++) {
+    step(laneCar, p, { ...drive, steer: i >= 150 ? 0.5 * sign : 0 }, 'mobius');
+    assert.equal(laneCar.heading, 0);
+  }
+  const lane = laneCar.x;
+  assert.ok(lane * sign > 0 && Math.abs(lane) < 4);
+  for (let i = 0; i < 3600; i++) {
+    if (i === 0 || i === 50 || i === 1350) jump(laneCar, p);
+    step(laneCar, p, drive, 'mobius');
+    assert.equal(laneCar.x, lane);
+    assert.equal(laneCar.vx, 0);
+    assert.equal(laneCar.turn, 0);
+    assert.equal(laneCar.heading, 0);
+  }
+  assert.ok(laneCar.lap >= 2);
+  const edge = { ...drive, steer: sign, drift: true };
+  for (let i = 0; i < 120; i++) step(laneCar, p, edge, 'mobius');
+  assert.equal(laneCar.x, sign * (halfWidth - 1.14));
+  for (let i = 0; i < 120; i++) step(laneCar, p, drive, 'mobius');
+  assert.equal(laneCar.x, sign * (halfWidth - 1.14));
+  jump(laneCar, p);
+  for (let i = 0; i < 30; i++) step(laneCar, p, { ...drive, steer: -sign }, 'mobius');
+  const airborneLane = laneCar.x;
+  assert.ok(airborneLane * sign < halfWidth - 1.14);
+  for (let i = 0; i < 180; i++) {
+    step(laneCar, p, drive, 'mobius');
+    assert.equal(laneCar.x, airborneLane);
+  }
+}
+console.log('Assisted lane hold passed on both sides, at walls and in the air');

@@ -74,6 +74,17 @@ function constrain(c, road) {
     c.vz -= 1.12 * dz * impact;
   }
 }
+function throttle(forward, p, gas, brake) {
+  if (brake > 0)
+    forward =
+      forward > 0
+        ? Math.max(0, forward - brake * p.brake * dt)
+        : Math.max(-p.max * 0.32, forward - brake * p.accel * 0.55 * dt);
+  else if (gas > 0) forward += p.accel * gas * dt;
+  else forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - 4 * dt);
+
+  return forward;
+}
 export function step(c, p, input, road) {
   const { gas, brake, steer, drift } = input;
   const strip = road === 'mobius';
@@ -81,52 +92,70 @@ export function step(c, p, input, road) {
   if (c.started) c.elapsed += dt;
   const speed = Math.hypot(c.vx, c.vz),
     air = c.jumps > 0;
-  const reverse = c.vx * Math.sin(c.heading) - c.vz * Math.cos(c.heading) < -0.1;
-  c.turn += (steer - c.turn) * (1 - Math.exp(-16 * dt));
-  const slide = drift && !air && speed > 4 ? p.drift : 0;
-  c.heading +=
-    (c.turn *
-      p.steer *
-      (1 + slide * 0.48) *
-      (air ? p.air : Math.min(1, speed / 4)) *
-      (reverse ? -1 : 1) *
-      dt) /
-    (1 + speed * 0.017);
-  const x = Math.sin(c.heading),
-    z = -Math.cos(c.heading);
-  let forward = c.vx * x + c.vz * z,
-    side = -c.vx * z + c.vz * x;
-  if (strip) {
-    // Apply thrust on the car's tangent axis. Grip redirects velocity
-    // without deleting speed every time the steering angle changes.
-    const grip = air ? p.air * 5 : p.grip / (1 + slide * 5);
-    const slip = Math.atan2(side, Math.abs(forward)) * Math.exp(-grip * dt);
-    const magnitude = speed * (air ? Math.pow(p.retain, dt) : 1);
-    side = magnitude * Math.sin(slip);
-    forward = (forward < 0 ? -1 : 1) * magnitude * Math.cos(slip);
-    if (!air) {
-      if (brake > 0)
-        forward =
-          forward > 0
-            ? Math.max(0, forward - brake * p.brake * dt)
-            : Math.max(-p.max * 0.32, forward - brake * p.accel * 0.55 * dt);
-      else if (gas > 0) forward += p.accel * gas * dt;
-      else forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - 4 * dt);
-    }
-  } else if (air) {
-    const retain = Math.pow(p.retain, dt);
-    forward *= retain;
-    side *= retain * Math.exp(-p.air * 5 * dt);
+  const assisted = strip && p.followCurve !== false;
+  if (assisted) {
+    // Steering selects a lateral velocity, never an accumulated yaw.
+    // Neutral input clears the lateral component before integrating position.
+    c.heading = 0;
+    const inputAxis = clamp(steer, -1, 1);
+    const response = air ? p.air * 5 : p.grip;
+    c.turn =
+      inputAxis === 0 || response === 0
+        ? 0
+        : c.turn + (inputAxis - c.turn) * (1 - Math.exp(-response * dt));
+    const signedSpeed = c.vz > 0 ? -speed : speed;
+    const travel = clamp(
+      air ? signedSpeed * Math.pow(p.retain, dt) : throttle(signedSpeed, p, gas, brake),
+      -p.max,
+      p.max,
+    );
+    const slide = drift && !air && speed > 4 ? p.drift : 0;
+    const lateral = clamp(c.turn * p.steer * 0.14 * (air ? p.air : 1 + slide * 0.48), -0.8, 0.8);
+    c.vx = Math.abs(travel) * lateral;
+    c.vz = -travel * Math.sqrt(1 - lateral * lateral);
   } else {
-    if (brake > 0)
-      forward = Math.max(-p.max * 0.32, forward - brake * (forward > 0 ? p.brake : p.accel * 0.55) * dt);
-    else if (gas > 0) forward = Math.min(p.max, forward + p.accel * gas * dt);
-    else forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - 4 * dt);
-    side *= Math.exp((-p.grip * dt) / (1 + slide * 5));
+    const reverse = c.vx * Math.sin(c.heading) - c.vz * Math.cos(c.heading) < -0.1;
+    c.turn += (steer - c.turn) * (1 - Math.exp(-16 * dt));
+    const slide = drift && !air && speed > 4 ? p.drift : 0;
+    c.heading +=
+      (c.turn *
+        p.steer *
+        (1 + slide * 0.48) *
+        (air ? p.air : Math.min(1, speed / 4)) *
+        (reverse ? -1 : 1) *
+        dt) /
+      (1 + speed * 0.017);
+    const x = Math.sin(c.heading),
+      z = -Math.cos(c.heading);
+    let forward = c.vx * x + c.vz * z,
+      side = -c.vx * z + c.vz * x;
+    if (strip) {
+      // Apply thrust on the car's tangent axis. Grip redirects velocity
+      // without deleting speed every time the steering angle changes.
+      const grip = air ? p.air * 5 : p.grip / (1 + slide * 5);
+      const slip = Math.atan2(side, Math.abs(forward)) * Math.exp(-grip * dt);
+      const magnitude = speed * (air ? Math.pow(p.retain, dt) : 1);
+      side = magnitude * Math.sin(slip);
+      forward = (forward < 0 ? -1 : 1) * magnitude * Math.cos(slip);
+      if (!air) forward = throttle(forward, p, gas, brake);
+    } else if (air) {
+      const retain = Math.pow(p.retain, dt);
+      forward *= retain;
+      side *= retain * Math.exp(-p.air * 5 * dt);
+    } else {
+      if (brake > 0)
+        forward = Math.max(
+          -p.max * 0.32,
+          forward - brake * (forward > 0 ? p.brake : p.accel * 0.55) * dt,
+        );
+      else if (gas > 0) forward = Math.min(p.max, forward + p.accel * gas * dt);
+      else forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - 4 * dt);
+      side *= Math.exp((-p.grip * dt) / (1 + slide * 5));
+    }
+    const cap = Math.min(1, p.max / (Math.hypot(forward, side) || 1));
+    c.vx = (forward * x - side * z) * cap;
+    c.vz = (forward * z + side * x) * cap;
   }
-  const cap = Math.min(1, p.max / (Math.hypot(forward, side) || 1));
-  c.vx = (forward * x - side * z) * cap;
-  c.vz = (forward * z + side * x) * cap;
   if (strip) {
     // Integrate physical speed along the strip, correcting for inner and outer lanes.
     const midX = c.x + (c.vx * dt) / 2;
@@ -159,7 +188,11 @@ export function step(c, p, input, road) {
   // The contact constraint always holds, even at rest on the underside.
   const limit = halfWidth - 1.14;
   if (Math.abs(c.x) > limit) {
-    if (c.vx * c.x > 0) c.vx *= -0.12;
+    if (assisted) {
+      // The rail blocks a lane change without bouncing back or draining speed.
+      c.vz = Math.sign(c.vz) * Math.hypot(c.vx, c.vz);
+      c.vx = 0;
+    } else if (c.vx * c.x > 0) c.vx *= -0.12;
     c.x = clamp(c.x, -limit, limit);
   }
   if (-c.z >= 2 * loop) {

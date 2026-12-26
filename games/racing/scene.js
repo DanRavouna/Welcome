@@ -252,7 +252,7 @@ export function scene(canvas, strip = false) {
     // Only smooth driver steering, not the change of tangent coordinates.
     yaw += c.transported - transported;
     transported = c.transported;
-    if (!c.started) yaw = c.heading;
+    if (!c.started || (strip && p.followCurve !== false)) yaw = c.heading;
     yaw += (c.heading - yaw) * (p.follow ? 1 - Math.exp(-delta / p.follow) : 1);
     const dx = Math.sin(yaw),
       dz = -Math.cos(yaw);

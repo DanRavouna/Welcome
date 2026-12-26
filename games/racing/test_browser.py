@@ -98,6 +98,20 @@ with sync_playwright() as pw:
     pg.wait_for_function('car.lap===2')
     pg.keyboard.up('w')
     print('Möbius selector, halfway, inverted landing and finish passed')
+    pg.tap('#reset')
+    pg.evaluate("""()=>{
+      window.pad={connected:true,buttons:Array.from({length:16},()=>({value:0})),axes:[.6]};
+      navigator.getGamepads=()=>[pad];pad.buttons[7].value=1;
+    }""")
+    pg.wait_for_function('car.x > .35')
+    lane = pg.evaluate("()=>{pad.axes[0]=.06; return car.x}")
+    assert 0 < lane < 8
+    pg.wait_for_function('car.vx===0 && car.turn===0')
+    pg.tap('[data-action=jump]')
+    pg.wait_for_function('car.jumps===0 && car.z < -15')
+    assert pg.evaluate('car.x') == lane
+    assert pg.evaluate('car.heading===0 && car.vx===0')
+    print('Assisted gamepad release held lane through jump',lane)
     assert not errors,errors
     print('Keyboard, touch, mock gamepad, 16 settings and reload passed')
     b.close()
