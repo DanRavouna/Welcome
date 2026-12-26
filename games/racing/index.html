@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>Apex Hop · Pine Circuit</title>
+  <link rel="stylesheet" href="style.css" />
+  <canvas id="game" aria-label="Pine Circuit"></canvas>
+  <header>
+    <div class="brand">
+      <strong>APEX <em>HOP</em></strong
+      ><small>PINE CIRCUIT</small>
+    </div>
+    <div class="time">
+      <b id="lap">LAP 01</b> <span id="clock">00:00.00</span
+      ><small id="best">BEST &nbsp; --:--.--</small>
+    </div>
+    <nav>
+      <button id="reset" aria-label="Reset car" title="Reset car">↻</button
+      ><button id="tune">
+        <svg
+          width="21"
+          height="18"
+          viewBox="0 0 21 18"
+          stroke="currentColor"
+          stroke-width="2"
+          fill="none"
+        >
+          <path d="M1 5H6M11 5H20M1 13H12M17 13H20" />
+          <circle cx="8.5" cy="5" r="2.5" />
+          <circle cx="14.5" cy="13" r="2.5" /></svg
+        >Tune
+      </button>
+    </nav>
+  </header>
+  <svg id="map" viewBox="-25 -123 238 240">
+    <path />
+    <circle r="10" />
+  </svg>
+  <div id="dash">
+    <div><span id="speed">0</span> KM/H</div>
+    <div class="meter"><i></i><i></i></div>
+    <small>JUMPS</small>
+  </div>
+  <footer>
+    WASD / Arrows &nbsp; Drive　 Shift &nbsp; Drift　 Space &nbsp; Jump ×2　 R &nbsp; Reset
+  </footer>
+  <div id="touch">
+    <div class="left">
+      <button data-action="left" aria-label="Left">‹</button
+      ><button data-action="right" aria-label="Right">›</button>
+    </div>
+    <div class="right">
+      <button data-action="drift">Drift</button><button data-action="jump">Jump</button
+      ><button data-action="brake">Brake</button><button data-action="gas">Gas</button>
+    </div>
+  </div>
+  <dialog>
+    <div class="top"><strong>TUNING</strong><button id="close">Drive ×</button></div>
+    <article></article>
+    <div class="bottom">
+      <select aria-label="Preset">
+        <option value="A">Slot A</option>
+        <option value="B">Slot B</option>
+        <option value="C">Slot C</option></select
+      ><button id="save">Save</button><button id="load">Load</button
+      ><button id="defaults">Defaults</button>
+    </div>
+    <div id="notice" role="status"></div>
+    <p>Left stick / D-pad to steer · RT gas · LT brake or reverse · A jump twice · X drift · Y reset</p>
+  </dialog>
+  <script type="module" src="main.js"></script>
+</html>

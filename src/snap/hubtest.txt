@@ -1,7 +1,7 @@
 ok #x#: no page errors | []
 ok #x#: # columns | #
 ok #x#: no horizontal scroll
-ok #x#: four cartridges on the shelf | #
+ok #x#: five cartridges on the shelf | #
 ok #x#: shelf filled to # slots | #
 ok #x#: the bar names the first cartridge | ['# CRITTER ROLL', '#', '-NO RECORD-']
 ok #x#: no record on a clean device | -No record-
@@ -11,6 +11,7 @@ ok ArrowRight focuses the second cartridge | g#
 ok the second cartridge is Pendulum, opening its page | games/pendulum/index.html
 ok third cartridge is Stormwalker
 ok fourth cartridge is Ivalice
+ok fifth cartridge is Apex Hop
 ok ArrowLeft goes back to the first cartridge | g#
 ok axe: no violations | []
 ok Enter opens Critter Roll | file:///mnt/user-data/outputs/games/critter-roll/index.html

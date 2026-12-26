@@ -1,0 +1,120 @@
+export const halfWidth = 10,
+  dt = 1 / 120;
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+export function spawn() {
+  return {
+    x: 0,
+    z: 0,
+    y: 0,
+    vy: 0,
+    vx: 0,
+    vz: 0,
+    heading: 0,
+    turn: 0,
+    jumps: 0,
+    lap: 1,
+    elapsed: 0,
+    best: 0,
+    last: 0,
+    progress: 0,
+    segment: 0,
+    started: false,
+  };
+}
+export function jump(c, p) {
+  if (c.jumps >= 2) return;
+  c.vy = Math.sqrt(2 * p.gravity * p.height) * (c.jumps ? p.boost : 1);
+  c.jumps++;
+}
+// Project onto the nearby centerline segments. The same samples form the road mesh.
+function constrain(c, road) {
+  const n = road.length;
+  let min = Infinity,
+    dx,
+    dz,
+    at;
+  for (let k = -3; k <= 3; k++) {
+    const i = (c.segment + k + n) % n,
+      a = road[i],
+      b = road[(i + 1) % n];
+    const u = b.x - a.x,
+      v = b.z - a.z;
+    const t = clamp(((c.x - a.x) * u + (c.z - a.z) * v) / (u * u + v * v), 0, 1);
+    const x = c.x - a.x - u * t,
+      z = c.z - a.z - v * t,
+      d = x * x + z * z;
+    if (d < min) {
+      min = d;
+      dx = x;
+      dz = z;
+      at = i;
+    }
+  }
+  // Signed travel prevents reversing over the stripe from awarding a lap.
+  c.progress += ((at - c.segment + n * 1.5) % n) - n / 2;
+  c.segment = at;
+  if (c.progress >= n) {
+    c.last = c.elapsed;
+    c.best = Math.min(c.best || Infinity, c.last);
+    c.elapsed = 0;
+    c.lap++;
+    c.progress -= n;
+  }
+  const dist = Math.sqrt(min),
+    limit = halfWidth - 1.14;
+  if (dist > limit) {
+    dx /= dist;
+    dz /= dist;
+    c.x -= dx * (dist - limit);
+    c.z -= dz * (dist - limit);
+    const impact = Math.max(0, c.vx * dx + c.vz * dz);
+    c.vx -= 1.12 * dx * impact;
+    c.vz -= 1.12 * dz * impact;
+  }
+}
+export function step(c, p, input, road) {
+  const { gas, brake, steer, drift } = input;
+  c.started ||= gas > 0 || brake > 0;
+  if (c.started) c.elapsed += dt;
+  const speed = Math.hypot(c.vx, c.vz),
+    air = c.jumps > 0;
+  const reverse = c.vx * Math.sin(c.heading) - c.vz * Math.cos(c.heading) < -0.1;
+  c.turn += (steer - c.turn) * (1 - Math.exp(-16 * dt));
+  const slide = drift && !air && speed > 4 ? p.drift : 0;
+  c.heading +=
+    (c.turn *
+      p.steer *
+      (1 + slide * 0.48) *
+      (air ? p.air : Math.min(1, speed / 4)) *
+      (reverse ? -1 : 1) *
+      dt) /
+    (1 + speed * 0.017);
+  const x = Math.sin(c.heading),
+    z = -Math.cos(c.heading);
+  let forward = c.vx * x + c.vz * z,
+    side = -c.vx * z + c.vz * x;
+  if (air) {
+    const retain = Math.pow(p.retain, dt);
+    forward *= retain;
+    side *= retain * Math.exp(-p.air * 5 * dt);
+  } else {
+    if (brake > 0)
+      forward = Math.max(-p.max * 0.32, forward - brake * (forward > 0 ? p.brake : p.accel * 0.55) * dt);
+    else if (gas > 0) forward = Math.min(p.max, forward + p.accel * gas * dt);
+    else forward = Math.sign(forward) * Math.max(0, Math.abs(forward) - 4 * dt);
+    side *= Math.exp((-p.grip * dt) / (1 + slide * 5));
+  }
+  const cap = Math.min(1, p.max / (Math.hypot(forward, side) || 1));
+  c.vx = (forward * x - side * z) * cap;
+  c.vz = (forward * z + side * x) * cap;
+  c.x += c.vx * dt;
+  c.z += c.vz * dt;
+  if (air) {
+    c.y += c.vy * dt - 0.5 * p.gravity * dt * dt;
+    c.vy -= p.gravity * dt;
+    if (c.y <= 0) {
+      c.y = c.vy = c.jumps = 0;
+    }
+  }
+  constrain(c, road);
+}
