@@ -7,3 +7,7 @@ Check gamepad response, motion and two-thumb control on real hardware. Browser t
 Choose tracks in Tune or open ?level=mobius. Pine stays the default. Save tuning before changing tracks.
 On the strip, x is lateral offset, -z is unwrapped distance and y is height above the surface. ribbon.js supplies the frame and distance scale. Two revolutions form one lap.
 Contact is locked at rest. Adhesion adds downward acceleration only on descent, preserving jump height. Check both turns, including inverted landings, when changing the frame.
+
+Möbius followCurve defaults on for old presets. Off transports heading and momentum across the tangent plane without steering into bends. Camera smoothing excludes that coordinate change.
+Grip redirects speed and adhesion ramps up on descent. Keep the forward-axis and acceleration tests on both sides of the strip.
+Tune keeps Save Preset visible. The last saved local slot restores all sliders and the checkbox at startup. Check legacy and manual slots with test_browser.py.

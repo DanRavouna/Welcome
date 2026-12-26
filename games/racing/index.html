@@ -56,20 +56,27 @@
   </div>
   <dialog>
     <div class="top"><strong>TUNING</strong><button id="close">Drive ×</button></div>
-    <div class="tracks">
-      <a href="?level=pine">Pine Circuit</a><a href="?level=mobius">Möbius Strip</a>
+    <div class="settings">
+      <div class="tracks">
+        <a href="?level=pine">Pine Circuit</a><a href="?level=mobius">Möbius Strip</a>
+      </div>
+      <label class="assist" hidden
+        ><input type="checkbox" id="followCurve" checked />Follow track curvature</label
+      >
+      <article></article>
+      <button id="defaults">Restore defaults</button>
+      <p>
+        Left stick / D-pad to steer · RT gas · LT brake or reverse · A jump twice · X drift · Y reset
+      </p>
     </div>
-    <article></article>
     <div class="bottom">
       <select aria-label="Preset">
         <option value="A">Slot A</option>
         <option value="B">Slot B</option>
         <option value="C">Slot C</option></select
-      ><button id="save">Save</button><button id="load">Load</button
-      ><button id="defaults">Defaults</button>
+      ><button id="load">Load</button><button id="save">Save Preset</button>
     </div>
     <div id="notice" role="status"></div>
-    <p>Left stick / D-pad to steer · RT gas · LT brake or reverse · A jump twice · X drift · Y reset</p>
   </dialog>
   <script type="module" src="main.js"></script>
 </html>

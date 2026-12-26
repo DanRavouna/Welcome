@@ -33,8 +33,8 @@ with sync_playwright() as pw:
     assert set(s[1] for s in samples)=={0,1,2} and samples[-1][2]==0
     pg.keyboard.press('r')
     pg.locator('#tune').click()
-    assert pg.locator('input').count()==16
-    pg.evaluate("""()=>document.querySelectorAll('input').forEach(e=>{
+    assert pg.locator('input[type=range]').count()==16
+    pg.evaluate("""()=>document.querySelectorAll('input[type=range]').forEach(e=>{
         e.value=e.max;e.dispatchEvent(new Event('input'));
         if(p[e.id]!==+e.max)throw Error(e.id);
     })""")
@@ -66,9 +66,25 @@ with sync_playwright() as pw:
     pg.tap('#tune')
     pg.click('.tracks a[href="?level=mobius"]')
     connect()
-    pg.click('#tune')
-    pg.click('#defaults')
-    pg.click('#close')
+    pg.set_viewport_size({'width':390,'height':844})
+    pg.tap('#tune')
+    assert pg.is_checked('#followCurve')
+    pg.tap('#followCurve')
+    pg.select_option('select','C')
+    pg.get_by_role('button',name='Save Preset').tap()
+    assert 'Preset C saved' in pg.inner_text('#notice')
+    pg.reload()
+    connect()
+    assert pg.evaluate('p.followCurve===false && p.max===80')
+    pg.tap('#tune')
+    assert not pg.is_checked('#followCurve')
+    pg.evaluate("localStorage.setItem('apex-hop:v1:A',JSON.stringify({max:36}))")
+    pg.select_option('select','A')
+    pg.tap('#load')
+    assert pg.evaluate('p.followCurve===true && p.max===36')
+    pg.tap('#defaults')
+    pg.tap('#close')
+    print('Manual preset, refresh and legacy slot passed')
     pg.evaluate("async()=>{window.loop=(await import('./ribbon.js')).loop;car.z=-loop+2}")
     pg.keyboard.down('w')
     pg.wait_for_function('car.z < -loop-1')

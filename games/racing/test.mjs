@@ -90,3 +90,63 @@ function land(adhesion) {
 }
 assert.ok(land(50) < land(0));
 console.log('Möbius continuity, contact, lap, inverted double jump and adhesion passed');
+
+const manual = { ...p, followCurve: false };
+assert.equal(p.followCurve, true);
+for (const pass of [0, 1]) {
+  const s = pass * loop;
+  const free = { ...spawn(), z: -s };
+  const assisted = { ...free };
+  for (let i = 0; i < 120; i++) {
+    step(free, manual, drive, 'mobius');
+    step(assisted, p, drive, 'mobius');
+  }
+  const sign = pass ? -1 : 1;
+  assert.ok(free.x * sign < -0.5);
+  assert.equal(assisted.x, 0);
+  assert.equal(assisted.heading, 0);
+  // On either face, a free car starts tangent and doesn't turn with the road.
+  const nose = new Vector3(Math.sin(free.heading), 0, -Math.cos(free.heading)).transformDirection(
+    frameAt(-free.z, free.x),
+  );
+  assert.ok(Math.abs(nose.x) < 0.001);
+  assert.ok(Math.abs(Math.hypot(free.vx, free.vz) - p.accel) < 1e-8);
+  // Enabling assistance must not teleport, recenter or snap the heading.
+  const before = free.heading;
+  step(free, p, drive, 'mobius');
+  assert.equal(free.heading, before);
+  assert.ok(free.x * sign < -0.5);
+}
+for (const s of [0, loop / 2, loop, 1.5 * loop]) {
+  for (const heading of [-0.5, 0, 0.5]) {
+    const c = { ...spawn(), heading, x: 4, z: -s };
+    const start = pos(s, c.x);
+    const expected = new Vector3(Math.sin(heading), 0, -Math.cos(heading)).transformDirection(
+      frameAt(s, c.x),
+    );
+    step(c, manual, drive, 'mobius');
+    const actual = pos(-c.z, c.x).sub(start);
+    assert.ok(Math.abs(actual.length() - p.accel * dt * dt) < 1e-8);
+    assert.ok(actual.normalize().dot(expected) > 0.999999);
+  }
+}
+const turning = spawn();
+for (let i = 0; i < 60; i++) step(turning, p, { ...drive, steer: 0.5 }, 'mobius');
+assert.ok(turning.x > 0);
+const falling = { ...spawn(), y: 3, vy: -0.001, jumps: 1 };
+step(falling, p, drive, 'mobius');
+assert.ok(Math.abs(falling.vy + 0.001 + p.gravity * dt) < 1e-7);
+console.log(
+  'Assisted and manual axes, acceleration on both faces, mode switching and smooth gravity passed',
+);
+// Hold the line manually using steering input, with no automatic curvature.
+const pilot = spawn();
+for (let i = 0; i < 5000 && pilot.lap === 1; i++) {
+  const speed = Math.hypot(pilot.vx, pilot.vz);
+  const bend = (Math.cos((Math.PI * pilot.z) / loop) * speed * 2 * Math.PI) / loop;
+  const steer = ((bend - 3 * pilot.heading - 0.12 * pilot.x) * (1 + 0.017 * speed)) / p.steer;
+  step(pilot, manual, { ...drive, steer: Math.max(-1, Math.min(1, steer)) }, 'mobius');
+  assert.ok(Math.abs(pilot.x) < 2);
+}
+assert.equal(pilot.lap, 2);
+console.log('Manually steered two-pass lap completed', pilot.best);

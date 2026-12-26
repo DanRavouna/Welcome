@@ -9,6 +9,7 @@ import { loop, radius } from './ribbon.js';
 const strip = new URLSearchParams(location.search).get('level') === 'mobius';
 document.querySelectorAll('.tracks a')[+strip].setAttribute('aria-current', 'page');
 if (strip) {
+  $('.assist').hidden = false;
   document.title = 'Apex Hop · Möbius Strip';
   $('.brand small').textContent = 'MÖBIUS STRIP';
   $('#game').setAttribute('aria-label', 'Möbius Strip');

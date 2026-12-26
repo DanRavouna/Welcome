@@ -23,11 +23,16 @@ export const groups = {
   ],
 };
 const all = Object.values(groups).flat();
-export const defaults = Object.fromEntries(all.map(([k, , v]) => [k, v]));
+export const defaults = { followCurve: true, ...Object.fromEntries(all.map(([k, , v]) => [k, v])) };
 export function setup(p) {
   const panel = document.querySelector('dialog'),
     slot = document.querySelector('select'),
     msg = document.querySelector('#notice');
+  const follow = document.querySelector('#followCurve');
+  follow.onchange = () => {
+    p.followCurve = follow.checked;
+    msg.textContent = 'Unsaved settings';
+  };
   const updates = [];
   for (const [title, fields] of Object.entries(groups)) {
     const group = document.createElement('section');
@@ -45,13 +50,14 @@ export function setup(p) {
       el.oninput = () => {
         p[key] = el.valueAsNumber;
         show();
-        msg.textContent = '';
+        msg.textContent = 'Unsaved settings';
       };
       group.append(row);
     }
     panel.querySelector('article').append(group);
   }
   function apply(data) {
+    p.followCurve = follow.checked = data.followCurve !== false;
     for (const [k, , v, min, max] of all)
       p[k] = Number.isFinite(data[k]) && data[k] >= min && data[k] <= max ? data[k] : v;
     updates.forEach((f) => f());
@@ -70,7 +76,7 @@ export function setup(p) {
     try {
       localStorage.setItem(key(), JSON.stringify(p));
       localStorage.setItem('apex-hop:active', slot.value);
-      msg.textContent = 'Saved ' + slot.value;
+      msg.textContent = 'Preset ' + slot.value + ' saved on this device';
     } catch {
       msg.textContent = 'Save unavailable';
     }

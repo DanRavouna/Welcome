@@ -6,6 +6,12 @@ export const radius = 68,
 export function metric(s, x) {
   return Math.hypot(1 - (x * Math.cos(s / (2 * radius))) / radius, x / (2 * radius));
 }
+// On this orthogonal surface the yaw of a freely transported direction
+// relative to the road is d(metric)/dx times the centerline advance.
+export function freeYaw(s, x, ds) {
+  const k = Math.cos(s / (2 * radius)) / radius;
+  return (ds * ((x * k - 1) * k + x / (4 * radius * radius))) / metric(s, x);
+}
 export function frameAt(s, x) {
   const a = s / radius,
     b = a / 2;

@@ -234,7 +234,8 @@ export function scene(canvas, strip = false) {
   }
   resize();
   window.addEventListener('resize', resize);
-  let yaw = 0;
+  let yaw = 0,
+    transported = 0;
   return (c, p, delta) => {
     const cx = strip ? 0 : c.x,
       cz = strip ? 0 : c.z;
@@ -248,6 +249,9 @@ export function scene(canvas, strip = false) {
     shadow.position.set(cx, 0.062, cz);
     shadow.scale.set(1.45, 2.02, 1);
     shadow.material.opacity = 0.58 / (1 + c.y * 0.3);
+    // Only smooth driver steering, not the change of tangent coordinates.
+    yaw += c.transported - transported;
+    transported = c.transported;
     if (!c.started) yaw = c.heading;
     yaw += (c.heading - yaw) * (p.follow ? 1 - Math.exp(-delta / p.follow) : 1);
     const dx = Math.sin(yaw),

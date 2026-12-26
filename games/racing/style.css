@@ -188,7 +188,7 @@ dialog::backdrop {
 .top,
 .bottom {
   justify-content: space-between;
-  position: sticky;
+  flex-shrink: 0;
   background: var(--ink);
   z-index: 1;
   padding: 8px 0;
@@ -347,4 +347,37 @@ p {
 .tracks a[aria-current] {
   background: var(--lime);
   color: var(--ink);
+}
+dialog[open] {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+.settings {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+}
+.assist:not([hidden]) {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 0;
+  font-size: 15px;
+}
+.assist input {
+  width: 23px;
+  height: 23px;
+  margin: 0;
+}
+#save {
+  flex: 1;
+  font-size: 15px;
+}
+#notice {
+  min-height: 24px;
+  text-align: center;
+  color: var(--lime);
+  flex-shrink: 0;
 }
