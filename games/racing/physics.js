@@ -1,3 +1,4 @@
+import { loop, metric } from './ribbon.js';
 export const halfWidth = 10,
   dt = 1 / 120;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
@@ -108,13 +109,29 @@ export function step(c, p, input, road) {
   c.vx = (forward * x - side * z) * cap;
   c.vz = (forward * z + side * x) * cap;
   c.x += c.vx * dt;
-  c.z += c.vz * dt;
+  // On the strip, x is lateral distance and -z is centerline arc length.
+  const strip = road === 'mobius';
+  c.z += (c.vz * dt) / (strip ? metric(-c.z, c.x) : 1);
   if (air) {
-    c.y += c.vy * dt - 0.5 * p.gravity * dt * dt;
-    c.vy -= p.gravity * dt;
+    const gravity = p.gravity + (strip && c.vy < 0 ? p.adhesion : 0);
+    c.y += c.vy * dt - 0.5 * gravity * dt * dt;
+    c.vy -= gravity * dt;
     if (c.y <= 0) {
       c.y = c.vy = c.jumps = 0;
     }
   }
-  constrain(c, road);
+  if (!strip) return constrain(c, road);
+  // The contact constraint always holds, even at rest on the underside.
+  const limit = halfWidth - 1.14;
+  if (Math.abs(c.x) > limit) {
+    if (c.vx * c.x > 0) c.vx *= -0.12;
+    c.x = clamp(c.x, -limit, limit);
+  }
+  if (-c.z >= 2 * loop) {
+    c.z += 2 * loop;
+    c.last = c.elapsed;
+    c.best = Math.min(c.best || Infinity, c.last);
+    c.elapsed = 0;
+    c.lap++;
+  }
 }

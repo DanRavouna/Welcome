@@ -1,5 +1,9 @@
 # Apex Hop
-Flat, single-car arcade circuit for testing steering, drifting and two jumps per landing. Tune pauses physics and previews camera adjustments. Three preset slots are local to this browser.
+Pine Circuit and the Möbius Strip are single-car arcade circuits for testing steering, drifting and two jumps per landing. Tune pauses physics and previews camera adjustments. Three preset slots are local to this browser.
 Serve the repository root over HTTP. No game build. scene.js uses the Three.js modules under games/pendulum/vendor. Run node games/racing/register.cjs to add the shelf entry if absent.
 From the root run node games/racing/test.mjs and python3 games/racing/test_browser.py. Shelf changes also need bash src/run-tests.sh hubtest.py.
 Check gamepad response, motion and two-thumb control on real hardware. Browser tests simulate a standard controller.
+
+Choose tracks in Tune or open ?level=mobius. Pine stays the default. Save tuning before changing tracks.
+On the strip, x is lateral offset, -z is unwrapped distance and y is height above the surface. ribbon.js supplies the frame and distance scale. Two revolutions form one lap.
+Contact is locked at rest. Adhesion adds downward acceleration only on descent, preserving jump height. Check both turns, including inverted landings, when changing the frame.

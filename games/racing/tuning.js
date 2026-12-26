@@ -11,6 +11,7 @@ export const groups = {
     ['height', 'Jump height', 3, 1, 9, 0.1, ' m'],
     ['boost', 'Double jump', 1, 0.25, 1.8, 0.05, '×'],
     ['gravity', 'Gravity', 24, 8, 55, 1, ' m/s²'],
+    ['adhesion', 'Möbius adhesion · descent', 10, 0, 60, 1, ' m/s²'],
     ['air', 'Air steering', 0.7, 0, 2, 0.05],
     ['retain', 'Air momentum / sec', 0.98, 0.1, 1, 0.01],
   ],

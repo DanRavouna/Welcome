@@ -330,3 +330,21 @@ p {
     --size: clamp(53px, 17vh, 72px);
   }
 }
+.tracks {
+  display: flex;
+  gap: 6px;
+  margin: 10px 0;
+}
+.tracks a {
+  flex: 1;
+  text-align: center;
+  background: #2d405b;
+  padding: 14px 0;
+  border-radius: 10px;
+  color: white;
+  text-decoration: none;
+}
+.tracks a[aria-current] {
+  background: var(--lime);
+  color: var(--ink);
+}

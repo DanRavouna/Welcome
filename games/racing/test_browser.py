@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     assert set(s[1] for s in samples)=={0,1,2} and samples[-1][2]==0
     pg.keyboard.press('r')
     pg.locator('#tune').click()
-    assert pg.locator('input').count()==15
+    assert pg.locator('input').count()==16
     pg.evaluate("""()=>document.querySelectorAll('input').forEach(e=>{
         e.value=e.max;e.dispatchEvent(new Event('input'));
         if(p[e.id]!==+e.max)throw Error(e.id);
@@ -63,7 +63,26 @@ with sync_playwright() as pw:
     pg.wait_for_function('car.jumps===1')
     pg.wait_for_function('car.jumps===0 && car.heading>.1 && car.z<-.5')
     assert pg.evaluate('car.jumps===0')
+    pg.tap('#tune')
+    pg.click('.tracks a[href="?level=mobius"]')
+    connect()
+    pg.click('#tune')
+    pg.click('#defaults')
+    pg.click('#close')
+    pg.evaluate("async()=>{window.loop=(await import('./ribbon.js')).loop;car.z=-loop+2}")
+    pg.keyboard.down('w')
+    pg.wait_for_function('car.z < -loop-1')
+    pg.keyboard.up('w')
+    assert pg.evaluate("car.lap===1 && !car.y && document.querySelector('#best').textContent.includes('2/2')")
+    pg.tap('[data-action=jump]')
+    pg.wait_for_function('car.y>0')
+    pg.wait_for_function('!car.jumps && !car.y')
+    pg.evaluate("car.z=-2*loop+1")
+    pg.keyboard.down('w')
+    pg.wait_for_function('car.lap===2')
+    pg.keyboard.up('w')
+    print('Möbius selector, halfway, inverted landing and finish passed')
     assert not errors,errors
-    print('Keyboard, touch, mock gamepad, 15 settings and reload passed')
+    print('Keyboard, touch, mock gamepad, 16 settings and reload passed')
     b.close()
 server.shutdown()
